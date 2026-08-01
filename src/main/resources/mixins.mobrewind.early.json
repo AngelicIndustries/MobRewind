@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8.7-GTNH",
+  "mixinextras": {
+    "minVersion": "0.5.0"
+  },
+  "package": "org.fentanylsolutions.mobrewind.mixins.early",
+  "refmap": "mixins.mobrewind.refmap.json",
+  "target": "@env(DEFAULT)",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [],
+  "client": [],
+  "server": []
+}

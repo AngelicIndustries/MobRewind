@@ -1,0 +1,71 @@
+package org.fentanylsolutions.mobrewind;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.fentanylsolutions.mobrewind.config.DebugConfig;
+
+import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.SidedProxy;
+import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLPostInitializationEvent;
+import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.event.FMLServerStartingEvent;
+
+@Mod(
+    modid = MobRewind.MODID,
+    version = Tags.VERSION,
+    name = MobRewind.MODNAME,
+    acceptedMinecraftVersions = "[1.7.10]",
+    dependencies = "required-after:gtnhlib@[0.11.30,);required-after:fentlib@[0.0.53,)",
+    guiFactory = MobRewind.MODGROUP + "." + MobRewind.MODID + ".client.gui.GuiFactory",
+    customProperties = { @Mod.CustomProperty(k = "license", v = "GPL-3.0-only"),
+        @Mod.CustomProperty(k = "issueTrackerUrl", v = "https://github.com/JackOfNoneTrades/MobRewind/issues"),
+        @Mod.CustomProperty(k = "backgroundFile", v = "assets/mobrewind/background.png") })
+public class MobRewind {
+
+    public static final String MODID = "mobrewind";
+    public static final String MODNAME = "Mob Rewind";
+    public static final String MODGROUP = "org.fentanylsolutions";
+    public static final Logger LOG = LogManager.getLogger(MODID);
+
+    private static boolean environmentDebugMode;
+
+    @SidedProxy(
+        clientSide = MODGROUP + "." + MODID + ".ClientProxy",
+        serverSide = MODGROUP + "." + MODID + ".CommonProxy")
+    public static CommonProxy proxy;
+
+    @Mod.EventHandler
+    public void preInit(FMLPreInitializationEvent event) {
+        environmentDebugMode = System.getenv("MCMODDING_DEBUG_MODE") != null;
+        LOG.info("MCMODDING_DEBUG_MODE env var: {}", environmentDebugMode);
+        proxy.preInit(event);
+        LOG.info("debugMode config option: {}", DebugConfig.debugMode);
+        LOG.info("isDebugMode: {}", isDebugMode());
+    }
+
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        proxy.init(event);
+    }
+
+    @Mod.EventHandler
+    public void postInit(FMLPostInitializationEvent event) {
+        proxy.postInit(event);
+    }
+
+    @Mod.EventHandler
+    public void serverStarting(FMLServerStartingEvent event) {
+        proxy.serverStarting(event);
+    }
+
+    public static boolean isDebugMode() {
+        return environmentDebugMode || DebugConfig.debugMode;
+    }
+
+    public static void debug(String message, Object... parameters) {
+        if (isDebugMode()) {
+            LOG.info("DEBUG: " + message, parameters);
+        }
+    }
+}
