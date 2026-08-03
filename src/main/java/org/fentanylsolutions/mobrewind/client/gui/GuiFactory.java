@@ -4,6 +4,7 @@ import net.minecraft.client.gui.GuiScreen;
 
 import org.fentanylsolutions.mobrewind.MobRewind;
 import org.fentanylsolutions.mobrewind.config.DebugConfig;
+import org.fentanylsolutions.mobrewind.config.MobConfig;
 
 import com.gtnewhorizon.gtnhlib.config.ConfigException;
 import com.gtnewhorizon.gtnhlib.config.SimpleGuiConfig;
@@ -19,7 +20,7 @@ public class GuiFactory implements SimpleGuiFactory {
     public static final class ConfigGui extends SimpleGuiConfig {
 
         public ConfigGui(GuiScreen parent) throws ConfigException {
-            super(parent, MobRewind.MODID, MobRewind.MODNAME, true, DebugConfig.class);
+            super(parent, MobRewind.MODID, MobRewind.MODNAME, true, MobConfig.class, DebugConfig.class);
         }
     }
 }

@@ -11,10 +11,6 @@ public final class OptionalIntegrations {
             EtFuturumIntegration.register();
             MobRewind.LOG.info("Enabled GTNH Et Futurum Grizzly Bear integration");
         }
-        if (Loader.isModLoaded("dmod")) {
-            DModIntegration.register();
-            MobRewind.LOG.info("Enabled DMod fox integration");
-        }
     }
 
     private OptionalIntegrations() {}

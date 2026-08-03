@@ -58,7 +58,6 @@ dependencies {
     // Optional integrations under development
     compileOnly("com.github.GTNewHorizons:Angelica:2.1.53:dev")
     devOnlyNonPublishable("ganymedes01.etfuturum:Et-Futurum-Requiem:2.6.50-GTNH:dev")
-    compileOnly(rfg.deobf("curse.maven:dmod-513764:4523625")) // 1.0.3.5; optional fox provider
     devOnlyNonPublishable("com.github.GTNewHorizons:ServerUtilities:2.4.3:dev")
     devOnlyNonPublishable("com.github.GTNewHorizons:waila:1.19.31:dev")
 

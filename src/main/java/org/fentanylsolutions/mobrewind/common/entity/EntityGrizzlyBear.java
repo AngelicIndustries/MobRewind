@@ -830,7 +830,8 @@ public class EntityGrizzlyBear extends EntityTameable implements IAnimatedEntity
     @Override
     protected void dropFewItems(boolean recentlyHit, int looting) {
         super.dropFewItems(recentlyHit, looting);
-        int fur = rand.nextInt(4) - 1 + looting;
+        int fur = rand.nextInt(4) - 1;
+        if (looting > 0) fur += Math.round(looting * rand.nextFloat());
         for (int count = 0; count < fur; ++count) dropItem(ModItems.BEAR_FUR, 1);
         if (MobConfig.enableBearDustDrops && rand.nextFloat() < 0.01F * (looting + 1)) {
             dropItem(ModItems.BEAR_DUST, 1);
@@ -870,7 +871,8 @@ public class EntityGrizzlyBear extends EntityTameable implements IAnimatedEntity
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        setCommand(MathHelper.clamp_int(tag.getByte("MobRewindCommand"), 0, 2));
+        int savedCommand = tag.getByte("MobRewindCommand");
+        setCommand(savedCommand >= 0 && savedCommand <= 2 ? savedCommand : 0);
         honeyedTime = Math.max(0, tag.getInteger("MobRewindHoneyTicks"));
         setHoneyed(honeyedTime > 0);
         setSnowy(tag.getBoolean("MobRewindSnowy"));
@@ -1170,7 +1172,8 @@ public class EntityGrizzlyBear extends EntityTameable implements IAnimatedEntity
         public boolean continueExecuting() {
             return target != null && target.isEntityAlive()
                 && getHeldItem() == null
-                && GrizzlyBearFoodRegistry.isFood(target.getEntityItem());
+                && GrizzlyBearFoodRegistry.isFood(target.getEntityItem())
+                && (getDistanceSqToEntity(target) < 2.25D || !getNavigator().noPath());
         }
 
         @Override
