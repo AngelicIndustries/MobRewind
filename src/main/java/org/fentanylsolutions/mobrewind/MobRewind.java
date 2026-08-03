@@ -16,7 +16,8 @@ import cpw.mods.fml.common.event.FMLServerStartingEvent;
     version = Tags.VERSION,
     name = MobRewind.MODNAME,
     acceptedMinecraftVersions = "[1.7.10]",
-    dependencies = "required-after:gtnhlib@[0.11.30,);required-after:fentlib@[0.0.53,)",
+    dependencies = "required-after:gtnhlib@[0.11.30,);required-after:fentlib@[0.0.53,);required-after:salamander;"
+        + "after:etfuturum;after:dmod",
     guiFactory = MobRewind.MODGROUP + "." + MobRewind.MODID + ".client.gui.GuiFactory",
     customProperties = { @Mod.CustomProperty(k = "license", v = "GPL-3.0-only"),
         @Mod.CustomProperty(k = "issueTrackerUrl", v = "https://github.com/JackOfNoneTrades/MobRewind/issues"),

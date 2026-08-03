@@ -1,6 +1,10 @@
 package org.fentanylsolutions.mobrewind;
 
+import org.fentanylsolutions.mobrewind.common.entity.ModEntities;
+import org.fentanylsolutions.mobrewind.common.integration.OptionalIntegrations;
+import org.fentanylsolutions.mobrewind.common.item.ModItems;
 import org.fentanylsolutions.mobrewind.config.DebugConfig;
+import org.fentanylsolutions.mobrewind.config.MobConfig;
 
 import com.gtnewhorizon.gtnhlib.config.ConfigException;
 import com.gtnewhorizon.gtnhlib.config.ConfigurationManager;
@@ -15,15 +19,22 @@ public class CommonProxy {
     public void preInit(FMLPreInitializationEvent event) {
         try {
             ConfigurationManager.registerConfig(DebugConfig.class);
+            ConfigurationManager.registerConfig(MobConfig.class);
         } catch (ConfigException exception) {
             throw new IllegalStateException("Unable to register Mob Rewind configuration", exception);
         }
+        ModItems.register();
+        ModEntities.register();
         MobRewind.LOG.info("I am {} at version {}", MobRewind.MODNAME, Tags.VERSION);
     }
 
-    public void init(FMLInitializationEvent event) {}
+    public void init(FMLInitializationEvent event) {
+        OptionalIntegrations.register();
+    }
 
-    public void postInit(FMLPostInitializationEvent event) {}
+    public void postInit(FMLPostInitializationEvent event) {
+        ModEntities.registerSpawns();
+    }
 
     public void serverStarting(FMLServerStartingEvent event) {}
 }

@@ -1,0 +1,13 @@
+package org.fentanylsolutions.mobrewind.mixins.early.minecraft;
+
+import net.minecraft.entity.Entity;
+
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Invoker;
+
+@Mixin(Entity.class)
+public interface AccessorEntity {
+
+    @Invoker("setSize")
+    void mobrewind$setSize(float width, float height);
+}

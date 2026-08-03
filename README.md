@@ -17,6 +17,7 @@ Miscellaneous mob backports for Minecraft 1.7.10.
 
 * [FentLib](https://github.com/JackOfNoneTrades/FentLib) [![curse](images/icons/curse.png)](https://www.curseforge.com/minecraft/mc-mods/fentlib) [![modrinth](images/icons/modrinth.png)](https://modrinth.com/mod/fentlib) [![67](images/icons/67.png)](https://67.fentanylsolutions.org/mod/fentlib) [![git](images/icons/git.png)](https://github.com/JackOfNoneTrades/FentLib)
 * [GTNHLib](https://github.com/GTNewHorizons/GTNHLib) [![curse](images/icons/curse.png)](https://www.curseforge.com/minecraft/mc-mods/gtnhlib) [![modrinth](images/icons/modrinth.png)](https://modrinth.com/mod/gtnhlib) [![git](images/icons/git.png)](https://github.com/GTNewHorizons/GTNHLib/releases)
+* [Salamander](https://github.com/JackOfNoneTrades/Salamander) [![git](images/icons/git.png)](https://github.com/JackOfNoneTrades/Salamander)
 * [UniMixins](https://github.com/LegacyModdingMC/UniMixins) [![curse](images/icons/curse.png)](https://www.curseforge.com/minecraft/mc-mods/unimixins) [![modrinth](images/icons/modrinth.png)](https://modrinth.com/mod/unimixins/versions) [![git](images/icons/git.png)](https://github.com/LegacyModdingMC/UniMixins/releases)
 
 ## Building
@@ -25,7 +26,7 @@ Miscellaneous mob backports for Minecraft 1.7.10.
 
 ## Credits
 
-* Alex and the [Alex's Mobs](https://github.com/AlexModGuy/AlexsMobs) contributors for the first planned source mod
+* Alex and the [Alex's Mobs](https://github.com/AlexModGuy/AlexsMobs) contributors; incorporated code and assets are LGPL-3.0-only
 * The [GTNewHorizons](https://github.com/GTNewHorizons) community and build tooling
 
 Mob Rewind is an unofficial project and is not affiliated with or endorsed by the creators of its source mods.

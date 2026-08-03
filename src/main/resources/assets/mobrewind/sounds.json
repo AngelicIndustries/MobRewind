@@ -1,0 +1,39 @@
+{
+  "entity.grizzly_bear.ambient": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:grizzly_bear_idle_0",
+      "mobrewind:grizzly_bear_idle_1",
+      "mobrewind:grizzly_bear_idle_2",
+      "mobrewind:grizzly_bear_idle_3"
+    ]
+  },
+  "entity.grizzly_bear.hurt": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:grizzly_bear_hurt_0",
+      "mobrewind:grizzly_bear_hurt_1",
+      "mobrewind:grizzly_bear_hurt_2"
+    ]
+  },
+  "entity.grizzly_bear.death": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:grizzly_bear_die_0",
+      "mobrewind:grizzly_bear_die_1"
+    ]
+  },
+  "item.bear_dust": {
+    "category": "player",
+    "sounds": [
+      "mobrewind:mungus_laser_grow",
+      "mobrewind:bear_dust_0",
+      "mobrewind:bear_dust_1",
+      "mobrewind:bear_dust_2",
+      "mobrewind:bear_dust_3",
+      "mobrewind:bear_dust_4",
+      "mobrewind:bear_dust_5",
+      "mobrewind:bear_dust_fahhh"
+    ]
+  }
+}

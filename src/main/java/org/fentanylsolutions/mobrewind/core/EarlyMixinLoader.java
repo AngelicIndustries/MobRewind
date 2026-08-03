@@ -1,6 +1,6 @@
 package org.fentanylsolutions.mobrewind.core;
 
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -20,6 +20,6 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
 
     @Override
     public List<String> getMixins(Set<String> loadedCoreMods) {
-        return Collections.emptyList();
+        return Arrays.asList("minecraft.AccessorEntity", "minecraft.MixinEntityPlayer");
     }
 }

@@ -1,0 +1,51 @@
+package org.fentanylsolutions.mobrewind.common.entity;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import net.minecraft.entity.EnumCreatureType;
+import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraftforge.common.BiomeDictionary;
+import net.minecraftforge.common.BiomeDictionary.Type;
+
+import org.fentanylsolutions.mobrewind.MobRewind;
+import org.fentanylsolutions.mobrewind.config.MobConfig;
+
+import cpw.mods.fml.common.registry.EntityRegistry;
+
+public final class ModEntities {
+
+    private static final int GRIZZLY_BEAR_ID = 0;
+
+    public static void register() {
+        EntityRegistry
+            .registerModEntity(EntityGrizzlyBear.class, "grizzly_bear", GRIZZLY_BEAR_ID, MobRewind.MODID, 160, 3, true);
+    }
+
+    public static void registerSpawns() {
+        if (MobConfig.enableGrizzlyBearSpawning) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
+                if (biome != null
+                    && (BiomeDictionary.isBiomeOfType(biome, Type.FOREST)
+                        || BiomeDictionary.isBiomeOfType(biome, Type.CONIFEROUS))
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)) {
+                    biomes.add(biome);
+                }
+            }
+            EntityRegistry.addSpawn(
+                EntityGrizzlyBear.class,
+                8,
+                2,
+                3,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+            MobRewind.LOG.info("Enabled built-in Grizzly Bear spawning in {} biomes", biomes.size());
+        } else {
+            MobRewind.LOG.info("Built-in Grizzly Bear spawning is disabled; the entity remains available to JAS");
+        }
+    }
+
+    private ModEntities() {}
+}

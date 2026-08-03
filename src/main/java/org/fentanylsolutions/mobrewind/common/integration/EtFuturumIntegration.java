@@ -1,0 +1,143 @@
+package org.fentanylsolutions.mobrewind.common.integration;
+
+import java.util.List;
+
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.item.Item;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.world.World;
+
+import org.fentanylsolutions.mobrewind.MobRewind;
+import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearFoodRegistry;
+import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearHiveRegistry;
+import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearPreyRegistry;
+import org.fentanylsolutions.mobrewind.common.entity.EntityGrizzlyBear;
+
+import ganymedes01.etfuturum.ModBlocks;
+import ganymedes01.etfuturum.ModItems;
+import ganymedes01.etfuturum.blocks.BlockBeeHive;
+import ganymedes01.etfuturum.entities.EntityBee;
+import ganymedes01.etfuturum.entities.EntityFox;
+import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
+
+final class EtFuturumIntegration {
+
+    static void register() {
+        GrizzlyBearPreyRegistry.register(EntityFox.class);
+
+        registerHoney(ModItems.HONEYCOMB.isEnabled() ? ModItems.HONEYCOMB.get() : null);
+        registerHoney(ModItems.HONEY_BOTTLE.isEnabled() ? ModItems.HONEY_BOTTLE.get() : null);
+        registerHoney(ModBlocks.HONEY_BLOCK.isEnabled() ? ModBlocks.HONEY_BLOCK.getItem() : null);
+        registerHoney(ModBlocks.HONEYCOMB_BLOCK.isEnabled() ? ModBlocks.HONEYCOMB_BLOCK.getItem() : null);
+
+        registerFood(ModItems.BEETROOT.isEnabled() ? ModItems.BEETROOT.get() : null);
+        registerFood(ModBlocks.BEE_NEST.isEnabled() ? ModBlocks.BEE_NEST.getItem() : null);
+
+        if (ModItems.HONEYCOMB.isEnabled() && (ModBlocks.BEEHIVE.isEnabled() || ModBlocks.BEE_NEST.isEnabled())) {
+            GrizzlyBearHiveRegistry.register(new HiveAdapter());
+        }
+    }
+
+    private static void registerHoney(Item item) {
+        if (item == null) return;
+        GrizzlyBearFoodRegistry.Matcher matcher = GrizzlyBearFoodRegistry.item(item);
+        GrizzlyBearFoodRegistry.registerFood(matcher);
+        GrizzlyBearFoodRegistry.registerHoney(matcher);
+    }
+
+    private static void registerFood(Item item) {
+        if (item != null) GrizzlyBearFoodRegistry.registerFood(GrizzlyBearFoodRegistry.item(item));
+    }
+
+    private static final class HiveAdapter implements GrizzlyBearHiveRegistry.Adapter {
+
+        @Override
+        public GrizzlyBearHiveRegistry.Position findTarget(EntityGrizzlyBear bear, int horizontalRadius,
+            int verticalRadius) {
+            World world = bear.worldObj;
+            TileEntityBeeHive closest = null;
+            double closestDistance = Double.MAX_VALUE;
+            for (Object object : world.loadedTileEntityList) {
+                if (!(object instanceof TileEntityBeeHive)) continue;
+                TileEntityBeeHive hive = (TileEntityBeeHive) object;
+                double horizontalX = hive.xCoord + 0.5D - bear.posX;
+                double horizontalZ = hive.zCoord + 0.5D - bear.posZ;
+                double vertical = Math.abs(hive.yCoord + 0.5D - bear.posY);
+                if (Math.abs(horizontalX) > horizontalRadius || Math.abs(horizontalZ) > horizontalRadius
+                    || vertical > verticalRadius
+                    || !isHarvestable(world, hive)) {
+                    continue;
+                }
+                double distance = horizontalX * horizontalX + horizontalZ * horizontalZ + vertical * vertical;
+                if (distance < closestDistance) {
+                    closest = hive;
+                    closestDistance = distance;
+                }
+            }
+            return closest == null ? null
+                : new GrizzlyBearHiveRegistry.Position(closest.xCoord, closest.yCoord, closest.zCoord);
+        }
+
+        @Override
+        public boolean isValid(EntityGrizzlyBear bear, GrizzlyBearHiveRegistry.Position position) {
+            TileEntity tile = bear.worldObj.getTileEntity(position.x, position.y, position.z);
+            return tile instanceof TileEntityBeeHive && isHarvestable(bear.worldObj, (TileEntityBeeHive) tile);
+        }
+
+        @Override
+        public boolean raid(EntityGrizzlyBear bear, GrizzlyBearHiveRegistry.Position position) {
+            World world = bear.worldObj;
+            TileEntity tile = world.getTileEntity(position.x, position.y, position.z);
+            if (!(tile instanceof TileEntityBeeHive)) return false;
+            TileEntityBeeHive hive = (TileEntityBeeHive) tile;
+            if (!isHarvestable(world, hive)) return false;
+
+            int honeyLevel = hive.getHoneyLevel();
+            MobRewind.debug(
+                "hive_raid_etfuturum bear={} target=({}, {}, {}) honeyLevel={} bees={}",
+                bear.getEntityId(),
+                position.x,
+                position.y,
+                position.z,
+                honeyLevel,
+                hive.getBeeCount());
+            hive.angerBees(null, TileEntityBeeHive.State.EMERGENCY);
+            for (int count = 0; count < honeyLevel; ++count) {
+                EntityItem honeycomb = new EntityItem(
+                    world,
+                    position.x + world.rand.nextFloat(),
+                    position.y + world.rand.nextFloat(),
+                    position.z + world.rand.nextFloat(),
+                    ModItems.HONEYCOMB.newItemStack());
+                honeycomb.delayBeforeCanPickup = 10;
+                world.spawnEntityInWorld(honeycomb);
+            }
+
+            hive.setHoneyLevel(0);
+            hive.markDirty();
+            BlockBeeHive.updateHiveState(world, position.x, position.y, position.z, false);
+            world.markBlockForUpdate(position.x, position.y, position.z);
+
+            AxisAlignedBB area = AxisAlignedBB
+                .getBoundingBox(position.x, position.y, position.z, position.x + 1, position.y + 1, position.z + 1)
+                .expand(15, 15, 15);
+            @SuppressWarnings("unchecked")
+            List<EntityBee> bees = world.getEntitiesWithinAABB(EntityBee.class, area);
+            for (EntityBee bee : bees) {
+                bee.setBeeAttacker(bear);
+                bee.setStayOutOfHiveCountdown(400);
+            }
+            return true;
+        }
+
+        private static boolean isHarvestable(World world, TileEntityBeeHive hive) {
+            if (hive.getHoneyLevel() <= 0) return false;
+            net.minecraft.block.Block block = world.getBlock(hive.xCoord, hive.yCoord, hive.zCoord);
+            return (ModBlocks.BEEHIVE.isEnabled() && block == ModBlocks.BEEHIVE.get())
+                || (ModBlocks.BEE_NEST.isEnabled() && block == ModBlocks.BEE_NEST.get());
+        }
+    }
+
+    private EtFuturumIntegration() {}
+}
