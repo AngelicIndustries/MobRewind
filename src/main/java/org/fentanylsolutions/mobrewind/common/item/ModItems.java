@@ -1,7 +1,12 @@
 package org.fentanylsolutions.mobrewind.common.item;
 
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemArmor;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.common.util.EnumHelper;
 
 import org.fentanylsolutions.mobrewind.MobRewind;
 
@@ -9,11 +14,19 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    private static final ItemArmor.ArmorMaterial ROADRUNNER_ARMOR = EnumHelper
+        .addArmorMaterial("MOBREWIND_ROADRUNNER", 18, new int[] { 3, 3, 3, 3 }, 20);
+
     public static final Item BEAR_FUR = new Item().setUnlocalizedName("bear_fur")
         .setTextureName(MobRewind.MODID + ":bear_fur")
         .setCreativeTab(CreativeTabs.tabMaterials);
     public static final Item BEAR_DUST = new ItemBearDust();
     public static final Item GRIZZLY_BEAR_SPAWN_EGG = new ItemGrizzlyBearSpawnEgg();
+    public static final Item ROADRUNNER_FEATHER = new Item().setUnlocalizedName("roadrunner_feather")
+        .setTextureName(MobRewind.MODID + ":roadrunner_feather")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item ROADRUNNER_BOOTS = new ItemRoadrunnerBoots(ROADRUNNER_ARMOR);
+    public static final Item ROADRUNNER_SPAWN_EGG = new ItemRoadrunnerSpawnEgg();
 
     private static boolean registered;
 
@@ -23,6 +36,20 @@ public final class ModItems {
         GameRegistry.registerItem(BEAR_FUR, "bear_fur");
         GameRegistry.registerItem(BEAR_DUST, "bear_dust");
         GameRegistry.registerItem(GRIZZLY_BEAR_SPAWN_EGG, "spawn_egg_grizzly_bear");
+        GameRegistry.registerItem(ROADRUNNER_FEATHER, "roadrunner_feather");
+        GameRegistry.registerItem(ROADRUNNER_BOOTS, "roadrunner_boots");
+        GameRegistry.registerItem(ROADRUNNER_SPAWN_EGG, "spawn_egg_roadrunner");
+        GameRegistry.addRecipe(
+            new ItemStack(ROADRUNNER_BOOTS),
+            "F F",
+            "F F",
+            "SBS",
+            'F',
+            ROADRUNNER_FEATHER,
+            'S',
+            new ItemStack(Blocks.sandstone, 1, 1),
+            'B',
+            Items.leather_boots);
     }
 
     private ModItems() {}

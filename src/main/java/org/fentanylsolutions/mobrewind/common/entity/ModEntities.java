@@ -16,10 +16,13 @@ import cpw.mods.fml.common.registry.EntityRegistry;
 public final class ModEntities {
 
     private static final int GRIZZLY_BEAR_ID = 0;
+    private static final int ROADRUNNER_ID = 1;
 
     public static void register() {
         EntityRegistry
             .registerModEntity(EntityGrizzlyBear.class, "grizzly_bear", GRIZZLY_BEAR_ID, MobRewind.MODID, 160, 3, true);
+        EntityRegistry
+            .registerModEntity(EntityRoadrunner.class, "roadrunner", ROADRUNNER_ID, MobRewind.MODID, 160, 3, true);
     }
 
     public static void registerSpawns() {
@@ -44,6 +47,31 @@ public final class ModEntities {
             MobRewind.LOG.info("Enabled built-in Grizzly Bear spawning in {} biomes", biomes.size());
         } else {
             MobRewind.LOG.info("Built-in Grizzly Bear spawning is disabled; the entity remains available to JAS");
+        }
+
+        if (MobConfig.enableRoadrunnerSpawning) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
+                if (biome != null
+                    && (BiomeDictionary.isBiomeOfType(biome, Type.MESA)
+                        || (BiomeDictionary.isBiomeOfType(biome, Type.DRY)
+                            && BiomeDictionary.isBiomeOfType(biome, Type.HOT)
+                            && BiomeDictionary.isBiomeOfType(biome, Type.SANDY)))
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)) {
+                    biomes.add(biome);
+                }
+            }
+            EntityRegistry.addSpawn(
+                EntityRoadrunner.class,
+                9,
+                2,
+                2,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+            MobRewind.LOG.info("Enabled built-in Roadrunner spawning in {} biomes", biomes.size());
+        } else {
+            MobRewind.LOG.info("Built-in Roadrunner spawning is disabled; the entity remains available to JAS");
         }
     }
 

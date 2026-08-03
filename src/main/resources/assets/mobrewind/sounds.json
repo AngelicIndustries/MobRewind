@@ -23,6 +23,27 @@
       "mobrewind:grizzly_bear_die_1"
     ]
   },
+  "entity.roadrunner.ambient": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:roadrunner_idle_0",
+      "mobrewind:roadrunner_idle_1",
+      "mobrewind:roadrunner_idle_2"
+    ]
+  },
+  "entity.roadrunner.hurt": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:roadrunner_hurt_0",
+      "mobrewind:roadrunner_hurt_1"
+    ]
+  },
+  "entity.roadrunner.meep": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:roadrunner_meep"
+    ]
+  },
   "item.bear_dust": {
     "category": "player",
     "sounds": [

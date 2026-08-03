@@ -14,6 +14,11 @@ public final class MobConfig {
     @Config.RequiresMcRestart
     public static boolean enableGrizzlyBearSpawning = true;
 
+    @Config.Comment("Allow Mob Rewind to add Roadrunners to its built-in natural spawn biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableRoadrunnerSpawning = true;
+
     @Config.Comment("Allow Grizzly Bears to drop the rare Bear Dust item on death.")
     @Config.DefaultBoolean(true)
     public static boolean enableBearDustDrops = true;

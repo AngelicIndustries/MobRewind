@@ -1,5 +1,7 @@
 package org.fentanylsolutions.mobrewind;
 
+import java.util.Calendar;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.fentanylsolutions.mobrewind.config.DebugConfig;
@@ -28,6 +30,7 @@ public class MobRewind {
     public static final String MODNAME = "Mob Rewind";
     public static final String MODGROUP = "org.fentanylsolutions";
     public static final Logger LOG = LogManager.getLogger(MODID);
+    private static final boolean APRIL_FOOLS = isAprilFoolsDate();
 
     private static boolean environmentDebugMode;
 
@@ -68,5 +71,14 @@ public class MobRewind {
         if (isDebugMode()) {
             LOG.info("DEBUG: " + message, parameters);
         }
+    }
+
+    public static boolean isAprilFools() {
+        return APRIL_FOOLS;
+    }
+
+    private static boolean isAprilFoolsDate() {
+        Calendar calendar = Calendar.getInstance();
+        return calendar.get(Calendar.MONTH) == Calendar.APRIL && calendar.get(Calendar.DAY_OF_MONTH) == 1;
     }
 }
