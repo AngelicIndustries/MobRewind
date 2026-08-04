@@ -2,6 +2,7 @@ package org.fentanylsolutions.mobrewind;
 
 import org.fentanylsolutions.mobrewind.api.roadrunner.RoadrunnerFoodRegistry;
 import org.fentanylsolutions.mobrewind.common.entity.ModEntities;
+import org.fentanylsolutions.mobrewind.common.event.ModernBabyGrowthHandler;
 import org.fentanylsolutions.mobrewind.common.event.RoadrunnerBootsHandler;
 import org.fentanylsolutions.mobrewind.common.integration.OptionalIntegrations;
 import org.fentanylsolutions.mobrewind.common.item.ModItems;
@@ -27,6 +28,7 @@ public class CommonProxy {
         }
         RoadrunnerFoodRegistry.registerDefaults();
         ModItems.register();
+        ModernBabyGrowthHandler.register();
         RoadrunnerBootsHandler.register();
         ModEntities.register();
         MobRewind.LOG.info("I am {} at version {}", MobRewind.MODNAME, Tags.VERSION);

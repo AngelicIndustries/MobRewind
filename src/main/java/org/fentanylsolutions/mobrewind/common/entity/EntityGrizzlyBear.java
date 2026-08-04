@@ -28,7 +28,6 @@ import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
 import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
 import net.minecraft.entity.ai.EntityAIPanic;
 import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWander;
 import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
@@ -43,6 +42,7 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 
@@ -52,6 +52,7 @@ import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearHiveRegistry;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearHiveRegistry.Position;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearHiveRegistry.Target;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearPreyRegistry;
+import org.fentanylsolutions.mobrewind.common.entity.ai.ModernRandomStrollGoal;
 import org.fentanylsolutions.mobrewind.common.item.ModItems;
 import org.fentanylsolutions.mobrewind.config.MobConfig;
 import org.fentanylsolutions.mobrewind.mixins.early.minecraft.AccessorEntity;
@@ -63,7 +64,8 @@ import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-public class EntityGrizzlyBear extends EntityTameable implements IAnimatedEntity, IModernKnockbackEntity {
+public class EntityGrizzlyBear extends EntityTameable
+    implements IAnimatedEntity, IModernBabyGrowthAnimal, IModernKnockbackEntity {
 
     public static final Animation ANIMATION_MAUL = Animation.create(20);
     public static final Animation ANIMATION_SNIFF = Animation.create(12);
@@ -149,7 +151,7 @@ public class EntityGrizzlyBear extends EntityTameable implements IAnimatedEntity
         tasks.addTask(5, new EntityAIFollowParent(this, 1.25D));
         tasks.addTask(5, new RaidHiveGoal());
         tasks.addTask(6, new EntityAIMate(this, 1));
-        tasks.addTask(7, new EntityAIWander(this, 0.75D));
+        tasks.addTask(7, new ModernRandomStrollGoal(this, 0.75D, 120, 10, 7));
         tasks.addTask(8, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
         tasks.addTask(8, new EntityAILookIdle(this));
 
@@ -785,6 +787,11 @@ public class EntityGrizzlyBear extends EntityTameable implements IAnimatedEntity
     @Override
     public boolean isBreedingItem(ItemStack stack) {
         return isTamed() && GrizzlyBearFoodRegistry.isBreedingFood(stack);
+    }
+
+    @Override
+    public ItemStack getPickedResult(MovingObjectPosition target) {
+        return new ItemStack(ModItems.GRIZZLY_BEAR_SPAWN_EGG);
     }
 
     @Override

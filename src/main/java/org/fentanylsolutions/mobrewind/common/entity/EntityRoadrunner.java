@@ -26,7 +26,6 @@ import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
 import net.minecraft.entity.ai.EntityAIPanic;
 import net.minecraft.entity.ai.EntityAISwimming;
 import net.minecraft.entity.ai.EntityAIWatchClosest;
-import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.item.EntityFallingBlock;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
@@ -36,15 +35,16 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
-import net.minecraft.util.Vec3;
+import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 
 import org.fentanylsolutions.mobrewind.MobRewind;
 import org.fentanylsolutions.mobrewind.api.roadrunner.RoadrunnerFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.roadrunner.RoadrunnerPreyRegistry;
+import org.fentanylsolutions.mobrewind.common.entity.ai.ModernLandRandomStrollGoal;
 import org.fentanylsolutions.mobrewind.common.item.ModItems;
 
-public class EntityRoadrunner extends EntityAnimal {
+public class EntityRoadrunner extends EntityAnimal implements IModernBabyGrowthAnimal {
 
     private static final int ATTACK_TICK_WATCHER = 20;
     private static final int MEEP_WATCHER = 21;
@@ -65,6 +65,7 @@ public class EntityRoadrunner extends EntityAnimal {
     public EntityRoadrunner(World world) {
         super(world);
         setSize(0.45F, 0.75F);
+        getNavigator().setAvoidsWater(true);
         experienceValue = 1;
         configureTasks();
     }
@@ -93,7 +94,7 @@ public class EntityRoadrunner extends EntityAnimal {
         tasks.addTask(2, new EntityAIMate(this, 1));
         tasks.addTask(4, new EntityAIFollowParent(this, 1.1D));
         tasks.addTask(4, new TemptGoal());
-        tasks.addTask(5, new WanderGoal());
+        tasks.addTask(5, new ModernLandRandomStrollGoal(this, 1, 50, 25, 7));
         tasks.addTask(6, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
         tasks.addTask(7, new EntityAILookIdle(this));
 
@@ -113,8 +114,9 @@ public class EntityRoadrunner extends EntityAnimal {
         previousWingRotation = wingRotation;
         previousFlapAmount = flapAmount;
         previousAttackProgress = attackProgress;
-        flapAmount = MathHelper.clamp_float(flapAmount + (onGround ? -0.3F : 1.2F), 0, 1);
-        if (!onGround && wingRotationDelta < 1) wingRotationDelta = 1;
+        boolean animationGrounded = isAnimationGrounded();
+        flapAmount = MathHelper.clamp_float(flapAmount + (animationGrounded ? -0.3F : 1.2F), 0, 1);
+        if (!animationGrounded && wingRotationDelta < 1) wingRotationDelta = 1;
         wingRotationDelta *= 0.9F;
         wingRotation += wingRotationDelta * 2;
 
@@ -128,6 +130,15 @@ public class EntityRoadrunner extends EntityAnimal {
 
         if (!onGround && motionY < 0) motionY *= 0.8D;
         fallDistance = 0;
+    }
+
+    private boolean isAnimationGrounded() {
+        return onGround || !worldObj.getCollidingBoundingBoxes(
+            this,
+            boundingBox.copy()
+                .contract(0.05D, 0, 0.05D)
+                .offset(0, -0.05D, 0))
+            .isEmpty();
     }
 
     private void updateServerState(int attackTick) {
@@ -268,6 +279,11 @@ public class EntityRoadrunner extends EntityAnimal {
     @Override
     public boolean isBreedingItem(ItemStack stack) {
         return RoadrunnerFoodRegistry.isBreedingFood(stack);
+    }
+
+    @Override
+    public ItemStack getPickedResult(MovingObjectPosition target) {
+        return new ItemStack(ModItems.ROADRUNNER_SPAWN_EGG);
     }
 
     @Override
@@ -415,38 +431,6 @@ public class EntityRoadrunner extends EntityAnimal {
             getLookHelper().setLookPositionWithEntity(player, 30, getVerticalFaceSpeed());
             if (getDistanceSqToEntity(player) < 6.25D) getNavigator().clearPathEntity();
             else getNavigator().tryMoveToEntityLiving(player, 1.1D);
-        }
-    }
-
-    private final class WanderGoal extends EntityAIBase {
-
-        private double targetX;
-        private double targetY;
-        private double targetZ;
-
-        WanderGoal() {
-            setMutexBits(1);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (getAttackTarget() != null || rand.nextInt(50) != 0) return false;
-            Vec3 target = RandomPositionGenerator.findRandomTarget(EntityRoadrunner.this, 25, 7);
-            if (target == null) return false;
-            targetX = target.xCoord;
-            targetY = target.yCoord;
-            targetZ = target.zCoord;
-            return true;
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return !getNavigator().noPath();
-        }
-
-        @Override
-        public void startExecuting() {
-            getNavigator().tryMoveToXYZ(targetX, targetY, targetZ, 1);
         }
     }
 

@@ -20,6 +20,10 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
 
     @Override
     public List<String> getMixins(Set<String> loadedCoreMods) {
-        return Arrays.asList("minecraft.AccessorEntity", "minecraft.MixinEntityPlayer");
+        return Arrays.asList(
+            "minecraft.AccessorEntity",
+            "minecraft.MixinEntityMoveHelper",
+            "minecraft.MixinEntityPlayer",
+            "minecraft.MixinPathNavigate");
     }
 }
