@@ -44,6 +44,23 @@
       "mobrewind:roadrunner_meep"
     ]
   },
+  "entity.bone_serpent.ambient": {
+    "category": "hostile",
+    "sounds": [
+      "mobrewind:bone_serpent_idle_0",
+      "mobrewind:bone_serpent_idle_1",
+      "mobrewind:bone_serpent_idle_2",
+      "mobrewind:bone_serpent_idle_3"
+    ]
+  },
+  "entity.bone_serpent.hurt": {
+    "category": "hostile",
+    "sounds": [
+      "mobrewind:bone_serpent_hurt_0",
+      "mobrewind:bone_serpent_hurt_1",
+      "mobrewind:bone_serpent_hurt_2"
+    ]
+  },
   "item.bear_dust": {
     "category": "player",
     "sounds": [

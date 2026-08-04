@@ -3,6 +3,7 @@ package org.fentanylsolutions.mobrewind.mixins.early.minecraft;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.ai.EntityMoveHelper;
 
+import org.fentanylsolutions.mobrewind.common.entity.EntityBoneSerpent;
 import org.fentanylsolutions.mobrewind.common.entity.EntityRoadrunner;
 import org.fentanylsolutions.mobrewind.common.entity.ai.ModernFastMobSteering;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,7 +23,26 @@ public abstract class MixinEntityMoveHelper {
     private double posX;
 
     @Shadow
+    private double posY;
+
+    @Shadow
     private double posZ;
+
+    @Shadow
+    private double speed;
+
+    @Shadow
+    private boolean update;
+
+    @Inject(method = "onUpdateMoveHelper", at = @At("HEAD"), cancellable = true, require = 1)
+    private void mobrewind$useBoneSerpentLiquidMovement(CallbackInfo callback) {
+        if (!(entity instanceof EntityBoneSerpent)) return;
+        EntityBoneSerpent serpent = (EntityBoneSerpent) entity;
+        if (!serpent.isInLiquid()) return;
+        serpent.mobrewind$updateLiquidMoveHelper(posX, posY, posZ, speed, update);
+        update = false;
+        callback.cancel();
+    }
 
     @Inject(
         method = "onUpdateMoveHelper",

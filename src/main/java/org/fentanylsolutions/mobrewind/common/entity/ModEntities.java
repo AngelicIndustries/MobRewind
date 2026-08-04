@@ -17,12 +17,15 @@ public final class ModEntities {
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
+    private static final int BONE_SERPENT_ID = 2;
 
     public static void register() {
         EntityRegistry
             .registerModEntity(EntityGrizzlyBear.class, "grizzly_bear", GRIZZLY_BEAR_ID, MobRewind.MODID, 160, 3, true);
         EntityRegistry
             .registerModEntity(EntityRoadrunner.class, "roadrunner", ROADRUNNER_ID, MobRewind.MODID, 160, 3, true);
+        EntityRegistry
+            .registerModEntity(EntityBoneSerpent.class, "bone_serpent", BONE_SERPENT_ID, MobRewind.MODID, 160, 3, true);
     }
 
     public static void registerSpawns() {
@@ -72,6 +75,25 @@ public final class ModEntities {
             MobRewind.LOG.info("Enabled built-in Roadrunner spawning in {} biomes", biomes.size());
         } else {
             MobRewind.LOG.info("Built-in Roadrunner spawning is disabled; the entity remains available to JAS");
+        }
+
+        if (MobConfig.enableBoneSerpentSpawning) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
+                if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.NETHER)) biomes.add(biome);
+            }
+            // 1.7 only samples liquid spawn positions for its aquatic creature category. Bone Serpents remain hostile
+            // IMob entities; this category is solely the transport used to select lava positions.
+            EntityRegistry.addSpawn(
+                EntityBoneSerpent.class,
+                8,
+                1,
+                1,
+                EnumCreatureType.waterCreature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+            MobRewind.LOG.info("Enabled built-in Bone Serpent lava spawning in {} biomes", biomes.size());
+        } else {
+            MobRewind.LOG.info("Built-in Bone Serpent spawning is disabled; the entity remains available to JAS");
         }
     }
 

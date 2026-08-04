@@ -5,6 +5,7 @@ import org.fentanylsolutions.mobrewind.common.entity.ModEntities;
 import org.fentanylsolutions.mobrewind.common.event.ModernBabyGrowthHandler;
 import org.fentanylsolutions.mobrewind.common.event.RoadrunnerBootsHandler;
 import org.fentanylsolutions.mobrewind.common.integration.OptionalIntegrations;
+import org.fentanylsolutions.mobrewind.common.item.BoneSerpentLoot;
 import org.fentanylsolutions.mobrewind.common.item.ModItems;
 import org.fentanylsolutions.mobrewind.config.DebugConfig;
 import org.fentanylsolutions.mobrewind.config.MobConfig;
@@ -39,6 +40,7 @@ public class CommonProxy {
     }
 
     public void postInit(FMLPostInitializationEvent event) {
+        BoneSerpentLoot.resolveBoneBlock();
         ModEntities.registerSpawns();
     }
 

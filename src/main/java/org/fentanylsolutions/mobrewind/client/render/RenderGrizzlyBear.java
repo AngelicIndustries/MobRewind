@@ -7,6 +7,7 @@ package org.fentanylsolutions.mobrewind.client.render;
 
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -41,7 +42,7 @@ public final class RenderGrizzlyBear extends RenderLiving {
     }
 
     @Override
-    public void doRender(EntityLivingBase entity, double x, double y, double z, float yaw, float partialTicks) {
+    public void doRender(EntityLiving entity, double x, double y, double z, float yaw, float partialTicks) {
         GlStateSnapshot state = GlStateSnapshot.capture();
         boolean polygonOffset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
         float polygonOffsetFactor = GL11.glGetFloat(GL11.GL_POLYGON_OFFSET_FACTOR);

@@ -1,7 +1,9 @@
 package org.fentanylsolutions.mobrewind;
 
+import org.fentanylsolutions.mobrewind.client.render.RenderBoneSerpent;
 import org.fentanylsolutions.mobrewind.client.render.RenderGrizzlyBear;
 import org.fentanylsolutions.mobrewind.client.render.RenderRoadrunner;
+import org.fentanylsolutions.mobrewind.common.entity.EntityBoneSerpent;
 import org.fentanylsolutions.mobrewind.common.entity.EntityGrizzlyBear;
 import org.fentanylsolutions.mobrewind.common.entity.EntityRoadrunner;
 
@@ -15,5 +17,6 @@ public class ClientProxy extends CommonProxy {
         super.preInit(event);
         RenderingRegistry.registerEntityRenderingHandler(EntityGrizzlyBear.class, new RenderGrizzlyBear());
         RenderingRegistry.registerEntityRenderingHandler(EntityRoadrunner.class, new RenderRoadrunner());
+        RenderingRegistry.registerEntityRenderingHandler(EntityBoneSerpent.class, new RenderBoneSerpent());
     }
 }

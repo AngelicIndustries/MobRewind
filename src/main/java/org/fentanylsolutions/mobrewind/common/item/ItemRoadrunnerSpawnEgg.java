@@ -1,5 +1,6 @@
 package org.fentanylsolutions.mobrewind.common.item;
 
+import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
@@ -28,6 +29,10 @@ public final class ItemRoadrunnerSpawnEgg extends Item {
     public boolean requiresMultipleRenderPasses() {
         return true;
     }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerIcons(IIconRegister iconRegister) {}
 
     @Override
     @SideOnly(Side.CLIENT)

@@ -7,7 +7,7 @@ package org.fentanylsolutions.mobrewind.client.render;
 
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.util.ResourceLocation;
 
 import org.fentanylsolutions.mobrewind.MobRewind;
@@ -30,7 +30,7 @@ public final class RenderRoadrunner extends RenderLiving {
     }
 
     @Override
-    public void doRender(EntityLivingBase entity, double x, double y, double z, float yaw, float partialTicks) {
+    public void doRender(EntityLiving entity, double x, double y, double z, float yaw, float partialTicks) {
         GlStateSnapshot state = GlStateSnapshot.capture();
         try {
             super.doRender(entity, x, y, z, yaw, partialTicks);

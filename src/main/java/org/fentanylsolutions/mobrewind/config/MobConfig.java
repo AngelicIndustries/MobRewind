@@ -19,6 +19,15 @@ public final class MobConfig {
     @Config.RequiresMcRestart
     public static boolean enableRoadrunnerSpawning = true;
 
+    @Config.Comment("Allow Mob Rewind to add Bone Serpents to its built-in Nether lava spawns.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableBoneSerpentSpawning = true;
+
+    @Config.Comment("Prevent Bone Serpents from proactively hunting players and villagers. They still retaliate when attacked.")
+    @Config.DefaultBoolean(false)
+    public static boolean neutralBoneSerpents = false;
+
     @Config.Comment("Allow Grizzly Bears to drop the rare Bear Dust item on death.")
     @Config.DefaultBoolean(true)
     public static boolean enableBearDustDrops = true;
