@@ -23,5 +23,9 @@ public final class MobConfig {
     @Config.DefaultBoolean(true)
     public static boolean enableBearDustDrops = true;
 
+    @Config.Comment("Allow Roadrunner Boots to prevent Soul Sand's movement slowdown.")
+    @Config.DefaultBoolean(true)
+    public static boolean roadrunnerBootsIgnoreSoulSandSlowdown = true;
+
     private MobConfig() {}
 }

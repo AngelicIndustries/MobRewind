@@ -7,6 +7,7 @@ package org.fentanylsolutions.mobrewind.common.event;
 
 import java.util.UUID;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
@@ -18,6 +19,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 
 import org.fentanylsolutions.mobrewind.common.item.ModItems;
+import org.fentanylsolutions.mobrewind.config.MobConfig;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
@@ -32,6 +34,11 @@ public final class RoadrunnerBootsHandler {
 
     public static void register() {
         MinecraftForge.EVENT_BUS.register(new RoadrunnerBootsHandler());
+    }
+
+    public static boolean ignoresSoulSandSlowdown(Entity entity) {
+        return MobConfig.roadrunnerBootsIgnoreSoulSandSlowdown && entity instanceof EntityPlayer
+            && isWearingRoadrunnerBoots((EntityPlayer) entity);
     }
 
     @SubscribeEvent

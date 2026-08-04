@@ -175,31 +175,9 @@ public class EntityRoadrunner extends EntityAnimal implements IModernBabyGrowthA
 
     @Override
     public boolean attackEntityFrom(DamageSource source, float amount) {
-        boolean directImmunity = isDirectlyImmuneTo(source);
-        boolean landedAnvil = isDamageType(source, DamageSource.inWall, "inWall") && isInsideAnvil();
-        boolean fallingAnvil = isDamageType(source, DamageSource.fallingBlock, "fallingBlock")
-            && hasNearbyFallingAnvil();
-        MobRewind.debug(
-            "roadrunner_damage side={} id={} type={} sourceClass={} amount={} health={} directImmune={}"
-                + " landedAnvil={} fallingAnvil={} position=({},{},{})",
-            worldObj.isRemote ? "CLIENT" : "SERVER",
-            getEntityId(),
-            source == null ? "null" : source.getDamageType(),
-            source == null ? "null"
-                : source.getClass()
-                    .getName(),
-            amount,
-            getHealth(),
-            directImmunity,
-            landedAnvil,
-            fallingAnvil,
-            posX,
-            posY,
-            posZ);
-        if (directImmunity || landedAnvil || fallingAnvil) return false;
-        boolean damaged = super.attackEntityFrom(source, amount);
-        MobRewind.debug("roadrunner_damage_result id={} applied={} health={}", getEntityId(), damaged, getHealth());
-        return damaged;
+        if (isDirectlyImmuneTo(source) || isDamageType(source, DamageSource.inWall, "inWall") && isInsideAnvil()
+            || isDamageType(source, DamageSource.fallingBlock, "fallingBlock") && hasNearbyFallingAnvil()) return false;
+        return super.attackEntityFrom(source, amount);
     }
 
     static boolean isDirectlyImmuneTo(DamageSource source) {

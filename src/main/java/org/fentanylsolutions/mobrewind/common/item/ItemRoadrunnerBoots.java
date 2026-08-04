@@ -18,6 +18,7 @@ import net.minecraft.util.StatCollector;
 
 import org.fentanylsolutions.mobrewind.MobRewind;
 import org.fentanylsolutions.mobrewind.client.model.ModelRoadrunnerBoots;
+import org.fentanylsolutions.mobrewind.config.MobConfig;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -45,6 +46,10 @@ public final class ItemRoadrunnerBoots extends ItemArmor {
     @SuppressWarnings({ "rawtypes", "unchecked" })
     public void addInformation(ItemStack stack, EntityPlayer player, List tooltip, boolean advanced) {
         tooltip.add(EnumChatFormatting.BLUE + StatCollector.translateToLocal("item.roadrunner_boots.desc"));
+        if (MobConfig.roadrunnerBootsIgnoreSoulSandSlowdown) {
+            tooltip
+                .add(EnumChatFormatting.BLUE + StatCollector.translateToLocal("item.roadrunner_boots.soul_sand_desc"));
+        }
     }
 
     @Override

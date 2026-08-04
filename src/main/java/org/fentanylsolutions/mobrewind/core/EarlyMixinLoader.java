@@ -22,6 +22,7 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
     public List<String> getMixins(Set<String> loadedCoreMods) {
         return Arrays.asList(
             "minecraft.AccessorEntity",
+            "minecraft.MixinBlockSoulSand",
             "minecraft.MixinEntityMoveHelper",
             "minecraft.MixinEntityPlayer",
             "minecraft.MixinPathNavigate");
