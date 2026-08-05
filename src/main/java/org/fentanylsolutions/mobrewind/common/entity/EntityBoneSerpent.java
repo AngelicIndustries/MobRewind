@@ -527,6 +527,8 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
 
     public void mobrewind$attemptStruggleEscape(EntityPlayer player) {
         if (worldObj.isRemote || !isDragging(player)) return;
+        // Call the sound directly: struggle feedback must not animate a jaw clamped around the player.
+        playSound(getHurtSound(), 0.8F, 0.95F + rand.nextFloat() * 0.1F);
         boolean escaped = struggleSucceeds(rand.nextDouble(), MobConfig.boneSerpentStruggleEscapeChance);
         MobRewind.debug(
             "Player {} struggled against Bone Serpent {} (escaped={})",

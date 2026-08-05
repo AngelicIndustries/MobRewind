@@ -32,6 +32,7 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         if (FMLLaunchHandler.side()
             .isClient()) {
             mixins.add("minecraft.client.MixinEntityRenderer");
+            mixins.add("minecraft.client.MixinMinecraft");
         }
         return mixins;
     }
