@@ -5,9 +5,12 @@
  */
 package org.fentanylsolutions.mobrewind.client.render;
 
+import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.entity.RenderLiving;
+import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 
@@ -44,7 +47,11 @@ public final class RenderBoneSerpent extends RenderLiving {
         GlStateSnapshot state = GlStateSnapshot.capture();
         try {
             super.doRender(entity, x, y, z, yaw, partialTicks);
-            renderSegments((EntityBoneSerpent) entity, x, y, z, partialTicks);
+            EntityBoneSerpent serpent = (EntityBoneSerpent) entity;
+            renderSegments(serpent, x, y, z, partialTicks);
+            if (RenderManager.debugBoundingBox && !serpent.isInvisible()) {
+                renderSegmentHitboxes(serpent, x, y, z, partialTicks);
+            }
         } finally {
             state.restore();
         }
@@ -83,6 +90,40 @@ public final class RenderBoneSerpent extends RenderLiving {
             GL11.glColor4f(1, 1, 1, 1);
             GL11.glPopMatrix();
         }
+    }
+
+    /** RenderManager only knows about the parent entity, so transient multipart boxes need drawing explicitly. */
+    private static void renderSegmentHitboxes(EntityBoneSerpent serpent, double x, double y, double z,
+        float partialTicks) {
+        double parentX = interpolate(serpent.lastTickPosX, serpent.posX, partialTicks);
+        double parentY = interpolate(serpent.lastTickPosY, serpent.posY, partialTicks);
+        double parentZ = interpolate(serpent.lastTickPosZ, serpent.posZ, partialTicks);
+
+        GL11.glDepthMask(false);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glDisable(GL11.GL_BLEND);
+        for (EntityBoneSerpentPart part : serpent.getSegments()) {
+            if (!part.isActive()) continue;
+            double partX = x + interpolate(part.lastTickPosX, part.posX, partialTicks) - parentX;
+            double partY = y + interpolate(part.lastTickPosY, part.posY, partialTicks) - parentY;
+            double partZ = z + interpolate(part.lastTickPosZ, part.posZ, partialTicks) - parentZ;
+            double radius = part.width / 2;
+            AxisAlignedBB hitbox = AxisAlignedBB.getBoundingBox(
+                partX - radius,
+                partY,
+                partZ - radius,
+                partX + radius,
+                partY + part.height,
+                partZ + radius);
+            RenderGlobal.drawOutlinedBoundingBox(hitbox, 0xFFFFFF);
+        }
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glEnable(GL11.GL_LIGHTING);
+        GL11.glEnable(GL11.GL_CULL_FACE);
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glDepthMask(true);
     }
 
     @Override

@@ -1,12 +1,13 @@
 package org.fentanylsolutions.mobrewind.core;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
 import org.fentanylsolutions.fentlib.core.FentEarlyMixinLoader;
 import org.fentanylsolutions.mobrewind.MobRewind;
 
+import cpw.mods.fml.relauncher.FMLLaunchHandler;
 import cpw.mods.fml.relauncher.IFMLLoadingPlugin;
 
 @SuppressWarnings("unused")
@@ -20,11 +21,17 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
 
     @Override
     public List<String> getMixins(Set<String> loadedCoreMods) {
-        return Arrays.asList(
-            "minecraft.AccessorEntity",
-            "minecraft.MixinBlockSoulSand",
-            "minecraft.MixinEntityMoveHelper",
-            "minecraft.MixinEntityPlayer",
-            "minecraft.MixinPathNavigate");
+        List<String> mixins = new ArrayList<>();
+        mixins.add("minecraft.AccessorEntity");
+        mixins.add("minecraft.AccessorEntityAITasks");
+        mixins.add("minecraft.MixinBlockSoulSand");
+        mixins.add("minecraft.MixinEntityMoveHelper");
+        mixins.add("minecraft.MixinEntityPlayer");
+        mixins.add("minecraft.MixinPathNavigate");
+        if (FMLLaunchHandler.side()
+            .isClient()) {
+            mixins.add("minecraft.client.MixinEntityRenderer");
+        }
+        return mixins;
     }
 }

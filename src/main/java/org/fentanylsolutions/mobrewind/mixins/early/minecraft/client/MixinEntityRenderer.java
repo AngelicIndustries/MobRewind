@@ -1,0 +1,63 @@
+package org.fentanylsolutions.mobrewind.mixins.early.minecraft.client;
+
+import java.util.List;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.EntityRenderer;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.Vec3;
+
+import org.fentanylsolutions.mobrewind.common.entity.EntityBoneSerpent;
+import org.fentanylsolutions.mobrewind.common.entity.EntityBoneSerpentPart;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+
+@Mixin(EntityRenderer.class)
+public abstract class MixinEntityRenderer {
+
+    private static final double BONE_SERPENT_MAX_REACH = EntityBoneSerpent.MAX_SEGMENTS * 0.9D + 1;
+
+    @Shadow
+    private Minecraft mc;
+
+    /**
+     * The vanilla chunk query only contributes multipart children after their parent's own box intersects the query.
+     * A Bone Serpent's head-sized parent box does not cover its tail, so look for nearby parents using the maximum
+     * chain reach and contribute only their transient active hitboxes to vanilla's ordinary ray test.
+     */
+    @ModifyExpressionValue(
+        method = "getMouseOver",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/multiplayer/WorldClient;getEntitiesWithinAABBExcludingEntity(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/AxisAlignedBB;)Ljava/util/List;"),
+        require = 1)
+    private List<Entity> mobrewind$includeBoneSerpentParts(List<Entity> candidates, float partialTicks) {
+        EntityLivingBase viewer = mc.renderViewEntity;
+        if (viewer == null || mc.playerController == null) return candidates;
+
+        double reach = mc.playerController.extendedReach() ? 6
+            : Math.min(mc.playerController.getBlockReachDistance(), 3);
+        Vec3 look = viewer.getLook(partialTicks);
+        AxisAlignedBB rayBounds = viewer.boundingBox
+            .addCoord(look.xCoord * reach, look.yCoord * reach, look.zCoord * reach)
+            .expand(1, 1, 1);
+        AxisAlignedBB parentSearch = rayBounds
+            .expand(BONE_SERPENT_MAX_REACH, BONE_SERPENT_MAX_REACH, BONE_SERPENT_MAX_REACH);
+
+        @SuppressWarnings("unchecked")
+        List<EntityBoneSerpent> serpents = mc.theWorld.getEntitiesWithinAABB(EntityBoneSerpent.class, parentSearch);
+        for (EntityBoneSerpent serpent : serpents) {
+            for (EntityBoneSerpentPart part : serpent.getSegments()) {
+                if (part.isActive() && part.boundingBox.intersectsWith(rayBounds) && !candidates.contains(part)) {
+                    candidates.add(part);
+                }
+            }
+        }
+        return candidates;
+    }
+}

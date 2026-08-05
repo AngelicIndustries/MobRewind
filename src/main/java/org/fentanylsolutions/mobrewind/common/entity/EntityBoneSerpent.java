@@ -7,9 +7,11 @@ package org.fentanylsolutions.mobrewind.common.entity;
 
 import java.util.List;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.command.IEntitySelector;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.IEntityMultiPart;
@@ -17,6 +19,7 @@ import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
 import net.minecraft.entity.ai.EntityAILookIdle;
 import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
+import net.minecraft.entity.ai.EntityAITasks;
 import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.boss.EntityDragonPart;
 import net.minecraft.entity.monster.EntityMob;
@@ -42,6 +45,7 @@ import org.fentanylsolutions.mobrewind.common.entity.ai.BoneSerpentAIRandomSwimm
 import org.fentanylsolutions.mobrewind.common.item.BoneSerpentLoot;
 import org.fentanylsolutions.mobrewind.common.item.ModItems;
 import org.fentanylsolutions.mobrewind.config.MobConfig;
+import org.fentanylsolutions.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
 
 import cpw.mods.fml.common.registry.IEntityAdditionalSpawnData;
 import io.netty.buffer.ByteBuf;
@@ -52,6 +56,7 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     public static final int MAX_SEGMENTS = 14;
 
     private static final double SEGMENT_RADIUS = 0.9D;
+    private static final double SEGMENT_BEND_STIFFNESS = 0.2D;
     private static final int LEGACY_RANDOM_SWIM_CHANCE = 5;
     private static final int LEGACY_BREACH_CHANCE = 7;
 
@@ -59,6 +64,17 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
 
     public int jumpCooldown;
     private int segmentCount = MIN_SEGMENTS;
+    private int mobrewind$debugMoveTargetTick = -1;
+    private int mobrewind$debugPursuitPhaseTick = -1;
+    private double mobrewind$debugMoveTargetX;
+    private double mobrewind$debugMoveTargetY;
+    private double mobrewind$debugMoveTargetZ;
+    private double mobrewind$debugMoveTargetSpeed;
+    private double mobrewind$debugSampleX = Double.NaN;
+    private double mobrewind$debugSampleY = Double.NaN;
+    private double mobrewind$debugSampleZ = Double.NaN;
+    private boolean mobrewind$debugMoveTargetUpdating;
+    private String mobrewind$debugPursuitPhase = "never";
 
     public EntityBoneSerpent(World world) {
         super(world);
@@ -129,6 +145,7 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         }
         updateSegmentPositions();
         if (!worldObj.isRemote) pushEntitiesFromSegments();
+        mobrewind$debugPursuitWatchdog();
     }
 
     private void updateSegmentPositions() {
@@ -147,27 +164,51 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
                 continue;
             }
 
-            float predecessorYaw = predecessor.prevRotationYaw;
-            double targetX = predecessor.prevPosX
-                + MathHelper.sin(predecessorYaw * (float) Math.PI / 180) * SEGMENT_RADIUS;
-            double targetY = predecessor.prevPosY;
-            double targetZ = predecessor.prevPosZ
-                - MathHelper.cos(predecessorYaw * (float) Math.PI / 180) * SEGMENT_RADIUS;
-            if (part.ticksExisted == 0 || part.getDistanceSq(targetX, targetY, targetZ) > 16) {
-                part.setPosition(targetX, targetY, targetZ);
+            // One forward-reaching position-based pass: enforce exact link length, then relax each link toward its
+            // predecessor's trailing tangent. Distance-only chains preserve arbitrary arches forever; the bend
+            // constraint lets a stopped serpent settle without reintroducing copied-transform oscillation.
+            double offsetX = part.posX - predecessor.posX;
+            double offsetY = part.posY - predecessor.posY;
+            double offsetZ = part.posZ - predecessor.posZ;
+            double distanceSquared = offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ;
+            boolean reset = part.ticksExisted == 0 || distanceSquared < 1.0E-8D || distanceSquared > 16;
+            double yaw = predecessor.rotationYaw * Math.PI / 180;
+            double pitch = predecessor.rotationPitch * Math.PI / 180;
+            double horizontal = Math.cos(pitch);
+            double desiredX = Math.sin(yaw) * horizontal;
+            double desiredY = Math.sin(pitch);
+            double desiredZ = -Math.cos(yaw) * horizontal;
+            if (!reset) {
+                double inverseDistance = 1 / Math.sqrt(distanceSquared);
+                offsetX *= inverseDistance;
+                offsetY *= inverseDistance;
+                offsetZ *= inverseDistance;
+                double retain = 1 - SEGMENT_BEND_STIFFNESS;
+                desiredX = offsetX * retain + desiredX * SEGMENT_BEND_STIFFNESS;
+                desiredY = offsetY * retain + desiredY * SEGMENT_BEND_STIFFNESS;
+                desiredZ = offsetZ * retain + desiredZ * SEGMENT_BEND_STIFFNESS;
+                double blendedLength = Math.sqrt(desiredX * desiredX + desiredY * desiredY + desiredZ * desiredZ);
+                if (blendedLength > 1.0E-8D) {
+                    desiredX /= blendedLength;
+                    desiredY /= blendedLength;
+                    desiredZ /= blendedLength;
+                }
+            }
+            double targetX = predecessor.posX + desiredX * SEGMENT_RADIUS;
+            double targetY = predecessor.posY + desiredY * SEGMENT_RADIUS;
+            double targetZ = predecessor.posZ + desiredZ * SEGMENT_RADIUS;
+            part.setPosition(targetX, targetY, targetZ);
+            if (reset) {
                 part.prevPosX = part.lastTickPosX = targetX;
                 part.prevPosY = part.lastTickPosY = targetY;
                 part.prevPosZ = part.lastTickPosZ = targetZ;
-            } else {
-                part.setPosition(targetX, targetY, targetZ);
             }
             double deltaX = predecessor.posX - part.posX;
             double deltaY = predecessor.posY - part.posY;
             double deltaZ = predecessor.posZ - part.posZ;
-            double horizontal = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
-            float targetPitch = (float) (-Math.atan2(deltaY, horizontal) * 180 / Math.PI);
-            part.rotationPitch = limitAngle(part.rotationPitch, targetPitch, 5);
-            part.rotationYaw = predecessorYaw;
+            horizontal = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+            part.rotationYaw = (float) (Math.atan2(deltaZ, deltaX) * 180 / Math.PI) - 90;
+            part.rotationPitch = (float) (-Math.atan2(deltaY, horizontal) * 180 / Math.PI);
             ++part.ticksExisted;
             predecessor = part;
         }
@@ -195,9 +236,29 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         return handleLavaMovement();
     }
 
+    /** True when the center is resting exactly above liquid while another part of the hitbox touches an edge. */
+    public boolean isOverLiquidSurface() {
+        int x = MathHelper.floor_double(posX);
+        int z = MathHelper.floor_double(posZ);
+        Material feetMaterial = worldObj.getBlock(x, MathHelper.floor_double(boundingBox.minY + 0.01D), z)
+            .getMaterial();
+        if (feetMaterial == Material.water || feetMaterial == Material.lava) return false;
+        Material belowMaterial = worldObj.getBlock(x, MathHelper.floor_double(boundingBox.minY - 0.01D), z)
+            .getMaterial();
+        return belowMaterial == Material.water || belowMaterial == Material.lava;
+    }
+
     /** Called by the EntityMoveHelper mixin; its fields cannot otherwise be replaced cleanly in 1.7. */
     public void mobrewind$updateLiquidMoveHelper(double targetX, double targetY, double targetZ, double speed,
         boolean updating) {
+        if (MobRewind.isDebugMode()) {
+            mobrewind$debugMoveTargetTick = ticksExisted;
+            mobrewind$debugMoveTargetX = targetX;
+            mobrewind$debugMoveTargetY = targetY;
+            mobrewind$debugMoveTargetZ = targetZ;
+            mobrewind$debugMoveTargetSpeed = speed;
+            mobrewind$debugMoveTargetUpdating = updating;
+        }
         motionY += 0.005D;
         if (!updating) {
             setAIMoveSpeed(0);
@@ -211,18 +272,111 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
             setAIMoveSpeed(0);
             return;
         }
-        float targetYaw = (float) (Math.atan2(deltaZ, deltaX) * 180 / Math.PI) - 90;
-        rotationYaw = limitAngle(rotationYaw, targetYaw, 10);
-        renderYawOffset = rotationYaw;
-        rotationYawHead = rotationYaw;
+        double horizontal = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+        if (horizontal > 1.0E-5D) {
+            float targetYaw = (float) (Math.atan2(deltaZ, deltaX) * 180 / Math.PI) - 90;
+            rotationYaw = limitAngle(rotationYaw, targetYaw, 10);
+            renderYawOffset = rotationYaw;
+            rotationYawHead = rotationYaw;
+        }
         float movement = (float) (speed
             * getEntityAttribute(SharedMonsterAttributes.movementSpeed).getAttributeValue());
         setAIMoveSpeed(movement * 0.02F);
-        double horizontal = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
         float targetPitch = MathHelper.clamp_float((float) (-Math.atan2(deltaY, horizontal) * 180 / Math.PI), -85, 85);
+        // Preserve the source controller's passive buoyancy, but cancel it while actively descending. Otherwise the
+        // proportional correction reaches an equilibrium above its destination and can never satisfy a depth goal.
+        if (deltaY < 0) motionY -= 0.005D;
         motionY += getAIMoveSpeed() * deltaY * 0.6D;
         rotationPitch = limitAngle(rotationPitch, targetPitch, 1);
-        moveForward = MathHelper.cos(rotationPitch * (float) Math.PI / 180) * movement;
+        moveForward = horizontal > 0.05D ? MathHelper.cos(rotationPitch * (float) Math.PI / 180) * movement : 0;
+    }
+
+    public void mobrewind$recordPursuitDebugState(String phase) {
+        if (!MobRewind.isDebugMode()) return;
+        mobrewind$debugPursuitPhase = phase;
+        mobrewind$debugPursuitPhaseTick = ticksExisted;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void mobrewind$debugPursuitWatchdog() {
+        if (worldObj.isRemote || !MobRewind.isDebugMode() || ticksExisted % 20 != 0) return;
+        EntityLivingBase target = getAttackTarget();
+        if (target == null) return;
+
+        double moved = Double.isNaN(mobrewind$debugSampleX) ? Double.NaN
+            : Math.sqrt(getDistanceSq(mobrewind$debugSampleX, mobrewind$debugSampleY, mobrewind$debugSampleZ));
+        mobrewind$debugSampleX = posX;
+        mobrewind$debugSampleY = posY;
+        mobrewind$debugSampleZ = posZ;
+
+        double highestBodyY = boundingBox.maxY;
+        for (EntityBoneSerpentPart part : segments) {
+            if (part.isActive()) highestBodyY = Math.max(highestBodyY, part.boundingBox.maxY);
+        }
+        StringBuilder activeTasks = new StringBuilder();
+        List<EntityAITasks.EntityAITaskEntry> executingTasks = ((AccessorEntityAITasks) (Object) tasks)
+            .mobrewind$getExecutingTaskEntries();
+        for (EntityAITasks.EntityAITaskEntry entry : executingTasks) {
+            if (activeTasks.length() > 0) activeTasks.append(',');
+            activeTasks.append(entry.priority)
+                .append(':')
+                .append(
+                    entry.action.getClass()
+                        .getSimpleName());
+        }
+        MobRewind.debug(
+            "bone_serpent_watchdog serpent={} phase={} phaseAge={} activeTasks=[{}] pos=({},{},{}) bboxY=({},{}) highestBodyY={} moved1s={} motion=({},{},{}) moveForward={} aiMoveSpeed={} moveTarget=({},{},{}) moveSpeed={} moveUpdating={} moveAge={} target={} targetPos=({},{},{}) targetDistance={} canSee={} jumpCooldown={} pitch={} onGround={} collidedH={} collidedV={} inWater={} inLava={} navigatorNoPath={} blocks=(feet:{},center:{},head:{},below:{})",
+            getEntityId(),
+            mobrewind$debugPursuitPhase,
+            mobrewind$debugPursuitPhaseTick < 0 ? -1 : ticksExisted - mobrewind$debugPursuitPhaseTick,
+            activeTasks,
+            mobrewind$rounded(posX),
+            mobrewind$rounded(posY),
+            mobrewind$rounded(posZ),
+            mobrewind$rounded(boundingBox.minY),
+            mobrewind$rounded(boundingBox.maxY),
+            mobrewind$rounded(highestBodyY),
+            mobrewind$rounded(moved),
+            mobrewind$rounded(motionX),
+            mobrewind$rounded(motionY),
+            mobrewind$rounded(motionZ),
+            mobrewind$rounded(moveForward),
+            mobrewind$rounded(getAIMoveSpeed()),
+            mobrewind$rounded(mobrewind$debugMoveTargetX),
+            mobrewind$rounded(mobrewind$debugMoveTargetY),
+            mobrewind$rounded(mobrewind$debugMoveTargetZ),
+            mobrewind$rounded(mobrewind$debugMoveTargetSpeed),
+            mobrewind$debugMoveTargetUpdating,
+            mobrewind$debugMoveTargetTick < 0 ? -1 : ticksExisted - mobrewind$debugMoveTargetTick,
+            target.getEntityId(),
+            mobrewind$rounded(target.posX),
+            mobrewind$rounded(target.posY),
+            mobrewind$rounded(target.posZ),
+            mobrewind$rounded(getDistanceToEntity(target)),
+            getEntitySenses().canSee(target),
+            jumpCooldown,
+            mobrewind$rounded(rotationPitch),
+            onGround,
+            isCollidedHorizontally,
+            isCollidedVertically,
+            isInWater(),
+            isInLava(),
+            getNavigator().noPath(),
+            mobrewind$blockAt(posX, boundingBox.minY + 0.01D, posZ),
+            mobrewind$blockAt(posX, posY, posZ),
+            mobrewind$blockAt(posX, boundingBox.maxY - 0.01D, posZ),
+            mobrewind$blockAt(posX, boundingBox.minY - 0.01D, posZ));
+    }
+
+    private String mobrewind$blockAt(double x, double y, double z) {
+        Block block = worldObj
+            .getBlock(MathHelper.floor_double(x), MathHelper.floor_double(y), MathHelper.floor_double(z));
+        return String.valueOf(Block.blockRegistry.getNameForObject(block));
+    }
+
+    private static double mobrewind$rounded(double value) {
+        if (Double.isNaN(value) || Double.isInfinite(value)) return value;
+        return Math.round(value * 100) / 100D;
     }
 
     private static float limitAngle(float current, float target, float limit) {
