@@ -7,6 +7,7 @@ import org.fentanylsolutions.mobrewind.common.event.RoadrunnerBootsHandler;
 import org.fentanylsolutions.mobrewind.common.integration.OptionalIntegrations;
 import org.fentanylsolutions.mobrewind.common.item.BoneSerpentLoot;
 import org.fentanylsolutions.mobrewind.common.item.ModItems;
+import org.fentanylsolutions.mobrewind.common.network.MobRewindNetwork;
 import org.fentanylsolutions.mobrewind.config.DebugConfig;
 import org.fentanylsolutions.mobrewind.config.MobConfig;
 
@@ -28,6 +29,7 @@ public class CommonProxy {
             throw new IllegalStateException("Unable to register Mob Rewind configuration", exception);
         }
         RoadrunnerFoodRegistry.registerDefaults();
+        MobRewindNetwork.init();
         ModItems.register();
         ModernBabyGrowthHandler.register();
         RoadrunnerBootsHandler.register();

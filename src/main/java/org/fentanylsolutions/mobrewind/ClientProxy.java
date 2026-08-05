@@ -1,5 +1,6 @@
 package org.fentanylsolutions.mobrewind;
 
+import org.fentanylsolutions.mobrewind.client.BoneSerpentStruggleInput;
 import org.fentanylsolutions.mobrewind.client.render.RenderBoneSerpent;
 import org.fentanylsolutions.mobrewind.client.render.RenderGrizzlyBear;
 import org.fentanylsolutions.mobrewind.client.render.RenderRoadrunner;
@@ -15,6 +16,7 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
+        BoneSerpentStruggleInput.register();
         RenderingRegistry.registerEntityRenderingHandler(EntityGrizzlyBear.class, new RenderGrizzlyBear());
         RenderingRegistry.registerEntityRenderingHandler(EntityRoadrunner.class, new RenderRoadrunner());
         RenderingRegistry.registerEntityRenderingHandler(EntityBoneSerpent.class, new RenderBoneSerpent());

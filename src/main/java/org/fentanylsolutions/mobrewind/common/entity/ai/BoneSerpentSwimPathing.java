@@ -14,8 +14,8 @@ import org.fentanylsolutions.mobrewind.common.entity.EntityBoneSerpent;
 final class BoneSerpentSwimPathing {
 
     private static final double ROUTE_SAMPLE_DISTANCE = 0.75D;
-    // The liquid move helper's small upward bias makes it settle about 0.29 blocks above its requested Y. A target
-    // this deep still leaves room above a two-block-deep floor while keeping the head and animated body hidden.
+    private static final double ROUTE_SUBMERGENCE_CLEARANCE = 0.25D;
+    // This depth leaves room above a two-block-deep floor while keeping the head horns and animated body hidden.
     static final double SUBMERGED_CRUISE_DEPTH = 1.95D;
 
     private BoneSerpentSwimPathing() {}
@@ -37,17 +37,35 @@ final class BoneSerpentSwimPathing {
     }
 
     static boolean canOccupyLiquidAt(EntityBoneSerpent serpent, double x, double y, double z) {
-        if (!isLiquid(serpent, x, y, z)) return false;
         AxisAlignedBB sampleBox = serpent.boundingBox
             .getOffsetBoundingBox(x - serpent.posX, y - serpent.posY, z - serpent.posZ);
-        return serpent.worldObj.getCollidingBoundingBoxes(serpent, sampleBox)
-            .isEmpty();
+        if (!serpent.worldObj.getCollidingBoundingBoxes(serpent, sampleBox)
+            .isEmpty()) return false;
+
+        int minimumX = MathHelper.floor_double(sampleBox.minX + 1.0E-5D);
+        int maximumX = MathHelper.floor_double(sampleBox.maxX - 1.0E-5D);
+        int minimumY = MathHelper.floor_double(sampleBox.minY + 1.0E-5D);
+        int maximumY = MathHelper.floor_double(sampleBox.maxY + ROUTE_SUBMERGENCE_CLEARANCE - 1.0E-5D);
+        int minimumZ = MathHelper.floor_double(sampleBox.minZ + 1.0E-5D);
+        int maximumZ = MathHelper.floor_double(sampleBox.maxZ - 1.0E-5D);
+        for (int blockX = minimumX; blockX <= maximumX; ++blockX) {
+            for (int blockY = minimumY; blockY <= maximumY; ++blockY) {
+                for (int blockZ = minimumZ; blockZ <= maximumZ; ++blockZ) {
+                    if (!isLiquid(serpent, blockX, blockY, blockZ)) return false;
+                }
+            }
+        }
+        return true;
     }
 
     /** Returns a body-origin Y that keeps the entire hitbox beneath the current liquid surface. */
     static double findSubmergedCruiseY(EntityBoneSerpent serpent) {
-        int x = MathHelper.floor_double(serpent.posX);
-        int z = MathHelper.floor_double(serpent.posZ);
+        return findSubmergedCruiseY(serpent, serpent.posX, serpent.posZ);
+    }
+
+    static double findSubmergedCruiseY(EntityBoneSerpent serpent, double xPosition, double zPosition) {
+        int x = MathHelper.floor_double(xPosition);
+        int z = MathHelper.floor_double(zPosition);
         int liquidY = MathHelper.floor_double(serpent.posY);
         if (!isLiquid(serpent, x, liquidY, z) && isLiquid(serpent, x, liquidY - 1, z)) --liquidY;
         if (!isLiquid(serpent, x, liquidY, z)) return Double.NaN;
@@ -58,6 +76,17 @@ final class BoneSerpentSwimPathing {
         }
         double cruiseY = surfaceY - SUBMERGED_CRUISE_DEPTH;
         return isLiquid(serpent, x, MathHelper.floor_double(cruiseY), z) ? cruiseY : Double.NaN;
+    }
+
+    static double findDeepestSubmergedY(EntityBoneSerpent serpent, double x, double cruiseY, double z,
+        double requestedExtraDepth) {
+        double selectedY = cruiseY;
+        for (double extraDepth = 0.5D; extraDepth <= requestedExtraDepth + 1.0E-8D; extraDepth += 0.5D) {
+            double candidateY = cruiseY - extraDepth;
+            if (!canOccupyLiquidAt(serpent, x, candidateY, z)) break;
+            selectedY = candidateY;
+        }
+        return selectedY;
     }
 
     private static boolean isLiquid(EntityBoneSerpent serpent, double x, double y, double z) {

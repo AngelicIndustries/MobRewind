@@ -3,6 +3,7 @@ package org.fentanylsolutions.mobrewind.mixins.early.minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 
+import org.fentanylsolutions.mobrewind.common.entity.EntityBoneSerpent;
 import org.fentanylsolutions.mobrewind.common.entity.IModernKnockbackEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -10,6 +11,16 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(EntityPlayer.class)
 public abstract class MixinEntityPlayer {
+
+    @Redirect(
+        method = "updateRidden",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/EntityPlayer;isSneaking()Z"),
+        require = 1)
+    private boolean mobrewind$preventSneakEscapeFromBoneSerpent(EntityPlayer player) {
+        Entity riding = player.ridingEntity;
+        return !(riding instanceof EntityBoneSerpent && ((EntityBoneSerpent) riding).isDragging(player))
+            && player.isSneaking();
+    }
 
     @Redirect(
         method = "attackTargetEntityWithCurrentItem",

@@ -25,7 +25,7 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityRoadrunner.class, "roadrunner", ROADRUNNER_ID, MobRewind.MODID, 160, 3, true);
         EntityRegistry
-            .registerModEntity(EntityBoneSerpent.class, "bone_serpent", BONE_SERPENT_ID, MobRewind.MODID, 160, 3, true);
+            .registerModEntity(EntityBoneSerpent.class, "bone_serpent", BONE_SERPENT_ID, MobRewind.MODID, 160, 1, true);
     }
 
     public static void registerSpawns() {

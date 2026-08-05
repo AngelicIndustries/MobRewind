@@ -28,6 +28,30 @@ public final class MobConfig {
     @Config.DefaultBoolean(false)
     public static boolean neutralBoneSerpents = false;
 
+    @Config.Comment("Horizontal knockback strength used by Bone Serpent bites. Vanilla hostile-mob knockback is 0.4.")
+    @Config.DefaultDouble(1.2D)
+    @Config.RangeDouble(min = 0, max = 4)
+    public static double boneSerpentAttackKnockback = 1.2D;
+
+    @Config.Comment("Allow Bone Serpents to occasionally hold a bitten player and carry them back into liquid.")
+    @Config.DefaultBoolean(true)
+    public static boolean enableBoneSerpentDragging = true;
+
+    @Config.Comment("Chance that a successful Bone Serpent bite grabs an eligible player instead of knocking them away.")
+    @Config.DefaultDouble(0.25D)
+    @Config.RangeDouble(min = 0, max = 1)
+    public static double boneSerpentDragChance = 0.25D;
+
+    @Config.Comment("Chance for each left-click struggle attempt to escape a Bone Serpent's jaws.")
+    @Config.DefaultDouble(0.2D)
+    @Config.RangeDouble(min = 0, max = 1)
+    public static double boneSerpentStruggleEscapeChance = 0.2D;
+
+    @Config.Comment("Maximum number of ticks a Bone Serpent may hold a player.")
+    @Config.DefaultInt(100)
+    @Config.RangeInt(min = 20, max = 1200)
+    public static int boneSerpentMaximumDragTicks = 100;
+
     @Config.Comment("Allow Grizzly Bears to drop the rare Bear Dust item on death.")
     @Config.DefaultBoolean(true)
     public static boolean enableBearDustDrops = true;

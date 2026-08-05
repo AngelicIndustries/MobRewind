@@ -31,6 +31,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
@@ -38,16 +39,15 @@ import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 
 import org.fentanylsolutions.mobrewind.MobRewind;
-import org.fentanylsolutions.mobrewind.common.entity.ai.BoneSerpentAIFindLava;
-import org.fentanylsolutions.mobrewind.common.entity.ai.BoneSerpentAIJump;
-import org.fentanylsolutions.mobrewind.common.entity.ai.BoneSerpentAIMeleeJump;
-import org.fentanylsolutions.mobrewind.common.entity.ai.BoneSerpentAIRandomSwimming;
+import org.fentanylsolutions.mobrewind.common.entity.ai.BoneSerpentLocomotion;
 import org.fentanylsolutions.mobrewind.common.item.BoneSerpentLoot;
 import org.fentanylsolutions.mobrewind.common.item.ModItems;
 import org.fentanylsolutions.mobrewind.config.MobConfig;
 import org.fentanylsolutions.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
 
 import cpw.mods.fml.common.registry.IEntityAdditionalSpawnData;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
 
 public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IEntityAdditionalSpawnData {
@@ -56,25 +56,31 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     public static final int MAX_SEGMENTS = 14;
 
     private static final double SEGMENT_RADIUS = 0.9D;
-    private static final double SEGMENT_BEND_STIFFNESS = 0.2D;
-    private static final int LEGACY_RANDOM_SWIM_CHANCE = 5;
-    private static final int LEGACY_BREACH_CHANCE = 7;
+    private static final double MAX_COLLIDED_SEGMENT_GAP_SQUARED = 1.35D * 1.35D;
+    private static final double DRAGGED_PLAYER_MOUTH_DISTANCE = 1.1D;
+    private static final float MAX_MOUTH_OPEN_PROGRESS = 5;
+    private static final int MOUTH_OPEN_WATCHER = 20;
+    private static final int SOUND_MOUTH_OPEN_TICKS = 12;
 
     private final EntityBoneSerpentPart[] segments = new EntityBoneSerpentPart[MAX_SEGMENTS];
+    private final BoneSerpentTrail segmentTrail = new BoneSerpentTrail();
+    private final double[] segmentTrailSample = new double[3];
+    private final double[] directLandVelocity = new double[3];
+    private final BoneSerpentLocomotion locomotion;
 
     public int jumpCooldown;
+    public float previousMouthOpenProgress;
+    public float mouthOpenProgress;
     private int segmentCount = MIN_SEGMENTS;
-    private int mobrewind$debugMoveTargetTick = -1;
+    private int draggedVictimTicks;
+    private int soundMouthOpenTicks;
+    private boolean attackLunging;
     private int mobrewind$debugPursuitPhaseTick = -1;
-    private double mobrewind$debugMoveTargetX;
-    private double mobrewind$debugMoveTargetY;
-    private double mobrewind$debugMoveTargetZ;
-    private double mobrewind$debugMoveTargetSpeed;
     private double mobrewind$debugSampleX = Double.NaN;
     private double mobrewind$debugSampleY = Double.NaN;
     private double mobrewind$debugSampleZ = Double.NaN;
-    private boolean mobrewind$debugMoveTargetUpdating;
     private String mobrewind$debugPursuitPhase = "never";
+    private int mobrewind$tailRecoveryTraceAge = -1;
 
     public EntityBoneSerpent(World world) {
         super(world);
@@ -85,8 +91,15 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         for (int index = 0; index < segments.length; ++index) {
             segments[index] = new EntityBoneSerpentPart(this, index);
         }
+        locomotion = new BoneSerpentLocomotion(this);
         if (!world.isRemote) setSegmentCount(MIN_SEGMENTS + rand.nextInt(8));
         configureTasks();
+    }
+
+    @Override
+    protected void entityInit() {
+        super.entityInit();
+        dataWatcher.addObject(MOUTH_OPEN_WATCHER, Byte.valueOf((byte) 0));
     }
 
     @Override
@@ -99,12 +112,8 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     }
 
     private void configureTasks() {
-        tasks.addTask(0, new BoneSerpentAIFindLava(this));
-        tasks.addTask(1, new BoneSerpentAIMeleeJump(this));
-        tasks.addTask(2, new BoneSerpentAIJump(this, LEGACY_BREACH_CHANCE));
-        tasks.addTask(3, new BoneSerpentAIRandomSwimming(this, 1, LEGACY_RANDOM_SWIM_CHANCE));
-        tasks.addTask(4, new EntityAILookIdle(this));
-        tasks.addTask(5, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
+        tasks.addTask(0, new EntityAILookIdle(this));
+        tasks.addTask(1, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
 
         targetTasks.addTask(1, new EntityAIHurtByTarget(this, true));
         IEntitySelector nonNeutralTarget = new IEntitySelector() {
@@ -132,6 +141,12 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     }
 
     @Override
+    protected void updateAITasks() {
+        super.updateAITasks();
+        locomotion.tick();
+    }
+
+    @Override
     public boolean isAIEnabled() {
         return true;
     }
@@ -139,17 +154,41 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     @Override
     public void onLivingUpdate() {
         super.onLivingUpdate();
+        previousMouthOpenProgress = mouthOpenProgress;
+        mouthOpenProgress = approach(mouthOpenProgress, isMouthOpen() ? MAX_MOUTH_OPEN_PROGRESS : 0, 1);
         if (jumpCooldown > 0) {
             --jumpCooldown;
             rotationPitch = (float) (-motionY * 180 / Math.PI);
         }
         updateSegmentPositions();
-        if (!worldObj.isRemote) pushEntitiesFromSegments();
+        if (!worldObj.isRemote) {
+            updateDraggedVictim();
+            updateMouthAnimationState();
+            pushEntitiesFromSegments();
+        }
         mobrewind$debugPursuitWatchdog();
     }
 
+    /**
+     * The 1.7 client normally stretches every mob correction across three ticks. That is visible as rubber-banding
+     * on a fast ballistic breach, even when the server sends an update every tick.
+     */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void setPositionAndRotation2(double x, double y, double z, float yaw, float pitch, int increments) {
+        super.setPositionAndRotation2(x, y, z, yaw, pitch, 1);
+    }
+
     private void updateSegmentPositions() {
-        Entity predecessor = this;
+        double headTravel = segmentTrail.update(posX, posY, posZ);
+        boolean traceTailRecovery = mobrewind$shouldTraceTailRecovery();
+        StringBuilder segmentTrace = traceTailRecovery ? new StringBuilder() : null;
+        double yaw = rotationYaw * Math.PI / 180;
+        double pitch = rotationPitch * Math.PI / 180;
+        double horizontal = Math.cos(pitch);
+        double fallbackX = Math.sin(yaw) * horizontal;
+        double fallbackY = Math.sin(pitch);
+        double fallbackZ = -Math.cos(yaw) * horizontal;
         int activeSegments = getSegmentCount();
         for (int index = 0; index < segments.length; ++index) {
             EntityBoneSerpentPart part = segments[index];
@@ -164,54 +203,212 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
                 continue;
             }
 
-            // One forward-reaching position-based pass: enforce exact link length, then relax each link toward its
-            // predecessor's trailing tangent. Distance-only chains preserve arbitrary arches forever; the bend
-            // constraint lets a stopped serpent settle without reintroducing copied-transform oscillation.
-            double offsetX = part.posX - predecessor.posX;
-            double offsetY = part.posY - predecessor.posY;
-            double offsetZ = part.posZ - predecessor.posZ;
-            double distanceSquared = offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ;
-            boolean reset = part.ticksExisted == 0 || distanceSquared < 1.0E-8D || distanceSquared > 16;
-            double yaw = predecessor.rotationYaw * Math.PI / 180;
-            double pitch = predecessor.rotationPitch * Math.PI / 180;
-            double horizontal = Math.cos(pitch);
-            double desiredX = Math.sin(yaw) * horizontal;
-            double desiredY = Math.sin(pitch);
-            double desiredZ = -Math.cos(yaw) * horizontal;
-            if (!reset) {
-                double inverseDistance = 1 / Math.sqrt(distanceSquared);
-                offsetX *= inverseDistance;
-                offsetY *= inverseDistance;
-                offsetZ *= inverseDistance;
-                double retain = 1 - SEGMENT_BEND_STIFFNESS;
-                desiredX = offsetX * retain + desiredX * SEGMENT_BEND_STIFFNESS;
-                desiredY = offsetY * retain + desiredY * SEGMENT_BEND_STIFFNESS;
-                desiredZ = offsetZ * retain + desiredZ * SEGMENT_BEND_STIFFNESS;
-                double blendedLength = Math.sqrt(desiredX * desiredX + desiredY * desiredY + desiredZ * desiredZ);
-                if (blendedLength > 1.0E-8D) {
-                    desiredX /= blendedLength;
-                    desiredY /= blendedLength;
-                    desiredZ /= blendedLength;
-                }
-            }
-            double targetX = predecessor.posX + desiredX * SEGMENT_RADIUS;
-            double targetY = predecessor.posY + desiredY * SEGMENT_RADIUS;
-            double targetZ = predecessor.posZ + desiredZ * SEGMENT_RADIUS;
-            part.setPosition(targetX, targetY, targetZ);
+            Entity predecessor = index == 0 ? this : segments[index - 1];
+            segmentTrail.sample(
+                posX,
+                posY,
+                posZ,
+                (index + 1) * SEGMENT_RADIUS,
+                fallbackX,
+                fallbackY,
+                fallbackZ,
+                segmentTrailSample);
+            double targetDeltaX = segmentTrailSample[0] - part.posX;
+            double targetDeltaY = segmentTrailSample[1] - part.posY;
+            double targetDeltaZ = segmentTrailSample[2] - part.posZ;
+            double oldPartX = part.posX;
+            double oldPartY = part.posY;
+            double oldPartZ = part.posZ;
+            double targetDistanceSquared = targetDeltaX * targetDeltaX + targetDeltaY * targetDeltaY
+                + targetDeltaZ * targetDeltaZ;
+            boolean reset = part.ticksExisted == 0 || targetDistanceSquared > 64
+                || part.ticksExisted % 20 == 0 && !worldObj.func_147461_a(part.boundingBox)
+                    .isEmpty();
             if (reset) {
-                part.prevPosX = part.lastTickPosX = targetX;
-                part.prevPosY = part.lastTickPosY = targetY;
-                part.prevPosZ = part.lastTickPosZ = targetZ;
+                placeSegmentAtSafeTarget(part, index);
+            } else if (targetDistanceSquared > 1.0E-10D) {
+                // The part performs vanilla's swept AABB offset calculation against blocks only. Sampling the head's
+                // travelled polyline prevents corner cutting, while the sweep protects fast breaches and newly
+                // loaded terrain without making transient parts invoke block callbacks as independent entities.
+                part.moveWithBlockCollisions(targetDeltaX, targetDeltaY, targetDeltaZ);
+            } else {
+                part.clearCollisionState();
+            }
+            double predecessorDeltaX = predecessor.posX - part.posX;
+            double predecessorDeltaY = predecessor.posY - part.posY;
+            double predecessorDeltaZ = predecessor.posZ - part.posZ;
+            double predecessorDistanceSquared = predecessorDeltaX * predecessorDeltaX
+                + predecessorDeltaY * predecessorDeltaY
+                + predecessorDeltaZ * predecessorDeltaZ;
+            if (!reset && part.isCollided
+                && predecessorDistanceSquared > MAX_COLLIDED_SEGMENT_GAP_SQUARED
+                && collapseSegmentToSafePredecessor(part, predecessor)) {
+                reset = true;
+            }
+            if (reset) {
+                part.prevPosX = part.lastTickPosX = part.posX;
+                part.prevPosY = part.lastTickPosY = part.posY;
+                part.prevPosZ = part.lastTickPosZ = part.posZ;
             }
             double deltaX = predecessor.posX - part.posX;
             double deltaY = predecessor.posY - part.posY;
             double deltaZ = predecessor.posZ - part.posZ;
-            horizontal = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+            double linkHorizontal = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
             part.rotationYaw = (float) (Math.atan2(deltaZ, deltaX) * 180 / Math.PI) - 90;
-            part.rotationPitch = (float) (-Math.atan2(deltaY, horizontal) * 180 / Math.PI);
+            part.rotationPitch = (float) (-Math.atan2(deltaY, linkHorizontal) * 180 / Math.PI);
+            if (traceTailRecovery) {
+                mobrewind$appendTailRecoverySegmentTrace(
+                    segmentTrace,
+                    index,
+                    part,
+                    oldPartX,
+                    oldPartY,
+                    oldPartZ,
+                    segmentTrailSample[0],
+                    segmentTrailSample[1],
+                    segmentTrailSample[2],
+                    reset);
+            }
             ++part.ticksExisted;
-            predecessor = part;
         }
+        if (mobrewind$tailRecoveryTraceAge >= 0) {
+            if (traceTailRecovery) {
+                mobrewind$logTailRecoveryTrace(headTravel, segmentTrace);
+            } else {
+                mobrewind$advanceTailRecoveryTrace();
+            }
+        }
+    }
+
+    /** Starts a short, debug-only trace spanning a landed serpent's complete return to liquid. */
+    public void mobrewind$beginTailRecoveryTrace() {
+        if (worldObj.isRemote || !MobRewind.isDebugMode()) return;
+        mobrewind$tailRecoveryTraceAge = 0;
+        MobRewind.debug(
+            "bone_serpent_tail_recovery_begin serpent={} segments={} pos=({},{},{})",
+            getEntityId(),
+            getSegmentCount(),
+            mobrewind$rounded(posX),
+            mobrewind$rounded(posY),
+            mobrewind$rounded(posZ));
+    }
+
+    private boolean mobrewind$shouldTraceTailRecovery() {
+        if (worldObj.isRemote || !MobRewind.isDebugMode() || mobrewind$tailRecoveryTraceAge < 0) return false;
+        // The first two seconds are sampled every tick; the rest every other tick to keep long recoveries readable.
+        return mobrewind$tailRecoveryTraceAge < 40 || mobrewind$tailRecoveryTraceAge % 2 == 0;
+    }
+
+    private void mobrewind$appendTailRecoverySegmentTrace(StringBuilder trace, int index, EntityBoneSerpentPart part,
+        double oldX, double oldY, double oldZ, double targetX, double targetY, double targetZ, boolean reset) {
+        if (trace.length() > 0) trace.append(';');
+        double movedX = part.posX - oldX;
+        double movedY = part.posY - oldY;
+        double movedZ = part.posZ - oldZ;
+        double moved = Math.sqrt(movedX * movedX + movedY * movedY + movedZ * movedZ);
+        double errorX = targetX - part.posX;
+        double errorY = targetY - part.posY;
+        double errorZ = targetZ - part.posZ;
+        double targetError = Math.sqrt(errorX * errorX + errorY * errorY + errorZ * errorZ);
+        trace.append(index)
+            .append(":p(")
+            .append(mobrewind$rounded(part.posX))
+            .append(',')
+            .append(mobrewind$rounded(part.posY))
+            .append(',')
+            .append(mobrewind$rounded(part.posZ))
+            .append(")/m")
+            .append(mobrewind$rounded(moved))
+            .append("/t(")
+            .append(mobrewind$rounded(targetX))
+            .append(',')
+            .append(mobrewind$rounded(targetY))
+            .append(',')
+            .append(mobrewind$rounded(targetZ))
+            .append(")/e")
+            .append(mobrewind$rounded(targetError))
+            .append("/liq")
+            .append(mobrewind$isPartInLiquid(part) ? 1 : 0)
+            .append("/col")
+            .append(part.isCollided ? 1 : 0)
+            .append("/terrain")
+            .append(
+                worldObj.func_147461_a(part.boundingBox)
+                    .isEmpty() ? 0 : 1)
+            .append("/reset")
+            .append(reset ? 1 : 0);
+    }
+
+    private void mobrewind$logTailRecoveryTrace(double headTravel, StringBuilder segmentTrace) {
+        MobRewind.debug(
+            "bone_serpent_tail_recovery serpent={} age={} locomotion=({}) head=({},{},{}) headTravel={} headLiquid={} headGround={} headCollided=({},{}) segments=[{}]",
+            getEntityId(),
+            mobrewind$tailRecoveryTraceAge,
+            locomotion.mobrewind$getDebugState(),
+            mobrewind$rounded(posX),
+            mobrewind$rounded(posY),
+            mobrewind$rounded(posZ),
+            mobrewind$rounded(headTravel),
+            isInLiquid(),
+            onGround,
+            isCollidedHorizontally,
+            isCollidedVertically,
+            segmentTrace);
+        mobrewind$advanceTailRecoveryTrace();
+    }
+
+    private void mobrewind$advanceTailRecoveryTrace() {
+        if (++mobrewind$tailRecoveryTraceAge >= 160) {
+            MobRewind.debug("bone_serpent_tail_recovery_end serpent={} reason=timeout", getEntityId());
+            mobrewind$tailRecoveryTraceAge = -1;
+        }
+    }
+
+    private boolean mobrewind$isPartInLiquid(EntityBoneSerpentPart part) {
+        int x = MathHelper.floor_double(part.posX);
+        int y = MathHelper.floor_double(part.boundingBox.minY + 0.05D);
+        int z = MathHelper.floor_double(part.posZ);
+        Material material = worldObj.getBlock(x, y, z)
+            .getMaterial();
+        return material == Material.water || material == Material.lava;
+    }
+
+    private boolean collapseSegmentToSafePredecessor(EntityBoneSerpentPart part, Entity predecessor) {
+        AxisAlignedBB predecessorBounds = part.boundingBox.getOffsetBoundingBox(
+            predecessor.posX - part.posX,
+            predecessor.posY - part.posY,
+            predecessor.posZ - part.posZ);
+        if (!worldObj.func_147461_a(predecessorBounds)
+            .isEmpty()) return false;
+        part.setPosition(predecessor.posX, predecessor.posY, predecessor.posZ);
+        part.clearCollisionState();
+        return true;
+    }
+
+    private void placeSegmentAtSafeTarget(EntityBoneSerpentPart part, int index) {
+        AxisAlignedBB targetBounds = part.boundingBox.getOffsetBoundingBox(
+            segmentTrailSample[0] - part.posX,
+            segmentTrailSample[1] - part.posY,
+            segmentTrailSample[2] - part.posZ);
+        if (worldObj.func_147461_a(targetBounds)
+            .isEmpty()) {
+            part.setPosition(segmentTrailSample[0], segmentTrailSample[1], segmentTrailSample[2]);
+            part.clearCollisionState();
+            return;
+        }
+
+        Entity predecessor = index == 0 ? this : segments[index - 1];
+        AxisAlignedBB predecessorBounds = part.boundingBox.getOffsetBoundingBox(
+            predecessor.posX - part.posX,
+            predecessor.posY - part.posY,
+            predecessor.posZ - part.posZ);
+        if (worldObj.func_147461_a(predecessorBounds)
+            .isEmpty()) {
+            part.setPosition(predecessor.posX, predecessor.posY, predecessor.posZ);
+        } else {
+            part.setPosition(posX, posY, posZ);
+        }
+        part.clearCollisionState();
     }
 
     @SuppressWarnings("unchecked")
@@ -221,11 +418,155 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
             List<Entity> entities = worldObj
                 .getEntitiesWithinAABBExcludingEntity(this, part.boundingBox.expand(0.2D, 0, 0.2D));
             for (Entity entity : entities) {
-                if (entity != this && !(entity instanceof EntityBoneSerpentPart) && entity.canBePushed()) {
+                if (entity != this && entity != riddenByEntity
+                    && !(entity instanceof EntityBoneSerpentPart)
+                    && entity.canBePushed()) {
                     entity.applyEntityCollision(part);
                 }
             }
         }
+    }
+
+    @Override
+    public boolean attackEntityAsMob(Entity target) {
+        boolean hit = super.attackEntityAsMob(target);
+        if (!hit || worldObj.isRemote) return hit;
+
+        triggerMouthAnimation(SOUND_MOUTH_OPEN_TICKS);
+        tryStartDragging(target);
+        return true;
+    }
+
+    /** Called by the EntityLivingBase knockback mixin so this value remains exact and can be set to zero. */
+    public void mobrewind$applyAttackKnockback(EntityLivingBase target, double deltaX, double deltaZ) {
+        double resistance = MathHelper.clamp_double(
+            target.getEntityAttribute(SharedMonsterAttributes.knockbackResistance)
+                .getAttributeValue(),
+            0,
+            1);
+        double strength = MobConfig.boneSerpentAttackKnockback * (1 - resistance);
+        if (strength <= 0) return;
+
+        double distance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+        if (distance < 1.0E-4D) {
+            float yaw = rotationYaw * (float) Math.PI / 180;
+            deltaX = MathHelper.sin(yaw);
+            deltaZ = -MathHelper.cos(yaw);
+            distance = 1;
+        }
+        target.isAirBorne = true;
+        target.velocityChanged = true;
+        target.motionX = target.motionX / 2 - deltaX / distance * strength;
+        target.motionY = Math.min(0.4D, target.motionY / 2 + Math.min(0.4D, strength));
+        target.motionZ = target.motionZ / 2 - deltaZ / distance * strength;
+    }
+
+    private void tryStartDragging(Entity target) {
+        if (!MobConfig.enableBoneSerpentDragging || MobConfig.boneSerpentDragChance <= 0
+            || !(target instanceof EntityPlayer)
+            || riddenByEntity != null) return;
+
+        EntityPlayer player = (EntityPlayer) target;
+        if (player.capabilities.disableDamage || player.isSneaking()
+            || player.ridingEntity != null
+            || !player.isEntityAlive()
+            || rand.nextDouble() >= MobConfig.boneSerpentDragChance) return;
+
+        player.mountEntity(this);
+        draggedVictimTicks = 1;
+        updateMouthAnimationState();
+        MobRewind.debug("Bone Serpent {} grabbed player {}", getEntityId(), player.getCommandSenderName());
+    }
+
+    private void updateDraggedVictim() {
+        if (draggedVictimTicks <= 0) return;
+        if (!(riddenByEntity instanceof EntityPlayer) || riddenByEntity.isDead) {
+            draggedVictimTicks = 0;
+            return;
+        }
+
+        EntityPlayer player = (EntityPlayer) riddenByEntity;
+        ++draggedVictimTicks;
+        if (!MobConfig.enableBoneSerpentDragging || !isEntityAlive()
+            || draggedVictimTicks >= MobConfig.boneSerpentMaximumDragTicks) {
+            MobRewind.debug(
+                "Bone Serpent {} released player {} after {} ticks",
+                getEntityId(),
+                player.getCommandSenderName(),
+                draggedVictimTicks);
+            draggedVictimTicks = 0;
+            player.mountEntity(null);
+        }
+    }
+
+    private void updateMouthAnimationState() {
+        if (soundMouthOpenTicks > 0) --soundMouthOpenTicks;
+        boolean open = attackLunging || soundMouthOpenTicks > 0 || draggedVictimTicks > 0 && riddenByEntity != null;
+        dataWatcher.updateObject(MOUTH_OPEN_WATCHER, Byte.valueOf(open ? (byte) 1 : (byte) 0));
+    }
+
+    private void triggerMouthAnimation(int ticks) {
+        if (worldObj.isRemote) return;
+        soundMouthOpenTicks = Math.max(soundMouthOpenTicks, ticks);
+        updateMouthAnimationState();
+    }
+
+    public void setAttackLunging(boolean lunging) {
+        if (worldObj.isRemote || attackLunging == lunging) return;
+        attackLunging = lunging;
+        updateMouthAnimationState();
+    }
+
+    public boolean isMouthOpen() {
+        return dataWatcher.getWatchableObjectByte(MOUTH_OPEN_WATCHER) != 0;
+    }
+
+    public boolean isDragging(Entity entity) {
+        return draggedVictimTicks > 0 && riddenByEntity == entity;
+    }
+
+    public void mobrewind$attemptStruggleEscape(EntityPlayer player) {
+        if (worldObj.isRemote || !isDragging(player)) return;
+        boolean escaped = struggleSucceeds(rand.nextDouble(), MobConfig.boneSerpentStruggleEscapeChance);
+        MobRewind.debug(
+            "Player {} struggled against Bone Serpent {} (escaped={})",
+            player.getCommandSenderName(),
+            getEntityId(),
+            escaped);
+        if (!escaped) return;
+
+        draggedVictimTicks = 0;
+        player.mountEntity(null);
+        updateMouthAnimationState();
+    }
+
+    static boolean struggleSucceeds(double roll, double chance) {
+        return chance > 0 && roll < chance;
+    }
+
+    @Override
+    public void updateRiderPosition() {
+        if (riddenByEntity == null) return;
+        double yaw = rotationYaw * Math.PI / 180;
+        double pitch = rotationPitch * Math.PI / 180;
+        double horizontal = Math.cos(pitch);
+        double forwardX = -Math.sin(yaw) * horizontal;
+        double forwardY = -Math.sin(pitch);
+        double forwardZ = Math.cos(yaw) * horizontal;
+        riddenByEntity.setPosition(
+            posX + forwardX * DRAGGED_PLAYER_MOUTH_DISTANCE,
+            posY + 0.05D + forwardY * DRAGGED_PLAYER_MOUTH_DISTANCE + riddenByEntity.getYOffset(),
+            posZ + forwardZ * DRAGGED_PLAYER_MOUTH_DISTANCE);
+    }
+
+    @Override
+    public boolean shouldRiderSit() {
+        return false;
+    }
+
+    @Override
+    public boolean shouldDismountInWater(Entity rider) {
+        return !isDragging(rider);
     }
 
     public boolean isInLiquid() {
@@ -248,51 +589,9 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         return belowMaterial == Material.water || belowMaterial == Material.lava;
     }
 
-    /** Called by the EntityMoveHelper mixin; its fields cannot otherwise be replaced cleanly in 1.7. */
-    public void mobrewind$updateLiquidMoveHelper(double targetX, double targetY, double targetZ, double speed,
-        boolean updating) {
-        if (MobRewind.isDebugMode()) {
-            mobrewind$debugMoveTargetTick = ticksExisted;
-            mobrewind$debugMoveTargetX = targetX;
-            mobrewind$debugMoveTargetY = targetY;
-            mobrewind$debugMoveTargetZ = targetZ;
-            mobrewind$debugMoveTargetSpeed = speed;
-            mobrewind$debugMoveTargetUpdating = updating;
-        }
-        motionY += 0.005D;
-        if (!updating) {
-            setAIMoveSpeed(0);
-            return;
-        }
-        double deltaX = targetX - posX;
-        double deltaY = targetY - posY;
-        double deltaZ = targetZ - posZ;
-        double squaredDistance = deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ;
-        if (squaredDistance < 2.5000003E-7D) {
-            setAIMoveSpeed(0);
-            return;
-        }
-        double horizontal = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
-        if (horizontal > 1.0E-5D) {
-            float targetYaw = (float) (Math.atan2(deltaZ, deltaX) * 180 / Math.PI) - 90;
-            rotationYaw = limitAngle(rotationYaw, targetYaw, 10);
-            renderYawOffset = rotationYaw;
-            rotationYawHead = rotationYaw;
-        }
-        float movement = (float) (speed
-            * getEntityAttribute(SharedMonsterAttributes.movementSpeed).getAttributeValue());
-        setAIMoveSpeed(movement * 0.02F);
-        float targetPitch = MathHelper.clamp_float((float) (-Math.atan2(deltaY, horizontal) * 180 / Math.PI), -85, 85);
-        // Preserve the source controller's passive buoyancy, but cancel it while actively descending. Otherwise the
-        // proportional correction reaches an equilibrium above its destination and can never satisfy a depth goal.
-        if (deltaY < 0) motionY -= 0.005D;
-        motionY += getAIMoveSpeed() * deltaY * 0.6D;
-        rotationPitch = limitAngle(rotationPitch, targetPitch, 1);
-        moveForward = horizontal > 0.05D ? MathHelper.cos(rotationPitch * (float) Math.PI / 180) * movement : 0;
-    }
-
     public void mobrewind$recordPursuitDebugState(String phase) {
         if (!MobRewind.isDebugMode()) return;
+        if (phase.equals(mobrewind$debugPursuitPhase)) return;
         mobrewind$debugPursuitPhase = phase;
         mobrewind$debugPursuitPhaseTick = ticksExisted;
     }
@@ -310,8 +609,18 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         mobrewind$debugSampleZ = posZ;
 
         double highestBodyY = boundingBox.maxY;
+        double maximumSegmentGap = 0;
+        int collidingSegments = 0;
+        int terrainIntersections = 0;
+        Entity predecessor = this;
         for (EntityBoneSerpentPart part : segments) {
-            if (part.isActive()) highestBodyY = Math.max(highestBodyY, part.boundingBox.maxY);
+            if (!part.isActive()) continue;
+            highestBodyY = Math.max(highestBodyY, part.boundingBox.maxY);
+            maximumSegmentGap = Math.max(maximumSegmentGap, part.getDistanceToEntity(predecessor));
+            if (part.isCollided) ++collidingSegments;
+            if (!worldObj.func_147461_a(part.boundingBox)
+                .isEmpty()) ++terrainIntersections;
+            predecessor = part;
         }
         StringBuilder activeTasks = new StringBuilder();
         List<EntityAITasks.EntityAITaskEntry> executingTasks = ((AccessorEntityAITasks) (Object) tasks)
@@ -325,10 +634,11 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
                         .getSimpleName());
         }
         MobRewind.debug(
-            "bone_serpent_watchdog serpent={} phase={} phaseAge={} activeTasks=[{}] pos=({},{},{}) bboxY=({},{}) highestBodyY={} moved1s={} motion=({},{},{}) moveForward={} aiMoveSpeed={} moveTarget=({},{},{}) moveSpeed={} moveUpdating={} moveAge={} target={} targetPos=({},{},{}) targetDistance={} canSee={} jumpCooldown={} pitch={} onGround={} collidedH={} collidedV={} inWater={} inLava={} navigatorNoPath={} blocks=(feet:{},center:{},head:{},below:{})",
+            "bone_serpent_watchdog serpent={} phase={} phaseAge={} locomotion=({}) activeTasks=[{}] pos=({},{},{}) bboxY=({},{}) highestBodyY={} maxSegmentGap={} collidingSegments={} terrainIntersections={} moved1s={} motion=({},{},{}) target={} targetPos=({},{},{}) targetDistance={} canSee={} jumpCooldown={} pitch={} onGround={} collidedH={} collidedV={} inWater={} inLava={} navigatorNoPath={} blocks=(feet:{},center:{},head:{},below:{})",
             getEntityId(),
             mobrewind$debugPursuitPhase,
             mobrewind$debugPursuitPhaseTick < 0 ? -1 : ticksExisted - mobrewind$debugPursuitPhaseTick,
+            locomotion.mobrewind$getDebugState(),
             activeTasks,
             mobrewind$rounded(posX),
             mobrewind$rounded(posY),
@@ -336,18 +646,13 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
             mobrewind$rounded(boundingBox.minY),
             mobrewind$rounded(boundingBox.maxY),
             mobrewind$rounded(highestBodyY),
+            mobrewind$rounded(maximumSegmentGap),
+            collidingSegments,
+            terrainIntersections,
             mobrewind$rounded(moved),
             mobrewind$rounded(motionX),
             mobrewind$rounded(motionY),
             mobrewind$rounded(motionZ),
-            mobrewind$rounded(moveForward),
-            mobrewind$rounded(getAIMoveSpeed()),
-            mobrewind$rounded(mobrewind$debugMoveTargetX),
-            mobrewind$rounded(mobrewind$debugMoveTargetY),
-            mobrewind$rounded(mobrewind$debugMoveTargetZ),
-            mobrewind$rounded(mobrewind$debugMoveTargetSpeed),
-            mobrewind$debugMoveTargetUpdating,
-            mobrewind$debugMoveTargetTick < 0 ? -1 : ticksExisted - mobrewind$debugMoveTargetTick,
             target.getEntityId(),
             mobrewind$rounded(target.posX),
             mobrewind$rounded(target.posY),
@@ -379,23 +684,60 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         return Math.round(value * 100) / 100D;
     }
 
-    private static float limitAngle(float current, float target, float limit) {
-        float difference = MathHelper.wrapAngleTo180_float(target - current);
-        return current + MathHelper.clamp_float(difference, -limit, limit);
-    }
-
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
         if (isInLiquid()) {
-            moveFlying(strafe, forward, getAIMoveSpeed());
+            // BoneSerpentLocomotion owns the complete velocity vector. Mixing EntityMoveHelper's strafe input into
+            // it creates a second controller and produces the characteristic start-stop/rubber-band motion.
             moveEntity(motionX, motionY, motionZ);
             motionX *= 0.9D;
             motionY *= 0.9D;
             motionZ *= 0.9D;
-            if (getAttackTarget() == null) motionY -= 0.005D;
+        } else if (!worldObj.isRemote && locomotion.usesDirectLandMovement()) {
+            moveDirectlyTowardLiquid();
         } else {
             super.moveEntityWithHeading(strafe, forward);
         }
+    }
+
+    /**
+     * Preserve the return controller's world-space velocity while still using Minecraft's swept-AABB collision and
+     * gravity. Feeding that velocity through vanilla ground travel couples it to the idle move-helper inputs and can
+     * leave a landed serpent permanently motionless on an otherwise unobstructed platform.
+     */
+    private void moveDirectlyTowardLiquid() {
+        locomotion.copyDirectLandVelocity(directLandVelocity);
+        double requestedX = directLandVelocity[0];
+        double requestedY = onGround && directLandVelocity[1] >= 0 ? -0.08D : directLandVelocity[1];
+        double requestedZ = directLandVelocity[2];
+        double oldX = posX;
+        double oldY = posY;
+        double oldZ = posZ;
+        moveEntity(requestedX, requestedY, requestedZ);
+
+        double actualX = posX - oldX;
+        double actualY = posY - oldY;
+        double actualZ = posZ - oldZ;
+        float friction = 0.91F;
+        if (onGround) {
+            Block below = worldObj.getBlock(
+                MathHelper.floor_double(posX),
+                MathHelper.floor_double(boundingBox.minY) - 1,
+                MathHelper.floor_double(posZ));
+            friction = below.slipperiness * 0.91F;
+        }
+        motionX = actualX * friction;
+        motionY = (actualY - 0.08D) * 0.9800000190734863D;
+        motionZ = actualZ * friction;
+        updateDirectMovementAnimation(actualX, actualZ);
+    }
+
+    private void updateDirectMovementAnimation(double deltaX, double deltaZ) {
+        prevLimbSwingAmount = limbSwingAmount;
+        float targetAmount = MathHelper.sqrt_double(deltaX * deltaX + deltaZ * deltaZ) * 4;
+        if (targetAmount > 1) targetAmount = 1;
+        limbSwingAmount += (targetAmount - limbSwingAmount) * 0.4F;
+        limbSwing += limbSwingAmount;
     }
 
     @Override
@@ -404,7 +746,9 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
             || source == DamageSource.inWall
             || source == DamageSource.lava
             || source != null && source.isFireDamage()) return false;
-        return super.attackEntityFrom(source, amount);
+        boolean hurt = super.attackEntityFrom(source, amount);
+        if (hurt && !worldObj.isRemote) triggerMouthAnimation(SOUND_MOUTH_OPEN_TICKS);
+        return hurt;
     }
 
     @Override
@@ -536,6 +880,12 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     }
 
     @Override
+    public void playLivingSound() {
+        if (!worldObj.isRemote) triggerMouthAnimation(SOUND_MOUTH_OPEN_TICKS);
+        super.playLivingSound();
+    }
+
+    @Override
     protected String getHurtSound() {
         return MobRewind.MODID + ":entity.bone_serpent.hurt";
     }
@@ -548,6 +898,10 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     @Override
     protected float getSoundVolume() {
         return 1;
+    }
+
+    private static float approach(float current, float target, float step) {
+        return current < target ? Math.min(target, current + step) : Math.max(target, current - step);
     }
 
     @Override

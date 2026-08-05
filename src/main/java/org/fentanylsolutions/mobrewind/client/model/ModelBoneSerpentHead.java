@@ -69,6 +69,10 @@ public final class ModelBoneSerpentHead extends AdvancedEntityModel<EntityBoneSe
         float walkDegree = 3;
         float idleSpeed = 0.1F;
         float idleDegree = 0.2F;
+        float partialTick = MathHelper.clamp_float(ageInTicks - serpent.ticksExisted, 0, 1);
+        float mouthOpenProgress = serpent.previousMouthOpenProgress
+            + (serpent.mouthOpenProgress - serpent.previousMouthOpenProgress) * partialTick;
+        progressRotationPrev(jaw, mouthOpenProgress, (float) Math.toRadians(28), 0, 0, 5);
         walk(jaw, idleSpeed * 0.5F, idleDegree * 0.3F, false, -1.2F, 0, ageInTicks, 1);
         head.rotationPointY += MathHelper.sin(limbSwing * walkSpeed) * limbSwingAmount * walkDegree
             - limbSwingAmount * walkDegree;

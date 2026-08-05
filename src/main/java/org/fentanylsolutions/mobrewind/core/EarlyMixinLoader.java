@@ -25,6 +25,7 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         mixins.add("minecraft.AccessorEntity");
         mixins.add("minecraft.AccessorEntityAITasks");
         mixins.add("minecraft.MixinBlockSoulSand");
+        mixins.add("minecraft.MixinEntityLivingBase");
         mixins.add("minecraft.MixinEntityMoveHelper");
         mixins.add("minecraft.MixinEntityPlayer");
         mixins.add("minecraft.MixinPathNavigate");
