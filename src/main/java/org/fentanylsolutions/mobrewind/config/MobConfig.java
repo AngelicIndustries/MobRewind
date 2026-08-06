@@ -24,6 +24,11 @@ public final class MobConfig {
     @Config.RequiresMcRestart
     public static boolean enableGazelleSpawning = true;
 
+    @Config.Comment("Allow Mob Rewind to add Crocodiles to its built-in swamp and warm-river spawns.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCrocodileSpawning = true;
+
     @Config.Comment("Allow Mob Rewind to add Bone Serpents to its built-in Nether lava spawns.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

@@ -9,6 +9,8 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
 
 import org.fentanylsolutions.mobrewind.MobRewind;
+import org.fentanylsolutions.mobrewind.api.crocodile.CrocodileHabitatRegistry;
+import org.fentanylsolutions.mobrewind.api.crocodile.CrocodilePreyRegistry;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearHiveRegistry;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearPreyRegistry;
@@ -19,12 +21,17 @@ import ganymedes01.etfuturum.ModItems;
 import ganymedes01.etfuturum.blocks.BlockBeeHive;
 import ganymedes01.etfuturum.entities.EntityBee;
 import ganymedes01.etfuturum.entities.EntityFox;
+import ganymedes01.etfuturum.entities.EntityRabbit;
 import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 
 final class EtFuturumIntegration {
 
     static void register() {
         GrizzlyBearPreyRegistry.register(EntityFox.class);
+        CrocodilePreyRegistry.register(EntityFox.class);
+        CrocodilePreyRegistry.register(EntityRabbit.class);
+        if (ModBlocks.MUD.isEnabled())
+            CrocodileHabitatRegistry.register(CrocodileHabitatRegistry.block(ModBlocks.MUD.get()));
 
         registerHoney(ModItems.HONEYCOMB.isEnabled() ? ModItems.HONEYCOMB.get() : null);
         registerHoney(ModItems.HONEY_BOTTLE.isEnabled() ? ModItems.HONEY_BOTTLE.get() : null);

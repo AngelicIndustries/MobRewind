@@ -24,11 +24,13 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         List<String> mixins = new ArrayList<>();
         mixins.add("minecraft.AccessorEntity");
         mixins.add("minecraft.AccessorEntityAITasks");
+        mixins.add("minecraft.AccessorEntityLiving");
         mixins.add("minecraft.MixinBlockSoulSand");
         mixins.add("minecraft.MixinEntityLivingBase");
         mixins.add("minecraft.MixinEntityMoveHelper");
         mixins.add("minecraft.MixinEntityPlayer");
         mixins.add("minecraft.MixinPathNavigate");
+        mixins.add("minecraft.MixinSpawnerAnimals");
         mixins.add("minecraft.MixinTileEntityBrewingStand");
         if (FMLLaunchHandler.side()
             .isClient()) {

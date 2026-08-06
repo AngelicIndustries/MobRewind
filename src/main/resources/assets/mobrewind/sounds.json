@@ -80,5 +80,36 @@
       "mobrewind:gazelle_hurt_0",
       "mobrewind:gazelle_hurt_1"
     ]
+  },
+  "entity.crocodile.ambient": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:crocodile_idle_0",
+      "mobrewind:crocodile_idle_1",
+      "mobrewind:crocodile_idle_2",
+      "mobrewind:crocodile_idle_3"
+    ]
+  },
+  "entity.crocodile.hurt": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:crocodile_hurt_0",
+      "mobrewind:crocodile_hurt_1",
+      "mobrewind:crocodile_hurt_2"
+    ]
+  },
+  "entity.crocodile.bite": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:crocodile_bite_0",
+      "mobrewind:crocodile_bite_1"
+    ]
+  },
+  "entity.crocodile.baby": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:crocodile_baby_0",
+      "mobrewind:crocodile_baby_1"
+    ]
   }
 }

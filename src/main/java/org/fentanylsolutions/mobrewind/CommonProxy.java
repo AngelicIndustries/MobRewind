@@ -1,7 +1,11 @@
 package org.fentanylsolutions.mobrewind;
 
+import org.fentanylsolutions.mobrewind.api.crocodile.CrocodileFoodRegistry;
+import org.fentanylsolutions.mobrewind.api.crocodile.CrocodileHabitatRegistry;
+import org.fentanylsolutions.mobrewind.api.crocodile.CrocodilePreyRegistry;
 import org.fentanylsolutions.mobrewind.api.gazelle.GazelleFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.roadrunner.RoadrunnerFoodRegistry;
+import org.fentanylsolutions.mobrewind.common.block.ModBlocks;
 import org.fentanylsolutions.mobrewind.common.entity.ModEntities;
 import org.fentanylsolutions.mobrewind.common.event.ModernBabyGrowthHandler;
 import org.fentanylsolutions.mobrewind.common.event.RoadrunnerBootsHandler;
@@ -32,7 +36,11 @@ public class CommonProxy {
         }
         RoadrunnerFoodRegistry.registerDefaults();
         GazelleFoodRegistry.registerDefaults();
+        CrocodileFoodRegistry.registerDefaults();
+        CrocodileHabitatRegistry.registerDefaults();
+        CrocodilePreyRegistry.registerDefaults();
         MobRewindNetwork.init();
+        ModBlocks.register();
         ModItems.register();
         ModernBabyGrowthHandler.register();
         RoadrunnerBootsHandler.register();

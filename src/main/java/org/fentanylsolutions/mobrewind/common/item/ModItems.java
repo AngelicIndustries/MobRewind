@@ -16,6 +16,8 @@ public final class ModItems {
 
     private static final ItemArmor.ArmorMaterial ROADRUNNER_ARMOR = EnumHelper
         .addArmorMaterial("MOBREWIND_ROADRUNNER", 18, new int[] { 3, 3, 3, 3 }, 20);
+    private static final ItemArmor.ArmorMaterial CROCODILE_ARMOR = EnumHelper
+        .addArmorMaterial("MOBREWIND_CROCODILE", 22, new int[] { 3, 7, 5, 2 }, 25);
 
     public static final Item BEAR_FUR = new Item().setUnlocalizedName("bear_fur")
         .setTextureName(MobRewind.MODID + ":bear_fur")
@@ -31,6 +33,11 @@ public final class ModItems {
     public static final Item BONE_SERPENT_SPAWN_EGG = new ItemBoneSerpentSpawnEgg();
     public static final Item GAZELLE_HORN = new ItemGazelleHorn();
     public static final Item GAZELLE_SPAWN_EGG = new ItemGazelleSpawnEgg();
+    public static final Item CROCODILE_SCUTE = new Item().setUnlocalizedName("crocodile_scute")
+        .setTextureName(MobRewind.MODID + ":crocodile_scute")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item CROCODILE_CHESTPLATE = new ItemCrocodileChestplate(CROCODILE_ARMOR);
+    public static final Item CROCODILE_SPAWN_EGG = new ItemCrocodileSpawnEgg();
 
     private static boolean registered;
 
@@ -47,6 +54,10 @@ public final class ModItems {
         GameRegistry.registerItem(BONE_SERPENT_SPAWN_EGG, "spawn_egg_bone_serpent");
         GameRegistry.registerItem(GAZELLE_HORN, "gazelle_horn");
         GameRegistry.registerItem(GAZELLE_SPAWN_EGG, "spawn_egg_gazelle");
+        GameRegistry.registerItem(CROCODILE_SCUTE, "crocodile_scute");
+        GameRegistry.registerItem(CROCODILE_CHESTPLATE, "crocodile_chestplate");
+        GameRegistry.registerItem(CROCODILE_SPAWN_EGG, "spawn_egg_crocodile");
+        GameRegistry.addRecipe(new ItemStack(CROCODILE_CHESTPLATE), "S S", "SSS", "SSS", 'S', CROCODILE_SCUTE);
         GameRegistry.addRecipe(
             new ItemStack(ROADRUNNER_BOOTS),
             "F F",
