@@ -19,6 +19,11 @@ public final class MobConfig {
     @Config.RequiresMcRestart
     public static boolean enableRoadrunnerSpawning = true;
 
+    @Config.Comment("Allow Mob Rewind to add Gazelles to its built-in savanna spawns.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableGazelleSpawning = true;
+
     @Config.Comment("Allow Mob Rewind to add Bone Serpents to its built-in Nether lava spawns.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

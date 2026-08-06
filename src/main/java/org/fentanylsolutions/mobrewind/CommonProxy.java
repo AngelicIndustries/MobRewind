@@ -1,11 +1,13 @@
 package org.fentanylsolutions.mobrewind;
 
+import org.fentanylsolutions.mobrewind.api.gazelle.GazelleFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.roadrunner.RoadrunnerFoodRegistry;
 import org.fentanylsolutions.mobrewind.common.entity.ModEntities;
 import org.fentanylsolutions.mobrewind.common.event.ModernBabyGrowthHandler;
 import org.fentanylsolutions.mobrewind.common.event.RoadrunnerBootsHandler;
 import org.fentanylsolutions.mobrewind.common.integration.OptionalIntegrations;
 import org.fentanylsolutions.mobrewind.common.item.BoneSerpentLoot;
+import org.fentanylsolutions.mobrewind.common.item.GazelleLoot;
 import org.fentanylsolutions.mobrewind.common.item.ModItems;
 import org.fentanylsolutions.mobrewind.common.network.MobRewindNetwork;
 import org.fentanylsolutions.mobrewind.config.DebugConfig;
@@ -29,6 +31,7 @@ public class CommonProxy {
             throw new IllegalStateException("Unable to register Mob Rewind configuration", exception);
         }
         RoadrunnerFoodRegistry.registerDefaults();
+        GazelleFoodRegistry.registerDefaults();
         MobRewindNetwork.init();
         ModItems.register();
         ModernBabyGrowthHandler.register();
@@ -43,6 +46,7 @@ public class CommonProxy {
 
     public void postInit(FMLPostInitializationEvent event) {
         BoneSerpentLoot.resolveBoneBlock();
+        GazelleLoot.resolveMutton();
         ModEntities.registerSpawns();
     }
 

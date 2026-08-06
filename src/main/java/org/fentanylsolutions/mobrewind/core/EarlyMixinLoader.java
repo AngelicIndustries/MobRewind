@@ -29,6 +29,7 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         mixins.add("minecraft.MixinEntityMoveHelper");
         mixins.add("minecraft.MixinEntityPlayer");
         mixins.add("minecraft.MixinPathNavigate");
+        mixins.add("minecraft.MixinTileEntityBrewingStand");
         if (FMLLaunchHandler.side()
             .isClient()) {
             mixins.add("minecraft.client.MixinEntityRenderer");

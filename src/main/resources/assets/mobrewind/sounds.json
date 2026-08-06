@@ -73,5 +73,12 @@
       "mobrewind:bear_dust_5",
       "mobrewind:bear_dust_fahhh"
     ]
+  },
+  "entity.gazelle.hurt": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:gazelle_hurt_0",
+      "mobrewind:gazelle_hurt_1"
+    ]
   }
 }

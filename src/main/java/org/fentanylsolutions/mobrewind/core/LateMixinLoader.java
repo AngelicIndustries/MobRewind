@@ -1,6 +1,6 @@
 package org.fentanylsolutions.mobrewind.core;
 
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -23,6 +23,10 @@ public class LateMixinLoader implements ILateMixinLoader {
 
     @Override
     public List<String> getMixins(Set<String> loadedMods) {
-        return Collections.emptyList();
+        List<String> mixins = new ArrayList<>();
+        if (loadedMods.contains("etfuturum")) {
+            mixins.add("etfuturum.MixinTileEntityNewBrewingStand");
+        }
+        return mixins;
     }
 }

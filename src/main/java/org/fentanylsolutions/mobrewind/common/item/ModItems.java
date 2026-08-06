@@ -29,6 +29,8 @@ public final class ModItems {
     public static final Item ROADRUNNER_SPAWN_EGG = new ItemRoadrunnerSpawnEgg();
     public static final Item BONE_SERPENT_TOOTH = new ItemBoneSerpentTooth();
     public static final Item BONE_SERPENT_SPAWN_EGG = new ItemBoneSerpentSpawnEgg();
+    public static final Item GAZELLE_HORN = new ItemGazelleHorn();
+    public static final Item GAZELLE_SPAWN_EGG = new ItemGazelleSpawnEgg();
 
     private static boolean registered;
 
@@ -43,6 +45,8 @@ public final class ModItems {
         GameRegistry.registerItem(ROADRUNNER_SPAWN_EGG, "spawn_egg_roadrunner");
         GameRegistry.registerItem(BONE_SERPENT_TOOTH, "bone_serpent_tooth");
         GameRegistry.registerItem(BONE_SERPENT_SPAWN_EGG, "spawn_egg_bone_serpent");
+        GameRegistry.registerItem(GAZELLE_HORN, "gazelle_horn");
+        GameRegistry.registerItem(GAZELLE_SPAWN_EGG, "spawn_egg_gazelle");
         GameRegistry.addRecipe(
             new ItemStack(ROADRUNNER_BOOTS),
             "F F",
