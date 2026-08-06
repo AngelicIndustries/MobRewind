@@ -13,4 +13,12 @@ public class EntityBoneSerpentTest {
         assertTrue(EntityBoneSerpent.struggleSucceeds(0.19D, 0.2D));
         assertFalse(EntityBoneSerpent.struggleSucceeds(0.2D, 0.2D));
     }
+
+    @Test
+    public void lernieEasterEggUsesTheExactCustomName() {
+        assertTrue(EntityBoneSerpent.hasLernieName("Lernie"));
+        assertFalse(EntityBoneSerpent.hasLernieName(null));
+        assertFalse(EntityBoneSerpent.hasLernieName("lernie"));
+        assertFalse(EntityBoneSerpent.hasLernieName("Lernie "));
+    }
 }

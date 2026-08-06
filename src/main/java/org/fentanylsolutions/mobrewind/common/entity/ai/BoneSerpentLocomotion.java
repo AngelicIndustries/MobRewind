@@ -28,6 +28,7 @@ public final class BoneSerpentLocomotion {
     private static final int BREACH_TIMEOUT = 70;
     private static final int MAXIMUM_BREACH_ASCENT_TICKS = 32;
     private static final int[] GOAL_RADII = { 4, 6, 8, 10 };
+    private static final int[] SHALLOW_RECOVERY_RADII = { 4, 6, 8, 10, 12, 14, 16 };
     private static final int GOAL_DIRECTIONS = 16;
 
     private final EntityBoneSerpent serpent;
@@ -51,6 +52,7 @@ public final class BoneSerpentLocomotion {
     private boolean breachLeftLiquid;
     private boolean hasReturnGoal;
     private boolean lastReturnGoalSearchFailed;
+    private boolean shallowRecoveryGoalIsDeep;
 
     public BoneSerpentLocomotion(EntityBoneSerpent serpent) {
         this.serpent = serpent;
@@ -64,7 +66,7 @@ public final class BoneSerpentLocomotion {
         if (idleBreachCooldown > 0) --idleBreachCooldown;
 
         EntityLivingBase target = serpent.getAttackTarget();
-        boolean inLiquid = serpent.isInLiquid();
+        boolean inLiquid = serpent.isCenteredInLiquid();
         if (state == State.BREACH) {
             tickBreach(target, inLiquid);
             recordState();
@@ -87,7 +89,10 @@ public final class BoneSerpentLocomotion {
             return;
         }
 
-        if (serpent.isCollidedHorizontally || serpent.isCollidedVertically) clearPath();
+        boolean recoveringAcrossShallowLiquid = state == State.RELOCATE && !isBodySubmerged();
+        if (serpent.isCollidedHorizontally || (serpent.isCollidedVertically && !recoveringAcrossShallowLiquid)) {
+            clearPath();
+        }
 
         serpent.getNavigator()
             .clearPathEntity();
@@ -106,6 +111,13 @@ public final class BoneSerpentLocomotion {
     }
 
     private void tickIdle() {
+        // A load/reconnect intentionally discards transient locomotion state. Do not let the resulting IDLE state
+        // legitimize a serpent whose head or trail is still at the surface: disappear first, then resume wandering.
+        if (!isBodySubmerged()) {
+            changeState(State.DIVE);
+            tickDive(null);
+            return;
+        }
         if (pathNeedsReplacement() && !chooseGoalAround(serpent.posX, serpent.posZ, 4, 10, false)) {
             dampHorizontalMotion();
             return;
@@ -166,6 +178,13 @@ public final class BoneSerpentLocomotion {
 
     private void tickDive(EntityLivingBase target) {
         if (pathNeedsReplacement() && !chooseDiveGoal(target)) {
+            // Once the head reaches a shallow floor, lateral travel is what pulls the exposed trail underwater.
+            // Continuing to request downward motion leaves the head pinned forever and the body hanging in the air.
+            if (serpent.onGround || serpent.isCollidedVertically) {
+                changeState(State.RELOCATE);
+                tickRelocate(target);
+                return;
+            }
             steerVerticallyDown();
         } else {
             followPath(DIVE_SPEED, DIVE_ACCELERATION);
@@ -180,9 +199,10 @@ public final class BoneSerpentLocomotion {
     }
 
     private void tickRelocate(EntityLivingBase target) {
+        // Relocation is also the shallow-liquid recovery: horizontal head travel draws a vertical trail below the
+        // surface when there is not enough depth to submerge the whole serpent by diving straight down.
         if (!isBodySubmerged()) {
-            changeState(State.DIVE);
-            tickDive(target);
+            tickShallowRecovery(target);
             return;
         }
         if (pathNeedsReplacement() && !chooseRelocationGoal(target)) {
@@ -195,9 +215,32 @@ public final class BoneSerpentLocomotion {
         }
     }
 
+    private void tickShallowRecovery(EntityLivingBase target) {
+        // Do not keep steering down into the floor. Preserve one horizontal goal until it is reached instead of
+        // rerolling all 16 directions every tick, which visibly shakes and reverses the head.
+        if (serpent.motionY < 0) serpent.motionY = 0;
+        if (pathNeedsReplacement()) {
+            if (shallowRecoveryGoalIsDeep) {
+                changeState(State.DIVE);
+                tickDive(target);
+                return;
+            }
+            if (!chooseShallowRecoveryGoal()) {
+                dampHorizontalMotion();
+                return;
+            }
+        }
+
+        boolean moving = followPath(RELOCATE_SPEED, SWIM_ACCELERATION);
+        if (!moving && shallowRecoveryGoalIsDeep) {
+            changeState(State.DIVE);
+            tickDive(target);
+        }
+    }
+
     private void tickReturnToLiquid() {
         serpent.setAttackLunging(false);
-        if (serpent.isInLiquid()) {
+        if (serpent.isCenteredInLiquid()) {
             changeState(State.DIVE);
             return;
         }
@@ -279,9 +322,58 @@ public final class BoneSerpentLocomotion {
     }
 
     private boolean chooseRelocationGoal(EntityLivingBase target) {
-        double referenceX = target == null ? serpent.posX : target.posX;
-        double referenceZ = target == null ? serpent.posZ : target.posZ;
-        return chooseGoalAround(referenceX, referenceZ, 6, 10, true);
+        if (target != null && chooseGoalAround(target.posX, target.posZ, 6, 10, true)) return true;
+        return chooseGoalAround(serpent.posX, serpent.posZ, 6, 10, true);
+    }
+
+    private boolean chooseShallowRecoveryGoal() {
+        int firstDirection = serpent.getRNG()
+            .nextInt(GOAL_DIRECTIONS);
+
+        // Prefer a column deep enough for normal submerged pathing.
+        for (int radius : SHALLOW_RECOVERY_RADII) {
+            for (int attempt = 0; attempt < GOAL_DIRECTIONS; ++attempt) {
+                double angle = (firstDirection + attempt) * Math.PI * 2 / GOAL_DIRECTIONS;
+                double candidateX = Math.floor(serpent.posX + Math.cos(angle) * radius) + 0.5D;
+                double candidateZ = Math.floor(serpent.posZ + Math.sin(angle) * radius) + 0.5D;
+                double cruiseY = BoneSerpentSwimPathing.findSubmergedCruiseY(serpent, candidateX, candidateZ);
+                if (Double.isNaN(cruiseY)
+                    || !BoneSerpentSwimPathing.canOccupyLiquidAt(serpent, candidateX, cruiseY, candidateZ)
+                    || !BoneSerpentSwimPathing.canRecoverAcrossShallowLiquid(serpent, candidateX, candidateZ)) {
+                    continue;
+                }
+                planShallowRecovery(candidateX, candidateZ, true);
+                return true;
+            }
+        }
+
+        // An entirely shallow lake has no fully submerged destination. Wander smoothly along one valid route and
+        // search again at its end instead of thrashing in place.
+        for (int radius : SHALLOW_RECOVERY_RADII) {
+            for (int attempt = 0; attempt < GOAL_DIRECTIONS; ++attempt) {
+                double angle = (firstDirection + attempt) * Math.PI * 2 / GOAL_DIRECTIONS;
+                double candidateX = Math.floor(serpent.posX + Math.cos(angle) * radius) + 0.5D;
+                double candidateZ = Math.floor(serpent.posZ + Math.sin(angle) * radius) + 0.5D;
+                if (!BoneSerpentSwimPathing.canRecoverAcrossShallowLiquid(serpent, candidateX, candidateZ)) continue;
+                planShallowRecovery(candidateX, candidateZ, false);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void planShallowRecovery(double x, double z, boolean deepDestination) {
+        path = Collections.singletonList(new BoneSerpentLiquidPathfinder.Waypoint(x, serpent.posY, z));
+        waypointIndex = 0;
+        pathAge = 0;
+        goalX = x;
+        goalY = serpent.posY;
+        goalZ = z;
+        stallTicks = 0;
+        stallSampleX = serpent.posX;
+        stallSampleY = serpent.posY;
+        stallSampleZ = serpent.posZ;
+        shallowRecoveryGoalIsDeep = deepDestination;
     }
 
     private boolean chooseGoalAround(double centerX, double centerZ, int minimumRadius, int maximumRadius,
@@ -306,7 +398,10 @@ public final class BoneSerpentLocomotion {
     }
 
     private boolean planPath(double x, double y, double z) {
-        List<BoneSerpentLiquidPathfinder.Waypoint> candidate = BoneSerpentLiquidPathfinder.findPath(serpent, x, y, z);
+        List<BoneSerpentLiquidPathfinder.Waypoint> candidate = BoneSerpentSwimPathing
+            .canSwimDirectlyTo(serpent, x, y, z)
+                ? Collections.singletonList(new BoneSerpentLiquidPathfinder.Waypoint(x, y, z))
+                : BoneSerpentLiquidPathfinder.findPath(serpent, x, y, z);
         if (candidate.isEmpty()) return false;
         path = candidate;
         waypointIndex = 0;
@@ -560,6 +655,7 @@ public final class BoneSerpentLocomotion {
     private void clearPath() {
         path = Collections.emptyList();
         waypointIndex = 0;
+        shallowRecoveryGoalIsDeep = false;
     }
 
     private int nextIdleBreachCooldown() {

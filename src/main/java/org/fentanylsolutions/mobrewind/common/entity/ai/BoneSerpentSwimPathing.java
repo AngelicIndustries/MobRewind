@@ -36,6 +36,30 @@ final class BoneSerpentSwimPathing {
         return true;
     }
 
+    /**
+     * A serpent resting on a shallow liquid floor cannot satisfy the fully-submerged route validator. This checks a
+     * horizontal escape route using solid collisions plus liquid at the body's center, allowing it to reach a deeper
+     * column without repeatedly choosing a new direction.
+     */
+    static boolean canRecoverAcrossShallowLiquid(EntityBoneSerpent serpent, double x, double z) {
+        double deltaX = x - serpent.posX;
+        double deltaZ = z - serpent.posZ;
+        double distance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+        int samples = Math.max(1, MathHelper.ceiling_double_int(distance / ROUTE_SAMPLE_DISTANCE));
+        for (int sample = 1; sample <= samples; ++sample) {
+            double progress = (double) sample / samples;
+            double sampleX = serpent.posX + deltaX * progress;
+            double sampleZ = serpent.posZ + deltaZ * progress;
+            AxisAlignedBB sampleBox = serpent.boundingBox
+                .getOffsetBoundingBox(sampleX - serpent.posX, 0, sampleZ - serpent.posZ);
+            if (!serpent.worldObj.getCollidingBoundingBoxes(serpent, sampleBox)
+                .isEmpty()) return false;
+            int centerY = MathHelper.floor_double((sampleBox.minY + sampleBox.maxY) * 0.5D);
+            if (!isLiquid(serpent, sampleX, centerY, sampleZ)) return false;
+        }
+        return true;
+    }
+
     static boolean canOccupyLiquidAt(EntityBoneSerpent serpent, double x, double y, double z) {
         AxisAlignedBB sampleBox = serpent.boundingBox
             .getOffsetBoundingBox(x - serpent.posX, y - serpent.posY, z - serpent.posZ);

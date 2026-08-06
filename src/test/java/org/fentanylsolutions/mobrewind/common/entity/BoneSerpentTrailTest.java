@@ -77,6 +77,32 @@ public class BoneSerpentTrailTest {
         assertPoint(0, 1, -2);
     }
 
+    @Test
+    public void coldTrailRejectsVerticalFallback() {
+        BoneSerpentTrail trail = new BoneSerpentTrail();
+        trail.update(4, 7, 2);
+
+        trail.sample(4, 7, 2, 3, 0, 1, 0, result);
+
+        assertPoint(4, 7, -1);
+    }
+
+    @Test
+    public void resetAllowsAuthoritativePolylineToReplaceOldHistory() {
+        BoneSerpentTrail trail = new BoneSerpentTrail();
+        trail.update(0, 0, 0);
+        trail.update(0, 4, 0);
+
+        trail.reset();
+        trail.update(3, -2, 0);
+        trail.update(2, -2, 0);
+        trail.update(1, -2, 0);
+
+        trail.sample(1, -2, 0, 1.5D, -1, 0, 0, result);
+
+        assertPoint(2.5D, -2, 0);
+    }
+
     private void assertPoint(double x, double y, double z) {
         assertEquals(x, result[0], EPSILON);
         assertEquals(y, result[1], EPSILON);

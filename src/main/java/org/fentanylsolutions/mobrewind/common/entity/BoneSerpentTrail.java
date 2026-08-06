@@ -99,21 +99,27 @@ final class BoneSerpentTrail {
             fromZ = z[index];
         }
 
-        // Extending the oldest recorded edge made a short trail preserve and magnify stale breach directions. A
-        // serpent loaded while descending could consequently grow a vertical tail long after its head had stopped.
-        double fallbackLength = Math.sqrt(fallbackX * fallbackX + fallbackY * fallbackY + fallbackZ * fallbackZ);
+        // Only positions actually travelled by the head may bend the body vertically. Extending a cold/short trail
+        // along a saved breach pitch creates an enormous upright body when a serpent is loaded or starts tracking.
+        // Keep the unrecorded part horizontal until real movement history replaces it.
+        double fallbackLength = Math.sqrt(fallbackX * fallbackX + fallbackZ * fallbackZ);
+        fallbackY = 0;
         if (fallbackLength <= 1.0E-8D) {
             fallbackX = 0;
-            fallbackY = 0;
             fallbackZ = -1;
         } else {
             fallbackX /= fallbackLength;
-            fallbackY /= fallbackLength;
             fallbackZ /= fallbackLength;
         }
         result[0] = fromX + fallbackX * remaining;
         result[1] = fromY + fallbackY * remaining;
         result[2] = fromZ + fallbackZ * remaining;
+    }
+
+    /** Replaces both recorded geometry and the input cursor, for example before seeding a newly tracking client. */
+    void reset() {
+        clear();
+        hasLastInput = false;
     }
 
     private void append(double pointX, double pointY, double pointZ) {

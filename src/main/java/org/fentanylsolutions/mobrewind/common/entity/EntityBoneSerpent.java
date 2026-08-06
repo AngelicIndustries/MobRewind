@@ -184,11 +184,8 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         boolean traceTailRecovery = mobrewind$shouldTraceTailRecovery();
         StringBuilder segmentTrace = traceTailRecovery ? new StringBuilder() : null;
         double yaw = rotationYaw * Math.PI / 180;
-        double pitch = rotationPitch * Math.PI / 180;
-        double horizontal = Math.cos(pitch);
-        double fallbackX = Math.sin(yaw) * horizontal;
-        double fallbackY = Math.sin(pitch);
-        double fallbackZ = -Math.cos(yaw) * horizontal;
+        double fallbackX = Math.sin(yaw);
+        double fallbackZ = -Math.cos(yaw);
         int activeSegments = getSegmentCount();
         for (int index = 0; index < segments.length; ++index) {
             EntityBoneSerpentPart part = segments[index];
@@ -204,15 +201,8 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
             }
 
             Entity predecessor = index == 0 ? this : segments[index - 1];
-            segmentTrail.sample(
-                posX,
-                posY,
-                posZ,
-                (index + 1) * SEGMENT_RADIUS,
-                fallbackX,
-                fallbackY,
-                fallbackZ,
-                segmentTrailSample);
+            segmentTrail
+                .sample(posX, posY, posZ, (index + 1) * SEGMENT_RADIUS, fallbackX, 0, fallbackZ, segmentTrailSample);
             double targetDeltaX = segmentTrailSample[0] - part.posX;
             double targetDeltaY = segmentTrailSample[1] - part.posY;
             double targetDeltaZ = segmentTrailSample[2] - part.posZ;
@@ -419,12 +409,20 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
                 .getEntitiesWithinAABBExcludingEntity(this, part.boundingBox.expand(0.2D, 0, 0.2D));
             for (Entity entity : entities) {
                 if (entity != this && entity != riddenByEntity
+                    && !(entity instanceof EntityBoneSerpent)
                     && !(entity instanceof EntityBoneSerpentPart)
                     && entity.canBePushed()) {
                     entity.applyEntityCollision(part);
                 }
             }
         }
+    }
+
+    @Override
+    public void applyEntityCollision(Entity entity) {
+        // A crowded chain must not apply one push impulse per overlapping segment to another chain's parent.
+        if (entity instanceof EntityBoneSerpent || entity instanceof EntityBoneSerpentPart) return;
+        super.applyEntityCollision(entity);
     }
 
     @Override
@@ -575,6 +573,20 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         return isInWater() || handleLavaMovement();
     }
 
+    /**
+     * The encounter state must not treat a head standing on a platform edge as submerged because its wide box grazes
+     * lava.
+     */
+    public boolean isCenteredInLiquid() {
+        Material material = worldObj
+            .getBlock(
+                MathHelper.floor_double(posX),
+                MathHelper.floor_double((boundingBox.minY + boundingBox.maxY) * 0.5D),
+                MathHelper.floor_double(posZ))
+            .getMaterial();
+        return material == Material.water || material == Material.lava;
+    }
+
     public boolean isInLava() {
         return handleLavaMovement();
     }
@@ -602,7 +614,33 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     private void mobrewind$debugPursuitWatchdog() {
         if (worldObj.isRemote || !MobRewind.isDebugMode() || ticksExisted % 20 != 0) return;
         EntityLivingBase target = getAttackTarget();
-        if (target == null) return;
+        if (target == null) {
+            if (ticksExisted % 100 != 0) return;
+            MobRewind.debug(
+                "bone_serpent_idle_watchdog serpent={} locomotion=({}) pos=({},{},{}) bboxY=({},{}) motion=({},{},{}) pitch={} centeredLiquid={} inWater={} inLava={} onGround={} collidedH={} collidedV={} blocks=(feet:{},center:{},head:{},below:{})",
+                getEntityId(),
+                locomotion.mobrewind$getDebugState(),
+                mobrewind$rounded(posX),
+                mobrewind$rounded(posY),
+                mobrewind$rounded(posZ),
+                mobrewind$rounded(boundingBox.minY),
+                mobrewind$rounded(boundingBox.maxY),
+                mobrewind$rounded(motionX),
+                mobrewind$rounded(motionY),
+                mobrewind$rounded(motionZ),
+                mobrewind$rounded(rotationPitch),
+                isCenteredInLiquid(),
+                isInWater(),
+                isInLava(),
+                onGround,
+                isCollidedHorizontally,
+                isCollidedVertically,
+                mobrewind$blockAt(posX, boundingBox.minY + 0.01D, posZ),
+                mobrewind$blockAt(posX, posY, posZ),
+                mobrewind$blockAt(posX, boundingBox.maxY - 0.01D, posZ),
+                mobrewind$blockAt(posX, boundingBox.minY - 0.01D, posZ));
+            return;
+        }
 
         double moved = Double.isNaN(mobrewind$debugSampleX) ? Double.NaN
             : Math.sqrt(getDistanceSq(mobrewind$debugSampleX, mobrewind$debugSampleY, mobrewind$debugSampleZ));
@@ -688,15 +726,15 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
-        if (isInLiquid()) {
+        if (!worldObj.isRemote && locomotion.usesDirectLandMovement()) {
+            moveDirectlyTowardLiquid();
+        } else if (isInLiquid()) {
             // BoneSerpentLocomotion owns the complete velocity vector. Mixing EntityMoveHelper's strafe input into
             // it creates a second controller and produces the characteristic start-stop/rubber-band motion.
             moveEntity(motionX, motionY, motionZ);
             motionX *= 0.9D;
             motionY *= 0.9D;
             motionZ *= 0.9D;
-        } else if (!worldObj.isRemote && locomotion.usesDirectLandMovement()) {
-            moveDirectlyTowardLiquid();
         } else {
             super.moveEntityWithHeading(strafe, forward);
         }
@@ -843,13 +881,59 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     @Override
     public void writeSpawnData(ByteBuf buffer) {
         buffer.writeByte(segmentCount);
-        MobRewind.debug("Sending Bone Serpent {} with {} segments", getEntityId(), segmentCount);
+        boolean hasSegmentSnapshot = segments[0].ticksExisted > 0;
+        buffer.writeBoolean(hasSegmentSnapshot);
+        if (hasSegmentSnapshot) {
+            for (int index = 0; index < segmentCount; ++index) {
+                EntityBoneSerpentPart part = segments[index];
+                buffer.writeFloat((float) (part.posX - posX));
+                buffer.writeFloat((float) (part.posY - posY));
+                buffer.writeFloat((float) (part.posZ - posZ));
+            }
+        }
+        MobRewind.debug(
+            "Sending Bone Serpent {} with {} segments (snapshot={})",
+            getEntityId(),
+            segmentCount,
+            hasSegmentSnapshot);
     }
 
     @Override
     public void readSpawnData(ByteBuf additionalData) {
         setSegmentCount(additionalData.readUnsignedByte());
-        MobRewind.debug("Received Bone Serpent {} with {} segments", getEntityId(), segmentCount);
+        boolean hasSegmentSnapshot = additionalData.readBoolean();
+        if (hasSegmentSnapshot) {
+            for (int index = 0; index < segmentCount; ++index) {
+                EntityBoneSerpentPart part = segments[index];
+                part.setPosition(
+                    posX + additionalData.readFloat(),
+                    posY + additionalData.readFloat(),
+                    posZ + additionalData.readFloat());
+                part.prevPosX = part.lastTickPosX = part.posX;
+                part.prevPosY = part.lastTickPosY = part.posY;
+                part.prevPosZ = part.lastTickPosZ = part.posZ;
+                part.ticksExisted = 1;
+            }
+            seedSegmentTrailFromCurrentParts();
+        }
+        MobRewind.debug(
+            "Received Bone Serpent {} with {} segments (snapshot={})",
+            getEntityId(),
+            segmentCount,
+            hasSegmentSnapshot);
+    }
+
+    /**
+     * Multipart children are transient and are not tracked as entities. Seed the local arc-length history from the
+     * authoritative spawn snapshot so a reconnect displays the server's existing submerged curve immediately.
+     */
+    private void seedSegmentTrailFromCurrentParts() {
+        segmentTrail.reset();
+        for (int index = segmentCount - 1; index >= 0; --index) {
+            EntityBoneSerpentPart part = segments[index];
+            segmentTrail.update(part.posX, part.posY, part.posZ);
+        }
+        segmentTrail.update(posX, posY, posZ);
     }
 
     @Override
@@ -874,6 +958,11 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
             boneBlock.stackSize = boneBlocks;
             entityDropItem(boneBlock, 0);
         }
+        if (hasLernieName(hasCustomNameTag() ? getCustomNameTag() : null)) dropItem(Items.diamond, 1);
+    }
+
+    static boolean hasLernieName(String customName) {
+        return "Lernie".equals(customName);
     }
 
     @Override
@@ -917,5 +1006,10 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         super.readEntityFromNBT(tag);
         int count = tag.hasKey("MobRewindSegments") ? tag.getByte("MobRewindSegments") : MIN_SEGMENTS + rand.nextInt(8);
         setSegmentCount(count);
+        // Breach/return state is deliberately transient and restarts as idle after a load. Entity's generic NBT
+        // nevertheless restores the last body pitch; retaining it makes the head and a cold segment trail resume a
+        // long-finished jump visually. Locomotion will derive a new pitch from live motion when appropriate.
+        rotationPitch = 0;
+        prevRotationPitch = 0;
     }
 }
