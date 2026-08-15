@@ -3,9 +3,13 @@ package org.fentanylsolutions.mobrewind;
 import org.fentanylsolutions.mobrewind.api.crocodile.CrocodileFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.crocodile.CrocodileHabitatRegistry;
 import org.fentanylsolutions.mobrewind.api.crocodile.CrocodilePreyRegistry;
+import org.fentanylsolutions.mobrewind.api.fly.FlyFoodRegistry;
+import org.fentanylsolutions.mobrewind.api.fly.FlyHabitatRegistry;
+import org.fentanylsolutions.mobrewind.api.fly.FlyTargetRegistry;
 import org.fentanylsolutions.mobrewind.api.gazelle.GazelleFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.roadrunner.RoadrunnerFoodRegistry;
 import org.fentanylsolutions.mobrewind.common.block.ModBlocks;
+import org.fentanylsolutions.mobrewind.common.entity.FlyQaCommand;
 import org.fentanylsolutions.mobrewind.common.entity.ModEntities;
 import org.fentanylsolutions.mobrewind.common.event.ModernBabyGrowthHandler;
 import org.fentanylsolutions.mobrewind.common.event.RoadrunnerBootsHandler;
@@ -36,12 +40,16 @@ public class CommonProxy {
         }
         RoadrunnerFoodRegistry.registerDefaults();
         GazelleFoodRegistry.registerDefaults();
+        FlyFoodRegistry.registerDefaults();
+        FlyHabitatRegistry.registerDefaults();
+        FlyTargetRegistry.registerDefaults();
         CrocodileFoodRegistry.registerDefaults();
         CrocodileHabitatRegistry.registerDefaults();
         CrocodilePreyRegistry.registerDefaults();
         MobRewindNetwork.init();
         ModBlocks.register();
         ModItems.register();
+        RoadrunnerFoodRegistry.registerBreedingFood(RoadrunnerFoodRegistry.item(ModItems.MAGGOT));
         ModernBabyGrowthHandler.register();
         RoadrunnerBootsHandler.register();
         ModEntities.register();
@@ -58,5 +66,12 @@ public class CommonProxy {
         ModEntities.registerSpawns();
     }
 
-    public void serverStarting(FMLServerStartingEvent event) {}
+    public void serverStarting(FMLServerStartingEvent event) {
+        if (MobRewind.isDebugMode()) {
+            FlyQaCommand command = new FlyQaCommand();
+            event.registerServerCommand(command);
+            command.registerTickHandler();
+            MobRewind.LOG.info("Registered debug-only /mobrewind_flyqa server command");
+        }
+    }
 }

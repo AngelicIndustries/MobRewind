@@ -11,6 +11,7 @@ import net.minecraft.world.World;
 import org.fentanylsolutions.mobrewind.MobRewind;
 import org.fentanylsolutions.mobrewind.api.crocodile.CrocodileHabitatRegistry;
 import org.fentanylsolutions.mobrewind.api.crocodile.CrocodilePreyRegistry;
+import org.fentanylsolutions.mobrewind.api.fly.FlyHabitatRegistry;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearHiveRegistry;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearPreyRegistry;
@@ -30,8 +31,10 @@ final class EtFuturumIntegration {
         GrizzlyBearPreyRegistry.register(EntityFox.class);
         CrocodilePreyRegistry.register(EntityFox.class);
         CrocodilePreyRegistry.register(EntityRabbit.class);
-        if (ModBlocks.MUD.isEnabled())
+        if (ModBlocks.MUD.isEnabled()) {
             CrocodileHabitatRegistry.register(CrocodileHabitatRegistry.block(ModBlocks.MUD.get()));
+            FlyHabitatRegistry.register(FlyHabitatRegistry.block(ModBlocks.MUD.get()));
+        }
 
         registerHoney(ModItems.HONEYCOMB.isEnabled() ? ModItems.HONEYCOMB.get() : null);
         registerHoney(ModItems.HONEY_BOTTLE.isEnabled() ? ModItems.HONEY_BOTTLE.get() : null);

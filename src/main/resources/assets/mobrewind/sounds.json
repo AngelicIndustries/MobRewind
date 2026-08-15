@@ -111,5 +111,20 @@
       "mobrewind:crocodile_baby_0",
       "mobrewind:crocodile_baby_1"
     ]
+  },
+  "entity.fly.ambient": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:fly_idle_0",
+      "mobrewind:fly_idle_1",
+      "mobrewind:fly_idle_2"
+    ]
+  },
+  "entity.fly.hurt": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:fly_hurt_0",
+      "mobrewind:fly_hurt_1"
+    ]
   }
 }

@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.oredict.OreDictionary;
@@ -24,8 +23,7 @@ public final class RoadrunnerFoodRegistry {
     public static synchronized void registerDefaults() {
         if (defaultsRegistered) return;
         defaultsRegistered = true;
-        // Alex's Mobs uses its insect-items tag. Spider Eyes keep the mechanic usable until those items are ported.
-        registerBreedingFood(item(Items.spider_eye));
+        // The exact Maggot default is registered after Mob Rewind items exist during common pre-initialization.
     }
 
     public static void registerBreedingFood(Matcher matcher) {

@@ -5,6 +5,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
+import net.minecraft.item.ItemFood;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.util.EnumHelper;
 
@@ -38,6 +39,9 @@ public final class ModItems {
         .setCreativeTab(CreativeTabs.tabMaterials);
     public static final Item CROCODILE_CHESTPLATE = new ItemCrocodileChestplate(CROCODILE_ARMOR);
     public static final Item CROCODILE_SPAWN_EGG = new ItemCrocodileSpawnEgg();
+    public static final Item MAGGOT = new ItemFood(1, 0.2F, false).setUnlocalizedName("maggot")
+        .setTextureName(MobRewind.MODID + ":maggot");
+    public static final Item FLY_SPAWN_EGG = new ItemFlySpawnEgg();
 
     private static boolean registered;
 
@@ -57,6 +61,9 @@ public final class ModItems {
         GameRegistry.registerItem(CROCODILE_SCUTE, "crocodile_scute");
         GameRegistry.registerItem(CROCODILE_CHESTPLATE, "crocodile_chestplate");
         GameRegistry.registerItem(CROCODILE_SPAWN_EGG, "spawn_egg_crocodile");
+        GameRegistry.registerItem(MAGGOT, "maggot");
+        GameRegistry.registerItem(FLY_SPAWN_EGG, "spawn_egg_fly");
+        ((ItemFlySpawnEgg) FLY_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.addRecipe(new ItemStack(CROCODILE_CHESTPLATE), "S S", "SSS", "SSS", 'S', CROCODILE_SCUTE);
         GameRegistry.addRecipe(
             new ItemStack(ROADRUNNER_BOOTS),

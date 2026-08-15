@@ -20,6 +20,7 @@ public final class ModEntities {
     private static final int BONE_SERPENT_ID = 2;
     private static final int GAZELLE_ID = 3;
     private static final int CROCODILE_ID = 4;
+    private static final int FLY_ID = 5;
 
     public static void register() {
         EntityRegistry
@@ -31,6 +32,7 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntityGazelle.class, "gazelle", GAZELLE_ID, MobRewind.MODID, 160, 3, true);
         EntityRegistry
             .registerModEntity(EntityCrocodile.class, "crocodile", CROCODILE_ID, MobRewind.MODID, 160, 3, true);
+        EntityRegistry.registerModEntity(EntityFly.class, "fly", FLY_ID, MobRewind.MODID, 64, 3, true);
     }
 
     public static void registerSpawns() {
@@ -125,6 +127,26 @@ public final class ModEntities {
             MobRewind.LOG.info("Enabled built-in Crocodile spawning in {} biomes", biomes.size());
         } else {
             MobRewind.LOG.info("Built-in Crocodile spawning is disabled; the entity remains available to JAS");
+        }
+
+        if (MobConfig.enableFlySpawning) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
+                if (biome != null && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)) {
+                    biomes.add(biome);
+                }
+            }
+            EntityRegistry.addSpawn(
+                EntityFly.class,
+                3,
+                2,
+                3,
+                EnumCreatureType.ambient,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+            MobRewind.LOG.info("Enabled built-in Fly spawning in {} biomes", biomes.size());
+        } else {
+            MobRewind.LOG.info("Built-in Fly spawning is disabled; the entity remains available to JAS");
         }
 
         if (MobConfig.enableBoneSerpentSpawning) {

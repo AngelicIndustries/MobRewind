@@ -29,6 +29,11 @@ public final class MobConfig {
     @Config.RequiresMcRestart
     public static boolean enableCrocodileSpawning = true;
 
+    @Config.Comment("Allow Mob Rewind to add Flies to built-in ambient spawns throughout the Overworld.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableFlySpawning = true;
+
     @Config.Comment("Allow Mob Rewind to add Bone Serpents to its built-in Nether lava spawns.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
@@ -42,6 +47,10 @@ public final class MobConfig {
     @Config.DefaultDouble(1.2D)
     @Config.RangeDouble(min = 0, max = 4)
     public static double boneSerpentAttackKnockback = 1.2D;
+
+    @Config.Comment("Allow vanilla Spiders to target Flies, matching Alex's Mobs' default ecosystem behavior.")
+    @Config.DefaultBoolean(true)
+    public static boolean spidersAttackFlies = true;
 
     @Config.Comment("Allow Bone Serpents to occasionally hold a bitten player and carry them back into liquid.")
     @Config.DefaultBoolean(true)
