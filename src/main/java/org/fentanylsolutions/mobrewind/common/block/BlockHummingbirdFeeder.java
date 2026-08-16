@@ -62,9 +62,14 @@ public final class BlockHummingbirdFeeder extends BlockContainer {
 
     @Override
     public int getRenderBlockPass() {
-        // The upstream model is cutout (binary alpha), not translucent. Legacy pass 0 retains alpha testing and
-        // prevents the inner and outer reservoir faces from being blend-sorted like glass.
-        return 0;
+        // The solid shell is emitted in pass 0. Water and nectar volumes are emitted in pass 1 so shader packs can
+        // process those quads as water without classifying the rest of the feeder as a fluid.
+        return 1;
+    }
+
+    @Override
+    public boolean canRenderInPass(int pass) {
+        return pass == 0 || pass == 1;
     }
 
     @Override
@@ -218,5 +223,14 @@ public final class BlockHummingbirdFeeder extends BlockContainer {
 
     public static boolean isHanging(int metadata) {
         return (metadata & HANGING_BIT) != 0;
+    }
+
+    public static boolean hasLiquid(int metadata) {
+        int contents = getContents(metadata);
+        return contents == 1 || contents == 3;
+    }
+
+    public static boolean hasNectar(int metadata) {
+        return getContents(metadata) == 3;
     }
 }

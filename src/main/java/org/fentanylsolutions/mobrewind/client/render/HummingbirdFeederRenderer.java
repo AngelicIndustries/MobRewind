@@ -8,14 +8,17 @@ package org.fentanylsolutions.mobrewind.client.render;
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
+import net.minecraftforge.client.ForgeHooksClient;
 
 import org.fentanylsolutions.mobrewind.common.block.BlockHummingbirdFeeder;
 import org.lwjgl.opengl.GL11;
 
 import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
 import cpw.mods.fml.client.registry.RenderingRegistry;
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -23,6 +26,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 public final class HummingbirdFeederRenderer implements ISimpleBlockRenderingHandler {
 
+    private static final boolean ANGELICA_LOADED = Loader.isModLoaded("angelica");
     private static final Box BASE = new Box(
         5,
         0,
@@ -62,6 +66,19 @@ public final class HummingbirdFeederRenderer implements ISimpleBlockRenderingHan
         uv(0, 10.5F, 2, 6.5F),
         uv(4, 4.5F, 6, 6.5F),
         uv(2, 6.5F, 4, 4.5F));
+    private static final Box LIQUID_RESERVOIR = new Box(
+        6.05F,
+        1.25F,
+        6.05F,
+        9.95F,
+        9.05F,
+        9.95F,
+        uv(0, 0, 16, 16),
+        uv(0, 0, 16, 16),
+        uv(0, 0, 16, 16),
+        uv(0, 0, 16, 16),
+        uv(0, 0, 16, 16),
+        uv(0, 0, 16, 16));
     private final int renderId = RenderingRegistry.getNextAvailableRenderId();
 
     @Override
@@ -89,16 +106,37 @@ public final class HummingbirdFeederRenderer implements ISimpleBlockRenderingHan
         if (icon == null) return false;
         Tessellator tessellator = Tessellator.instance;
         tessellator.setBrightness(block.getMixedBrightnessForBlock(world, x, y, z));
-        renderGeometry(tessellator, icon, x, y, z, BlockHummingbirdFeeder.isHanging(metadata), false);
+        if (ForgeHooksClient.getWorldRenderPass() == 1) {
+            if (!BlockHummingbirdFeeder.hasLiquid(metadata)) return false;
+            renderLiquidReservoir(tessellator, x, y, z, BlockHummingbirdFeeder.hasNectar(metadata));
+        } else {
+            IIcon reservoirIcon = BlockHummingbirdFeeder.hasLiquid(metadata)
+                ? block.getIcon(0, BlockHummingbirdFeeder.metadata(0, BlockHummingbirdFeeder.isHanging(metadata)))
+                : icon;
+            renderSolidGeometry(
+                tessellator,
+                icon,
+                reservoirIcon,
+                x,
+                y,
+                z,
+                BlockHummingbirdFeeder.isHanging(metadata),
+                false);
+        }
         tessellator.setColorOpaque_F(1, 1, 1);
         return true;
     }
 
     private static void renderGeometry(Tessellator tessellator, IIcon icon, int x, int y, int z, boolean hanging,
         boolean inventory) {
+        renderSolidGeometry(tessellator, icon, icon, x, y, z, hanging, inventory);
+    }
+
+    private static void renderSolidGeometry(Tessellator tessellator, IIcon icon, IIcon reservoirIcon, int x, int y,
+        int z, boolean hanging, boolean inventory) {
         BASE.render(tessellator, icon, x, y, z, inventory);
-        RESERVOIR.render(tessellator, icon, x, y, z, inventory);
-        INVERTED_RESERVOIR.render(tessellator, icon, x, y, z, inventory);
+        RESERVOIR.render(tessellator, reservoirIcon, x, y, z, inventory);
+        INVERTED_RESERVOIR.render(tessellator, reservoirIcon, x, y, z, inventory);
         plane(
             tessellator,
             icon,
@@ -172,6 +210,18 @@ public final class HummingbirdFeederRenderer implements ISimpleBlockRenderingHan
                 vertices(8, 11, 6.5F, 8, 15, 9.5F, Axis.Y, -22.5F, 8, 12, 8),
                 uv(2, 11.5F, 3.5F, 13.5F),
                 inventory);
+        }
+    }
+
+    private static void renderLiquidReservoir(Tessellator tessellator, int x, int y, int z, boolean nectar) {
+        IIcon waterIcon = Blocks.water.getIcon(1, 0);
+        if (waterIcon == null) return;
+        if (ANGELICA_LOADED) AngelicaShaderCompat.beginWaterMaterial();
+        try {
+            if (nectar) LIQUID_RESERVOIR.renderTinted(tessellator, waterIcon, x, y, z, 0.56F, 0.62F, 0.92F);
+            else LIQUID_RESERVOIR.renderTinted(tessellator, waterIcon, x, y, z, 0.29F, 0.47F, 0.77F);
+        } finally {
+            if (ANGELICA_LOADED) AngelicaShaderCompat.endMaterialOverride();
         }
     }
 
@@ -274,6 +324,12 @@ public final class HummingbirdFeederRenderer implements ISimpleBlockRenderingHan
         tessellator.setNormal(normalX, normalY, normalZ);
     }
 
+    private static void shade(Tessellator tessellator, float red, float green, float blue, float value, float normalX,
+        float normalY, float normalZ) {
+        tessellator.setColorOpaque_F(red * value, green * value, blue * value);
+        tessellator.setNormal(normalX, normalY, normalZ);
+    }
+
     private enum Axis {
         X,
         Y,
@@ -312,7 +368,23 @@ public final class HummingbirdFeederRenderer implements ISimpleBlockRenderingHan
         }
 
         private void render(Tessellator tessellator, IIcon icon, int x, int y, int z, boolean inventory) {
-            shade(tessellator, inventory ? 1 : 0.8F, 0, 0, -1);
+            renderSides(tessellator, icon, x, y, z, inventory);
+            renderCaps(tessellator, icon, x, y, z, inventory);
+        }
+
+        private void renderTinted(Tessellator tessellator, IIcon icon, int x, int y, int z, float red, float green,
+            float blue) {
+            renderSides(tessellator, icon, x, y, z, false, red, green, blue);
+            renderCaps(tessellator, icon, x, y, z, false, red, green, blue);
+        }
+
+        private void renderSides(Tessellator tessellator, IIcon icon, int x, int y, int z, boolean inventory) {
+            renderSides(tessellator, icon, x, y, z, inventory, 1, 1, 1);
+        }
+
+        private void renderSides(Tessellator tessellator, IIcon icon, int x, int y, int z, boolean inventory, float red,
+            float green, float blue) {
+            shade(tessellator, red, green, blue, inventory ? 1 : 0.8F, 0, 0, -1);
             quad(
                 tessellator,
                 icon,
@@ -332,11 +404,11 @@ public final class HummingbirdFeederRenderer implements ISimpleBlockRenderingHan
                 toY,
                 fromZ,
                 north);
-            shade(tessellator, inventory ? 1 : 0.6F, 1, 0, 0);
+            shade(tessellator, red, green, blue, inventory ? 1 : 0.6F, 1, 0, 0);
             quad(tessellator, icon, x, y, z, toX, toY, toZ, toX, fromY, toZ, toX, fromY, fromZ, toX, toY, fromZ, east);
-            shade(tessellator, inventory ? 1 : 0.8F, 0, 0, 1);
+            shade(tessellator, red, green, blue, inventory ? 1 : 0.8F, 0, 0, 1);
             quad(tessellator, icon, x, y, z, fromX, toY, toZ, fromX, fromY, toZ, toX, fromY, toZ, toX, toY, toZ, south);
-            shade(tessellator, inventory ? 1 : 0.6F, -1, 0, 0);
+            shade(tessellator, red, green, blue, inventory ? 1 : 0.6F, -1, 0, 0);
             quad(
                 tessellator,
                 icon,
@@ -356,9 +428,17 @@ public final class HummingbirdFeederRenderer implements ISimpleBlockRenderingHan
                 toY,
                 toZ,
                 west);
-            shade(tessellator, 1, 0, 1, 0);
+        }
+
+        private void renderCaps(Tessellator tessellator, IIcon icon, int x, int y, int z, boolean inventory) {
+            renderCaps(tessellator, icon, x, y, z, inventory, 1, 1, 1);
+        }
+
+        private void renderCaps(Tessellator tessellator, IIcon icon, int x, int y, int z, boolean inventory, float red,
+            float green, float blue) {
+            shade(tessellator, red, green, blue, 1, 0, 1, 0);
             quad(tessellator, icon, x, y, z, fromX, toY, fromZ, fromX, toY, toZ, toX, toY, toZ, toX, toY, fromZ, up);
-            shade(tessellator, inventory ? 1 : 0.5F, 0, -1, 0);
+            shade(tessellator, red, green, blue, inventory ? 1 : 0.5F, 0, -1, 0);
             quad(
                 tessellator,
                 icon,

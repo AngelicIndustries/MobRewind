@@ -39,6 +39,16 @@ public class HummingbirdFeederStateTest {
     }
 
     @Test
+    public void waterAndNectarUseTheLiquidRenderPath() {
+        assertFalse(BlockHummingbirdFeeder.hasLiquid(BlockHummingbirdFeeder.metadata(0, false)));
+        assertTrue(BlockHummingbirdFeeder.hasLiquid(BlockHummingbirdFeeder.metadata(1, false)));
+        assertFalse(BlockHummingbirdFeeder.hasNectar(BlockHummingbirdFeeder.metadata(1, true)));
+        assertFalse(BlockHummingbirdFeeder.hasLiquid(BlockHummingbirdFeeder.metadata(2, true)));
+        assertTrue(BlockHummingbirdFeeder.hasLiquid(BlockHummingbirdFeeder.metadata(3, true)));
+        assertTrue(BlockHummingbirdFeeder.hasNectar(BlockHummingbirdFeeder.metadata(3, false)));
+    }
+
+    @Test
     public void narrowCenterPostsSupportFloorAndHangingPlacement() {
         AxisAlignedBB fencePost = AxisAlignedBB.getBoundingBox(0.375D, 1, 0.375D, 0.625D, 2.5D, 0.625D);
         assertTrue(BlockHummingbirdFeeder.collisionSupportsCenter(fencePost, 0.5D, 1, 0.5D, false));
