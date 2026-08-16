@@ -42,6 +42,7 @@ public final class ModItems {
     public static final Item MAGGOT = new ItemFood(1, 0.2F, false).setUnlocalizedName("maggot")
         .setTextureName(MobRewind.MODID + ":maggot");
     public static final Item FLY_SPAWN_EGG = new ItemFlySpawnEgg();
+    public static final Item HUMMINGBIRD_SPAWN_EGG = new ItemHummingbirdSpawnEgg();
 
     private static boolean registered;
 
@@ -64,6 +65,8 @@ public final class ModItems {
         GameRegistry.registerItem(MAGGOT, "maggot");
         GameRegistry.registerItem(FLY_SPAWN_EGG, "spawn_egg_fly");
         ((ItemFlySpawnEgg) FLY_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(HUMMINGBIRD_SPAWN_EGG, "spawn_egg_hummingbird");
+        ((ItemHummingbirdSpawnEgg) HUMMINGBIRD_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.addRecipe(new ItemStack(CROCODILE_CHESTPLATE), "S S", "SSS", "SSS", 'S', CROCODILE_SCUTE);
         GameRegistry.addRecipe(
             new ItemStack(ROADRUNNER_BOOTS),

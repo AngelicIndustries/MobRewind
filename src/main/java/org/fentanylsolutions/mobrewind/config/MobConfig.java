@@ -34,6 +34,11 @@ public final class MobConfig {
     @Config.RequiresMcRestart
     public static boolean enableFlySpawning = true;
 
+    @Config.Comment("Allow Mob Rewind to add Hummingbirds to built-in flower-forest, sunflower-plains, and jungle spawns.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableHummingbirdSpawning = true;
+
     @Config.Comment("Allow Mob Rewind to add Bone Serpents to its built-in Nether lava spawns.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

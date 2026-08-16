@@ -1,10 +1,15 @@
 package org.fentanylsolutions.mobrewind.common.block;
 
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.oredict.ShapedOreRecipe;
+
 import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModBlocks {
 
     public static final BlockCrocodileEgg CROCODILE_EGG = new BlockCrocodileEgg();
+    public static final BlockHummingbirdFeeder HUMMINGBIRD_FEEDER = new BlockHummingbirdFeeder();
 
     private static boolean registered;
 
@@ -12,6 +17,20 @@ public final class ModBlocks {
         if (registered) throw new IllegalStateException("Mob Rewind blocks are already registered");
         registered = true;
         GameRegistry.registerBlock(CROCODILE_EGG, ItemBlockCrocodileEgg.class, "crocodile_egg");
+        GameRegistry.registerBlock(HUMMINGBIRD_FEEDER, ItemBlockHummingbirdFeeder.class, "hummingbird_feeder");
+        GameRegistry.registerTileEntity(TileEntityHummingbirdFeeder.class, "mobrewind.hummingbird_feeder");
+        GameRegistry.addRecipe(
+            new ShapedOreRecipe(
+                new ItemStack(HUMMINGBIRD_FEEDER),
+                " P ",
+                "PGP",
+                "FPF",
+                'P',
+                "ingotCopper",
+                'G',
+                net.minecraft.init.Items.glass_bottle,
+                'F',
+                new ItemStack(Blocks.double_plant, 1, 0)));
     }
 
     private ModBlocks() {}

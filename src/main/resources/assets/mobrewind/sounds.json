@@ -126,5 +126,26 @@
       "mobrewind:fly_hurt_0",
       "mobrewind:fly_hurt_1"
     ]
+  },
+  "entity.hummingbird.ambient": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:hummingbird_idle_0",
+      "mobrewind:hummingbird_idle_1",
+      "mobrewind:hummingbird_idle_2"
+    ]
+  },
+  "entity.hummingbird.hurt": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:hummingbird_hurt_0",
+      "mobrewind:hummingbird_hurt_1"
+    ]
+  },
+  "entity.hummingbird.loop": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:hummingbird_loop_0"
+    ]
   }
 }

@@ -7,9 +7,13 @@ import org.fentanylsolutions.mobrewind.api.fly.FlyFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.fly.FlyHabitatRegistry;
 import org.fentanylsolutions.mobrewind.api.fly.FlyTargetRegistry;
 import org.fentanylsolutions.mobrewind.api.gazelle.GazelleFoodRegistry;
+import org.fentanylsolutions.mobrewind.api.hummingbird.HummingbirdFoodRegistry;
+import org.fentanylsolutions.mobrewind.api.hummingbird.HummingbirdPollinationRegistry;
+import org.fentanylsolutions.mobrewind.api.hummingbird.HummingbirdSpawnHabitatRegistry;
 import org.fentanylsolutions.mobrewind.api.roadrunner.RoadrunnerFoodRegistry;
 import org.fentanylsolutions.mobrewind.common.block.ModBlocks;
 import org.fentanylsolutions.mobrewind.common.entity.FlyQaCommand;
+import org.fentanylsolutions.mobrewind.common.entity.HummingbirdQaCommand;
 import org.fentanylsolutions.mobrewind.common.entity.ModEntities;
 import org.fentanylsolutions.mobrewind.common.event.ModernBabyGrowthHandler;
 import org.fentanylsolutions.mobrewind.common.event.RoadrunnerBootsHandler;
@@ -40,6 +44,9 @@ public class CommonProxy {
         }
         RoadrunnerFoodRegistry.registerDefaults();
         GazelleFoodRegistry.registerDefaults();
+        HummingbirdFoodRegistry.registerDefaults();
+        HummingbirdPollinationRegistry.registerDefaults();
+        HummingbirdSpawnHabitatRegistry.registerDefaults();
         FlyFoodRegistry.registerDefaults();
         FlyHabitatRegistry.registerDefaults();
         FlyTargetRegistry.registerDefaults();
@@ -72,6 +79,13 @@ public class CommonProxy {
             event.registerServerCommand(command);
             command.registerTickHandler();
             MobRewind.LOG.info("Registered debug-only /mobrewind_flyqa server command");
+            HummingbirdQaCommand hummingbirdCommand = new HummingbirdQaCommand();
+            event.registerServerCommand(hummingbirdCommand);
+            hummingbirdCommand.registerTickHandler();
+            MobRewind.LOG.info("Registered debug-only /mobrewind_hummingbirdqa server command");
         }
     }
+
+    public void spawnHummingbirdNectarParticle(double x, double y, double z, double motionX, double motionY,
+        double motionZ) {}
 }

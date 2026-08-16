@@ -1,7 +1,11 @@
 package org.fentanylsolutions.mobrewind.common.entity;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.world.biome.BiomeGenBase;
@@ -21,6 +25,24 @@ public final class ModEntities {
     private static final int GAZELLE_ID = 3;
     private static final int CROCODILE_ID = 4;
     private static final int FLY_ID = 5;
+    private static final int HUMMINGBIRD_ID = 6;
+    private static final Set<String> HUMMINGBIRD_BIOME_NAMES = new HashSet<>(
+        Arrays.asList(
+            "flower forest",
+            "sunflower plains",
+            "meadow",
+            "blooming valley",
+            "lavender forest",
+            "lavender valley",
+            "moonlight grove",
+            "moonlight valley",
+            "sakura grove",
+            "sakura valley",
+            "amethyst canyon",
+            "amethyst rainforest",
+            "jungle mountains",
+            "rocky jungle",
+            "tropical jungle"));
 
     public static void register() {
         EntityRegistry
@@ -33,6 +55,8 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityCrocodile.class, "crocodile", CROCODILE_ID, MobRewind.MODID, 160, 3, true);
         EntityRegistry.registerModEntity(EntityFly.class, "fly", FLY_ID, MobRewind.MODID, 64, 3, true);
+        EntityRegistry
+            .registerModEntity(EntityHummingbird.class, "hummingbird", HUMMINGBIRD_ID, MobRewind.MODID, 80, 3, true);
     }
 
     public static void registerSpawns() {
@@ -149,6 +173,23 @@ public final class ModEntities {
             MobRewind.LOG.info("Built-in Fly spawning is disabled; the entity remains available to JAS");
         }
 
+        if (MobConfig.enableHummingbirdSpawning) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
+                if (isHummingbirdBiome(biome)) biomes.add(biome);
+            }
+            EntityRegistry.addSpawn(
+                EntityHummingbird.class,
+                19,
+                7,
+                7,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+            MobRewind.LOG.info("Enabled built-in Hummingbird spawning in {} biomes", biomes.size());
+        } else {
+            MobRewind.LOG.info("Built-in Hummingbird spawning is disabled; the entity remains available to JAS");
+        }
+
         if (MobConfig.enableBoneSerpentSpawning) {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
@@ -167,6 +208,13 @@ public final class ModEntities {
         } else {
             MobRewind.LOG.info("Built-in Bone Serpent spawning is disabled; the entity remains available to JAS");
         }
+    }
+
+    static boolean isHummingbirdBiome(BiomeGenBase biome) {
+        if (biome == null || BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+            || BiomeDictionary.isBiomeOfType(biome, Type.END)) return false;
+        return BiomeDictionary.isBiomeOfType(biome, Type.JUNGLE)
+            || HUMMINGBIRD_BIOME_NAMES.contains(biome.biomeName.toLowerCase(Locale.ROOT));
     }
 
     private ModEntities() {}
