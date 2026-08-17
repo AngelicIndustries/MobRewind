@@ -1,6 +1,8 @@
 package org.fentanylsolutions.mobrewind.client.render;
 
 import net.coderbot.iris.Iris;
+import net.coderbot.iris.gbuffer_overrides.matching.SpecialCondition;
+import net.coderbot.iris.layer.GbufferPrograms;
 import net.minecraft.init.Blocks;
 
 import cpw.mods.fml.common.Optional;
@@ -21,5 +23,20 @@ final class AngelicaShaderCompat {
     @Optional.Method(modid = "angelica")
     static void endMaterialOverride() {
         Iris.resetShaderMaterialOverride();
+    }
+
+    @Optional.Method(modid = "angelica")
+    static void beginEntityEyesPass() {
+        GbufferPrograms.setupSpecialRenderCondition(SpecialCondition.ENTITY_EYES);
+    }
+
+    @Optional.Method(modid = "angelica")
+    static void beginGlintPass() {
+        GbufferPrograms.setupSpecialRenderCondition(SpecialCondition.GLINT);
+    }
+
+    @Optional.Method(modid = "angelica")
+    static void endSpecialRenderPass() {
+        GbufferPrograms.teardownSpecialRenderCondition();
     }
 }
