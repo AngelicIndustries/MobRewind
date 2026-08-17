@@ -6,6 +6,7 @@ import net.minecraft.tileentity.MobSpawnerBaseLogic;
 import org.fentanylsolutions.mobrewind.common.entity.EntityFly;
 import org.fentanylsolutions.mobrewind.common.entity.EntityHummingbird;
 import org.fentanylsolutions.mobrewind.common.entity.EntityOrca;
+import org.fentanylsolutions.mobrewind.common.entity.EntitySunbird;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -21,6 +22,7 @@ public abstract class MixinMobSpawnerBaseLogic {
     private boolean mobrewind$allowSpawnerFly(EntityLiving entity) {
         return entity instanceof EntityFly || entity instanceof EntityHummingbird
             || entity instanceof EntityOrca
+            || entity instanceof EntitySunbird
             || entity.getCanSpawnHere();
     }
 }

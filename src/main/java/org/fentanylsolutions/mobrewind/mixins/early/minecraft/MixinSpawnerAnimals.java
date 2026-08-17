@@ -5,11 +5,12 @@ import net.minecraft.world.SpawnerAnimals;
 import net.minecraft.world.World;
 
 import org.fentanylsolutions.mobrewind.common.entity.EntityCrocodile;
+import org.fentanylsolutions.mobrewind.common.entity.EntitySunbird;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** Makes the legacy chunk-generation spawning path honor the Crocodile's modern substrate and height predicate. */
+/** Makes legacy chunk-generation spawning honor source predicates omitted by vanilla 1.7's worldgen path. */
 @Mixin(SpawnerAnimals.class)
 public abstract class MixinSpawnerAnimals {
 
@@ -21,6 +22,7 @@ public abstract class MixinSpawnerAnimals {
         require = 1)
     private static boolean mobrewind$validateWorldgenCrocodileSpawn(World world, Entity entity) {
         if (entity instanceof EntityCrocodile && !((EntityCrocodile) entity).getCanSpawnHere()) return false;
+        if (entity instanceof EntitySunbird && !((EntitySunbird) entity).getCanSpawnHere()) return false;
         return world.spawnEntityInWorld(entity);
     }
 }

@@ -16,6 +16,7 @@ import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearHiveRegistry;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearPreyRegistry;
 import org.fentanylsolutions.mobrewind.api.orca.OrcaBreakableRegistry;
+import org.fentanylsolutions.mobrewind.api.sunbird.SunbirdScorchTargetRegistry;
 import org.fentanylsolutions.mobrewind.common.entity.EntityGrizzlyBear;
 
 import ganymedes01.etfuturum.ModBlocks;
@@ -23,6 +24,7 @@ import ganymedes01.etfuturum.ModItems;
 import ganymedes01.etfuturum.blocks.BlockBeeHive;
 import ganymedes01.etfuturum.entities.EntityBee;
 import ganymedes01.etfuturum.entities.EntityFox;
+import ganymedes01.etfuturum.entities.EntityHusk;
 import ganymedes01.etfuturum.entities.EntityRabbit;
 import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 
@@ -38,6 +40,7 @@ final class EtFuturumIntegration {
         }
         if (ModBlocks.FROSTED_ICE.isEnabled())
             OrcaBreakableRegistry.registerIce(OrcaBreakableRegistry.block(ModBlocks.FROSTED_ICE.get()));
+        SunbirdScorchTargetRegistry.register(SunbirdScorchTargetRegistry.entityClass(EntityHusk.class));
 
         registerHoney(ModItems.HONEYCOMB.isEnabled() ? ModItems.HONEYCOMB.get() : null);
         registerHoney(ModItems.HONEY_BOTTLE.isEnabled() ? ModItems.HONEY_BOTTLE.get() : null);

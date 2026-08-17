@@ -12,12 +12,14 @@ import org.fentanylsolutions.mobrewind.api.hummingbird.HummingbirdPollinationReg
 import org.fentanylsolutions.mobrewind.api.hummingbird.HummingbirdSpawnHabitatRegistry;
 import org.fentanylsolutions.mobrewind.api.orca.OrcaBreakableRegistry;
 import org.fentanylsolutions.mobrewind.api.roadrunner.RoadrunnerFoodRegistry;
+import org.fentanylsolutions.mobrewind.api.sunbird.SunbirdScorchTargetRegistry;
 import org.fentanylsolutions.mobrewind.common.block.ModBlocks;
 import org.fentanylsolutions.mobrewind.common.effect.ModEffects;
 import org.fentanylsolutions.mobrewind.common.entity.FlyQaCommand;
 import org.fentanylsolutions.mobrewind.common.entity.HummingbirdQaCommand;
 import org.fentanylsolutions.mobrewind.common.entity.ModEntities;
 import org.fentanylsolutions.mobrewind.common.entity.OrcaQaCommand;
+import org.fentanylsolutions.mobrewind.common.entity.SunbirdQaCommand;
 import org.fentanylsolutions.mobrewind.common.event.ModernBabyGrowthHandler;
 import org.fentanylsolutions.mobrewind.common.event.RoadrunnerBootsHandler;
 import org.fentanylsolutions.mobrewind.common.integration.OptionalIntegrations;
@@ -57,6 +59,7 @@ public class CommonProxy {
         CrocodileHabitatRegistry.registerDefaults();
         CrocodilePreyRegistry.registerDefaults();
         OrcaBreakableRegistry.registerDefaults();
+        SunbirdScorchTargetRegistry.registerDefaults();
         ModEffects.register();
         MobRewindNetwork.init();
         ModBlocks.register();
@@ -92,9 +95,16 @@ public class CommonProxy {
             event.registerServerCommand(orcaCommand);
             orcaCommand.registerTickHandler();
             MobRewind.LOG.info("Registered debug-only /mobrewind_orcaqa server command");
+            SunbirdQaCommand sunbirdCommand = new SunbirdQaCommand();
+            event.registerServerCommand(sunbirdCommand);
+            sunbirdCommand.registerTickHandler();
+            MobRewind.LOG.info("Registered debug-only /mobrewind_sunbirdqa server command");
         }
     }
 
     public void spawnHummingbirdNectarParticle(double x, double y, double z, double motionX, double motionY,
+        double motionZ) {}
+
+    public void spawnSunbirdFeatherParticle(double x, double y, double z, double motionX, double motionY,
         double motionZ) {}
 }

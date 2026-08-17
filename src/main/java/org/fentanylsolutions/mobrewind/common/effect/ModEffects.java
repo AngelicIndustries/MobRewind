@@ -8,21 +8,40 @@ import org.fentanylsolutions.mobrewind.config.MobConfig;
 public final class ModEffects {
 
     public static Potion ORCAS_MIGHT;
+    public static Potion SUNBIRD_BLESSING;
+    public static Potion SUNBIRD_CURSE;
 
     public static void register() {
-        int id = MobConfig.orcasMightPotionId;
+        int mightId = MobConfig.orcasMightPotionId;
+        int blessingId = MobConfig.sunbirdBlessingPotionId;
+        int curseId = MobConfig.sunbirdCursePotionId;
+        validateDistinct(mightId, blessingId, curseId);
+        validateSlot("Orca's Might", mightId);
+        validateSlot("Sunbird's Blessing", blessingId);
+        validateSlot("Sunbird's Curse", curseId);
+        ORCAS_MIGHT = new PotionOrcasMight(mightId);
+        SUNBIRD_BLESSING = new PotionSunbird(blessingId, false);
+        SUNBIRD_CURSE = new PotionSunbird(curseId, true);
+    }
+
+    private static void validateSlot(String name, int id) {
         if (id < 0 || id >= Potion.potionTypes.length) {
             throw new IllegalStateException(
-                "Orca's Might potion ID " + id
+                name + " potion ID "
+                    + id
                     + " is outside the available 0-"
                     + (Potion.potionTypes.length - 1)
                     + " range");
         }
         if (Potion.potionTypes[id] != null) {
             throw new IllegalStateException(
-                "Orca's Might potion ID " + id + " is already occupied by " + Potion.potionTypes[id].getName());
+                name + " potion ID " + id + " is already occupied by " + Potion.potionTypes[id].getName());
         }
-        ORCAS_MIGHT = new PotionOrcasMight(id);
+    }
+
+    private static void validateDistinct(int mightId, int blessingId, int curseId) {
+        if (mightId == blessingId || mightId == curseId || blessingId == curseId)
+            throw new IllegalStateException("Mob Rewind potion IDs must be distinct");
     }
 
     private ModEffects() {}

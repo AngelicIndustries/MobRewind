@@ -9,7 +9,7 @@ public final class OptionalIntegrations {
     public static void register() {
         if (Loader.isModLoaded("etfuturum")) {
             EtFuturumIntegration.register();
-            MobRewind.LOG.info("Enabled GTNH Et Futurum Grizzly Bear, Crocodile, and Orca integration");
+            MobRewind.LOG.info("Enabled GTNH Et Futurum Grizzly Bear, Crocodile, Orca, and Sunbird integration");
         }
     }
 

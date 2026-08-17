@@ -44,6 +44,7 @@ public final class ModItems {
     public static final Item FLY_SPAWN_EGG = new ItemFlySpawnEgg();
     public static final Item HUMMINGBIRD_SPAWN_EGG = new ItemHummingbirdSpawnEgg();
     public static final Item ORCA_SPAWN_EGG = new ItemOrcaSpawnEgg();
+    public static final Item SUNBIRD_SPAWN_EGG = new ItemSunbirdSpawnEgg();
 
     private static boolean registered;
 
@@ -70,6 +71,8 @@ public final class ModItems {
         ((ItemHummingbirdSpawnEgg) HUMMINGBIRD_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(ORCA_SPAWN_EGG, "spawn_egg_orca");
         ((ItemOrcaSpawnEgg) ORCA_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(SUNBIRD_SPAWN_EGG, "spawn_egg_sunbird");
+        ((ItemSunbirdSpawnEgg) SUNBIRD_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.addRecipe(new ItemStack(CROCODILE_CHESTPLATE), "S S", "SSS", "SSS", 'S', CROCODILE_SCUTE);
         GameRegistry.addRecipe(
             new ItemStack(ROADRUNNER_BOOTS),

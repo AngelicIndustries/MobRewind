@@ -50,6 +50,23 @@ public final class MobConfig {
     @Config.RequiresMcRestart
     public static int orcasMightPotionId = 31;
 
+    @Config.Comment("Numeric potion ID used by Sunbird's Blessing. Change this if another legacy mod occupies the ID.")
+    @Config.DefaultInt(29)
+    @Config.RangeInt(min = 0, max = 31)
+    @Config.RequiresMcRestart
+    public static int sunbirdBlessingPotionId = 29;
+
+    @Config.Comment("Numeric potion ID used by Sunbird's Curse. Change this if another legacy mod occupies the ID.")
+    @Config.DefaultInt(30)
+    @Config.RangeInt(min = 0, max = 31)
+    @Config.RequiresMcRestart
+    public static int sunbirdCursePotionId = 30;
+
+    @Config.Comment("Allow Mob Rewind to add Sunbirds to built-in mountain spawns.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSunbirdSpawning = true;
+
     @Config.Comment("Allow Mob Rewind to add Bone Serpents to its built-in Nether lava spawns.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

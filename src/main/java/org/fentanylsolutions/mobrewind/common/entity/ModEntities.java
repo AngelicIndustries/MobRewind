@@ -27,6 +27,7 @@ public final class ModEntities {
     private static final int FLY_ID = 5;
     private static final int HUMMINGBIRD_ID = 6;
     private static final int ORCA_ID = 7;
+    private static final int SUNBIRD_ID = 8;
     private static final Set<String> HUMMINGBIRD_BIOME_NAMES = new HashSet<>(
         Arrays.asList(
             "flower forest",
@@ -59,6 +60,7 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityHummingbird.class, "hummingbird", HUMMINGBIRD_ID, MobRewind.MODID, 80, 3, true);
         EntityRegistry.registerModEntity(EntityOrca.class, "orca", ORCA_ID, MobRewind.MODID, 160, 3, true);
+        EntityRegistry.registerModEntity(EntitySunbird.class, "sunbird", SUNBIRD_ID, MobRewind.MODID, 192, 1, true);
     }
 
     public static void registerSpawns() {
@@ -210,6 +212,25 @@ public final class ModEntities {
             MobRewind.LOG.info("Enabled built-in Orca spawning in {} cold-ocean biomes", biomes.size());
         } else {
             MobRewind.LOG.info("Built-in Orca spawning is disabled; the entity remains available to JAS");
+        }
+
+        if (MobConfig.enableSunbirdSpawning) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
+                if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.MOUNTAIN)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
+            }
+            EntityRegistry.addSpawn(
+                EntitySunbird.class,
+                5,
+                1,
+                1,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+            MobRewind.LOG.info("Enabled built-in Sunbird spawning in {} mountain biomes", biomes.size());
+        } else {
+            MobRewind.LOG.info("Built-in Sunbird spawning is disabled; the entity remains available to JAS");
         }
 
         if (MobConfig.enableBoneSerpentSpawning) {
