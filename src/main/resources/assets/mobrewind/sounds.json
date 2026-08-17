@@ -147,5 +147,27 @@
     "sounds": [
       "mobrewind:hummingbird_loop_0"
     ]
+  },
+  "entity.orca.ambient": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:orca_idle_0",
+      "mobrewind:orca_idle_1",
+      "mobrewind:orca_idle_2"
+    ]
+  },
+  "entity.orca.hurt": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:orca_hurt_0",
+      "mobrewind:orca_hurt_1"
+    ]
+  },
+  "entity.orca.death": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:orca_die_0",
+      "mobrewind:orca_die_1"
+    ]
   }
 }

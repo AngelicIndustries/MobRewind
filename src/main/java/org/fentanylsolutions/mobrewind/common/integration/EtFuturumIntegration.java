@@ -15,6 +15,7 @@ import org.fentanylsolutions.mobrewind.api.fly.FlyHabitatRegistry;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearHiveRegistry;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearPreyRegistry;
+import org.fentanylsolutions.mobrewind.api.orca.OrcaBreakableRegistry;
 import org.fentanylsolutions.mobrewind.common.entity.EntityGrizzlyBear;
 
 import ganymedes01.etfuturum.ModBlocks;
@@ -35,6 +36,8 @@ final class EtFuturumIntegration {
             CrocodileHabitatRegistry.register(CrocodileHabitatRegistry.block(ModBlocks.MUD.get()));
             FlyHabitatRegistry.register(FlyHabitatRegistry.block(ModBlocks.MUD.get()));
         }
+        if (ModBlocks.FROSTED_ICE.isEnabled())
+            OrcaBreakableRegistry.registerIce(OrcaBreakableRegistry.block(ModBlocks.FROSTED_ICE.get()));
 
         registerHoney(ModItems.HONEYCOMB.isEnabled() ? ModItems.HONEYCOMB.get() : null);
         registerHoney(ModItems.HONEY_BOTTLE.isEnabled() ? ModItems.HONEY_BOTTLE.get() : null);

@@ -10,11 +10,14 @@ import org.fentanylsolutions.mobrewind.api.gazelle.GazelleFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.hummingbird.HummingbirdFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.hummingbird.HummingbirdPollinationRegistry;
 import org.fentanylsolutions.mobrewind.api.hummingbird.HummingbirdSpawnHabitatRegistry;
+import org.fentanylsolutions.mobrewind.api.orca.OrcaBreakableRegistry;
 import org.fentanylsolutions.mobrewind.api.roadrunner.RoadrunnerFoodRegistry;
 import org.fentanylsolutions.mobrewind.common.block.ModBlocks;
+import org.fentanylsolutions.mobrewind.common.effect.ModEffects;
 import org.fentanylsolutions.mobrewind.common.entity.FlyQaCommand;
 import org.fentanylsolutions.mobrewind.common.entity.HummingbirdQaCommand;
 import org.fentanylsolutions.mobrewind.common.entity.ModEntities;
+import org.fentanylsolutions.mobrewind.common.entity.OrcaQaCommand;
 import org.fentanylsolutions.mobrewind.common.event.ModernBabyGrowthHandler;
 import org.fentanylsolutions.mobrewind.common.event.RoadrunnerBootsHandler;
 import org.fentanylsolutions.mobrewind.common.integration.OptionalIntegrations;
@@ -53,6 +56,8 @@ public class CommonProxy {
         CrocodileFoodRegistry.registerDefaults();
         CrocodileHabitatRegistry.registerDefaults();
         CrocodilePreyRegistry.registerDefaults();
+        OrcaBreakableRegistry.registerDefaults();
+        ModEffects.register();
         MobRewindNetwork.init();
         ModBlocks.register();
         ModItems.register();
@@ -83,6 +88,10 @@ public class CommonProxy {
             event.registerServerCommand(hummingbirdCommand);
             hummingbirdCommand.registerTickHandler();
             MobRewind.LOG.info("Registered debug-only /mobrewind_hummingbirdqa server command");
+            OrcaQaCommand orcaCommand = new OrcaQaCommand();
+            event.registerServerCommand(orcaCommand);
+            orcaCommand.registerTickHandler();
+            MobRewind.LOG.info("Registered debug-only /mobrewind_orcaqa server command");
         }
     }
 

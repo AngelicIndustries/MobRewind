@@ -26,6 +26,7 @@ public final class ModEntities {
     private static final int CROCODILE_ID = 4;
     private static final int FLY_ID = 5;
     private static final int HUMMINGBIRD_ID = 6;
+    private static final int ORCA_ID = 7;
     private static final Set<String> HUMMINGBIRD_BIOME_NAMES = new HashSet<>(
         Arrays.asList(
             "flower forest",
@@ -57,6 +58,7 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntityFly.class, "fly", FLY_ID, MobRewind.MODID, 64, 3, true);
         EntityRegistry
             .registerModEntity(EntityHummingbird.class, "hummingbird", HUMMINGBIRD_ID, MobRewind.MODID, 80, 3, true);
+        EntityRegistry.registerModEntity(EntityOrca.class, "orca", ORCA_ID, MobRewind.MODID, 160, 3, true);
     }
 
     public static void registerSpawns() {
@@ -188,6 +190,26 @@ public final class ModEntities {
             MobRewind.LOG.info("Enabled built-in Hummingbird spawning in {} biomes", biomes.size());
         } else {
             MobRewind.LOG.info("Built-in Hummingbird spawning is disabled; the entity remains available to JAS");
+        }
+
+        if (MobConfig.enableOrcaSpawning) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
+                if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.OCEAN)
+                    && BiomeDictionary.isBiomeOfType(biome, Type.COLD)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
+            }
+            EntityRegistry.addSpawn(
+                EntityOrca.class,
+                2,
+                3,
+                4,
+                EnumCreatureType.waterCreature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+            MobRewind.LOG.info("Enabled built-in Orca spawning in {} cold-ocean biomes", biomes.size());
+        } else {
+            MobRewind.LOG.info("Built-in Orca spawning is disabled; the entity remains available to JAS");
         }
 
         if (MobConfig.enableBoneSerpentSpawning) {

@@ -39,6 +39,17 @@ public final class MobConfig {
     @Config.RequiresMcRestart
     public static boolean enableHummingbirdSpawning = true;
 
+    @Config.Comment("Allow Mob Rewind to add Orcas to built-in cold-ocean water spawns.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableOrcaSpawning = true;
+
+    @Config.Comment("Numeric potion ID used by Orca's Might. Change this if another legacy mod occupies the ID.")
+    @Config.DefaultInt(31)
+    @Config.RangeInt(min = 0, max = 31)
+    @Config.RequiresMcRestart
+    public static int orcasMightPotionId = 31;
+
     @Config.Comment("Allow Mob Rewind to add Bone Serpents to its built-in Nether lava spawns.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

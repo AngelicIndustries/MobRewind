@@ -12,6 +12,7 @@ import org.fentanylsolutions.mobrewind.client.render.RenderFly;
 import org.fentanylsolutions.mobrewind.client.render.RenderGazelle;
 import org.fentanylsolutions.mobrewind.client.render.RenderGrizzlyBear;
 import org.fentanylsolutions.mobrewind.client.render.RenderHummingbird;
+import org.fentanylsolutions.mobrewind.client.render.RenderOrca;
 import org.fentanylsolutions.mobrewind.client.render.RenderRoadrunner;
 import org.fentanylsolutions.mobrewind.common.block.ModBlocks;
 import org.fentanylsolutions.mobrewind.common.entity.EntityBoneSerpent;
@@ -20,6 +21,7 @@ import org.fentanylsolutions.mobrewind.common.entity.EntityFly;
 import org.fentanylsolutions.mobrewind.common.entity.EntityGazelle;
 import org.fentanylsolutions.mobrewind.common.entity.EntityGrizzlyBear;
 import org.fentanylsolutions.mobrewind.common.entity.EntityHummingbird;
+import org.fentanylsolutions.mobrewind.common.entity.EntityOrca;
 import org.fentanylsolutions.mobrewind.common.entity.EntityRoadrunner;
 
 import cpw.mods.fml.client.registry.RenderingRegistry;
@@ -45,6 +47,7 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(EntityCrocodile.class, new RenderCrocodile());
         RenderingRegistry.registerEntityRenderingHandler(EntityFly.class, new RenderFly());
         RenderingRegistry.registerEntityRenderingHandler(EntityHummingbird.class, new RenderHummingbird());
+        RenderingRegistry.registerEntityRenderingHandler(EntityOrca.class, new RenderOrca());
         CrocodileEggRenderer eggRenderer = new CrocodileEggRenderer();
         ModBlocks.CROCODILE_EGG.setEggRenderType(eggRenderer.getRenderId());
         RenderingRegistry.registerBlockHandler(eggRenderer);

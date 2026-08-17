@@ -5,6 +5,7 @@ import net.minecraft.tileentity.MobSpawnerBaseLogic;
 
 import org.fentanylsolutions.mobrewind.common.entity.EntityFly;
 import org.fentanylsolutions.mobrewind.common.entity.EntityHummingbird;
+import org.fentanylsolutions.mobrewind.common.entity.EntityOrca;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -18,6 +19,8 @@ public abstract class MixinMobSpawnerBaseLogic {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/EntityLiving;getCanSpawnHere()Z"),
         require = 1)
     private boolean mobrewind$allowSpawnerFly(EntityLiving entity) {
-        return entity instanceof EntityFly || entity instanceof EntityHummingbird || entity.getCanSpawnHere();
+        return entity instanceof EntityFly || entity instanceof EntityHummingbird
+            || entity instanceof EntityOrca
+            || entity.getCanSpawnHere();
     }
 }
