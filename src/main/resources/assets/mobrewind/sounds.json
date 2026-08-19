@@ -183,5 +183,22 @@
       "mobrewind:sunbird_hurt_0",
       "mobrewind:sunbird_hurt_1"
     ]
+  },
+  "entity.gorilla.ambient": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:gorilla_idle_0",
+      "mobrewind:gorilla_idle_1",
+      "mobrewind:gorilla_idle_2",
+      "mobrewind:gorilla_idle_3"
+    ]
+  },
+  "entity.gorilla.hurt": {
+    "category": "neutral",
+    "sounds": [
+      "mobrewind:gorilla_hurt_0",
+      "mobrewind:gorilla_hurt_1",
+      "mobrewind:gorilla_hurt_2"
+    ]
   }
 }

@@ -12,6 +12,8 @@ import org.fentanylsolutions.mobrewind.MobRewind;
 import org.fentanylsolutions.mobrewind.api.crocodile.CrocodileHabitatRegistry;
 import org.fentanylsolutions.mobrewind.api.crocodile.CrocodilePreyRegistry;
 import org.fentanylsolutions.mobrewind.api.fly.FlyHabitatRegistry;
+import org.fentanylsolutions.mobrewind.api.gorilla.GorillaBreakableRegistry;
+import org.fentanylsolutions.mobrewind.api.gorilla.GorillaFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearHiveRegistry;
 import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearPreyRegistry;
@@ -41,6 +43,11 @@ final class EtFuturumIntegration {
         if (ModBlocks.FROSTED_ICE.isEnabled())
             OrcaBreakableRegistry.registerIce(OrcaBreakableRegistry.block(ModBlocks.FROSTED_ICE.get()));
         SunbirdScorchTargetRegistry.register(SunbirdScorchTargetRegistry.entityClass(EntityHusk.class));
+
+        if (ModBlocks.BAMBOO.isEnabled() && ModItems.BAMBOO.isEnabled()) {
+            GorillaBreakableRegistry.registerBreakable(GorillaBreakableRegistry.block(ModBlocks.BAMBOO.get()));
+            GorillaFoodRegistry.registerFoodstuff(GorillaFoodRegistry.item(ModItems.BAMBOO.get()));
+        }
 
         registerHoney(ModItems.HONEYCOMB.isEnabled() ? ModItems.HONEYCOMB.get() : null);
         registerHoney(ModItems.HONEY_BOTTLE.isEnabled() ? ModItems.HONEY_BOTTLE.get() : null);

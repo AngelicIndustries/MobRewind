@@ -38,7 +38,7 @@ public class ModernRandomStrollGoal extends EntityAIBase {
         if (!forceTrigger) {
             if (shouldCheckNoActionTime() && creature.getAge() >= 100) return false;
             if (!shouldBypassInterval() && creature.getRNG()
-                .nextInt(executionChance) != 0) return false;
+                .nextInt(getExecutionChance()) != 0) return false;
         }
 
         Vec3 target = findTarget();
@@ -82,6 +82,10 @@ public class ModernRandomStrollGoal extends EntityAIBase {
 
     protected boolean shouldBypassInterval() {
         return false;
+    }
+
+    protected int getExecutionChance() {
+        return executionChance;
     }
 
     static int toLegacyExecutionChance(int modernInterval) {

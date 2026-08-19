@@ -67,6 +67,20 @@ public final class MobConfig {
     @Config.RequiresMcRestart
     public static boolean enableSunbirdSpawning = true;
 
+    @Config.Comment("Allow Mob Rewind to add Gorillas to built-in jungle spawns.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableGorillaSpawning = true;
+
+    @Config.Comment("Allow jungle leaves to occasionally drop Bananas when broken without Silk Touch or shears.")
+    @Config.DefaultBoolean(true)
+    public static boolean bananasDropFromLeaves = true;
+
+    @Config.Comment("Base 1-in-N chance for jungle leaves to drop a Banana. Each Fortune level removes 10% of N.")
+    @Config.DefaultInt(200)
+    @Config.RangeInt(min = 0, max = Integer.MAX_VALUE)
+    public static int bananaDropChance = 200;
+
     @Config.Comment("Allow Mob Rewind to add Bone Serpents to its built-in Nether lava spawns.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

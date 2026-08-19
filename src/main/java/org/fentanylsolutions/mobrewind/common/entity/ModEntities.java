@@ -28,6 +28,7 @@ public final class ModEntities {
     private static final int HUMMINGBIRD_ID = 6;
     private static final int ORCA_ID = 7;
     private static final int SUNBIRD_ID = 8;
+    private static final int GORILLA_ID = 9;
     private static final Set<String> HUMMINGBIRD_BIOME_NAMES = new HashSet<>(
         Arrays.asList(
             "flower forest",
@@ -61,6 +62,7 @@ public final class ModEntities {
             .registerModEntity(EntityHummingbird.class, "hummingbird", HUMMINGBIRD_ID, MobRewind.MODID, 80, 3, true);
         EntityRegistry.registerModEntity(EntityOrca.class, "orca", ORCA_ID, MobRewind.MODID, 160, 3, true);
         EntityRegistry.registerModEntity(EntitySunbird.class, "sunbird", SUNBIRD_ID, MobRewind.MODID, 192, 1, true);
+        EntityRegistry.registerModEntity(EntityGorilla.class, "gorilla", GORILLA_ID, MobRewind.MODID, 160, 3, true);
     }
 
     public static void registerSpawns() {
@@ -251,6 +253,23 @@ public final class ModEntities {
         } else {
             MobRewind.LOG.info("Built-in Bone Serpent spawning is disabled; the entity remains available to JAS");
         }
+
+        if (MobConfig.enableGorillaSpawning) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
+                if (isGorillaBiome(biome)) biomes.add(biome);
+            }
+            EntityRegistry.addSpawn(
+                EntityGorilla.class,
+                25,
+                7,
+                7,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+            MobRewind.LOG.info("Enabled built-in Gorilla spawning in {} jungle biomes", biomes.size());
+        } else {
+            MobRewind.LOG.info("Built-in Gorilla spawning is disabled; the entity remains available to JAS");
+        }
     }
 
     static boolean isHummingbirdBiome(BiomeGenBase biome) {
@@ -258,6 +277,13 @@ public final class ModEntities {
             || BiomeDictionary.isBiomeOfType(biome, Type.END)) return false;
         return BiomeDictionary.isBiomeOfType(biome, Type.JUNGLE)
             || HUMMINGBIRD_BIOME_NAMES.contains(biome.biomeName.toLowerCase(Locale.ROOT));
+    }
+
+    static boolean isGorillaBiome(BiomeGenBase biome) {
+        if (biome == null || BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+            || BiomeDictionary.isBiomeOfType(biome, Type.END)) return false;
+        return BiomeDictionary.isBiomeOfType(biome, Type.JUNGLE)
+            && !"bamboo jungle".equals(biome.biomeName.toLowerCase(Locale.ROOT));
     }
 
     private ModEntities() {}

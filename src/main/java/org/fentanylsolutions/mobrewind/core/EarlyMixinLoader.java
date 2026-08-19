@@ -36,6 +36,7 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         mixins.add("minecraft.MixinTileEntityBrewingStand");
         if (FMLLaunchHandler.side()
             .isClient()) {
+            mixins.add("minecraft.client.MixinChunkBiomeFallback");
             mixins.add("minecraft.client.MixinEntityRenderer");
             mixins.add("minecraft.client.MixinMinecraft");
         }

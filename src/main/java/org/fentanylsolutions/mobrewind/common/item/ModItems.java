@@ -45,6 +45,12 @@ public final class ModItems {
     public static final Item HUMMINGBIRD_SPAWN_EGG = new ItemHummingbirdSpawnEgg();
     public static final Item ORCA_SPAWN_EGG = new ItemOrcaSpawnEgg();
     public static final Item SUNBIRD_SPAWN_EGG = new ItemSunbirdSpawnEgg();
+    public static final Item BANANA = new ItemFood(4, 0.3F, false).setUnlocalizedName("banana")
+        .setTextureName(MobRewind.MODID + ":banana");
+    /** Hidden inventory-only item used by the Harambe renderer easter egg. */
+    public static final Item HALO = new Item().setUnlocalizedName("halo")
+        .setTextureName(MobRewind.MODID + ":halo");
+    public static final Item GORILLA_SPAWN_EGG = new ItemGorillaSpawnEgg();
 
     private static boolean registered;
 
@@ -73,6 +79,12 @@ public final class ModItems {
         ((ItemOrcaSpawnEgg) ORCA_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(SUNBIRD_SPAWN_EGG, "spawn_egg_sunbird");
         ((ItemSunbirdSpawnEgg) SUNBIRD_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(BANANA, "banana");
+        GameRegistry.registerItem(HALO, "halo");
+        GameRegistry.registerItem(GORILLA_SPAWN_EGG, "spawn_egg_gorilla");
+        ((ItemGorillaSpawnEgg) GORILLA_SPAWN_EGG).registerDispenserBehavior();
+        net.minecraftforge.oredict.OreDictionary.registerOre("cropBanana", BANANA);
+        net.minecraftforge.oredict.OreDictionary.registerOre("fruitBanana", BANANA);
         GameRegistry.addRecipe(new ItemStack(CROCODILE_CHESTPLATE), "S S", "SSS", "SSS", 'S', CROCODILE_SCUTE);
         GameRegistry.addRecipe(
             new ItemStack(ROADRUNNER_BOOTS),

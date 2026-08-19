@@ -7,6 +7,9 @@ import org.fentanylsolutions.mobrewind.api.fly.FlyFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.fly.FlyHabitatRegistry;
 import org.fentanylsolutions.mobrewind.api.fly.FlyTargetRegistry;
 import org.fentanylsolutions.mobrewind.api.gazelle.GazelleFoodRegistry;
+import org.fentanylsolutions.mobrewind.api.gorilla.GorillaBreakableRegistry;
+import org.fentanylsolutions.mobrewind.api.gorilla.GorillaFoodRegistry;
+import org.fentanylsolutions.mobrewind.api.gorilla.GorillaSpawnHabitatRegistry;
 import org.fentanylsolutions.mobrewind.api.hummingbird.HummingbirdFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.hummingbird.HummingbirdPollinationRegistry;
 import org.fentanylsolutions.mobrewind.api.hummingbird.HummingbirdSpawnHabitatRegistry;
@@ -16,10 +19,12 @@ import org.fentanylsolutions.mobrewind.api.sunbird.SunbirdScorchTargetRegistry;
 import org.fentanylsolutions.mobrewind.common.block.ModBlocks;
 import org.fentanylsolutions.mobrewind.common.effect.ModEffects;
 import org.fentanylsolutions.mobrewind.common.entity.FlyQaCommand;
+import org.fentanylsolutions.mobrewind.common.entity.GorillaQaCommand;
 import org.fentanylsolutions.mobrewind.common.entity.HummingbirdQaCommand;
 import org.fentanylsolutions.mobrewind.common.entity.ModEntities;
 import org.fentanylsolutions.mobrewind.common.entity.OrcaQaCommand;
 import org.fentanylsolutions.mobrewind.common.entity.SunbirdQaCommand;
+import org.fentanylsolutions.mobrewind.common.event.GorillaLeafDropHandler;
 import org.fentanylsolutions.mobrewind.common.event.ModernBabyGrowthHandler;
 import org.fentanylsolutions.mobrewind.common.event.RoadrunnerBootsHandler;
 import org.fentanylsolutions.mobrewind.common.integration.OptionalIntegrations;
@@ -64,6 +69,10 @@ public class CommonProxy {
         MobRewindNetwork.init();
         ModBlocks.register();
         ModItems.register();
+        GorillaFoodRegistry.registerDefaults();
+        GorillaBreakableRegistry.registerDefaults();
+        GorillaSpawnHabitatRegistry.registerDefaults();
+        GorillaLeafDropHandler.register();
         RoadrunnerFoodRegistry.registerBreedingFood(RoadrunnerFoodRegistry.item(ModItems.MAGGOT));
         ModernBabyGrowthHandler.register();
         RoadrunnerBootsHandler.register();
@@ -99,6 +108,10 @@ public class CommonProxy {
             event.registerServerCommand(sunbirdCommand);
             sunbirdCommand.registerTickHandler();
             MobRewind.LOG.info("Registered debug-only /mobrewind_sunbirdqa server command");
+            GorillaQaCommand gorillaCommand = new GorillaQaCommand();
+            event.registerServerCommand(gorillaCommand);
+            gorillaCommand.registerTickHandler();
+            MobRewind.LOG.info("Registered debug-only /mobrewind_gorillaqa server command");
         }
     }
 
