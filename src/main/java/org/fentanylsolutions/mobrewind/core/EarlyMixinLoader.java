@@ -23,6 +23,7 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
     public List<String> getMixins(Set<String> loadedCoreMods) {
         List<String> mixins = new ArrayList<>();
         mixins.add("minecraft.AccessorEntity");
+        mixins.add("minecraft.MixinPotionCapacity");
         mixins.add("minecraft.AccessorEntityAITasks");
         mixins.add("minecraft.AccessorEntityLiving");
         mixins.add("minecraft.MixinEntityArrow");
@@ -30,6 +31,8 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         mixins.add("minecraft.MixinSlotCraftingMimicream");
         mixins.add("minecraft.MixinBlockSoulSand");
         mixins.add("minecraft.MixinEntityLivingBase");
+        mixins.add("minecraft.MixinEntityLivingPheromones");
+        mixins.add("minecraft.MixinEntityCreaturePheromones");
         mixins.add("minecraft.MixinEntityMoveHelper");
         mixins.add("minecraft.MixinEntityPlayer");
         mixins.add("minecraft.MixinEntitySpider");
@@ -42,6 +45,7 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         if (FMLLaunchHandler.side()
             .isClient()) {
             mixins.add("minecraft.client.MixinChunkBiomeFallback");
+            mixins.add("minecraft.client.MixinRenderGlobalCockroach");
             mixins.add("minecraft.client.MixinEntityRenderer");
             mixins.add("minecraft.client.MixinMinecraft");
             mixins.add("minecraft.client.MixinNetHandlerPlayClientSprayer");

@@ -74,6 +74,9 @@ public final class ClientRenderQa {
         private final List<EntityLivingBase> entities = new ArrayList<>();
         private int ticks, renders, errors, lastShot = -1;
         private boolean finished;
+        private final CockroachClientQa cockroachAudio = "cockroach".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+            ? new CockroachClientQa()
+            : null;
         private final org.fentanylsolutions.mobrewind.client.render.BananaPeelRenderer peelRenderer = new org.fentanylsolutions.mobrewind.client.render.BananaPeelRenderer();
         private org.fentanylsolutions.mobrewind.common.entity.EntityTossedItem rock, dart;
 
@@ -154,6 +157,22 @@ public final class ClientRenderQa {
                     seal.setCurrentItemOrArmor(0, new net.minecraft.item.ItemStack(net.minecraft.init.Items.diamond));
                 entities.add(seal);
             }
+            for (int i = 0; i < 4; i++) {
+                org.fentanylsolutions.mobrewind.common.entity.EntityCockroach roach = new org.fentanylsolutions.mobrewind.common.entity.EntityCockroach(
+                    mc.theWorld);
+                roach.setMaracas(i < 2);
+                roach.setHeadless(i % 2 == 1);
+                entities.add(roach);
+            }
+            net.minecraft.entity.monster.EntityZombie hatFixture = new net.minecraft.entity.monster.EntityZombie(
+                mc.theWorld);
+            hatFixture.setCurrentItemOrArmor(
+                4,
+                new net.minecraft.item.ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.SOMBRERO));
+            entities.add(hatFixture);
+            if ("cockroach".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) entities.removeIf(
+                entity -> !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCockroach)
+                    && entity != hatFixture);
             if ("blobfish".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) entities
                 .removeIf(entity -> !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityBlobfish));
             if ("seal".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) entities
@@ -175,12 +194,20 @@ public final class ClientRenderQa {
         @Override
         public void updateScreen() {
             ticks++;
+            if (cockroachAudio != null) cockroachAudio.tick(ticks);
             int state = Math.min(2, ticks / 60);
             for (EntityLivingBase entity : entities) {
                 entity.ticksExisted = ticks;
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCockroach) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityCockroach r = (org.fentanylsolutions.mobrewind.common.entity.EntityCockroach) entity;
+                    r.setDancing(state != 0);
+                    r.danceProgress = r.prevDanceProgress = state == 0 ? 0 : 5;
+                    r.setWingFlapTicks(state == 0 ? 15 : 0);
+                    r.prevLimbSwingAmount = r.limbSwingAmount = state == 0 ? .3F : 0;
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySeal) {
                     org.fentanylsolutions.mobrewind.common.entity.EntitySeal seal = (org.fentanylsolutions.mobrewind.common.entity.EntitySeal) entity;
                     seal.baskProgress = seal.prevBaskProgress = state == 0 ? 5 : 0;
@@ -342,6 +369,8 @@ public final class ClientRenderQa {
                     if (entity instanceof EntitySunbird) scale = Math.min(scale, 6);
                     if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySeal)
                         scale = Math.min(scale, 35);
+                    if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCockroach)
+                        scale = Math.min(scale, 40);
                     if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipede)
                         scale = Math.min(scale, 8);
                     GuiInventory.func_147046_a(cellX, cellY - 17, scale, 35, -8, entity);

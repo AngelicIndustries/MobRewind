@@ -12,6 +12,7 @@ public final class ModEffects {
     public static Potion SUNBIRD_CURSE;
     public static Potion POISON_RESISTANCE;
     public static Potion OILED;
+    public static Potion BUG_PHEROMONES;
 
     public static void register() {
         int mightId = MobConfig.orcasMightPotionId;
@@ -29,11 +30,16 @@ public final class ModEffects {
         if (oiledId == mightId || oiledId == blessingId || oiledId == curseId || oiledId == poisonId)
             throw new IllegalStateException("Mob Rewind potion IDs must be distinct");
         validateSlot("Oiled", oiledId);
+        int bugId = MobConfig.bugPheromonesPotionId;
+        if (bugId == mightId || bugId == blessingId || bugId == curseId || bugId == poisonId || bugId == oiledId)
+            throw new IllegalStateException("Mob Rewind potion IDs must be distinct");
+        validateSlot("Bug Pheromones", bugId);
         ORCAS_MIGHT = new PotionOrcasMight(mightId);
         SUNBIRD_BLESSING = new PotionSunbird(blessingId, false);
         SUNBIRD_CURSE = new PotionSunbird(curseId, true);
         POISON_RESISTANCE = new PotionPoisonResistance(poisonId);
         OILED = new PotionOiled(oiledId);
+        BUG_PHEROMONES = new PotionBugPheromones(bugId);
     }
 
     public static void clearResistedPoison(net.minecraft.entity.EntityLivingBase entity) {

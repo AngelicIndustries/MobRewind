@@ -23,6 +23,8 @@ public final class ModernBabyGrowthHandler {
     public void onEntityInteract(EntityInteractEvent event) {
         if (!(event.target instanceof EntityAnimal) || !(event.target instanceof IModernBabyGrowthAnimal)) return;
         EntityAnimal animal = (EntityAnimal) event.target;
+        if (animal instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCockroach
+            && ((org.fentanylsolutions.mobrewind.common.entity.EntityCockroach) animal).hasMaracas()) return;
         EntityPlayer player = event.entityPlayer;
         ItemStack stack = player.getCurrentEquippedItem();
         if (!animal.isChild() || stack == null || !animal.isBreedingItem(stack)) return;

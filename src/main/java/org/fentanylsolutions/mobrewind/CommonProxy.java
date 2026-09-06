@@ -104,6 +104,8 @@ public class CommonProxy {
 
     public void postInit(FMLPostInitializationEvent event) {
         org.fentanylsolutions.mobrewind.common.integration.SealEFRIntegration.register();
+        org.fentanylsolutions.mobrewind.api.centipede.CentipedeRegistry
+            .addPrey(e -> e instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCockroach);
         org.fentanylsolutions.mobrewind.api.endergrade.EndergradeRegistry.resolveDependencies();
         net.minecraft.item.Item chorus = org.fentanylsolutions.mobrewind.api.endergrade.EndergradeRegistry
             .chorusFruit();
@@ -182,6 +184,9 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.SealQaCommand seal = new org.fentanylsolutions.mobrewind.common.entity.SealQaCommand();
             event.registerServerCommand(seal);
             seal.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.CockroachQaCommand cockroach = new org.fentanylsolutions.mobrewind.common.entity.CockroachQaCommand();
+            event.registerServerCommand(cockroach);
+            cockroach.registerTickHandler();
         }
     }
 

@@ -9,6 +9,28 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Enable ambient Cockroaches in covered Overworld caves.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCockroachSpawning = true;
+    @Config.Comment("Cockroach ambient spawn weight, groups of five.")
+    @Config.DefaultInt(4)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int cockroachSpawnWeight = 4;
+    @Config.Comment("Additional 1-in-N natural Cockroach spawn roll; 0/1 always pass.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int cockroachSpawnRolls = 0;
+    @Config.Comment("Unoccupied legacy numeric Bug Pheromones potion ID.")
+    @Config.DefaultInt(32)
+    @Config.RangeInt(min = 0, max = 255)
+    @Config.RequiresMcRestart
+    public static int bugPheromonesPotionId = 32;
+    @Config.Comment("Log named CockroachTrace fixtures for behavior comparisons.")
+    @Config.DefaultBoolean(false)
+    public static boolean debugCockroach = false;
+
     @Config.Comment("Enable Seals in beaches and cold Overworld oceans.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

@@ -15,6 +15,29 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item COCKROACH_SPAWN_EGG = new ItemMobSpawnEgg(
+        "cockroach",
+        0x0D0909,
+        0x42241E,
+        org.fentanylsolutions.mobrewind.common.entity.EntityCockroach::new);
+    public static final Item COCKROACH_WING_FRAGMENT = new Item().setUnlocalizedName("cockroach_wing_fragment")
+        .setTextureName("mobrewind:cockroach_wing_fragment")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item COCKROACH_WING = new Item() {
+
+        @Override
+        public boolean isPotionIngredient(ItemStack s) {
+            return true;
+        }
+    }.setUnlocalizedName("cockroach_wing")
+        .setTextureName("mobrewind:cockroach_wing")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item COCKROACH_OOTHECA = new ItemCockroachOotheca();
+    public static final Item MARACA = new ItemMaraca();
+    private static final ItemArmor.ArmorMaterial SOMBRERO_ARMOR = EnumHelper
+        .addArmorMaterial("MOBREWIND_SOMBRERO", 14, new int[] { 2, 2, 2, 2 }, 30);
+    public static final Item SOMBRERO = new ItemSombrero(SOMBRERO_ARMOR);
+
     public static final Item SEAL_SPAWN_EGG = new ItemMobSpawnEgg(
         "seal",
         0x483C32,
@@ -229,6 +252,38 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(COCKROACH_SPAWN_EGG, "spawn_egg_cockroach");
+        ((ItemMobSpawnEgg) COCKROACH_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(COCKROACH_WING_FRAGMENT, "cockroach_wing_fragment");
+        GameRegistry.registerItem(COCKROACH_WING, "cockroach_wing");
+        GameRegistry.registerItem(COCKROACH_OOTHECA, "cockroach_ootheca");
+        GameRegistry.registerItem(MARACA, "maraca");
+        GameRegistry.registerItem(SOMBRERO, "sombrero");
+        GameRegistry.addRecipe(new ItemStack(COCKROACH_WING), "FFF", "FFF", "FFF", 'F', COCKROACH_WING_FRAGMENT);
+        GameRegistry.addRecipe(
+            new net.minecraftforge.oredict.ShapedOreRecipe(
+                new ItemStack(MARACA),
+                " P ",
+                "PRP",
+                " S ",
+                'P',
+                "plankWood",
+                'R',
+                RATTLESNAKE_RATTLE,
+                'S',
+                "stickWood"));
+        net.minecraft.block.BlockDispenser.dispenseBehaviorRegistry
+            .putObject(COCKROACH_OOTHECA, new net.minecraft.dispenser.BehaviorProjectileDispense() {
+
+                @Override
+                protected net.minecraft.entity.IProjectile getProjectileEntity(net.minecraft.world.World world,
+                    net.minecraft.dispenser.IPosition pos) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityCockroachEgg egg = new org.fentanylsolutions.mobrewind.common.entity.EntityCockroachEgg(
+                        world);
+                    egg.setPosition(pos.getX(), pos.getY(), pos.getZ());
+                    return egg;
+                }
+            });
         GameRegistry.registerItem(SEAL_SPAWN_EGG, "spawn_egg_seal");
         GameRegistry.registerItem(SERRATED_SHARK_TOOTH, "serrated_shark_tooth");
         GameRegistry.registerItem(FISH_BONES, "fish_bones");
