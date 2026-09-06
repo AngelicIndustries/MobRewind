@@ -170,6 +170,10 @@ public final class ClientRenderQa {
                 4,
                 new net.minecraft.item.ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.SOMBRERO));
             entities.add(hatFixture);
+            for (int i = 0; i < 4; i++)
+                entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityShoebill(mc.theWorld));
+            if ("shoebill".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) entities
+                .removeIf(entity -> !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityShoebill));
             if ("cockroach".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) entities.removeIf(
                 entity -> !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCockroach)
                     && entity != hatFixture);
@@ -201,6 +205,17 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityShoebill) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityShoebill bird = (org.fentanylsolutions.mobrewind.common.entity.EntityShoebill) entity;
+                    int pose = entities.indexOf(entity) % 4;
+                    bird.setFlying(pose == 3);
+                    bird.flyProgress = bird.prevFlyProgress = pose == 3 ? 5 : 0;
+                    bird.setAnimation(
+                        pose == 0 ? bird.NO_ANIMATION
+                            : pose == 1 ? bird.ANIMATION_FISH
+                                : pose == 2 ? bird.ANIMATION_BEAKSHAKE : bird.ANIMATION_ATTACK);
+                    bird.setAnimationTick(pose == 1 ? ticks % 40 : ticks % 20);
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCockroach) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityCockroach r = (org.fentanylsolutions.mobrewind.common.entity.EntityCockroach) entity;
                     r.setDancing(state != 0);

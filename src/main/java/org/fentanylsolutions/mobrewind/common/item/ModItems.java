@@ -15,6 +15,11 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item SHOEBILL_SPAWN_EGG = new ItemMobSpawnEgg(
+        "shoebill",
+        0x828282,
+        0xD5B48A,
+        org.fentanylsolutions.mobrewind.common.entity.EntityShoebill::new);
     public static final Item COCKROACH_SPAWN_EGG = new ItemMobSpawnEgg(
         "cockroach",
         0x0D0909,
@@ -253,6 +258,8 @@ public final class ModItems {
 
     public static void register() {
         GameRegistry.registerItem(COCKROACH_SPAWN_EGG, "spawn_egg_cockroach");
+        GameRegistry.registerItem(SHOEBILL_SPAWN_EGG, "spawn_egg_shoebill");
+        ((ItemMobSpawnEgg) SHOEBILL_SPAWN_EGG).registerDispenserBehavior();
         ((ItemMobSpawnEgg) COCKROACH_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(COCKROACH_WING_FRAGMENT, "cockroach_wing_fragment");
         GameRegistry.registerItem(COCKROACH_WING, "cockroach_wing");

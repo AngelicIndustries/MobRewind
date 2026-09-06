@@ -1,4 +1,10 @@
 mobrewind.config.debug=Debug
+entity.mobrewind.shoebill.name=Shoebill
+item.spawn_egg_shoebill.name=Spawn Shoebill
+mobrewind.config.mobs.enableShoebillSpawning=Enable Shoebill spawning
+mobrewind.config.mobs.shoebillSpawnWeight=Shoebill spawn weight
+mobrewind.config.mobs.shoebillSpawnRolls=Shoebill spawn roll
+mobrewind.config.mobs.debugShoebill=Trace Shoebill behavior
 mobrewind.config.debug.debugMode=Enable debug mode
 mobrewind.config.mobs=Mobs
 mobrewind.config.mobs.enableBearDustDrops=Enable Bear Dust drops

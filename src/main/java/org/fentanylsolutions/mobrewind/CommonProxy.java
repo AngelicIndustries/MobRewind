@@ -186,6 +186,9 @@ public class CommonProxy {
             seal.registerTickHandler();
             org.fentanylsolutions.mobrewind.common.entity.CockroachQaCommand cockroach = new org.fentanylsolutions.mobrewind.common.entity.CockroachQaCommand();
             event.registerServerCommand(cockroach);
+            org.fentanylsolutions.mobrewind.common.entity.ShoebillQaCommand shoebill = new org.fentanylsolutions.mobrewind.common.entity.ShoebillQaCommand();
+            event.registerServerCommand(shoebill);
+            shoebill.registerTickHandler();
             cockroach.registerTickHandler();
         }
     }

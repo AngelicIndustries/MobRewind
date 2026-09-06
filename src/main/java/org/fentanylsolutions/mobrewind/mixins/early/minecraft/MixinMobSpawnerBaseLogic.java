@@ -26,6 +26,7 @@ public abstract class MixinMobSpawnerBaseLogic {
             || entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityBlobfish
             || entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySeal
             || entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCockroach
+            || entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityShoebill
             || entity.getCanSpawnHere();
     }
 }
