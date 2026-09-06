@@ -27,6 +27,7 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         mixins.add("minecraft.AccessorEntityLiving");
         mixins.add("minecraft.MixinEntityArrow");
         mixins.add("minecraft.MixinStructureComponent");
+        mixins.add("minecraft.MixinSlotCraftingMimicream");
         mixins.add("minecraft.MixinBlockSoulSand");
         mixins.add("minecraft.MixinEntityLivingBase");
         mixins.add("minecraft.MixinEntityMoveHelper");

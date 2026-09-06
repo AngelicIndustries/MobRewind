@@ -123,3 +123,6 @@ item.moose_antler.name=Moose Antler
 item.moose_headgear.name=Moose Headgear
 item.moose_ribs.name=Raw Moose Ribs
 item.cooked_moose_ribs.name=Cooked Moose Ribs
+entity.mobrewind.mimicube.name=Mimicube
+item.spawn_egg_mimicube.name=Mimicube Spawn Egg
+item.mimicream.name=Mimicream

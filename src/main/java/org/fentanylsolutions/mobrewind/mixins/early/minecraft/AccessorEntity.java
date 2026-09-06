@@ -9,6 +9,9 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(Entity.class)
 public interface AccessorEntity {
 
+    @Accessor("rand")
+    java.util.Random mobrewind$getRandom();
+
     @Invoker("setSize")
     void mobrewind$setSize(float width, float height);
 

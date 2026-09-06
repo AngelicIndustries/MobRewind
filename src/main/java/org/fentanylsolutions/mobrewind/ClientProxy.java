@@ -79,6 +79,9 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityMimicube.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderMimicube());
         net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
             org.fentanylsolutions.mobrewind.common.item.ModItems.BLOOD_SPRAYER,
             new org.fentanylsolutions.mobrewind.client.render.BloodSprayerRenderer());

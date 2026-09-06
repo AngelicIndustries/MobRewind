@@ -15,6 +15,15 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item MIMICUBE_SPAWN_EGG = new ItemMobSpawnEgg(
+        "mimicube",
+        0x8A80C1,
+        0x5E4F6F,
+        org.fentanylsolutions.mobrewind.common.entity.EntityMimicube::new);
+    public static final Item MIMICREAM = new Item().setUnlocalizedName("mimicream")
+        .setTextureName("mobrewind:mimicream")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+
     public static final Item MOOSE_SPAWN_EGG = new ItemMobSpawnEgg(
         "moose",
         0x36302A,
@@ -186,6 +195,10 @@ public final class ModItems {
     public static void register() {
         if (registered) throw new IllegalStateException("Mob Rewind items are already registered");
         registered = true;
+        GameRegistry.registerItem(MIMICUBE_SPAWN_EGG, "spawn_egg_mimicube");
+        ((ItemMobSpawnEgg) MIMICUBE_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(MIMICREAM, "mimicream");
+        GameRegistry.addRecipe(new MimicreamRecipe());
         GameRegistry.registerItem(MOOSE_SPAWN_EGG, "spawn_egg_moose");
         ((ItemMobSpawnEgg) MOOSE_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(MOOSE_ANTLER, "moose_antler");

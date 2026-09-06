@@ -21,6 +21,8 @@ import cpw.mods.fml.common.registry.EntityRegistry;
 
 public final class ModEntities {
 
+    private static final int MIMICUBE_ID = 23;
+
     private static final int MOOSE_ID = 22;
 
     private static final int WARPED_TOAD_ID = 21;
@@ -65,6 +67,7 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry.registerModEntity(EntityMimicube.class, "mimicube", MIMICUBE_ID, MobRewind.MODID, 128, 3, true);
         EntityRegistry.registerModEntity(EntityMoose.class, "moose", MOOSE_ID, MobRewind.MODID, 160, 3, true);
         EntityRegistry
             .registerModEntity(EntityWarpedToad.class, "warped_toad", WARPED_TOAD_ID, MobRewind.MODID, 160, 1, true);
@@ -149,6 +152,19 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableMimicubeSpawning && MobConfig.mimicubeSpawnWeight > 0
+            && !MobConfig.mimicubeSpawnInEndCity) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.mimicube.MimicubeRegistry.isHabitat(b)) biomes.add(b);
+            EntityRegistry.addSpawn(
+                EntityMimicube.class,
+                MobConfig.mimicubeSpawnWeight,
+                1,
+                3,
+                EnumCreatureType.monster,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
         if (MobConfig.enableMooseSpawning && MobConfig.mooseSpawnWeight > 0) {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())

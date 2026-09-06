@@ -9,6 +9,32 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Enable Mimicube natural spawning when an exact End City or outer-End provider is installed.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableMimicubeSpawning = true;
+    @Config.Comment("Mimicube spawn weight, groups 1-3.")
+    @Config.DefaultInt(40)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int mimicubeSpawnWeight = 40;
+    @Config.Comment("Extra 1-in-N roll, 0/1 always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int mimicubeSpawnRolls = 0;
+    @Config.Comment("Restrict Mimicubes to exact End City structure spawn tables. No generic-End fallback.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean mimicubeSpawnInEndCity = true;
+    @Config.Comment("Allow eight Mimicream to copy a damageable tool, retaining the original.")
+    @Config.DefaultBoolean(true)
+    public static boolean mimicreamRepair = true;
+    @Config.Comment("Exact registry names that Mimicream must not copy.")
+    @Config.DefaultStringList({ "mobrewind:blood_sprayer", "mobrewind:hemolymph_blaster", "alexsmobs:blood_sprayer",
+        "alexsmobs:hemolymph_blaster" })
+    public static String[] mimicreamBlacklist = { "mobrewind:blood_sprayer", "mobrewind:hemolymph_blaster",
+        "alexsmobs:blood_sprayer", "alexsmobs:hemolymph_blaster" };
+
     @Config.Comment("Enable Moose in snowy taiga/wasteland and exact addon source habitats.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

@@ -165,6 +165,9 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.MooseQaCommand moose = new org.fentanylsolutions.mobrewind.common.entity.MooseQaCommand();
             event.registerServerCommand(moose);
             moose.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.MimicubeQaCommand mimicube = new org.fentanylsolutions.mobrewind.common.entity.MimicubeQaCommand();
+            event.registerServerCommand(mimicube);
+            mimicube.registerTickHandler();
         }
     }
 

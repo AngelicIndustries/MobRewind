@@ -100,6 +100,17 @@ public final class ClientRenderQa {
             entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipede(mc.theWorld));
             entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityWarpedToad(mc.theWorld));
             entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityMoose(mc.theWorld));
+            entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityMimicube(mc.theWorld));
+            org.fentanylsolutions.mobrewind.common.entity.EntityMimicube equippedCube = new org.fentanylsolutions.mobrewind.common.entity.EntityMimicube(
+                mc.theWorld);
+            equippedCube
+                .setCurrentItemOrArmor(0, new net.minecraft.item.ItemStack(net.minecraft.init.Items.diamond_sword));
+            equippedCube.setOffhandItem(new net.minecraft.item.ItemStack(net.minecraft.init.Items.apple));
+            net.minecraft.item.ItemStack copiedHelmet = new net.minecraft.item.ItemStack(
+                net.minecraft.init.Items.diamond_helmet);
+            copiedHelmet.addEnchantment(net.minecraft.enchantment.Enchantment.protection, 2);
+            equippedCube.setCurrentItemOrArmor(4, copiedHelmet);
+            entities.add(equippedCube);
             net.minecraft.entity.monster.EntityZombie helmetFixture = new net.minecraft.entity.monster.EntityZombie(
                 mc.theWorld);
             helmetFixture.setCurrentItemOrArmor(
@@ -126,6 +137,18 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityMimicube) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityMimicube m = (org.fentanylsolutions.mobrewind.common.entity.EntityMimicube) entity;
+                    m.prevSquishFactor = m.squishFactor;
+                    m.squishFactor = (float) Math.sin(ticks * .2) * .3F;
+                    m.prevAttackProgress = m.attackProgress;
+                    m.attackProgress = state == 2 ? (ticks % 6) * .5F : 0;
+                    m.prevLeftSwapProgress = m.leftSwapProgress;
+                    m.prevRightSwapProgress = m.rightSwapProgress;
+                    m.prevHelmetSwapProgress = m.helmetSwapProgress;
+                    m.leftSwapProgress = m.rightSwapProgress = m.helmetSwapProgress = state == 1 ? (ticks % 11) * .5F
+                        : 0;
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipede) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipede head = (org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipede) entity;
                     head.setSegmentCount(5 + state);

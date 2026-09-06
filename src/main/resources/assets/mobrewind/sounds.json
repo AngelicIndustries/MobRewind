@@ -1,4 +1,6 @@
 {
+  "entity.mimicube.jump": {"category":"hostile","sounds":["mobrewind:mimicube_jump_0","mobrewind:mimicube_jump_1","mobrewind:mimicube_jump_2"]},
+  "entity.mimicube.hurt": {"category":"hostile","sounds":["mobrewind:mimicube_hurt_0","mobrewind:mimicube_hurt_1"]},
   "moose_idle": {"category":"neutral", "sounds":["mobrewind:moose_idle_0","mobrewind:moose_idle_1","mobrewind:moose_idle_2"]},
   "moose_hurt": {"category":"neutral", "sounds":["mobrewind:moose_hurt_0","mobrewind:moose_hurt_1"]},
   "moose_jostle": {"category":"neutral", "sounds":["mobrewind:moose_jostle_0","mobrewind:moose_jostle_1","mobrewind:moose_jostle_2"]},

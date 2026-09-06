@@ -35,6 +35,9 @@ import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 final class EtFuturumIntegration {
 
     static void register() {
+        for (net.minecraft.enchantment.Enchantment e : net.minecraft.enchantment.Enchantment.enchantmentsList)
+            if (e instanceof ganymedes01.etfuturum.enchantment.Mending)
+                org.fentanylsolutions.mobrewind.api.mimicube.MimicubeRegistry.registerMending(e.effectId);
         BoatRegistry.register(EntityNewBoat.class, EntityNewBoat::getControllingPassenger);
         if (ModBlocks.SHROOMLIGHT.isEnabled()) org.fentanylsolutions.mobrewind.api.warpedtoad.WarpedToadRegistry
             .registerShroomlight(ModBlocks.SHROOMLIGHT.getItem());
