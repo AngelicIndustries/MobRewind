@@ -68,6 +68,7 @@ public final class ModEntities {
 
     public static void register() {
         EntityRegistry.registerModEntity(EntityRaccoon.class, "raccoon", 24, MobRewind.MODID, 128, 3, true);
+        EntityRegistry.registerModEntity(EntityBlobfish.class, "blobfish", 25, MobRewind.MODID, 80, 3, true);
         EntityRegistry.registerModEntity(EntityMimicube.class, "mimicube", MIMICUBE_ID, MobRewind.MODID, 128, 3, true);
         EntityRegistry.registerModEntity(EntityMoose.class, "moose", MOOSE_ID, MobRewind.MODID, 160, 3, true);
         EntityRegistry
@@ -153,6 +154,18 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableBlobfishSpawning && MobConfig.blobfishSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.blobfish.BlobfishRegistry.isHabitat(biome)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityBlobfish.class,
+                MobConfig.blobfishSpawnWeight,
+                MobConfig.blobfishSpawnMinGroup,
+                Math.max(MobConfig.blobfishSpawnMinGroup, MobConfig.blobfishSpawnMaxGroup),
+                EnumCreatureType.waterCreature,
+                biomes.toArray(new BiomeGenBase[0]));
+        }
         if (MobConfig.enableRaccoonSpawning && MobConfig.raccoonSpawnWeight > 0) {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())

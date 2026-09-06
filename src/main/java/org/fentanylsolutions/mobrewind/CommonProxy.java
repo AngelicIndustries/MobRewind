@@ -172,6 +172,9 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.RaccoonQaCommand raccoon = new org.fentanylsolutions.mobrewind.common.entity.RaccoonQaCommand();
             event.registerServerCommand(raccoon);
             raccoon.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.BlobfishQaCommand blobfish = new org.fentanylsolutions.mobrewind.common.entity.BlobfishQaCommand();
+            event.registerServerCommand(blobfish);
+            blobfish.registerTickHandler();
         }
     }
 

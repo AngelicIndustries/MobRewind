@@ -23,6 +23,7 @@ public abstract class MixinMobSpawnerBaseLogic {
         return entity instanceof EntityFly || entity instanceof EntityHummingbird
             || entity instanceof EntityOrca
             || entity instanceof EntitySunbird
+            || entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityBlobfish
             || entity.getCanSpawnHere();
     }
 }

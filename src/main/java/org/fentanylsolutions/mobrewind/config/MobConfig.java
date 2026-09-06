@@ -9,6 +9,42 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Enable Blobfish in deep oceans and exact addon habitats.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableBlobfishSpawning = true;
+    @Config.Comment("Blobfish natural spawn weight.")
+    @Config.DefaultInt(30)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int blobfishSpawnWeight = 30;
+    @Config.Comment("Blobfish minimum natural group size.")
+    @Config.DefaultInt(2)
+    @Config.RangeInt(min = 1, max = 32)
+    @Config.RequiresMcRestart
+    public static int blobfishSpawnMinGroup = 2;
+    @Config.Comment("Blobfish maximum natural group size, at least the minimum.")
+    @Config.DefaultInt(2)
+    @Config.RangeInt(min = 1, max = 32)
+    @Config.RequiresMcRestart
+    public static int blobfishSpawnMaxGroup = 2;
+    @Config.Comment("Extra 1-in-N natural spawn roll; 0/1 always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int blobfishSpawnRolls = 0;
+    @Config.Comment("Maximum natural Blobfish spawn height.")
+    @Config.DefaultInt(25)
+    @Config.RangeInt(min = 1, max = 254)
+    public static int blobfishSpawnHeight = 25;
+    @Config.Comment("Drinking Fish Oil grants Oiled for 1200 ticks, lifting wet entities.")
+    @Config.DefaultBoolean(true)
+    public static boolean fishOilMeme = true;
+    @Config.Comment("Unoccupied legacy numeric Oiled potion ID; must differ from other configured effects.")
+    @Config.DefaultInt(26)
+    @Config.RangeInt(min = 0, max = 255)
+    @Config.RequiresMcRestart
+    public static int oiledPotionId = 26;
+
     @Config.Comment("Enable Raccoons in Overworld forests, taigas and non-savanna plains.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

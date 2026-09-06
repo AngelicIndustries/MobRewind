@@ -12,6 +12,22 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(EntityPlayer.class)
 public abstract class MixinEntityPlayer {
 
+    @org.spongepowered.asm.mixin.injection.Inject(
+        method = "updateItemUse",
+        at = @At("HEAD"),
+        cancellable = true,
+        require = 1)
+    private void mobrewind$fishOilDrinkSound(net.minecraft.item.ItemStack stack, int particles,
+        org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (stack.getItem() instanceof org.fentanylsolutions.mobrewind.common.item.ItemFishOil) {
+            String sound = org.fentanylsolutions.mobrewind.api.blobfish.BlobfishRegistry
+                .sound(org.fentanylsolutions.mobrewind.api.blobfish.BlobfishRegistry.Sound.DRINK);
+            EntityPlayer player = (EntityPlayer) (Object) this;
+            if (sound != null) player.playSound(sound, .5F, player.worldObj.rand.nextFloat() * .1F + .9F);
+            ci.cancel();
+        }
+    }
+
     @Redirect(
         method = "attackTargetEntityWithCurrentItem",
         at = @At(

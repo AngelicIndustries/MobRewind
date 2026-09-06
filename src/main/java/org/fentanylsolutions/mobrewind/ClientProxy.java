@@ -83,6 +83,9 @@ public class ClientProxy extends CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.EntityRaccoon.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderRaccoon());
         RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityBlobfish.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderBlobfish());
+        RenderingRegistry.registerEntityRenderingHandler(
             org.fentanylsolutions.mobrewind.common.entity.EntityMimicube.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderMimicube());
         net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(

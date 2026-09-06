@@ -131,6 +131,15 @@ public final class ClientRenderQa {
                 4,
                 new net.minecraft.item.ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.FRONTIER_CAP));
             entities.add(capFixture);
+            for (int i = 0; i < 4; i++) {
+                org.fentanylsolutions.mobrewind.common.entity.EntityBlobfish fish = new org.fentanylsolutions.mobrewind.common.entity.EntityBlobfish(
+                    mc.theWorld);
+                fish.setDepressurized(i % 2 == 1);
+                fish.setBlobfishScale(i < 2 ? .75F : 1.25F);
+                entities.add(fish);
+            }
+            if ("blobfish".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) entities
+                .removeIf(entity -> !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityBlobfish));
             if ("raccoon".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) entities.removeIf(
                 entity -> !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityRaccoon)
                     && entity != capFixture);
@@ -154,6 +163,13 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityBlobfish) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityBlobfish f = (org.fentanylsolutions.mobrewind.common.entity.EntityBlobfish) entity;
+                    f.prevSquishFactor = f.squishFactor;
+                    f.squishFactor = (float) Math.sin(ticks * .2) * .3F;
+                    f.onGround = state == 1;
+                    f.prevRotationPitch = f.rotationPitch = state == 0 ? 0 : state == 1 ? -30 : 30;
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityRaccoon) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityRaccoon r = (org.fentanylsolutions.mobrewind.common.entity.EntityRaccoon) entity;
                     r.prevWashProgress = r.washProgress = state == 1 ? 5 : 0;
@@ -293,7 +309,7 @@ public final class ClientRenderQa {
                 while (GL11.glGetError() != GL11.GL_NO_ERROR) { /* drain unrelated HUD errors */ }
                 try {
                     int scale = (int) Math.min(
-                        "raccoon".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS")) ? 100 : 28,
+                        System.getenv("MOBREWIND_CLIENT_QA_FOCUS") != null ? 100 : 28,
                         (height - 40) / (float) rows / Math.max(2, entity.height * 2));
                     if (entity instanceof EntityOrca || entity instanceof EntityBoneSerpent)
                         scale = Math.min(scale, 12);

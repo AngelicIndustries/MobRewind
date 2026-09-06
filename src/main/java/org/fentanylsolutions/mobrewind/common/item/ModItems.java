@@ -15,6 +15,18 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item BLOBFISH_SPAWN_EGG = new ItemMobSpawnEgg(
+        "blobfish",
+        0xDBC6BD,
+        0x9E7A7F,
+        org.fentanylsolutions.mobrewind.common.entity.EntityBlobfish::new);
+    public static final Item BLOBFISH = new net.minecraft.item.ItemFood(3, .4F, true)
+        .setPotionEffect(net.minecraft.potion.Potion.poison.id, 6, 0, 1)
+        .setUnlocalizedName("blobfish")
+        .setTextureName("mobrewind:blobfish");
+    public static final Item BLOBFISH_BUCKET = new ItemBlobfishBucket();
+    public static final Item FISH_OIL = new ItemFishOil();
+
     public static final Item RACCOON_SPAWN_EGG = new ItemMobSpawnEgg(
         "raccoon",
         0x85827E,
@@ -209,6 +221,14 @@ public final class ModItems {
         registered = true;
         GameRegistry.registerItem(MIMICUBE_SPAWN_EGG, "spawn_egg_mimicube");
         GameRegistry.registerItem(RACCOON_SPAWN_EGG, "spawn_egg_raccoon");
+        GameRegistry.registerItem(BLOBFISH_SPAWN_EGG, "spawn_egg_blobfish");
+        ((ItemMobSpawnEgg) BLOBFISH_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(BLOBFISH, "blobfish");
+        GameRegistry.registerItem(BLOBFISH_BUCKET, "blobfish_bucket");
+        ((ItemBlobfishBucket) BLOBFISH_BUCKET).registerDispenserBehavior();
+        GameRegistry.registerItem(FISH_OIL, "fish_oil");
+        GameRegistry
+            .addShapelessRecipe(new ItemStack(FISH_OIL), BLOBFISH, BLOBFISH, BLOBFISH, BLOBFISH, Items.glass_bottle);
         GameRegistry.registerItem(RACCOON_TAIL, "raccoon_tail");
         GameRegistry.registerItem(FRONTIER_CAP, "frontier_cap");
         GameRegistry.addRecipe(
