@@ -81,6 +81,9 @@ public class CommonProxy {
         MobRewindNetwork.init();
         ModBlocks.register();
         ModItems.register();
+        org.fentanylsolutions.mobrewind.common.item.SealRewards.registerDefaults();
+        org.fentanylsolutions.mobrewind.api.orca.OrcaPreyRegistry
+            .registerPrey(org.fentanylsolutions.mobrewind.common.entity.EntitySeal.class);
         GorillaFoodRegistry.registerDefaults();
         GorillaBreakableRegistry.registerDefaults();
         GorillaSpawnHabitatRegistry.registerDefaults();
@@ -100,6 +103,7 @@ public class CommonProxy {
     }
 
     public void postInit(FMLPostInitializationEvent event) {
+        org.fentanylsolutions.mobrewind.common.integration.SealEFRIntegration.register();
         org.fentanylsolutions.mobrewind.api.endergrade.EndergradeRegistry.resolveDependencies();
         net.minecraft.item.Item chorus = org.fentanylsolutions.mobrewind.api.endergrade.EndergradeRegistry
             .chorusFruit();
@@ -175,6 +179,9 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.BlobfishQaCommand blobfish = new org.fentanylsolutions.mobrewind.common.entity.BlobfishQaCommand();
             event.registerServerCommand(blobfish);
             blobfish.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.SealQaCommand seal = new org.fentanylsolutions.mobrewind.common.entity.SealQaCommand();
+            event.registerServerCommand(seal);
+            seal.registerTickHandler();
         }
     }
 

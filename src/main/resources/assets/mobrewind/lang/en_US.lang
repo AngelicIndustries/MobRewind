@@ -137,3 +137,7 @@ item.fish_oil.name=Fish Oil
 potion.oiled=Oiled
 item.frontier_cap.name=Frontier Cap
 item.frontier_cap.desc=Increases movement speed while sneaking
+entity.mobrewind.seal.name=Seal
+item.spawn_egg_seal.name=Seal Spawn Egg
+item.serrated_shark_tooth.name=Serrated Shark Tooth
+item.fish_bones.name=Fish Bones

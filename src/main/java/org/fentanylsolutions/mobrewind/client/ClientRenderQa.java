@@ -138,8 +138,26 @@ public final class ClientRenderQa {
                 fish.setBlobfishScale(i < 2 ? .75F : 1.25F);
                 entities.add(fish);
             }
+            for (int i = 0; i < 6; i++) {
+                org.fentanylsolutions.mobrewind.common.entity.EntitySeal seal = new org.fentanylsolutions.mobrewind.common.entity.EntitySeal(
+                    mc.theWorld) {
+
+                    @Override
+                    public boolean isInWater() {
+                        return ticks >= 120;
+                    }
+                };
+                seal.setArctic(i >= 2 && i <= 3);
+                seal.setVariant(i % 2);
+                if (i == 4) seal.setCustomNameTag("He Was a brave seal");
+                if (i == 5)
+                    seal.setCurrentItemOrArmor(0, new net.minecraft.item.ItemStack(net.minecraft.init.Items.diamond));
+                entities.add(seal);
+            }
             if ("blobfish".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) entities
                 .removeIf(entity -> !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityBlobfish));
+            if ("seal".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) entities
+                .removeIf(entity -> !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySeal));
             if ("raccoon".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) entities.removeIf(
                 entity -> !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityRaccoon)
                     && entity != capFixture);
@@ -163,6 +181,14 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySeal) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntitySeal seal = (org.fentanylsolutions.mobrewind.common.entity.EntitySeal) entity;
+                    seal.baskProgress = seal.prevBaskProgress = state == 0 ? 5 : 0;
+                    seal.digProgress = seal.prevDigProgress = state == 2 ? 5 : 0;
+                    seal.bobbingProgress = seal.prevBobbingProgress = state == 1 ? 5 : 0;
+                    seal.hurtTime = state == 2 && seal.getVariant() == 1 ? 5 : 0;
+                    seal.prevLimbSwingAmount = seal.limbSwingAmount = state == 2 ? 0 : .3F;
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityBlobfish) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityBlobfish f = (org.fentanylsolutions.mobrewind.common.entity.EntityBlobfish) entity;
                     f.prevSquishFactor = f.squishFactor;
@@ -314,6 +340,8 @@ public final class ClientRenderQa {
                     if (entity instanceof EntityOrca || entity instanceof EntityBoneSerpent)
                         scale = Math.min(scale, 12);
                     if (entity instanceof EntitySunbird) scale = Math.min(scale, 6);
+                    if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySeal)
+                        scale = Math.min(scale, 35);
                     if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipede)
                         scale = Math.min(scale, 8);
                     GuiInventory.func_147046_a(cellX, cellY - 17, scale, 35, -8, entity);
@@ -336,9 +364,10 @@ public final class ClientRenderQa {
                 }
                 drawCenteredString(
                     fontRendererObj,
-                    entity.getClass()
-                        .getSimpleName()
-                        .replace("Entity", ""),
+                    entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySeal ? "Seal"
+                        : entity.getClass()
+                            .getSimpleName()
+                            .replace("Entity", ""),
                     cellX,
                     cellY - 10,
                     0xFFFFFF);

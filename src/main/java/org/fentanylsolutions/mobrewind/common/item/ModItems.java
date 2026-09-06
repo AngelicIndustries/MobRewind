@@ -15,6 +15,18 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item SEAL_SPAWN_EGG = new ItemMobSpawnEgg(
+        "seal",
+        0x483C32,
+        0x66594C,
+        org.fentanylsolutions.mobrewind.common.entity.EntitySeal::new);
+    public static final Item SERRATED_SHARK_TOOTH = new Item().setUnlocalizedName("serrated_shark_tooth")
+        .setTextureName("mobrewind:serrated_shark_tooth")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item FISH_BONES = new Item().setUnlocalizedName("fish_bones")
+        .setTextureName("mobrewind:fish_bones")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+
     public static final Item BLOBFISH_SPAWN_EGG = new ItemMobSpawnEgg(
         "blobfish",
         0xDBC6BD,
@@ -217,6 +229,10 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(SEAL_SPAWN_EGG, "spawn_egg_seal");
+        GameRegistry.registerItem(SERRATED_SHARK_TOOTH, "serrated_shark_tooth");
+        GameRegistry.registerItem(FISH_BONES, "fish_bones");
+        GameRegistry.addShapelessRecipe(new ItemStack(Items.dye, 2, 15), FISH_BONES);
         if (registered) throw new IllegalStateException("Mob Rewind items are already registered");
         registered = true;
         GameRegistry.registerItem(MIMICUBE_SPAWN_EGG, "spawn_egg_mimicube");

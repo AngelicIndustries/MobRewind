@@ -18,7 +18,7 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
 /** Bounded full-body water/lava/ground paths. One path survives crossing the fluid surface. */
-public final class AmphibiousPathNavigator extends PathNavigate {
+public class AmphibiousPathNavigator extends PathNavigate {
 
     private final EntityLiving owner;
     private final World world;

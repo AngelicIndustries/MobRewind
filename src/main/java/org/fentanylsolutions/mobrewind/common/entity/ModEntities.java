@@ -67,6 +67,7 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry.registerModEntity(EntitySeal.class, "seal", 26, MobRewind.MODID, 160, 3, true);
         EntityRegistry.registerModEntity(EntityRaccoon.class, "raccoon", 24, MobRewind.MODID, 128, 3, true);
         EntityRegistry.registerModEntity(EntityBlobfish.class, "blobfish", 25, MobRewind.MODID, 80, 3, true);
         EntityRegistry.registerModEntity(EntityMimicube.class, "mimicube", MIMICUBE_ID, MobRewind.MODID, 128, 3, true);
@@ -154,6 +155,18 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableSealSpawning && MobConfig.sealSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.seal.SealRegistry.isHabitat(biome)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntitySeal.class,
+                MobConfig.sealSpawnWeight,
+                MobConfig.sealSpawnMinGroup,
+                Math.max(MobConfig.sealSpawnMinGroup, MobConfig.sealSpawnMaxGroup),
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[0]));
+        }
         if (MobConfig.enableBlobfishSpawning && MobConfig.blobfishSpawnWeight > 0) {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())

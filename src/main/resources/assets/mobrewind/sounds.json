@@ -1,4 +1,6 @@
 {
+  "seal_idle": {"category":"neutral","sounds":["mobrewind:seal_idle_0","mobrewind:seal_idle_1","mobrewind:seal_idle_2","mobrewind:seal_idle_3"]},
+  "seal_hurt": {"category":"neutral","sounds":["mobrewind:seal_hurt_0","mobrewind:seal_hurt_1","mobrewind:seal_hurt_2"]},
   "raccoon_idle": {"category":"neutral","sounds":["mobrewind:raccoon_idle_0","mobrewind:raccoon_idle_1","mobrewind:raccoon_idle_2"]},
   "raccoon_hurt": {"category":"neutral","sounds":["mobrewind:raccoon_hurt_0","mobrewind:raccoon_hurt_1"]},
   "entity.mimicube.jump": {"category":"hostile","sounds":["mobrewind:mimicube_jump_0","mobrewind:mimicube_jump_1","mobrewind:mimicube_jump_2"]},

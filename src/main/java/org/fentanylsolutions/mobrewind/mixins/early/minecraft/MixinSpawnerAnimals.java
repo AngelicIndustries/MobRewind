@@ -23,6 +23,8 @@ public abstract class MixinSpawnerAnimals {
     private static boolean mobrewind$validateWorldgenCrocodileSpawn(World world, Entity entity) {
         if (entity instanceof EntityCrocodile && !((EntityCrocodile) entity).getCanSpawnHere()) return false;
         if (entity instanceof EntitySunbird && !((EntitySunbird) entity).getCanSpawnHere()) return false;
+        if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySeal
+            && !((org.fentanylsolutions.mobrewind.common.entity.EntitySeal) entity).getCanSpawnHere()) return false;
         return world.spawnEntityInWorld(entity);
     }
 }

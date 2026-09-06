@@ -9,6 +9,30 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Enable Seals in beaches and cold Overworld oceans.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSealSpawning = true;
+    @Config.Comment("Seal natural spawn weight.")
+    @Config.DefaultInt(20)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int sealSpawnWeight = 20;
+    @Config.Comment("Seal minimum natural group size.")
+    @Config.DefaultInt(3)
+    @Config.RangeInt(min = 1, max = 32)
+    @Config.RequiresMcRestart
+    public static int sealSpawnMinGroup = 3;
+    @Config.Comment("Seal maximum natural group size.")
+    @Config.DefaultInt(8)
+    @Config.RangeInt(min = 1, max = 32)
+    @Config.RequiresMcRestart
+    public static int sealSpawnMaxGroup = 8;
+    @Config.Comment("Additional seal natural spawn roll; 0 matches upstream, where this config is unused.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0)
+    public static int sealSpawnRolls = 0;
+
     @Config.Comment("Enable Blobfish in deep oceans and exact addon habitats.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
