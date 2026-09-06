@@ -9,6 +9,29 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Enable Soul Vultures in exact supplied Nether Fossils or configured Soul Valley habitats.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSoulVultureSpawning = true;
+    @Config.Comment("Restrict Soul Vulture natural spawning to exact Nether Fossil providers (none in vanilla 1.7).")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean soulVultureSpawnOnFossil = true;
+    @Config.Comment("Soul Vulture spawn weight; no generic Nether replacement.")
+    @Config.DefaultInt(30)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int soulVultureSpawnWeight = 30;
+    @Config.Comment("Extra 1-in-N Soul Vulture natural spawn roll; 0/1 always pass.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int soulVultureSpawnRolls = 0;
+    @Config.Comment("Unoccupied legacy numeric Soulsteal potion ID.")
+    @Config.DefaultInt(33)
+    @Config.RangeInt(min = 0, max = 255)
+    @Config.RequiresMcRestart
+    public static int soulstealPotionId = 33;
+
     @Config.Comment("Chance for an exact Wandering Trader provider to spawn with an Elephant.")
     @Config.DefaultDouble(.6)
     @Config.RangeDouble(min = 0, max = 1)

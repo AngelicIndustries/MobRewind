@@ -15,6 +15,21 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item SOUL_VULTURE_SPAWN_EGG = new ItemMobSpawnEgg(
+        "soul_vulture",
+        0x23262D,
+        0x57F4FF,
+        org.fentanylsolutions.mobrewind.common.entity.EntitySoulVulture::new);
+    public static final Item SOUL_HEART = new Item() {
+
+        @Override
+        public boolean isPotionIngredient(ItemStack s) {
+            return true;
+        }
+    }.setUnlocalizedName("soul_heart")
+        .setTextureName("mobrewind:soul_heart")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+
     public static final Item ELEPHANT_SPAWN_EGG = new ItemMobSpawnEgg(
         "elephant",
         0x8D8987,
@@ -266,6 +281,9 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(SOUL_VULTURE_SPAWN_EGG, "spawn_egg_soul_vulture");
+        GameRegistry.registerItem(SOUL_HEART, "soul_heart");
+        ((ItemMobSpawnEgg) SOUL_VULTURE_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(COCKROACH_SPAWN_EGG, "spawn_egg_cockroach");
         GameRegistry.registerItem(SHOEBILL_SPAWN_EGG, "spawn_egg_shoebill");
         GameRegistry.registerItem(ELEPHANT_SPAWN_EGG, "spawn_egg_elephant");

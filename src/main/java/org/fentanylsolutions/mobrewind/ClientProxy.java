@@ -42,6 +42,11 @@ import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 public class ClientProxy extends CommonProxy {
 
     @Override
+    public void spawnSoulVultureParticle(boolean flame, double x, double y, double z, double mx, double my, double mz) {
+        org.fentanylsolutions.mobrewind.client.particle.SoulVultureParticles.spawn(flame, x, y, z, mx, my, mz);
+    }
+
+    @Override
     public void spawnEndergradeParticle(double x, double y, double z, double mx, double my, double mz) {
         if (cpw.mods.fml.common.Loader.isModLoaded("etfuturum")) EndergradeParticles.spawn(x, y, z, mx, my, mz);
         else Minecraft.getMinecraft().theWorld.spawnParticle("fireworksSpark", x, y, z, mx, my, mz);
@@ -79,6 +84,10 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntitySoulVulture.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderSoulVulture());
+        org.fentanylsolutions.mobrewind.client.particle.SoulVultureParticles.register();
         RenderingRegistry.registerEntityRenderingHandler(
             org.fentanylsolutions.mobrewind.common.entity.EntityShoebill.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderShoebill());

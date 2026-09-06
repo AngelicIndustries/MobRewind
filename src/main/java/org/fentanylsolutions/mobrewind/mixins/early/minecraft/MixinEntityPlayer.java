@@ -12,6 +12,18 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(EntityPlayer.class)
 public abstract class MixinEntityPlayer {
 
+    @Redirect(
+        method = "damageEntity",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/EntityPlayer;setHealth(F)V"),
+        require = 1)
+    private void mobrewind$soulstealAcceptedPlayerDamage(EntityPlayer victim, float health,
+        net.minecraft.util.DamageSource source, float amount) {
+        float before = victim.getHealth();
+        victim.setHealth(health);
+        org.fentanylsolutions.mobrewind.common.effect.PotionSoulsteal
+            .afterDamage(victim, source, before - victim.getHealth());
+    }
+
     @org.spongepowered.asm.mixin.injection.Inject(
         method = "updateItemUse",
         at = @At("HEAD"),

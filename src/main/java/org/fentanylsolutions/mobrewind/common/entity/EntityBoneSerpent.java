@@ -116,6 +116,15 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         tasks.addTask(1, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
 
         targetTasks.addTask(1, new EntityAIHurtByTarget(this, true));
+        targetTasks.addTask(
+            5,
+            new org.fentanylsolutions.mobrewind.common.entity.ai.EntityAINearestTarget3D(
+                this,
+                EntitySoulVulture.class,
+                10,
+                true,
+                false,
+                null));
         IEntitySelector nonNeutralTarget = new IEntitySelector() {
 
             @Override

@@ -174,6 +174,15 @@ public final class ClientRenderQa {
                 entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityShoebill(mc.theWorld));
             if ("shoebill".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) entities
                 .removeIf(entity -> !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityShoebill));
+            if ("soul_vulture".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 6; i++) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntitySoulVulture b = new org.fentanylsolutions.mobrewind.common.entity.EntitySoulVulture(
+                        mc.theWorld);
+                    b.setSoulLevel(i);
+                    entities.add(b);
+                }
+            }
             if ("elephant".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                 entities.clear();
                 for (int i = 0; i < 8; i++) {
@@ -215,6 +224,18 @@ public final class ClientRenderQa {
         @Override
         public void updateScreen() {
             ticks++;
+            if ("soul_vulture".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS")) && ticks % 10 == 0
+                && mc.thePlayer != null) {
+                net.minecraft.util.Vec3 look = mc.thePlayer.getLookVec();
+                for (boolean flame : new boolean[] { false, true }) MobRewind.proxy.spawnSoulVultureParticle(
+                    flame,
+                    mc.thePlayer.posX + look.xCoord * 2,
+                    mc.thePlayer.posY + mc.thePlayer.getEyeHeight() + look.yCoord * 2,
+                    mc.thePlayer.posZ + look.zCoord * 2,
+                    0,
+                    .01,
+                    0);
+            }
             if (cockroachAudio != null) cockroachAudio.tick(ticks);
             int state = Math.min(2, ticks / 60);
             for (EntityLivingBase entity : entities) {
@@ -222,6 +243,14 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySoulVulture) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntitySoulVulture b = (org.fentanylsolutions.mobrewind.common.entity.EntitySoulVulture) entity;
+                    int i = entities.indexOf(b);
+                    b.setFlying(i % 3 != 0);
+                    b.setTackling(i % 3 == 2);
+                    b.prevFlyProgress = b.flyProgress = b.isFlying() ? 5 : 0;
+                    b.prevTackleProgress = b.tackleProgress = b.isTackling() ? 5 : 0;
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityElephant) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityElephant e = (org.fentanylsolutions.mobrewind.common.entity.EntityElephant) entity;
                     int i = entities.indexOf(e);
@@ -374,6 +403,11 @@ public final class ClientRenderQa {
             if (ticks >= 185 && !finished) {
                 finished = true;
                 completed = true;
+                if ("soul_vulture".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) MobRewind.LOG.info(
+                    "[SoulVultureClientQA] sprites={} spawned={} particleDraws={}",
+                    org.fentanylsolutions.mobrewind.client.particle.SoulVultureParticles.debugSprites(),
+                    org.fentanylsolutions.mobrewind.client.particle.SoulVultureParticles.debugSpawned(),
+                    org.fentanylsolutions.mobrewind.client.particle.SoulVultureParticles.debugDraws());
                 MobRewind.LOG.info(
                     "[ClientRenderQA] COMPLETE renderCalls={} errors={} states=3 mobs={}",
                     renders,

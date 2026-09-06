@@ -16,6 +16,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(EntityLivingBase.class)
 public abstract class MixinEntityLivingBase {
 
+    @org.spongepowered.asm.mixin.injection.Redirect(
+        method = "damageEntity",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/EntityLivingBase;setHealth(F)V"),
+        require = 1)
+    private void mobrewind$soulstealAcceptedDamage(EntityLivingBase victim, float health,
+        net.minecraft.util.DamageSource source, float amount) {
+        float before = victim.getHealth();
+        victim.setHealth(health);
+        org.fentanylsolutions.mobrewind.common.effect.PotionSoulsteal
+            .afterDamage(victim, source, before - victim.getHealth());
+    }
+
     @Inject(method = "onLivingUpdate", at = @At("HEAD"), require = 1)
     private void mobrewind$centipedeClimbing(CallbackInfo callback) {
         org.fentanylsolutions.mobrewind.common.event.CentipedeEquipmentHandler.tick((EntityLivingBase) (Object) this);

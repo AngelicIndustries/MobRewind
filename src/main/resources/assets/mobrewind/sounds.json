@@ -253,5 +253,7 @@
   "elephant_hurt": {"category":"neutral","sounds":[{"name":"mobrewind:elephant_hurt_0"},{"name":"mobrewind:elephant_hurt_1"},{"name":"mobrewind:elephant_hurt_2"}]},
   "elephant_die": {"category":"neutral","sounds":[{"name":"mobrewind:elephant_die_0"},{"name":"mobrewind:elephant_die_1"}]},
   "elephant_trumpet": {"category":"neutral","sounds":[{"name":"mobrewind:elephant_trumpet_0"},{"name":"mobrewind:elephant_trumpet_1"},{"name":"mobrewind:elephant_trumpet_2"}]},
-  "elephant_walk": {"category":"neutral","sounds":[{"name":"mobrewind:elephant_walk_0"},{"name":"mobrewind:elephant_walk_1"},{"name":"mobrewind:elephant_walk_2"},{"name":"mobrewind:elephant_walk_3"}]}
+  "elephant_walk": {"category":"neutral","sounds":[{"name":"mobrewind:elephant_walk_0"},{"name":"mobrewind:elephant_walk_1"},{"name":"mobrewind:elephant_walk_2"},{"name":"mobrewind:elephant_walk_3"}]},
+  "entity.soul_vulture.ambient": {"category":"neutral","sounds":["mobrewind:soul_vulture_idle_0","mobrewind:soul_vulture_idle_1","mobrewind:soul_vulture_idle_2"]},
+  "entity.soul_vulture.hurt": {"category":"neutral","sounds":["mobrewind:soul_vulture_hurt_0","mobrewind:soul_vulture_hurt_1"]}
 }

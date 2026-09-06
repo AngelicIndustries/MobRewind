@@ -36,6 +36,10 @@ import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 final class EtFuturumIntegration {
 
     static void register() {
+        if (ModBlocks.BONE.isEnabled()) org.fentanylsolutions.mobrewind.api.soulvulture.SoulVultureRegistry
+            .registerPerch((w, x, y, z) -> w.getBlock(x, y, z) == ModBlocks.BONE.get());
+        if (ModBlocks.SOUL_SOIL.isEnabled()) org.fentanylsolutions.mobrewind.api.soulvulture.SoulVultureRegistry
+            .registerSpawnBase((w, x, y, z) -> w.getBlock(x, y, z) == ModBlocks.SOUL_SOIL.get());
         for (net.minecraft.enchantment.Enchantment e : net.minecraft.enchantment.Enchantment.enchantmentsList)
             if (e instanceof ganymedes01.etfuturum.enchantment.Mending)
                 org.fentanylsolutions.mobrewind.api.mimicube.MimicubeRegistry.registerMending(e.effectId);
