@@ -15,6 +15,15 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item ELEPHANT_SPAWN_EGG = new ItemMobSpawnEgg(
+        "elephant",
+        0x8D8987,
+        0xEDE5D1,
+        org.fentanylsolutions.mobrewind.common.entity.EntityElephant::new);
+    public static final Item ACACIA_BLOSSOM = new Item().setUnlocalizedName("acacia_blossom")
+        .setTextureName("mobrewind:acacia_blossom")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+
     public static final Item SHOEBILL_SPAWN_EGG = new ItemMobSpawnEgg(
         "shoebill",
         0x828282,
@@ -259,6 +268,9 @@ public final class ModItems {
     public static void register() {
         GameRegistry.registerItem(COCKROACH_SPAWN_EGG, "spawn_egg_cockroach");
         GameRegistry.registerItem(SHOEBILL_SPAWN_EGG, "spawn_egg_shoebill");
+        GameRegistry.registerItem(ELEPHANT_SPAWN_EGG, "spawn_egg_elephant");
+        GameRegistry.registerItem(ACACIA_BLOSSOM, "acacia_blossom");
+        ((ItemMobSpawnEgg) ELEPHANT_SPAWN_EGG).registerDispenserBehavior();
         ((ItemMobSpawnEgg) SHOEBILL_SPAWN_EGG).registerDispenserBehavior();
         ((ItemMobSpawnEgg) COCKROACH_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(COCKROACH_WING_FRAGMENT, "cockroach_wing_fragment");

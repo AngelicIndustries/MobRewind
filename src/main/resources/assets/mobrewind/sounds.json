@@ -248,5 +248,10 @@
       "mobrewind:mosquito_die_0",
       "mobrewind:mosquito_die_1"
     ]
-  }
+  },
+  "elephant_idle": {"category":"neutral","sounds":[{"name":"mobrewind:elephant_idle_0"},{"name":"mobrewind:elephant_idle_1"},{"name":"mobrewind:elephant_idle_2"},{"name":"mobrewind:elephant_idle_4"}]},
+  "elephant_hurt": {"category":"neutral","sounds":[{"name":"mobrewind:elephant_hurt_0"},{"name":"mobrewind:elephant_hurt_1"},{"name":"mobrewind:elephant_hurt_2"}]},
+  "elephant_die": {"category":"neutral","sounds":[{"name":"mobrewind:elephant_die_0"},{"name":"mobrewind:elephant_die_1"}]},
+  "elephant_trumpet": {"category":"neutral","sounds":[{"name":"mobrewind:elephant_trumpet_0"},{"name":"mobrewind:elephant_trumpet_1"},{"name":"mobrewind:elephant_trumpet_2"}]},
+  "elephant_walk": {"category":"neutral","sounds":[{"name":"mobrewind:elephant_walk_0"},{"name":"mobrewind:elephant_walk_1"},{"name":"mobrewind:elephant_walk_2"},{"name":"mobrewind:elephant_walk_3"}]}
 }

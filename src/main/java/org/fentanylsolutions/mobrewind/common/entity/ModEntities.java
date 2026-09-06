@@ -70,6 +70,7 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntityCockroach.class, "cockroach", 27, MobRewind.MODID, 80, 3, true);
         EntityRegistry.registerModEntity(EntityCockroachEgg.class, "cockroach_egg", 28, MobRewind.MODID, 64, 1, true);
         EntityRegistry.registerModEntity(EntityShoebill.class, "shoebill", 29, MobRewind.MODID, 160, 1, true);
+        EntityRegistry.registerModEntity(EntityElephant.class, "elephant", 30, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntitySeal.class, "seal", 26, MobRewind.MODID, 160, 3, true);
         EntityRegistry.registerModEntity(EntityRaccoon.class, "raccoon", 24, MobRewind.MODID, 128, 3, true);
         EntityRegistry.registerModEntity(EntityBlobfish.class, "blobfish", 25, MobRewind.MODID, 80, 3, true);
@@ -158,6 +159,18 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableElephantSpawning && MobConfig.elephantSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.elephant.ElephantRegistry.isHabitat(b)) biomes.add(b);
+            EntityRegistry.addSpawn(
+                EntityElephant.class,
+                MobConfig.elephantSpawnWeight,
+                3,
+                5,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[0]));
+        }
         if (MobConfig.enableShoebillSpawning && MobConfig.shoebillSpawnWeight > 0) {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())

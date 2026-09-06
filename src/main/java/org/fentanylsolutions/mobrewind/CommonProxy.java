@@ -90,6 +90,7 @@ public class CommonProxy {
         CrimsonMosquitoTargetRegistry.registerDefaults();
         CrimsonMosquitoSpawnHabitatRegistry.registerDefaults();
         GorillaLeafDropHandler.register();
+        org.fentanylsolutions.mobrewind.common.event.ElephantInteractionHandler.register();
         RoadrunnerFoodRegistry.registerBreedingFood(RoadrunnerFoodRegistry.item(ModItems.MAGGOT));
         RoadrunnerFoodRegistry.registerBreedingFood(RoadrunnerFoodRegistry.item(ModItems.MOSQUITO_LARVA));
         ModernBabyGrowthHandler.register();
@@ -189,6 +190,9 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.ShoebillQaCommand shoebill = new org.fentanylsolutions.mobrewind.common.entity.ShoebillQaCommand();
             event.registerServerCommand(shoebill);
             shoebill.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.ElephantQaCommand elephant = new org.fentanylsolutions.mobrewind.common.entity.ElephantQaCommand();
+            event.registerServerCommand(elephant);
+            elephant.registerTickHandler();
             cockroach.registerTickHandler();
         }
     }

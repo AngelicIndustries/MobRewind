@@ -174,6 +174,23 @@ public final class ClientRenderQa {
                 entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityShoebill(mc.theWorld));
             if ("shoebill".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) entities
                 .removeIf(entity -> !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityShoebill));
+            if ("elephant".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 8; i++) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityElephant elephant = new org.fentanylsolutions.mobrewind.common.entity.EntityElephant(
+                        mc.theWorld);
+                    elephant.setTusked(i % 2 == 1);
+                    elephant.setChested(i >= 2);
+                    if (i >= 4) elephant.setCarpetColor(i == 4 ? 0 : i == 5 ? 11 : 14);
+                    elephant.setTrader(i == 7);
+                    if (i == 2 || i == 3) elephant.setCurrentItemOrArmor(
+                        0,
+                        new net.minecraft.item.ItemStack(
+                            i == 2 ? net.minecraft.item.Item.getItemFromBlock(net.minecraft.init.Blocks.leaves2)
+                                : org.fentanylsolutions.mobrewind.common.item.ModItems.ACACIA_BLOSSOM));
+                    entities.add(elephant);
+                }
+            }
             if ("cockroach".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) entities.removeIf(
                 entity -> !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCockroach)
                     && entity != hatFixture);
@@ -205,6 +222,17 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityElephant) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityElephant e = (org.fentanylsolutions.mobrewind.common.entity.EntityElephant) entity;
+                    int i = entities.indexOf(e);
+                    e.setAnimation(i == 0 ? e.NO_ANIMATION : e.getAnimations()[(i - 1) % 7]);
+                    e.setAnimationTick(
+                        i == 0 ? 0
+                            : ticks % e.getAnimation()
+                                .getDuration());
+                    e.prevSitProgress = e.sitProgress = state == 2 && i == 0 ? 5 : 0;
+                    e.prevStandProgress = e.standProgress = state == 2 && i == 1 ? 5 : 0;
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityShoebill) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityShoebill bird = (org.fentanylsolutions.mobrewind.common.entity.EntityShoebill) entity;
                     int pose = entities.indexOf(entity) % 4;

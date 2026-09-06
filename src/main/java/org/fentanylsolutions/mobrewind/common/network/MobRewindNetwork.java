@@ -26,6 +26,7 @@ public final class MobRewindNetwork {
         initialized = true;
         CHANNEL
             .registerMessage(PacketBoneSerpentStruggle.Handler.class, PacketBoneSerpentStruggle.class, 0, Side.SERVER);
+        CHANNEL.registerMessage(PacketElephantCharge.Handler.class, PacketElephantCharge.class, 1, Side.SERVER);
         FMLCommonHandler.instance()
             .bus()
             .register(new MobRewindNetwork());
@@ -33,6 +34,10 @@ public final class MobRewindNetwork {
 
     public static void requestBoneSerpentStruggle() {
         CHANNEL.sendToServer(new PacketBoneSerpentStruggle(PROTOCOL_VERSION));
+    }
+
+    public static void requestElephantCharge() {
+        CHANNEL.sendToServer(new PacketElephantCharge());
     }
 
     @SubscribeEvent

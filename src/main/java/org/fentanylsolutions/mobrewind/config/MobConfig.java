@@ -9,6 +9,35 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Chance for an exact Wandering Trader provider to spawn with an Elephant.")
+    @Config.DefaultDouble(.6)
+    @Config.RangeDouble(min = 0, max = 1)
+    public static double elephantTraderSpawnChance = .6;
+    @Config.Comment("Limit trader Elephants to biomes with base temperature at least 1.")
+    @Config.DefaultBoolean(true)
+    public static boolean limitElephantTraderBiomes = true;
+
+    @Config.Comment("Enable Elephants in Overworld savannas.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableElephantSpawning = true;
+    @Config.Comment("Elephant spawn weight, groups of three to five.")
+    @Config.DefaultInt(30)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int elephantSpawnWeight = 30;
+    @Config.Comment("Additional 1-in-N Elephant spawn roll; 0/1 always pass.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int elephantSpawnRolls = 0;
+    @Config.Comment("Allow acacia leaves to drop Acacia Blossoms without shears or silk touch.")
+    @Config.DefaultBoolean(true)
+    public static boolean acaciaBlossomsDropFromLeaves = true;
+    @Config.Comment("Acacia Blossom one-in-N chance before Fortune.")
+    @Config.DefaultInt(130)
+    @Config.RangeInt(min = 1, max = 100000)
+    public static int acaciaBlossomDropChance = 130;
+
     @Config.Comment("Enable Shoebills in non-mangrove Overworld swamps.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

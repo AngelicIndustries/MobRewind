@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
@@ -65,6 +66,25 @@ final class EtFuturumIntegration {
         registerHoney(ModBlocks.HONEYCOMB_BLOCK.isEnabled() ? ModBlocks.HONEYCOMB_BLOCK.getItem() : null);
 
         registerFood(ModItems.BEETROOT.isEnabled() ? ModItems.BEETROOT.get() : null);
+        org.fentanylsolutions.mobrewind.api.elephant.ElephantRegistry.registerBee(e -> e instanceof EntityBee);
+        if (ModItems.BEETROOT.isEnabled()) org.fentanylsolutions.mobrewind.api.elephant.ElephantRegistry
+            .registerFood(s -> s.getItem() == ModItems.BEETROOT.get());
+        if (ModItems.BAMBOO.isEnabled()) org.fentanylsolutions.mobrewind.api.elephant.ElephantRegistry
+            .registerFood(s -> s.getItem() == ModItems.BAMBOO.get());
+        if (ModItems.SWEET_BERRIES.isEnabled()) org.fentanylsolutions.mobrewind.api.elephant.ElephantRegistry
+            .registerFood(s -> s.getItem() == ModItems.SWEET_BERRIES.get());
+        if (ModItems.SWEET_BERRIES.isEnabled() && ModBlocks.SWEET_BERRY_BUSH.isEnabled())
+            org.fentanylsolutions.mobrewind.api.elephant.ElephantRegistry
+                .registerFoodBlock(new org.fentanylsolutions.mobrewind.api.elephant.ElephantRegistry.BlockFood() {
+
+                    public boolean matches(World world, int x, int y, int z) {
+                        return world.getBlock(x, y, z) == ModBlocks.SWEET_BERRY_BUSH.get();
+                    }
+
+                    public ItemStack picked(World world, int x, int y, int z) {
+                        return new ItemStack(ModItems.SWEET_BERRIES.get());
+                    }
+                });
         registerFood(ModBlocks.BEE_NEST.isEnabled() ? ModBlocks.BEE_NEST.getItem() : null);
 
         if (ModItems.HONEYCOMB.isEnabled() && (ModBlocks.BEEHIVE.isEnabled() || ModBlocks.BEE_NEST.isEnabled())) {
