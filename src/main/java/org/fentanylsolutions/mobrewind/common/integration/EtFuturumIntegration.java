@@ -51,6 +51,13 @@ final class EtFuturumIntegration {
         GrizzlyBearPreyRegistry.register(EntityFox.class);
         CrocodilePreyRegistry.register(EntityFox.class);
         CrocodilePreyRegistry.register(EntityRabbit.class);
+        if (ModBlocks.STONE.isEnabled())
+            org.fentanylsolutions.mobrewind.api.snowleopard.SnowLeopardRegistry.registerSpawnBase(
+                (w, x, y, z) -> w.getBlock(x, y, z) == ModBlocks.STONE.get()
+                    && (w.getBlockMetadata(x, y, z) == 1 || w.getBlockMetadata(x, y, z) == 3
+                        || w.getBlockMetadata(x, y, z) == 5));
+        org.fentanylsolutions.mobrewind.api.snowleopard.SnowLeopardRegistry
+            .registerPrey(EntityRabbit.class::isInstance);
         if (ModBlocks.MUD.isEnabled()) {
             CrocodileHabitatRegistry.register(CrocodileHabitatRegistry.block(ModBlocks.MUD.get()));
             FlyHabitatRegistry.register(FlyHabitatRegistry.block(ModBlocks.MUD.get()));

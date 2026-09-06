@@ -9,6 +9,20 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Enable Snow Leopards in snowy Overworld biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSnowLeopardSpawning = true;
+    @Config.Comment("Snow Leopard spawn weight, groups of one to two.")
+    @Config.DefaultInt(18)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int snowLeopardSpawnWeight = 18;
+    @Config.Comment("Extra 1-in-N Snow Leopard spawn roll; 0/1 always pass.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int snowLeopardSpawnRolls = 0;
+
     @Config.Comment("Enable Soul Vultures in exact supplied Nether Fossils or configured Soul Valley habitats.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

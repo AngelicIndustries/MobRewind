@@ -183,6 +183,11 @@ public final class ClientRenderQa {
                     entities.add(b);
                 }
             }
+            if ("snow_leopard".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 6; i++)
+                    entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntitySnowLeopard(mc.theWorld));
+            }
             if ("elephant".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                 entities.clear();
                 for (int i = 0; i < 8; i++) {
@@ -243,6 +248,21 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySnowLeopard) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntitySnowLeopard c = (org.fentanylsolutions.mobrewind.common.entity.EntitySnowLeopard) entity;
+                    int i = entities.indexOf(c);
+                    c.setSitting(i == 1);
+                    c.setSleeping(i == 2);
+                    c.setSlSneaking(i == 3);
+                    c.setTackling(i == 4);
+                    c.prevSitProgress = c.sitProgress = i == 1 ? 5 : 0;
+                    c.prevSleepProgress = c.sleepProgress = i == 2 ? 5 : 0;
+                    c.prevSneakProgress = c.sneakProgress = i == 3 ? 5 : 0;
+                    c.prevTackleProgress = c.tackleProgress = i == 4 ? 3 : 0;
+                    c.setAnimation(
+                        i == 5 ? (state == 2 ? c.ANIMATION_ATTACK_L : c.ANIMATION_ATTACK_R) : c.NO_ANIMATION);
+                    c.setAnimationTick(ticks % 13);
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySoulVulture) {
                     org.fentanylsolutions.mobrewind.common.entity.EntitySoulVulture b = (org.fentanylsolutions.mobrewind.common.entity.EntitySoulVulture) entity;
                     int i = entities.indexOf(b);

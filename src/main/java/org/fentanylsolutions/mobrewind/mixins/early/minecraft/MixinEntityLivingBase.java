@@ -16,6 +16,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(EntityLivingBase.class)
 public abstract class MixinEntityLivingBase {
 
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(
+        method = "onDeath",
+        at = @At("STORE"),
+        ordinal = 0,
+        require = 1)
+    private int mobrewind$snowLeopardLooting(int original, net.minecraft.util.DamageSource source) {
+        return source.getEntity() instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySnowLeopard
+            ? original + 2
+            : original;
+    }
+
     @org.spongepowered.asm.mixin.injection.Redirect(
         method = "damageEntity",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/EntityLivingBase;setHealth(F)V"),

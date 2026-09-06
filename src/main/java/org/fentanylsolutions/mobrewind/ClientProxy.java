@@ -85,6 +85,9 @@ public class ClientProxy extends CommonProxy {
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
         RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntitySnowLeopard.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderSnowLeopard());
+        RenderingRegistry.registerEntityRenderingHandler(
             org.fentanylsolutions.mobrewind.common.entity.EntitySoulVulture.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderSoulVulture());
         org.fentanylsolutions.mobrewind.client.particle.SoulVultureParticles.register();
