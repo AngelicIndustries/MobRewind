@@ -67,6 +67,7 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry.registerModEntity(EntityRaccoon.class, "raccoon", 24, MobRewind.MODID, 128, 3, true);
         EntityRegistry.registerModEntity(EntityMimicube.class, "mimicube", MIMICUBE_ID, MobRewind.MODID, 128, 3, true);
         EntityRegistry.registerModEntity(EntityMoose.class, "moose", MOOSE_ID, MobRewind.MODID, 160, 3, true);
         EntityRegistry
@@ -152,6 +153,18 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableRaccoonSpawning && MobConfig.raccoonSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.raccoon.RaccoonRegistry.isHabitat(biome)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityRaccoon.class,
+                MobConfig.raccoonSpawnWeight,
+                2,
+                4,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[0]));
+        }
         if (MobConfig.enableMimicubeSpawning && MobConfig.mimicubeSpawnWeight > 0
             && !MobConfig.mimicubeSpawnInEndCity) {
             List<BiomeGenBase> biomes = new ArrayList<>();

@@ -15,6 +15,18 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item RACCOON_SPAWN_EGG = new ItemMobSpawnEgg(
+        "raccoon",
+        0x85827E,
+        0x2A2726,
+        org.fentanylsolutions.mobrewind.common.entity.EntityRaccoon::new);
+    public static final Item RACCOON_TAIL = new Item().setUnlocalizedName("raccoon_tail")
+        .setTextureName("mobrewind:raccoon_tail")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    private static final ItemArmor.ArmorMaterial RACCOON_ARMOR = EnumHelper
+        .addArmorMaterial("MOBREWIND_RACCOON", 17, new int[] { 3, 3, 3, 3 }, 21);
+    public static final Item FRONTIER_CAP = new ItemFrontierCap(RACCOON_ARMOR);
+
     public static final Item MIMICUBE_SPAWN_EGG = new ItemMobSpawnEgg(
         "mimicube",
         0x8A80C1,
@@ -196,6 +208,20 @@ public final class ModItems {
         if (registered) throw new IllegalStateException("Mob Rewind items are already registered");
         registered = true;
         GameRegistry.registerItem(MIMICUBE_SPAWN_EGG, "spawn_egg_mimicube");
+        GameRegistry.registerItem(RACCOON_SPAWN_EGG, "spawn_egg_raccoon");
+        GameRegistry.registerItem(RACCOON_TAIL, "raccoon_tail");
+        GameRegistry.registerItem(FRONTIER_CAP, "frontier_cap");
+        GameRegistry.addRecipe(
+            new ItemStack(FRONTIER_CAP),
+            "HHH",
+            "HCH",
+            "  T",
+            'H',
+            BEAR_FUR,
+            'C',
+            Items.leather_helmet,
+            'T',
+            RACCOON_TAIL);
         ((ItemMobSpawnEgg) MIMICUBE_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(MIMICREAM, "mimicream");
         GameRegistry.addRecipe(new MimicreamRecipe());

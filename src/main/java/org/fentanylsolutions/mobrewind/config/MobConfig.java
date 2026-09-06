@@ -9,6 +9,29 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Enable Raccoons in Overworld forests, taigas and non-savanna plains.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableRaccoonSpawning = true;
+    @Config.Comment("Raccoon spawn weight, groups2-4.")
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int raccoonSpawnWeight = 10;
+    @Config.Comment("Extra1-in-N natural spawn roll;0/1 always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int raccoonSpawnRolls = 0;
+    @Config.Comment("Allow wild Raccoons to take food from inventories, respecting mobGriefing and protection events.")
+    @Config.DefaultBoolean(true)
+    public static boolean raccoonsStealFromChests = true;
+    @Config.Comment("Allow Raccoons to steal one item from an available villager trade, subject to protection events.")
+    @Config.DefaultBoolean(true)
+    public static boolean raccoonsStealFromVillagers = true;
+    @Config.Comment("Allow wild Raccoons to raid exact addon-provided turtle eggs, respecting mobGriefing/protection.")
+    @Config.DefaultBoolean(true)
+    public static boolean raccoonsRaidTurtleEggs = true;
+
     @Config.Comment("Enable Mimicube natural spawning when an exact End City or outer-End provider is installed.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

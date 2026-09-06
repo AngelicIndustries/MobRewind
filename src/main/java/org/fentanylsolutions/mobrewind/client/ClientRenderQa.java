@@ -117,6 +117,23 @@ public final class ClientRenderQa {
                 4,
                 new net.minecraft.item.ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.MOOSE_HEADGEAR));
             entities.add(helmetFixture);
+            for (int variant = 0; variant < 3; variant++) {
+                org.fentanylsolutions.mobrewind.common.entity.EntityRaccoon raccoon = new org.fentanylsolutions.mobrewind.common.entity.EntityRaccoon(
+                    mc.theWorld);
+                raccoon.setCarpetColor(variant == 0 ? -1 : variant == 1 ? 14 : 11);
+                if (variant == 2) raccoon.setCustomNameTag("Rigby");
+                raccoon.setCurrentItemOrArmor(0, new net.minecraft.item.ItemStack(net.minecraft.init.Items.egg));
+                entities.add(raccoon);
+            }
+            net.minecraft.entity.monster.EntityZombie capFixture = new net.minecraft.entity.monster.EntityZombie(
+                mc.theWorld);
+            capFixture.setCurrentItemOrArmor(
+                4,
+                new net.minecraft.item.ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.FRONTIER_CAP));
+            entities.add(capFixture);
+            if ("raccoon".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) entities.removeIf(
+                entity -> !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityRaccoon)
+                    && entity != capFixture);
             rock = new org.fentanylsolutions.mobrewind.common.entity.EntityTossedItem(mc.theWorld);
             dart = new org.fentanylsolutions.mobrewind.common.entity.EntityTossedItem(mc.theWorld);
             dart.setDart(true);
@@ -137,6 +154,16 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityRaccoon) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityRaccoon r = (org.fentanylsolutions.mobrewind.common.entity.EntityRaccoon) entity;
+                    r.prevWashProgress = r.washProgress = state == 1 ? 5 : 0;
+                    r.prevBegProgress = r.begProgress = state == 0 ? 5 : 0;
+                    r.prevSitProgress = r.sitProgress = state == 2 ? 5 : 0;
+                    r.setAnimation(
+                        state == 2 ? org.fentanylsolutions.mobrewind.common.entity.EntityRaccoon.ANIMATION_ATTACK
+                            : com.github.alexthe666.citadel.animation.IAnimatedEntity.NO_ANIMATION);
+                    r.setAnimationTick(ticks % 12);
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityMimicube) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityMimicube m = (org.fentanylsolutions.mobrewind.common.entity.EntityMimicube) entity;
                     m.prevSquishFactor = m.squishFactor;
@@ -265,7 +292,9 @@ public final class ClientRenderQa {
                 int cellY = 30 + (i / 4 + 1) * (height - 40) / rows;
                 while (GL11.glGetError() != GL11.GL_NO_ERROR) { /* drain unrelated HUD errors */ }
                 try {
-                    int scale = (int) Math.min(28, (height - 40) / (float) rows / Math.max(2, entity.height * 2));
+                    int scale = (int) Math.min(
+                        "raccoon".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS")) ? 100 : 28,
+                        (height - 40) / (float) rows / Math.max(2, entity.height * 2));
                     if (entity instanceof EntityOrca || entity instanceof EntityBoneSerpent)
                         scale = Math.min(scale, 12);
                     if (entity instanceof EntitySunbird) scale = Math.min(scale, 6);
