@@ -55,6 +55,8 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 /** Debug-only, real-world integration suite for server-observable Fly behavior. */
 public final class FlyQaCommand extends CommandBase {
 
+    private final QaChunkLease qaChunks = new QaChunkLease();
+
     private static final String PREFIX = "[FlyQA] ";
     private static final UUID PLAYER_ID = UUID.fromString("78941ea6-0bd1-4fc3-a8f8-e806af24c90a");
     private static final int ARENA_RADIUS = 24;
@@ -179,6 +181,15 @@ public final class FlyQaCommand extends CommandBase {
             // Keep each QA dimension's entity loop awake without adding a fake network player to the server.
             for (WorldServer serverWorld : MinecraftServer.getServer().worldServers)
                 if (serverWorld != null) serverWorld.resetUpdateEntityTick();
+            if (stage == Stage.NETHER && fly != null) {
+                WorldServer flyWorld = (WorldServer) fly.worldObj;
+                qaChunks.around(flyWorld, MathHelper.floor_double(fly.posX), MathHelper.floor_double(fly.posZ));
+                int centerChunkX = MathHelper.floor_double(fly.posX) >> 4;
+                int centerChunkZ = MathHelper.floor_double(fly.posZ) >> 4;
+                for (int chunkX = centerChunkX - 1; chunkX <= centerChunkX + 1; ++chunkX)
+                    for (int chunkZ = centerChunkZ - 1; chunkZ <= centerChunkZ + 1; ++chunkZ)
+                        flyWorld.theChunkProviderServer.loadChunk(chunkX, chunkZ);
+            }
             return;
         }
         try {
@@ -946,6 +957,7 @@ public final class FlyQaCommand extends CommandBase {
             .worldServerForDimension(-1);
         fly = new EntityFly(nether);
         ChunkCoordinates spawn = nether.getSpawnPoint();
+        qaChunks.around(nether, spawn.posX, spawn.posZ);
         fly.setLocationAndAngles(
             spawn.posX + 0.5D,
             Math.max(40, nether.getHeightValue(spawn.posX, spawn.posZ) + 3),
@@ -953,17 +965,23 @@ public final class FlyQaCommand extends CommandBase {
             0,
             0);
         fly.setCustomNameTag("FlyQaNether");
-        nether.spawnEntityInWorld(fly);
+        check("nether_fixture_spawn", nether.spawnEntityInWorld(fly), "loaded and forced before insertion");
         log("STAGE nether fly=%d", fly.getEntityId());
     }
 
     private void tickNether() {
         if (stageTicks < 360) return;
+        WorldServer nether = MinecraftServer.getServer()
+            .worldServerForDimension(-1);
+        @SuppressWarnings("unchecked")
+        List<EntityCrimsonMosquito> mosquitoes = nether
+            .getEntitiesWithinAABB(EntityCrimsonMosquito.class, fly.boundingBox.expand(32, 32, 32));
+        EntityCrimsonMosquito converted = mosquitoes.isEmpty() ? null : mosquitoes.get(0);
         check(
-            "nether_conversion_deferred",
-            fly.isEntityAlive() && fly instanceof EntityFly,
-            "aliveAfterTicks=" + stageTicks);
-        check("nether_no_conversion_persistence", !fly.isNoDespawn(), "NoFlyDespawn=" + fly.isNoDespawn());
+            "nether_conversion_restored",
+            !fly.isEntityAlive() && converted != null && converted.isFromFly(),
+            "flyAlive=" + fly.isEntityAlive() + " converted=" + (converted != null));
+        check("nether_conversion_persistence", fly.isNoDespawn(), "NoFlyDespawn=" + fly.isNoDespawn());
         finish();
     }
 
@@ -989,6 +1007,7 @@ public final class FlyQaCommand extends CommandBase {
     }
 
     private void restoreSettings() {
+        qaChunks.close();
         removeQaPlayerObserver();
         MobConfig.spidersAttackFlies = oldSpiderConfig;
         if (world != null) {
@@ -1001,6 +1020,7 @@ public final class FlyQaCommand extends CommandBase {
     }
 
     private void prepareArena() {
+        qaChunks.around(world, originX, originZ);
         for (int x = originX - ARENA_RADIUS; x <= originX + ARENA_RADIUS; ++x) {
             for (int z = originZ - ARENA_RADIUS; z <= originZ + ARENA_RADIUS; ++z) {
                 for (int y = originY - 2; y <= originY + 16; ++y) world.setBlockToAir(x, y, z);

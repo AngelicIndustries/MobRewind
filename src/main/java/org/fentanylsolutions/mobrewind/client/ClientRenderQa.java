@@ -1,0 +1,355 @@
+package org.fentanylsolutions.mobrewind.client;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.inventory.GuiInventory;
+import net.minecraft.entity.EntityAgeable;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.util.ScreenShotHelper;
+
+import org.fentanylsolutions.mobrewind.MobRewind;
+import org.fentanylsolutions.mobrewind.common.entity.EntityBoneSerpent;
+import org.fentanylsolutions.mobrewind.common.entity.EntityCrimsonMosquito;
+import org.fentanylsolutions.mobrewind.common.entity.EntityCrocodile;
+import org.fentanylsolutions.mobrewind.common.entity.EntityEndergrade;
+import org.fentanylsolutions.mobrewind.common.entity.EntityFly;
+import org.fentanylsolutions.mobrewind.common.entity.EntityGazelle;
+import org.fentanylsolutions.mobrewind.common.entity.EntityGorilla;
+import org.fentanylsolutions.mobrewind.common.entity.EntityGrizzlyBear;
+import org.fentanylsolutions.mobrewind.common.entity.EntityHummingbird;
+import org.fentanylsolutions.mobrewind.common.entity.EntityOrca;
+import org.fentanylsolutions.mobrewind.common.entity.EntityRattlesnake;
+import org.fentanylsolutions.mobrewind.common.entity.EntityRoadrunner;
+import org.fentanylsolutions.mobrewind.common.entity.EntitySunbird;
+import org.lwjgl.opengl.GL11;
+
+import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.TickEvent;
+
+/** Opt-in real OpenGL smoke fixture. Never spawns server entities or runs in an ordinary client session. */
+public final class ClientRenderQa {
+
+    private static boolean completed;
+
+    private boolean connecting, opened;
+    private int timeout;
+
+    public static void register() {
+        if (MobRewind.isDebugMode() && "1".equals(System.getenv("MOBREWIND_CLIENT_QA"))) FMLCommonHandler.instance()
+            .bus()
+            .register(new ClientRenderQa());
+    }
+
+    @SubscribeEvent
+    public void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (opened && !completed && mc.theWorld == null) {
+            MobRewind.LOG.error("[ClientRenderQA] FAIL server disconnected during fixture");
+            mc.shutdown();
+            return;
+        }
+        if (!connecting && mc.currentScreen instanceof GuiMainMenu) {
+            connecting = true;
+            cpw.mods.fml.client.FMLClientHandler.instance()
+                .connectToServerAtStartup("127.0.0.1", 4204);
+        }
+        if (connecting && !opened && mc.theWorld != null && mc.thePlayer != null) {
+            opened = true;
+            mc.displayGuiScreen(new Board());
+        }
+        if (connecting && !opened && ++timeout > 1200) {
+            MobRewind.LOG.error("[ClientRenderQA] FAIL connection timeout");
+            mc.shutdown();
+        }
+    }
+
+    private static final class Board extends GuiScreen {
+
+        private final List<EntityLivingBase> entities = new ArrayList<>();
+        private int ticks, renders, errors, lastShot = -1;
+        private boolean finished;
+        private final org.fentanylsolutions.mobrewind.client.render.BananaPeelRenderer peelRenderer = new org.fentanylsolutions.mobrewind.client.render.BananaPeelRenderer();
+        private org.fentanylsolutions.mobrewind.common.entity.EntityTossedItem rock, dart;
+
+        @Override
+        public void initGui() {
+            if (!entities.isEmpty()) return;
+            entities.add(new EntityGrizzlyBear(mc.theWorld));
+            entities.add(new EntityRoadrunner(mc.theWorld));
+            entities.add(new EntityBoneSerpent(mc.theWorld));
+            entities.add(new EntityGazelle(mc.theWorld));
+            entities.add(new EntityCrocodile(mc.theWorld));
+            entities.add(new EntityFly(mc.theWorld));
+            entities.add(new EntityHummingbird(mc.theWorld));
+            entities.add(new EntityOrca(mc.theWorld));
+            entities.add(new EntitySunbird(mc.theWorld));
+            entities.add(new EntityGorilla(mc.theWorld));
+            entities.add(new EntityCrimsonMosquito(mc.theWorld));
+            entities.add(new EntityRattlesnake(mc.theWorld));
+            entities.add(new EntityEndergrade(mc.theWorld));
+            entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityHammerheadShark(mc.theWorld));
+            entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityLobster(mc.theWorld));
+            entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityKomodoDragon(mc.theWorld));
+            entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityCapuchinMonkey(mc.theWorld));
+            entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipede(mc.theWorld));
+            entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityWarpedToad(mc.theWorld));
+            entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityMoose(mc.theWorld));
+            net.minecraft.entity.monster.EntityZombie helmetFixture = new net.minecraft.entity.monster.EntityZombie(
+                mc.theWorld);
+            helmetFixture.setCurrentItemOrArmor(
+                4,
+                new net.minecraft.item.ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.MOOSE_HEADGEAR));
+            entities.add(helmetFixture);
+            rock = new org.fentanylsolutions.mobrewind.common.entity.EntityTossedItem(mc.theWorld);
+            dart = new org.fentanylsolutions.mobrewind.common.entity.EntityTossedItem(mc.theWorld);
+            dart.setDart(true);
+            MobRewind.LOG.info("[ClientRenderQA] START {} renderers, adult/baby/hurt/animated states", entities.size());
+        }
+
+        @Override
+        public boolean doesGuiPauseGame() {
+            return false;
+        }
+
+        @Override
+        public void updateScreen() {
+            ticks++;
+            int state = Math.min(2, ticks / 60);
+            for (EntityLivingBase entity : entities) {
+                entity.ticksExisted = ticks;
+                entity.limbSwing = ticks * .6F;
+                entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
+                entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipede) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipede head = (org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipede) entity;
+                    head.setSegmentCount(5 + state);
+                    head.rotationYaw = -60;
+                    head.updateSegments();
+                }
+                if (entity instanceof EntityAgeable) ((EntityAgeable) entity).setGrowingAge(state == 1 ? -24000 : 0);
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityMoose) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityMoose m = (org.fentanylsolutions.mobrewind.common.entity.EntityMoose) entity;
+                    m.setSnowy(state != 0);
+                    m.setAntlered(state != 2);
+                    m.setAnimation(state == 2 ? m.ANIMATION_ATTACK : m.ANIMATION_EAT_GRASS);
+                    m.setAnimationTick(
+                        ticks % m.getAnimation()
+                            .getDuration());
+                    m.jostleProgress = m.prevJostleProgress = state == 0 ? 5 : 0;
+                    m.setJostleAngle((float) Math.sin(ticks * .1) * 20);
+                    m.prevJostleAngle = m.getJostleAngle();
+                }
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityWarpedToad) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityWarpedToad t = (org.fentanylsolutions.mobrewind.common.entity.EntityWarpedToad) entity;
+                    t.setCustomNameTag(state == 1 ? "pepe" : "");
+                    t.blinkProgress = t.prevBlinkProgress = ticks % 50 > 42 ? 5 : 0;
+                    t.attackProgress = t.prevAttackProgress = state == 2 ? ticks % 13 * .4F : 0;
+                    t.setTongueLength(5);
+                    t.sitProgress = t.prevSitProgress = state == 0 ? 5 : 0;
+                    t.swimProgress = t.prevSwimProgress = state == 1 ? 5 : 0;
+                    t.jumpProgress = t.prevJumpProgress = state == 2 ? 4 : 0;
+                }
+                if (entity instanceof EntityCrimsonMosquito) {
+                    EntityCrimsonMosquito mosquito = (EntityCrimsonMosquito) entity;
+                    mosquito.setFlying(state != 0);
+                    mosquito.setBloodLevel(state + 2);
+                    mosquito.setFromFly(state == 1);
+                }
+                if (entity instanceof EntityRattlesnake) {
+                    EntityRattlesnake snake = (EntityRattlesnake) entity;
+                    snake.setCurled(state == 1);
+                    snake.setRattling(state == 1);
+                    snake.prevCurlProgress = snake.curlProgress = state == 1 ? 5 : 0;
+                    if (state == 2) {
+                        snake.setAnimation(EntityRattlesnake.ANIMATION_BITE);
+                        snake.setAnimationTick(ticks % 20);
+                    }
+                }
+                if (entity instanceof EntityEndergrade) {
+                    EntityEndergrade endergrade = (EntityEndergrade) entity;
+                    endergrade.setCustomNameTag("EndergradeTraceRenderQa");
+                    endergrade.setSaddled(state != 0);
+                    endergrade.prevBiteProgress = endergrade.biteProgress = state == 2 ? 5 : 0;
+                    endergrade.prevTartigradePitch = endergrade.tartigradePitch;
+                    endergrade.tartigradePitch = EntityEndergrade
+                        .approachFlightPitch(endergrade.tartigradePitch, state == 0 ? 0 : state == 1 ? 2.7 : -2.7);
+                }
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCapuchinMonkey) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityCapuchinMonkey monkey = (org.fentanylsolutions.mobrewind.common.entity.EntityCapuchinMonkey) entity;
+                    monkey.setVariant(Math.min(3, ticks / 45));
+                    monkey.setDart(state != 0);
+                    monkey.setAnimation(
+                        state == 0
+                            ? org.fentanylsolutions.mobrewind.common.entity.EntityCapuchinMonkey.ANIMATION_HEADTILT
+                            : state == 1
+                                ? org.fentanylsolutions.mobrewind.common.entity.EntityCapuchinMonkey.ANIMATION_THROW
+                                : org.fentanylsolutions.mobrewind.common.entity.EntityCapuchinMonkey.ANIMATION_SCRATCH);
+                    monkey.setAnimationTick(ticks % 12);
+                    monkey.prevSitProgress = monkey.sitProgress = state == 2 ? 10 : 0;
+                }
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityKomodoDragon) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityKomodoDragon dragon = (org.fentanylsolutions.mobrewind.common.entity.EntityKomodoDragon) entity;
+                    dragon.setSaddled(state != 0);
+                    dragon.setCustomNameTag(state == 2 ? "Coda" : "Komodo");
+                    dragon.setJostling(state == 2);
+                    dragon.setJostleAngle((ticks % 20) - 10);
+                    dragon.prevJostleAngle = dragon.getJostleAngle();
+                    dragon.prevJostleProgress = dragon.jostleProgress = state == 2 ? 5 : 0;
+                    dragon.prevSitProgress = dragon.sitProgress = state == 1 ? 5 : 0;
+                }
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityLobster) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityLobster lobster = (org.fentanylsolutions.mobrewind.common.entity.EntityLobster) entity;
+                    lobster.setVariant(Math.min(5, ticks / 30));
+                    lobster.prevAttackProgress = lobster.attackProgress = state == 2 ? 5 : 0;
+                }
+            }
+            if (ticks >= 185 && !finished) {
+                finished = true;
+                completed = true;
+                MobRewind.LOG.info(
+                    "[ClientRenderQA] COMPLETE renderCalls={} errors={} states=3 mobs={}",
+                    renders,
+                    errors,
+                    entities.size());
+                mc.theWorld.sendQuittingDisconnectingPacket();
+                mc.loadWorld(null);
+                mc.shutdown();
+            }
+        }
+
+        @Override
+        public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+            if (finished) return;
+            // The first joined-world frame can precede RenderManager's context initialization.
+            if (net.minecraft.client.renderer.entity.RenderManager.instance.renderEngine == null) return;
+            drawRect(0, 0, width, height, 0xFF20252C);
+            drawCenteredString(
+                fontRendererObj,
+                "Mob Rewind renderer smoke QA / state " + Math.min(2, ticks / 60),
+                width / 2,
+                5,
+                0xFFFFFF);
+            for (int i = 0; i < entities.size(); i++) {
+                EntityLivingBase entity = entities.get(i);
+                int cellX = (i % 4) * width / 4 + width / 8;
+                int rows = (entities.size() + 5) / 4;
+                int cellY = 30 + (i / 4 + 1) * (height - 40) / rows;
+                while (GL11.glGetError() != GL11.GL_NO_ERROR) { /* drain unrelated HUD errors */ }
+                try {
+                    int scale = (int) Math.min(28, (height - 40) / (float) rows / Math.max(2, entity.height * 2));
+                    if (entity instanceof EntityOrca || entity instanceof EntityBoneSerpent)
+                        scale = Math.min(scale, 12);
+                    if (entity instanceof EntitySunbird) scale = Math.min(scale, 6);
+                    if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipede)
+                        scale = Math.min(scale, 8);
+                    GuiInventory.func_147046_a(cellX, cellY - 17, scale, 35, -8, entity);
+                    renders++;
+                    int error = GL11.glGetError();
+                    if (error != GL11.GL_NO_ERROR) {
+                        errors++;
+                        if (errors < 10) MobRewind.LOG.error(
+                            "[ClientRenderQA] GL error={} mob={}",
+                            error,
+                            entity.getClass()
+                                .getSimpleName());
+                    }
+                } catch (Throwable error) {
+                    errors++;
+                    if (errors < 10) MobRewind.LOG.error(
+                        "[ClientRenderQA] render failed " + entity.getClass()
+                            .getSimpleName(),
+                        error);
+                }
+                drawCenteredString(
+                    fontRendererObj,
+                    entity.getClass()
+                        .getSimpleName()
+                        .replace("Entity", ""),
+                    cellX,
+                    cellY - 10,
+                    0xFFFFFF);
+            }
+            drawSupportingContent(partialTicks);
+            int shot = ticks / 60;
+            if (ticks % 60 >= 35 && shot != lastShot && shot < 3) {
+                lastShot = shot;
+                MobRewind.LOG.info(
+                    "[ClientRenderQA] screenshot {}",
+                    ScreenShotHelper
+                        .saveScreenshot(
+                            mc.mcDataDir,
+                            "mobrewind-render-qa-" + shot + ".png",
+                            mc.displayWidth,
+                            mc.displayHeight,
+                            mc.getFramebuffer())
+                        .getUnformattedText());
+            }
+        }
+
+        private void drawSupportingContent(float partial) {
+            int rows = (entities.size() + 5) / 4;
+            for (int n = 0; n < 2; n++) {
+                int i = entities.size() + n, cx = (i % 4) * width / 4 + width / 8,
+                    cy = 30 + (i / 4 + 1) * (height - 40) / rows;
+                while (GL11.glGetError() != GL11.GL_NO_ERROR) {}
+                com.geckolib.renderer.base.GlStateSnapshot state = com.geckolib.renderer.base.GlStateSnapshot.capture();
+                GL11.glPushMatrix();
+                try {
+                    GL11.glTranslatef(cx, cy - 25, 80);
+                    GL11.glScalef(20, -20, 20);
+                    GL11.glRotatef(25, 1, 0, 0);
+                    GL11.glRotatef(35, 0, 1, 0);
+                    net.minecraft.client.renderer.RenderHelper.enableStandardItemLighting();
+                    if (n == 0) {
+                        rock.ticksExisted = dart.ticksExisted = ticks;
+                        net.minecraft.client.renderer.entity.RenderManager.instance.getEntityRenderObject(rock)
+                            .doRender(rock, -.6, 0, 0, 0, partial);
+                        net.minecraft.client.renderer.entity.RenderManager.instance.getEntityRenderObject(dart)
+                            .doRender(dart, .6, 0, 0, 0, partial);
+                    } else {
+                        int bx = net.minecraft.util.MathHelper.floor_double(mc.thePlayer.posX),
+                            by = net.minecraft.util.MathHelper.floor_double(mc.thePlayer.posY),
+                            bz = net.minecraft.util.MathHelper.floor_double(mc.thePlayer.posZ);
+                        mc.getTextureManager()
+                            .bindTexture(net.minecraft.client.renderer.texture.TextureMap.locationBlocksTexture);
+                        GL11.glTranslated(-bx - .5, -by, -bz - .5);
+                        net.minecraft.client.renderer.Tessellator.instance.startDrawingQuads();
+                        peelRenderer.renderWorldBlock(
+                            mc.theWorld,
+                            bx,
+                            by,
+                            bz,
+                            org.fentanylsolutions.mobrewind.common.block.ModBlocks.BANANA_PEEL,
+                            peelRenderer.getRenderId(),
+                            new net.minecraft.client.renderer.RenderBlocks(mc.theWorld));
+                        net.minecraft.client.renderer.Tessellator.instance.draw();
+                    }
+                    renders++;
+                    int error = GL11.glGetError();
+                    if (error != GL11.GL_NO_ERROR) {
+                        errors++;
+                        MobRewind.LOG.error("[ClientRenderQA] ancillary GL error={} fixture={}", error, n);
+                    }
+                } catch (Throwable t) {
+                    errors++;
+                    if (errors < 10) MobRewind.LOG.error("[ClientRenderQA] ancillary fixture=" + n, t);
+                } finally {
+                    GL11.glPopMatrix();
+                    state.restore();
+                }
+                drawCenteredString(
+                    fontRendererObj,
+                    n == 0 ? "Rock / Ancient Dart" : "Banana Peel",
+                    cx,
+                    cy - 10,
+                    0xFFFFFF);
+            }
+        }
+    }
+}

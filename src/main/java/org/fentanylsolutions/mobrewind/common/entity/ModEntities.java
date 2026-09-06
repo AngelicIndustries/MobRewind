@@ -13,11 +13,25 @@ import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.BiomeDictionary.Type;
 
 import org.fentanylsolutions.mobrewind.MobRewind;
+import org.fentanylsolutions.mobrewind.api.mosquito.CrimsonMosquitoSpawnHabitatRegistry;
+import org.fentanylsolutions.mobrewind.api.rattlesnake.RattlesnakeRegistry;
 import org.fentanylsolutions.mobrewind.config.MobConfig;
 
 import cpw.mods.fml.common.registry.EntityRegistry;
 
 public final class ModEntities {
+
+    private static final int MOOSE_ID = 22;
+
+    private static final int WARPED_TOAD_ID = 21;
+
+    private static final int ENDERGRADE_ID = 13;
+    private static final int HAMMERHEAD_SHARK_ID = 14;
+    private static final int SHARK_TOOTH_ARROW_ID = 15;
+    private static final int LOBSTER_ID = 16;
+    private static final int KOMODO_DRAGON_ID = 17;
+    private static final int CAPUCHIN_MONKEY_ID = 18, TOSSED_ITEM_ID = 19;
+    private static final int CAVE_CENTIPEDE_ID = 20;
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
@@ -29,6 +43,9 @@ public final class ModEntities {
     private static final int ORCA_ID = 7;
     private static final int SUNBIRD_ID = 8;
     private static final int GORILLA_ID = 9;
+    private static final int CRIMSON_MOSQUITO_ID = 10;
+    private static final int MOSQUITO_SPIT_ID = 11;
+    private static final int RATTLESNAKE_ID = 12;
     private static final Set<String> HUMMINGBIRD_BIOME_NAMES = new HashSet<>(
         Arrays.asList(
             "flower forest",
@@ -48,6 +65,56 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry.registerModEntity(EntityMoose.class, "moose", MOOSE_ID, MobRewind.MODID, 160, 3, true);
+        EntityRegistry
+            .registerModEntity(EntityWarpedToad.class, "warped_toad", WARPED_TOAD_ID, MobRewind.MODID, 160, 1, true);
+        EntityRegistry.registerModEntity(
+            EntityCaveCentipede.class,
+            "cave_centipede",
+            CAVE_CENTIPEDE_ID,
+            MobRewind.MODID,
+            128,
+            1,
+            true);
+        EntityRegistry.registerModEntity(
+            EntityCapuchinMonkey.class,
+            "capuchin_monkey",
+            CAPUCHIN_MONKEY_ID,
+            MobRewind.MODID,
+            160,
+            3,
+            true);
+        EntityRegistry
+            .registerModEntity(EntityTossedItem.class, "tossed_item", TOSSED_ITEM_ID, MobRewind.MODID, 80, 1, true);
+        EntityRegistry.registerModEntity(
+            EntityKomodoDragon.class,
+            "komodo_dragon",
+            KOMODO_DRAGON_ID,
+            MobRewind.MODID,
+            160,
+            3,
+            true);
+        EntityRegistry.registerModEntity(EntityLobster.class, "lobster", LOBSTER_ID, MobRewind.MODID, 80, 3, true);
+        EntityRegistry.registerModEntity(
+            EntitySharkToothArrow.class,
+            "shark_tooth_arrow",
+            SHARK_TOOTH_ARROW_ID,
+            MobRewind.MODID,
+            64,
+            1,
+            true);
+        EntityRegistry.registerModEntity(
+            EntityHammerheadShark.class,
+            "hammerhead_shark",
+            HAMMERHEAD_SHARK_ID,
+            MobRewind.MODID,
+            160,
+            3,
+            true);
+        EntityRegistry
+            .registerModEntity(EntityEndergrade.class, "endergrade", ENDERGRADE_ID, MobRewind.MODID, 160, 1, true);
+        EntityRegistry
+            .registerModEntity(EntityRattlesnake.class, "rattlesnake", RATTLESNAKE_ID, MobRewind.MODID, 160, 3, true);
         EntityRegistry
             .registerModEntity(EntityGrizzlyBear.class, "grizzly_bear", GRIZZLY_BEAR_ID, MobRewind.MODID, 160, 3, true);
         EntityRegistry
@@ -63,9 +130,136 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntityOrca.class, "orca", ORCA_ID, MobRewind.MODID, 160, 3, true);
         EntityRegistry.registerModEntity(EntitySunbird.class, "sunbird", SUNBIRD_ID, MobRewind.MODID, 192, 1, true);
         EntityRegistry.registerModEntity(EntityGorilla.class, "gorilla", GORILLA_ID, MobRewind.MODID, 160, 3, true);
+        EntityRegistry.registerModEntity(
+            EntityCrimsonMosquito.class,
+            "crimson_mosquito",
+            CRIMSON_MOSQUITO_ID,
+            MobRewind.MODID,
+            128,
+            3,
+            true);
+        EntityRegistry.registerModEntity(
+            EntityMosquitoSpit.class,
+            "mosquito_spit",
+            MOSQUITO_SPIT_ID,
+            MobRewind.MODID,
+            64,
+            1,
+            true);
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableMooseSpawning && MobConfig.mooseSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.moose.MooseRegistry.isHabitat(b)) biomes.add(b);
+            EntityRegistry.addSpawn(
+                EntityMoose.class,
+                MobConfig.mooseSpawnWeight,
+                3,
+                4,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableWarpedToadSpawning && MobConfig.warpedToadSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.warpedtoad.WarpedToadRegistry.isHabitat(b)) biomes.add(b);
+            EntityRegistry.addSpawn(
+                EntityWarpedToad.class,
+                MobConfig.warpedToadSpawnWeight,
+                5,
+                5,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableCaveCentipedeSpawning && MobConfig.caveCentipedeSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.centipede.CentipedeRegistry.isHabitat(b)) biomes.add(b);
+            EntityRegistry.addSpawn(
+                EntityCaveCentipede.class,
+                MobConfig.caveCentipedeSpawnWeight,
+                1,
+                1,
+                net.minecraft.entity.EnumCreatureType.monster,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableCapuchinMonkeySpawning && MobConfig.capuchinMonkeySpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.capuchin.CapuchinRegistry.isHabitat(b)) biomes.add(b);
+            EntityRegistry.addSpawn(
+                EntityCapuchinMonkey.class,
+                MobConfig.capuchinMonkeySpawnWeight,
+                9,
+                16,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableKomodoDragonSpawning && MobConfig.komodoDragonSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.komodo.KomodoRegistry.isHabitat(b)) biomes.add(b);
+            EntityRegistry.addSpawn(
+                EntityKomodoDragon.class,
+                MobConfig.komodoDragonSpawnWeight,
+                1,
+                2,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableLobsterSpawning && MobConfig.lobsterSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.lobster.LobsterRegistry.isHabitat(b)) biomes.add(b);
+            EntityRegistry.addSpawn(
+                EntityLobster.class,
+                MobConfig.lobsterSpawnWeight,
+                3,
+                5,
+                EnumCreatureType.waterCreature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableHammerheadSharkSpawning && MobConfig.hammerheadSharkSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.hammerhead.HammerheadRegistry.isHabitat(biome))
+                    biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityHammerheadShark.class,
+                MobConfig.hammerheadSharkSpawnWeight,
+                2,
+                3,
+                EnumCreatureType.waterCreature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableEndergradeSpawning && MobConfig.endergradeSpawnWeight > 0) {
+            List<BiomeGenBase> endergradeBiomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.endergrade.EndergradeRegistry.isHabitat(biome))
+                    endergradeBiomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityEndergrade.class,
+                MobConfig.endergradeSpawnWeight,
+                2,
+                6,
+                EnumCreatureType.creature,
+                endergradeBiomes.toArray(new BiomeGenBase[endergradeBiomes.size()]));
+        }
+        if (MobConfig.enableRattlesnakeSpawning && MobConfig.rattlesnakeSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (RattlesnakeRegistry.isHabitat(biome)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityRattlesnake.class,
+                MobConfig.rattlesnakeSpawnWeight,
+                1,
+                2,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+            MobRewind.LOG.info("Enabled built-in Rattlesnake spawning in {} biomes", biomes.size());
+        }
         if (MobConfig.enableGrizzlyBearSpawning) {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
@@ -269,6 +463,23 @@ public final class ModEntities {
             MobRewind.LOG.info("Enabled built-in Gorilla spawning in {} jungle biomes", biomes.size());
         } else {
             MobRewind.LOG.info("Built-in Gorilla spawning is disabled; the entity remains available to JAS");
+        }
+
+        if (MobConfig.enableCrimsonMosquitoSpawning) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
+                if (CrimsonMosquitoSpawnHabitatRegistry.isHabitat(biome)) biomes.add(biome);
+            }
+            EntityRegistry.addSpawn(
+                EntityCrimsonMosquito.class,
+                15,
+                4,
+                4,
+                EnumCreatureType.monster,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+            MobRewind.LOG.info("Enabled built-in Crimson Mosquito spawning in {} Crimson Forest biomes", biomes.size());
+        } else {
+            MobRewind.LOG.info("Built-in Crimson Mosquito spawning is disabled; the entity remains available to JAS");
         }
     }
 

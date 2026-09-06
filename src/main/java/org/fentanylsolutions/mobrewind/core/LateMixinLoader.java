@@ -26,6 +26,7 @@ public class LateMixinLoader implements ILateMixinLoader {
         List<String> mixins = new ArrayList<>();
         if (loadedMods.contains("etfuturum")) {
             mixins.add("etfuturum.MixinTileEntityNewBrewingStand");
+            mixins.add("etfuturum.MixinNewBrewingPotionSlot");
         }
         return mixins;
     }

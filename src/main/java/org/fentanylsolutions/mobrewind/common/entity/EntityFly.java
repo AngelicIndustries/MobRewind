@@ -47,6 +47,7 @@ public final class EntityFly extends EntityAnimal implements IModernBabyGrowthAn
     private static final String MOTION_DEBUG_NAME = "FlyMotionQA";
     private static final int NO_DESPAWN_WATCHER = 20;
     private final FlyMoveHelper flyMoveHelper;
+    private int conversionTime;
 
     public EntityFly(World world) {
         super(world);
@@ -99,7 +100,42 @@ public final class EntityFly extends EntityAnimal implements IModernBabyGrowthAn
     public void onLivingUpdate() {
         super.onLivingUpdate();
         if (!worldObj.isRemote && isInLove() && !isNoDespawn()) setNoDespawn(true);
+        if (!worldObj.isRemote && isInNether()) updateNetherConversion();
         if (isMotionDebugEnabled()) logMotionState();
+    }
+
+    private void updateNetherConversion() {
+        setNoDespawn(true);
+        if (++conversionTime < EntityCrimsonMosquito.FLY_CONVERSION_TICKS) return;
+        EntityCrimsonMosquito mosquito = new EntityCrimsonMosquito(worldObj);
+        mosquito.setLocationAndAngles(posX, posY, posZ, rotationYaw, rotationPitch);
+        mosquito.rotationYawHead = rotationYawHead;
+        mosquito.renderYawOffset = renderYawOffset;
+        mosquito.onSpawnWithEgg(null);
+        if (hasCustomNameTag() && getCustomNameTag().startsWith("MosquitoTraceFly"))
+            mosquito.setCustomNameTag("MosquitoTraceConverted");
+        // A cancelled Forge spawn must leave the source alive. Retry after one second instead of constructing
+        // and cancelling a new entity on every tick; successful conversions still occur at tick 301.
+        if (!worldObj.spawnEntityInWorld(mosquito)) {
+            conversionTime = EntityCrimsonMosquito.FLY_CONVERSION_TICKS - 20;
+            return;
+        }
+        mosquito.onSpawnFromFly();
+        if (isMotionDebugEnabled() || mosquito.isTraceMosquito()) MobRewind.LOG.info(
+            "[MOSQUITOTRACE17] FLY_CONVERT id={} tick={} conversionTime={} mosquito={}",
+            getEntityId(),
+            ticksExisted,
+            conversionTime,
+            mosquito.getEntityId());
+        setDead();
+    }
+
+    public boolean isInNether() {
+        return worldObj != null && worldObj.provider != null && worldObj.provider.dimensionId == -1;
+    }
+
+    public int getConversionTime() {
+        return conversionTime;
     }
 
     @Override
@@ -364,12 +400,14 @@ public final class EntityFly extends EntityAnimal implements IModernBabyGrowthAn
     public void writeEntityToNBT(NBTTagCompound nbt) {
         super.writeEntityToNBT(nbt);
         nbt.setBoolean("NoFlyDespawn", isNoDespawn());
+        nbt.setInteger("MosquitoConversionTime", conversionTime);
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound nbt) {
         super.readEntityFromNBT(nbt);
         setNoDespawn(nbt.getBoolean("NoFlyDespawn"));
+        conversionTime = nbt.getInteger("MosquitoConversionTime");
     }
 
     private boolean setFlightTarget(double x, double y, double z, double speed) {

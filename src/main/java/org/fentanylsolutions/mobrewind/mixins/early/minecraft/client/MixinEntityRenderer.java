@@ -58,6 +58,14 @@ public abstract class MixinEntityRenderer {
                 }
             }
         }
+        for (Object o : mc.theWorld.getEntitiesWithinAABB(
+            org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipede.class,
+            parentSearch)) {
+            for (org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipedePart part : ((org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipede) o)
+                .getSegments())
+                if (part.isActive() && part.boundingBox.intersectsWith(rayBounds) && !candidates.contains(part))
+                    candidates.add(part);
+        }
         return candidates;
     }
 }

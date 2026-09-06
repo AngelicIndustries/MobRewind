@@ -13,16 +13,23 @@ import org.fentanylsolutions.mobrewind.api.gorilla.GorillaSpawnHabitatRegistry;
 import org.fentanylsolutions.mobrewind.api.hummingbird.HummingbirdFoodRegistry;
 import org.fentanylsolutions.mobrewind.api.hummingbird.HummingbirdPollinationRegistry;
 import org.fentanylsolutions.mobrewind.api.hummingbird.HummingbirdSpawnHabitatRegistry;
+import org.fentanylsolutions.mobrewind.api.mosquito.CrimsonMosquitoSpawnHabitatRegistry;
+import org.fentanylsolutions.mobrewind.api.mosquito.CrimsonMosquitoTargetRegistry;
 import org.fentanylsolutions.mobrewind.api.orca.OrcaBreakableRegistry;
 import org.fentanylsolutions.mobrewind.api.roadrunner.RoadrunnerFoodRegistry;
+import org.fentanylsolutions.mobrewind.api.roadrunner.RoadrunnerPreyRegistry;
 import org.fentanylsolutions.mobrewind.api.sunbird.SunbirdScorchTargetRegistry;
 import org.fentanylsolutions.mobrewind.common.block.ModBlocks;
 import org.fentanylsolutions.mobrewind.common.effect.ModEffects;
+import org.fentanylsolutions.mobrewind.common.entity.CrimsonMosquitoQaCommand;
+import org.fentanylsolutions.mobrewind.common.entity.EntityRattlesnake;
 import org.fentanylsolutions.mobrewind.common.entity.FlyQaCommand;
 import org.fentanylsolutions.mobrewind.common.entity.GorillaQaCommand;
 import org.fentanylsolutions.mobrewind.common.entity.HummingbirdQaCommand;
 import org.fentanylsolutions.mobrewind.common.entity.ModEntities;
 import org.fentanylsolutions.mobrewind.common.entity.OrcaQaCommand;
+import org.fentanylsolutions.mobrewind.common.entity.PreviousMobQaCommand;
+import org.fentanylsolutions.mobrewind.common.entity.RattlesnakeQaCommand;
 import org.fentanylsolutions.mobrewind.common.entity.SunbirdQaCommand;
 import org.fentanylsolutions.mobrewind.common.event.GorillaLeafDropHandler;
 import org.fentanylsolutions.mobrewind.common.event.ModernBabyGrowthHandler;
@@ -53,6 +60,7 @@ public class CommonProxy {
             throw new IllegalStateException("Unable to register Mob Rewind configuration", exception);
         }
         RoadrunnerFoodRegistry.registerDefaults();
+        RoadrunnerPreyRegistry.register(EntityRattlesnake.class);
         GazelleFoodRegistry.registerDefaults();
         HummingbirdFoodRegistry.registerDefaults();
         HummingbirdPollinationRegistry.registerDefaults();
@@ -64,6 +72,9 @@ public class CommonProxy {
         CrocodileHabitatRegistry.registerDefaults();
         CrocodilePreyRegistry.registerDefaults();
         OrcaBreakableRegistry.registerDefaults();
+        org.fentanylsolutions.mobrewind.api.orca.OrcaPreyRegistry
+            .registerPrey(org.fentanylsolutions.mobrewind.common.entity.EntityMoose.class);
+        org.fentanylsolutions.mobrewind.common.event.MoosePredatorHandler.register();
         SunbirdScorchTargetRegistry.registerDefaults();
         ModEffects.register();
         MobRewindNetwork.init();
@@ -72,8 +83,11 @@ public class CommonProxy {
         GorillaFoodRegistry.registerDefaults();
         GorillaBreakableRegistry.registerDefaults();
         GorillaSpawnHabitatRegistry.registerDefaults();
+        CrimsonMosquitoTargetRegistry.registerDefaults();
+        CrimsonMosquitoSpawnHabitatRegistry.registerDefaults();
         GorillaLeafDropHandler.register();
         RoadrunnerFoodRegistry.registerBreedingFood(RoadrunnerFoodRegistry.item(ModItems.MAGGOT));
+        RoadrunnerFoodRegistry.registerBreedingFood(RoadrunnerFoodRegistry.item(ModItems.MOSQUITO_LARVA));
         ModernBabyGrowthHandler.register();
         RoadrunnerBootsHandler.register();
         ModEntities.register();
@@ -85,6 +99,13 @@ public class CommonProxy {
     }
 
     public void postInit(FMLPostInitializationEvent event) {
+        org.fentanylsolutions.mobrewind.api.endergrade.EndergradeRegistry.resolveDependencies();
+        net.minecraft.item.Item chorus = org.fentanylsolutions.mobrewind.api.endergrade.EndergradeRegistry
+            .chorusFruit();
+        if (chorus != null) cpw.mods.fml.common.registry.GameRegistry.addShapelessRecipe(
+            new net.minecraft.item.ItemStack(ModItems.CHORUS_ON_A_STICK),
+            net.minecraft.init.Items.fishing_rod,
+            chorus);
         BoneSerpentLoot.resolveBoneBlock();
         GazelleLoot.resolveMutton();
         ModEntities.registerSpawns();
@@ -112,6 +133,38 @@ public class CommonProxy {
             event.registerServerCommand(gorillaCommand);
             gorillaCommand.registerTickHandler();
             MobRewind.LOG.info("Registered debug-only /mobrewind_gorillaqa server command");
+            CrimsonMosquitoQaCommand mosquitoCommand = new CrimsonMosquitoQaCommand();
+            event.registerServerCommand(mosquitoCommand);
+            mosquitoCommand.registerTickHandler();
+            MobRewind.LOG.info("Registered debug-only /mobrewind_mosquitoqa server command");
+            RattlesnakeQaCommand rattlesnakeCommand = new RattlesnakeQaCommand();
+            event.registerServerCommand(rattlesnakeCommand);
+            rattlesnakeCommand.registerTickHandler();
+            event.registerServerCommand(new PreviousMobQaCommand());
+            org.fentanylsolutions.mobrewind.common.entity.EndergradeQaCommand endergrade = new org.fentanylsolutions.mobrewind.common.entity.EndergradeQaCommand();
+            event.registerServerCommand(endergrade);
+            endergrade.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.AquaticQaCommand aquatic = new org.fentanylsolutions.mobrewind.common.entity.AquaticQaCommand();
+            event.registerServerCommand(aquatic);
+            aquatic.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.BoatQaCommand boats = new org.fentanylsolutions.mobrewind.common.entity.BoatQaCommand();
+            event.registerServerCommand(boats);
+            boats.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.KomodoQaCommand komodo = new org.fentanylsolutions.mobrewind.common.entity.KomodoQaCommand();
+            event.registerServerCommand(komodo);
+            komodo.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.CapuchinQaCommand capuchin = new org.fentanylsolutions.mobrewind.common.entity.CapuchinQaCommand();
+            event.registerServerCommand(capuchin);
+            capuchin.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.CentipedeQaCommand centipede = new org.fentanylsolutions.mobrewind.common.entity.CentipedeQaCommand();
+            event.registerServerCommand(centipede);
+            centipede.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.ToadQaCommand toad = new org.fentanylsolutions.mobrewind.common.entity.ToadQaCommand();
+            event.registerServerCommand(toad);
+            toad.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.MooseQaCommand moose = new org.fentanylsolutions.mobrewind.common.entity.MooseQaCommand();
+            event.registerServerCommand(moose);
+            moose.registerTickHandler();
         }
     }
 
@@ -120,4 +173,6 @@ public class CommonProxy {
 
     public void spawnSunbirdFeatherParticle(double x, double y, double z, double motionX, double motionY,
         double motionZ) {}
+
+    public void spawnEndergradeParticle(double x, double y, double z, double mx, double my, double mz) {}
 }

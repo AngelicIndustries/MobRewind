@@ -12,6 +12,7 @@ import net.minecraft.util.ResourceLocation;
 
 import org.fentanylsolutions.mobrewind.MobRewind;
 import org.fentanylsolutions.mobrewind.client.model.ModelFly;
+import org.fentanylsolutions.mobrewind.common.entity.EntityFly;
 
 import com.geckolib.renderer.base.GlStateSnapshot;
 
@@ -31,6 +32,14 @@ public final class RenderFly extends RenderLiving {
     public void doRender(EntityLiving entity, double x, double y, double z, float yaw, float partialTicks) {
         GlStateSnapshot state = GlStateSnapshot.capture();
         try {
+            if (((EntityFly) entity).isInNether()) {
+                double age = entity.ticksExisted + partialTicks;
+                float vibrate = 0.025F;
+                x += Math.sin(age * 2.17D) * vibrate;
+                y += Math.sin(age * 2.83D + 1.2D) * vibrate;
+                z += Math.sin(age * 3.41D + 2.4D) * vibrate;
+                yaw += (float) (Math.cos(age * 7D) * Math.PI * 0.9D);
+            }
             super.doRender(entity, x, y, z, yaw, partialTicks);
         } finally {
             state.restore();

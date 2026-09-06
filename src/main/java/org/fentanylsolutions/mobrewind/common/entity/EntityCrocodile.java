@@ -44,7 +44,6 @@ import org.fentanylsolutions.mobrewind.common.block.ModBlocks;
 import org.fentanylsolutions.mobrewind.common.entity.ai.CrocodileMoveHelper;
 import org.fentanylsolutions.mobrewind.common.entity.ai.EntityAINearestTarget3D;
 import org.fentanylsolutions.mobrewind.common.item.ModItems;
-import org.fentanylsolutions.mobrewind.mixins.early.minecraft.AccessorEntity;
 import org.fentanylsolutions.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 import com.github.alexthe666.citadel.animation.Animation;
@@ -138,11 +137,9 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
 
     @Override
     public void setScaleForAge(boolean child) {
+        // EntityAgeable.setSize stores the unscaled base; apply age only afterwards.
+        setSize(2.15F, 0.75F);
         super.setScaleForAge(child);
-        if (dataWatcher != null) {
-            float scale = child ? 0.5F : 1;
-            ((AccessorEntity) (Object) this).mobrewind$setSize(2.15F * scale, 0.75F * scale);
-        }
     }
 
     @Override
@@ -230,9 +227,13 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
                     damageBlockingItem((EntityPlayer) target);
                     setStunTicks(25 + rand.nextInt(20));
                 } else {
-                    if (target.width < width && riddenByEntity == null && !target.isSneaking())
-                        target.mountEntity(this);
-                    target.attackEntityFrom(DamageSource.causeMobDamage(this), getAttackDamage());
+                    // Protection/cancellation must veto capture as well as damage.
+                    boolean hit = target.attackEntityFrom(DamageSource.causeMobDamage(this), getAttackDamage());
+                    if (hit && target.isEntityAlive()
+                        && isEntityAlive()
+                        && target.width < width
+                        && riddenByEntity == null
+                        && !target.isSneaking()) target.mountEntity(this);
                 }
                 playSound("mobrewind:entity.crocodile.bite", getSoundVolume(), getSoundPitch());
             }

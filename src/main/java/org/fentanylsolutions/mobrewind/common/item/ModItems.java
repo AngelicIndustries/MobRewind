@@ -15,6 +15,111 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item MOOSE_SPAWN_EGG = new ItemMobSpawnEgg(
+        "moose",
+        0x36302A,
+        0xD4B183,
+        org.fentanylsolutions.mobrewind.common.entity.EntityMoose::new);
+    public static final Item MOOSE_ANTLER = new Item().setUnlocalizedName("moose_antler")
+        .setTextureName("mobrewind:moose_antler")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    private static final ItemArmor.ArmorMaterial MOOSE_ARMOR = EnumHelper
+        .addArmorMaterial("MOBREWIND_MOOSE", 19, new int[] { 3, 3, 3, 3 }, 21);
+    public static final Item MOOSE_HEADGEAR = new ItemMooseHeadgear(MOOSE_ARMOR);
+    public static final Item MOOSE_RIBS = new ItemFood(3, .6F, true).setUnlocalizedName("moose_ribs")
+        .setTextureName("mobrewind:moose_ribs");
+    public static final Item COOKED_MOOSE_RIBS = new ItemFood(7, .85F, true).setUnlocalizedName("cooked_moose_ribs")
+        .setTextureName("mobrewind:cooked_moose_ribs");
+
+    public static final Item WARPED_TOAD_SPAWN_EGG = new ItemMobSpawnEgg(
+        "warped_toad",
+        0x1F968E,
+        0xFEAC6D,
+        org.fentanylsolutions.mobrewind.common.entity.EntityWarpedToad::new);
+
+    public static final Item CAVE_CENTIPEDE_SPAWN_EGG = new ItemMobSpawnEgg(
+        "cave_centipede",
+        0x342B2E,
+        0x733449,
+        org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipede::new);
+    public static final Item CENTIPEDE_LEG = new Item() {
+
+        @Override
+        public boolean isPotionIngredient(ItemStack stack) {
+            return true;
+        }
+    }.setUnlocalizedName("centipede_leg")
+        .setTextureName("mobrewind:centipede_leg")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    private static final ItemArmor.ArmorMaterial CENTIPEDE_ARMOR = EnumHelper
+        .addArmorMaterial("MOBREWIND_CENTIPEDE", 20, new int[] { 6, 6, 6, 6 }, 22);
+    public static final Item CENTIPEDE_LEGGINGS = new ItemCentipedeLeggings(CENTIPEDE_ARMOR);
+
+    public static final Item CAPUCHIN_MONKEY_SPAWN_EGG = new ItemMobSpawnEgg(
+        "capuchin_monkey",
+        0x25211F,
+        0xF1DAB3,
+        org.fentanylsolutions.mobrewind.common.entity.EntityCapuchinMonkey::new);
+    public static final Item ANCIENT_DART = new Item() {
+
+        @Override
+        public net.minecraft.item.EnumRarity getRarity(ItemStack stack) {
+            return net.minecraft.item.EnumRarity.uncommon;
+        }
+    }.setMaxStackSize(1)
+        .setUnlocalizedName("ancient_dart")
+        .setTextureName("mobrewind:ancient_dart")
+        .setCreativeTab(CreativeTabs.tabCombat);
+
+    public static final Item KOMODO_DRAGON_SPAWN_EGG = new ItemMobSpawnEgg(
+        "komodo_dragon",
+        0x746C4F,
+        0x564231,
+        org.fentanylsolutions.mobrewind.common.entity.EntityKomodoDragon::new);
+    public static final Item KOMODO_SPIT = new Item() {
+
+        @Override
+        public boolean isPotionIngredient(ItemStack stack) {
+            return true;
+        }
+    }.setUnlocalizedName("komodo_spit")
+        .setTextureName("mobrewind:komodo_spit")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item KOMODO_SPIT_BOTTLE = new Item().setUnlocalizedName("komodo_spit_bottle")
+        .setTextureName("mobrewind:komodo_spit_bottle")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+
+    public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
+        "lobster",
+        0xC43123,
+        0xDD5F38,
+        org.fentanylsolutions.mobrewind.common.entity.EntityLobster::new);
+    public static final Item LOBSTER_BUCKET = new ItemLobsterBucket();
+    public static final Item LOBSTER_TAIL = new net.minecraft.item.ItemFood(2, .4F, true)
+        .setUnlocalizedName("lobster_tail")
+        .setTextureName("mobrewind:lobster_tail");
+    public static final Item COOKED_LOBSTER_TAIL = new net.minecraft.item.ItemFood(6, .65F, true)
+        .setUnlocalizedName("cooked_lobster_tail")
+        .setTextureName("mobrewind:cooked_lobster_tail");
+
+    public static final Item HAMMERHEAD_SHARK_SPAWN_EGG = new ItemMobSpawnEgg(
+        "hammerhead_shark",
+        0x8A92B5,
+        0xB9BED8,
+        org.fentanylsolutions.mobrewind.common.entity.EntityHammerheadShark::new);
+    public static final Item SHARK_TOOTH = new Item().setUnlocalizedName("shark_tooth")
+        .setTextureName(MobRewind.MODID + ":shark_tooth")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item SHARK_TOOTH_ARROW = new Item().setUnlocalizedName("shark_tooth_arrow")
+        .setTextureName(MobRewind.MODID + ":shark_tooth_arrow")
+        .setCreativeTab(CreativeTabs.tabCombat);
+
+    public static final Item ENDERGRADE_SPAWN_EGG = new ItemEndergradeSpawnEgg();
+    public static final Item CHORUS_ON_A_STICK = new Item().setUnlocalizedName("chorus_on_a_stick")
+        .setTextureName("mobrewind:chorus_on_a_stick")
+        .setMaxStackSize(1)
+        .setCreativeTab(CreativeTabs.tabTransport);
+
     private static final ItemArmor.ArmorMaterial ROADRUNNER_ARMOR = EnumHelper
         .addArmorMaterial("MOBREWIND_ROADRUNNER", 18, new int[] { 3, 3, 3, 3 }, 20);
     private static final ItemArmor.ArmorMaterial CROCODILE_ARMOR = EnumHelper
@@ -51,12 +156,95 @@ public final class ModItems {
     public static final Item HALO = new Item().setUnlocalizedName("halo")
         .setTextureName(MobRewind.MODID + ":halo");
     public static final Item GORILLA_SPAWN_EGG = new ItemGorillaSpawnEgg();
+    public static final Item BLOOD_SAC = new Item().setUnlocalizedName("blood_sac")
+        .setTextureName(MobRewind.MODID + ":blood_sac")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item MOSQUITO_PROBOSCIS = new Item().setUnlocalizedName("mosquito_proboscis")
+        .setTextureName(MobRewind.MODID + ":mosquito_proboscis")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item MOSQUITO_LARVA = new Item().setUnlocalizedName("mosquito_larva")
+        .setTextureName(MobRewind.MODID + ":mosquito_larva")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item BLOOD_SPRAYER = new ItemBloodSprayer();
+    public static final Item CRIMSON_MOSQUITO_SPAWN_EGG = new ItemCrimsonMosquitoSpawnEgg();
+    public static final Item RATTLESNAKE_SPAWN_EGG = new ItemRattlesnakeSpawnEgg();
+    public static final Item RATTLESNAKE_RATTLE = new Item() {
+
+        @Override
+        public boolean isPotionIngredient(ItemStack stack) {
+            return true;
+        }
+    }.setUnlocalizedName("rattlesnake_rattle")
+        .setTextureName(MobRewind.MODID + ":rattlesnake_rattle")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item POISON_BOTTLE = new Item().setUnlocalizedName("poison_bottle")
+        .setTextureName(MobRewind.MODID + ":poison_bottle")
+        .setCreativeTab(CreativeTabs.tabMaterials);
 
     private static boolean registered;
 
     public static void register() {
         if (registered) throw new IllegalStateException("Mob Rewind items are already registered");
         registered = true;
+        GameRegistry.registerItem(MOOSE_SPAWN_EGG, "spawn_egg_moose");
+        ((ItemMobSpawnEgg) MOOSE_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(MOOSE_ANTLER, "moose_antler");
+        GameRegistry.registerItem(MOOSE_HEADGEAR, "moose_headgear");
+        GameRegistry.registerItem(MOOSE_RIBS, "moose_ribs");
+        GameRegistry.registerItem(COOKED_MOOSE_RIBS, "cooked_moose_ribs");
+        GameRegistry.addSmelting(MOOSE_RIBS, new ItemStack(COOKED_MOOSE_RIBS), .15F);
+        GameRegistry.addRecipe(
+            new net.minecraftforge.oredict.ShapedOreRecipe(
+                new ItemStack(MOOSE_HEADGEAR),
+                "AIA",
+                "S S",
+                'A',
+                MOOSE_ANTLER,
+                'I',
+                "ingotIron",
+                'S',
+                Items.string));
+        GameRegistry.registerItem(WARPED_TOAD_SPAWN_EGG, "spawn_egg_warped_toad");
+        ((ItemMobSpawnEgg) WARPED_TOAD_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(CAVE_CENTIPEDE_SPAWN_EGG, "spawn_egg_cave_centipede");
+        ((ItemMobSpawnEgg) CAVE_CENTIPEDE_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(CENTIPEDE_LEG, "centipede_leg");
+        GameRegistry.registerItem(CENTIPEDE_LEGGINGS, "centipede_leggings");
+        GameRegistry.addRecipe(new ItemStack(CENTIPEDE_LEGGINGS), "SSS", "S S", "S S", 'S', CENTIPEDE_LEG);
+        GameRegistry.registerItem(CAPUCHIN_MONKEY_SPAWN_EGG, "spawn_egg_capuchin_monkey");
+        ((ItemMobSpawnEgg) CAPUCHIN_MONKEY_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(ANCIENT_DART, "ancient_dart");
+        GameRegistry.registerItem(KOMODO_DRAGON_SPAWN_EGG, "spawn_egg_komodo_dragon");
+        ((ItemMobSpawnEgg) KOMODO_DRAGON_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(KOMODO_SPIT, "komodo_spit");
+        GameRegistry.registerItem(KOMODO_SPIT_BOTTLE, "komodo_spit_bottle");
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(KOMODO_SPIT_BOTTLE),
+            Items.glass_bottle,
+            KOMODO_SPIT,
+            KOMODO_SPIT,
+            KOMODO_SPIT,
+            KOMODO_SPIT);
+        GameRegistry.addShapelessRecipe(new ItemStack(Items.slime_ball), KOMODO_SPIT, KOMODO_SPIT, KOMODO_SPIT);
+        GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
+        ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");
+        ((ItemLobsterBucket) LOBSTER_BUCKET).registerDispenserBehavior();
+        GameRegistry.registerItem(LOBSTER_TAIL, "lobster_tail");
+        GameRegistry.registerItem(COOKED_LOBSTER_TAIL, "cooked_lobster_tail");
+        GameRegistry.addSmelting(LOBSTER_TAIL, new ItemStack(COOKED_LOBSTER_TAIL), .15F);
+        GameRegistry.registerItem(HAMMERHEAD_SHARK_SPAWN_EGG, "spawn_egg_hammerhead_shark");
+        ((ItemMobSpawnEgg) HAMMERHEAD_SHARK_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(SHARK_TOOTH, "shark_tooth");
+        GameRegistry.registerItem(SHARK_TOOTH_ARROW, "shark_tooth_arrow");
+        SharkToothBowHandler.register();
+        GameRegistry.registerItem(ENDERGRADE_SPAWN_EGG, "spawn_egg_endergrade");
+        GameRegistry.registerItem(CHORUS_ON_A_STICK, "chorus_on_a_stick");
+        ((ItemEndergradeSpawnEgg) ENDERGRADE_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(RATTLESNAKE_SPAWN_EGG, "spawn_egg_rattlesnake");
+        ((ItemRattlesnakeSpawnEgg) RATTLESNAKE_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(RATTLESNAKE_RATTLE, "rattlesnake_rattle");
+        GameRegistry.registerItem(POISON_BOTTLE, "poison_bottle");
         GameRegistry.registerItem(BEAR_FUR, "bear_fur");
         GameRegistry.registerItem(BEAR_DUST, "bear_dust");
         GameRegistry.registerItem(GRIZZLY_BEAR_SPAWN_EGG, "spawn_egg_grizzly_bear");
@@ -83,6 +271,12 @@ public final class ModItems {
         GameRegistry.registerItem(HALO, "halo");
         GameRegistry.registerItem(GORILLA_SPAWN_EGG, "spawn_egg_gorilla");
         ((ItemGorillaSpawnEgg) GORILLA_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(BLOOD_SAC, "blood_sac");
+        GameRegistry.registerItem(MOSQUITO_PROBOSCIS, "mosquito_proboscis");
+        GameRegistry.registerItem(MOSQUITO_LARVA, "mosquito_larva");
+        GameRegistry.registerItem(BLOOD_SPRAYER, "blood_sprayer");
+        GameRegistry.registerItem(CRIMSON_MOSQUITO_SPAWN_EGG, "spawn_egg_crimson_mosquito");
+        ((ItemCrimsonMosquitoSpawnEgg) CRIMSON_MOSQUITO_SPAWN_EGG).registerDispenserBehavior();
         net.minecraftforge.oredict.OreDictionary.registerOre("cropBanana", BANANA);
         net.minecraftforge.oredict.OreDictionary.registerOre("fruitBanana", BANANA);
         GameRegistry.addRecipe(new ItemStack(CROCODILE_CHESTPLATE), "S S", "SSS", "SSS", 'S', CROCODILE_SCUTE);
@@ -97,6 +291,18 @@ public final class ModItems {
             new ItemStack(Blocks.sandstone, 1, 1),
             'B',
             Items.leather_boots);
+        GameRegistry.addShapelessRecipe(new ItemStack(MOSQUITO_LARVA), MAGGOT, MOSQUITO_PROBOSCIS);
+        GameRegistry.addRecipe(
+            new ItemStack(BLOOD_SPRAYER),
+            "SS ",
+            "BBP",
+            "B  ",
+            'S',
+            BLOOD_SAC,
+            'B',
+            Items.netherbrick,
+            'P',
+            MOSQUITO_PROBOSCIS);
     }
 
     private ModItems() {}

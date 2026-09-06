@@ -13,6 +13,18 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public abstract class MixinEntityPlayer {
 
     @Redirect(
+        method = "attackTargetEntityWithCurrentItem",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/entity/Entity;attackEntityFrom(Lnet/minecraft/util/DamageSource;F)Z"),
+        require = 1)
+    private boolean mobrewind$mooseHeadgearAcceptedHit(Entity target, net.minecraft.util.DamageSource source,
+        float amount) {
+        return org.fentanylsolutions.mobrewind.common.event.MooseHeadgearHandler
+            .attack((EntityPlayer) (Object) this, target, source, amount);
+    }
+
+    @Redirect(
         method = "updateRidden",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/EntityPlayer;isSneaking()Z"),
         require = 1)

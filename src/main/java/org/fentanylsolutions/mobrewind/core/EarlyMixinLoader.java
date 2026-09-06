@@ -25,6 +25,8 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         mixins.add("minecraft.AccessorEntity");
         mixins.add("minecraft.AccessorEntityAITasks");
         mixins.add("minecraft.AccessorEntityLiving");
+        mixins.add("minecraft.MixinEntityArrow");
+        mixins.add("minecraft.MixinStructureComponent");
         mixins.add("minecraft.MixinBlockSoulSand");
         mixins.add("minecraft.MixinEntityLivingBase");
         mixins.add("minecraft.MixinEntityMoveHelper");
@@ -34,11 +36,16 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         mixins.add("minecraft.MixinMobSpawnerBaseLogic");
         mixins.add("minecraft.MixinSpawnerAnimals");
         mixins.add("minecraft.MixinTileEntityBrewingStand");
+        mixins.add("minecraft.MixinBrewingPotionSlot");
+        mixins.add("minecraft.MixinWorldMultipartProjectiles");
         if (FMLLaunchHandler.side()
             .isClient()) {
             mixins.add("minecraft.client.MixinChunkBiomeFallback");
             mixins.add("minecraft.client.MixinEntityRenderer");
             mixins.add("minecraft.client.MixinMinecraft");
+            mixins.add("minecraft.client.MixinNetHandlerPlayClientSprayer");
+            mixins.add("minecraft.client.MixinPlayerControllerSprayer");
+            mixins.add("minecraft.client.MixinItemRendererSprayer");
         }
         return mixins;
     }

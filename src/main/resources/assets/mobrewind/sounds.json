@@ -1,4 +1,22 @@
 {
+  "moose_idle": {"category":"neutral", "sounds":["mobrewind:moose_idle_0","mobrewind:moose_idle_1","mobrewind:moose_idle_2"]},
+  "moose_hurt": {"category":"neutral", "sounds":["mobrewind:moose_hurt_0","mobrewind:moose_hurt_1"]},
+  "moose_jostle": {"category":"neutral", "sounds":["mobrewind:moose_jostle_0","mobrewind:moose_jostle_1","mobrewind:moose_jostle_2"]},
+  "warped_toad_idle": {"category":"neutral","sounds":["mobrewind:warped_toad_idle_0","mobrewind:warped_toad_idle_1","mobrewind:warped_toad_idle_2"]},
+  "warped_toad_hurt": {"category":"neutral","sounds":["mobrewind:warped_toad_hurt_0","mobrewind:warped_toad_hurt_1","mobrewind:warped_toad_hurt_2"]},
+  "entity.cave_centipede.hurt":{"category":"hostile","sounds":["mobrewind:centipede_hurt_0","mobrewind:centipede_hurt_1","mobrewind:centipede_hurt_2"]},
+  "entity.cave_centipede.walk":{"category":"hostile","sounds":["mobrewind:centipede_walk_0","mobrewind:centipede_walk_1","mobrewind:centipede_walk_2","mobrewind:centipede_walk_3","mobrewind:centipede_walk_4"]},
+  "entity.cave_centipede.attack":{"category":"hostile","sounds":["mobrewind:centipede_attack_0","mobrewind:centipede_attack_1"]},
+  "capuchin_monkey_idle":{"category":"neutral","sounds":["mobrewind:capuchin_monkey_idle_0","mobrewind:capuchin_monkey_idle_1","mobrewind:capuchin_monkey_idle_2","mobrewind:capuchin_monkey_idle_3","mobrewind:capuchin_monkey_idle_4"]},
+  "capuchin_monkey_hurt":{"category":"neutral","sounds":["mobrewind:capuchin_monkey_hurt_0","mobrewind:capuchin_monkey_hurt_1","mobrewind:capuchin_monkey_hurt_2","mobrewind:capuchin_monkey_hurt_3"]},
+  "komodo_dragon_idle": {"category":"neutral","sounds":["mobrewind:komodo_dragon_idle_0","mobrewind:komodo_dragon_idle_1"]},
+  "komodo_dragon_hurt": {"category":"neutral","sounds":["mobrewind:komodo_dragon_hurt_0","mobrewind:komodo_dragon_hurt_1"]},
+  "entity.lobster.hurt": { "category": "neutral", "sounds": ["mobrewind:lobster_hurt_0", "mobrewind:lobster_hurt_1"] },
+  "entity.lobster.attack": { "category": "neutral", "sounds": ["mobrewind:lobster_attack"] },
+  "entity.endergrade.hurt": { "category": "neutral", "sounds": ["mobrewind:endergrade_hurt_0"] },
+  "entity.rattlesnake.hurt": { "category": "neutral", "sounds": ["mobrewind:rattlesnake_hurt_0", "mobrewind:rattlesnake_hurt_1"] },
+  "entity.rattlesnake.attack": { "category": "neutral", "sounds": ["mobrewind:rattlesnake_attack"] },
+  "entity.rattlesnake.loop": { "category": "neutral", "sounds": ["mobrewind:rattlesnake_loop"] },
   "entity.grizzly_bear.ambient": {
     "category": "neutral",
     "sounds": [
@@ -199,6 +217,26 @@
       "mobrewind:gorilla_hurt_0",
       "mobrewind:gorilla_hurt_1",
       "mobrewind:gorilla_hurt_2"
+    ]
+  },
+  "entity.crimson_mosquito.loop": {
+    "category": "hostile",
+    "sounds": [
+      "mobrewind:mosquito_loop"
+    ]
+  },
+  "entity.crimson_mosquito.hurt": {
+    "category": "hostile",
+    "sounds": [
+      "mobrewind:mosquito_hurt_0",
+      "mobrewind:mosquito_hurt_1"
+    ]
+  },
+  "entity.crimson_mosquito.death": {
+    "category": "hostile",
+    "sounds": [
+      "mobrewind:mosquito_die_0",
+      "mobrewind:mosquito_die_1"
     ]
   }
 }

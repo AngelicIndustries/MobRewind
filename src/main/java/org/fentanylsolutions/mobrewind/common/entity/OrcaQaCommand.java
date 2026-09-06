@@ -37,6 +37,8 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 /** Debug-only headless integration suite for server-observable Orca behavior. */
 public final class OrcaQaCommand extends CommandBase {
 
+    private final QaChunkLease qaChunks = new QaChunkLease();
+
     private static final String PREFIX = "[OrcaQA] ";
     private static final UUID PLAYER_ID = UUID.fromString("b4dc0044-a276-47a2-9c15-1bcc6aeb92aa");
     private static final int ARENA_X_RADIUS = 26;
@@ -654,7 +656,7 @@ public final class OrcaQaCommand extends CommandBase {
         player.moveStrafing = 0;
         player.setSprinting(false);
         // Et Futurum replaces entities whose class is exactly EntityBoat during EntityJoinWorldEvent.
-        // A trivial subclass keeps this fixture on the vanilla boat API that FollowBoatGoal consumes.
+        // A trivial subclass keeps this a vanilla control. BoatQaCommand separately tests actual EFR boats.
         EntityBoat boat = new QaBoat(world, player.posX, player.posY, player.posZ);
         boat.rotationYaw = player.rotationYaw;
         boat.motionZ = 0.08D;
@@ -705,6 +707,7 @@ public final class OrcaQaCommand extends CommandBase {
     }
 
     private void prepareArena() {
+        qaChunks.around(world, originX, originZ);
         for (int x = originX - ARENA_X_RADIUS; x <= originX + ARENA_X_RADIUS; ++x) {
             for (int z = originZ - ARENA_Z_RADIUS; z <= originZ + ARENA_Z_RADIUS; ++z) {
                 for (int y = originY - 2; y <= originY + 24; ++y) world.setBlockToAir(x, y, z);
@@ -771,6 +774,7 @@ public final class OrcaQaCommand extends CommandBase {
     }
 
     private void restoreSettings() {
+        qaChunks.close();
         if (player != null) {
             player.moveForward = 0;
             player.moveStrafing = 0;

@@ -20,6 +20,7 @@ public final class OrcaMoveHelper extends EntityMoveHelper {
     private double targetZ;
     private double speed;
     private boolean updating;
+    private String intentSource = "none";
 
     public OrcaMoveHelper(EntityOrca orca) {
         super(orca);
@@ -38,11 +39,16 @@ public final class OrcaMoveHelper extends EntityMoveHelper {
 
     @Override
     public void setMoveTo(double x, double y, double z, double speed) {
+        setMoveTo(x, y, z, speed, "external");
+    }
+
+    public void setMoveTo(double x, double y, double z, double speed, String source) {
         targetX = x;
         targetY = y;
         targetZ = z;
         this.speed = speed;
         updating = true;
+        intentSource = source;
     }
 
     public void stop() {
@@ -61,6 +67,10 @@ public final class OrcaMoveHelper extends EntityMoveHelper {
 
     public double getTargetZ() {
         return targetZ;
+    }
+
+    public String getIntentSource() {
+        return intentSource;
     }
 
     @Override

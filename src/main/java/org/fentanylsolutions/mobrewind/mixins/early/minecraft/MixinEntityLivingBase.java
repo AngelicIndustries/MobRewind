@@ -7,12 +7,45 @@ import org.fentanylsolutions.mobrewind.common.entity.EntityBoneSerpent;
 import org.fentanylsolutions.mobrewind.common.event.CrocodileChestplateHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(EntityLivingBase.class)
 public abstract class MixinEntityLivingBase {
+
+    @Inject(method = "onLivingUpdate", at = @At("HEAD"), require = 1)
+    private void mobrewind$centipedeClimbing(CallbackInfo callback) {
+        org.fentanylsolutions.mobrewind.common.event.CentipedeEquipmentHandler.tick((EntityLivingBase) (Object) this);
+    }
+
+    @Inject(method = "updatePotionEffects", at = @At("HEAD"), require = 1)
+    private void mobrewind$poisonResistanceBeforeIterator(CallbackInfo callback) {
+        org.fentanylsolutions.mobrewind.common.effect.ModEffects.clearResistedPoison((EntityLivingBase) (Object) this);
+    }
+
+    @org.spongepowered.asm.mixin.injection.Redirect(
+        method = "moveEntityWithHeading",
+        at = @At(value = "FIELD", target = "Lnet/minecraft/block/Block;slipperiness:F"),
+        require = 2)
+    private float mobrewind$bananaPeelFootFriction(net.minecraft.block.Block sampled) {
+        EntityLivingBase entity = (EntityLivingBase) (Object) this;
+        int x = net.minecraft.util.MathHelper.floor_double(entity.posX),
+            y = net.minecraft.util.MathHelper.floor_double(entity.boundingBox.minY - .01),
+            z = net.minecraft.util.MathHelper.floor_double(entity.posZ);
+        net.minecraft.block.Block foot = entity.worldObj.getBlock(x, y, z);
+        return foot instanceof org.fentanylsolutions.mobrewind.common.block.BlockBananaPeel
+            && Math.abs(entity.boundingBox.minY - y - .5625) < .02 ? foot.slipperiness : sampled.slipperiness;
+    }
+
+    @ModifyConstant(method = "onLivingUpdate", constant = @Constant(doubleValue = 0.005D), require = 3)
+    private double mobrewind$endergradeModernMotionThreshold(double legacy) {
+        // Its source acceleration is .005 and retained horizontal motion .00455. The legacy .005
+        // cutoff erases it every tick, preventing acceleration; modern LivingEntity uses .003.
+        return (Object) this instanceof org.fentanylsolutions.mobrewind.common.entity.EntityEndergrade ? .003D : legacy;
+    }
 
     @Inject(method = "knockBack", at = @At("HEAD"), cancellable = true, require = 1)
     private void mobrewind$useBoneSerpentAttackKnockback(Entity attacker, float damage, double deltaX, double deltaZ,

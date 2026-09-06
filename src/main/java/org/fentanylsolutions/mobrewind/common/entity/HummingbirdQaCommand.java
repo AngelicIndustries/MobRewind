@@ -45,6 +45,8 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 /** Debug-only, real-world integration suite for server-observable Hummingbird behavior. */
 public final class HummingbirdQaCommand extends CommandBase {
 
+    private final QaChunkLease qaChunks = new QaChunkLease();
+
     private static final String PREFIX = "[HummingbirdQA] ";
     private static final UUID PLAYER_ID = UUID.fromString("cf5dbfdb-a83e-47d7-a9de-8d927f387842");
     private static final int ARENA_RADIUS = 24;
@@ -555,6 +557,7 @@ public final class HummingbirdQaCommand extends CommandBase {
     }
 
     private void restoreSettings() {
+        qaChunks.close();
         removeQaPlayerObserver();
         if (world != null) {
             world.setWorldTime(oldWorldTime);
@@ -566,6 +569,7 @@ public final class HummingbirdQaCommand extends CommandBase {
     }
 
     private void prepareArena() {
+        qaChunks.around(world, originX, originZ);
         for (int x = originX - ARENA_RADIUS; x <= originX + ARENA_RADIUS; ++x) {
             for (int z = originZ - ARENA_RADIUS; z <= originZ + ARENA_RADIUS; ++z) {
                 for (int y = originY - 2; y <= originY + 16; ++y) world.setBlockToAir(x, y, z);

@@ -10,6 +10,7 @@ public final class ModEffects {
     public static Potion ORCAS_MIGHT;
     public static Potion SUNBIRD_BLESSING;
     public static Potion SUNBIRD_CURSE;
+    public static Potion POISON_RESISTANCE;
 
     public static void register() {
         int mightId = MobConfig.orcasMightPotionId;
@@ -19,9 +20,18 @@ public final class ModEffects {
         validateSlot("Orca's Might", mightId);
         validateSlot("Sunbird's Blessing", blessingId);
         validateSlot("Sunbird's Curse", curseId);
+        int poisonId = MobConfig.poisonResistancePotionId;
+        if (poisonId == mightId || poisonId == blessingId || poisonId == curseId)
+            throw new IllegalStateException("Mob Rewind potion IDs must be distinct");
+        validateSlot("Poison Resistance", poisonId);
         ORCAS_MIGHT = new PotionOrcasMight(mightId);
         SUNBIRD_BLESSING = new PotionSunbird(blessingId, false);
         SUNBIRD_CURSE = new PotionSunbird(curseId, true);
+        POISON_RESISTANCE = new PotionPoisonResistance(poisonId);
+    }
+
+    public static void clearResistedPoison(net.minecraft.entity.EntityLivingBase entity) {
+        PotionPoisonResistance.removePoison(entity);
     }
 
     private static void validateSlot(String name, int id) {

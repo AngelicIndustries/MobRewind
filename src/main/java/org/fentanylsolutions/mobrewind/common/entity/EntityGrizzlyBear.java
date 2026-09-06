@@ -55,7 +55,6 @@ import org.fentanylsolutions.mobrewind.api.grizzly.GrizzlyBearPreyRegistry;
 import org.fentanylsolutions.mobrewind.common.entity.ai.ModernRandomStrollGoal;
 import org.fentanylsolutions.mobrewind.common.item.ModItems;
 import org.fentanylsolutions.mobrewind.config.MobConfig;
-import org.fentanylsolutions.mobrewind.mixins.early.minecraft.AccessorEntity;
 
 import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
@@ -329,6 +328,8 @@ public class EntityGrizzlyBear extends EntityTameable
     }
 
     private void hurtTarget(EntityLivingBase target, int swipeDirection) {
+        // Recheck at contact: a target visible during wind-up may now be behind a wall.
+        if (!target.isEntityAlive() || !canEntityBeSeen(target)) return;
         float damage = (float) getEntityAttribute(SharedMonsterAttributes.attackDamage).getAttributeValue();
         if (!target.attackEntityFrom(DamageSource.causeMobDamage(this), damage) || swipeDirection == 0) return;
 
@@ -927,15 +928,14 @@ public class EntityGrizzlyBear extends EntityTameable
 
     @Override
     public void setScaleForAge(boolean child) {
-        super.setScaleForAge(child);
         if (dataWatcher != null) updateDimensions(child);
+        else super.setScaleForAge(child);
     }
 
     private void updateDimensions(boolean child) {
-        float ageScale = child ? 0.5F : 1;
-        float width = (isStanding() ? 1.7F : 1.6F) * ageScale;
-        float height = (isStanding() ? 2.75F : 1.8F) * ageScale;
-        ((AccessorEntity) (Object) this).mobrewind$setSize(width, height);
+        // EntityAgeable.setSize stores the unscaled base; apply age only afterwards.
+        setSize(isStanding() ? 1.7F : 1.6F, isStanding() ? 2.75F : 1.8F);
+        super.setScaleForAge(child);
     }
 
     public boolean isHoneyed() {

@@ -44,6 +44,8 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 /** Debug-only headless integration suite for server-observable Sunbird behavior. */
 public final class SunbirdQaCommand extends CommandBase {
 
+    private final QaChunkLease qaChunks = new QaChunkLease();
+
     private static final String PREFIX = "[SunbirdQA] ";
     private static final UUID PLAYER_ID = UUID.fromString("48f5bbf2-0bd1-4d3a-a6f2-e32d08ab2f01");
     private static final int ARENA_RADIUS = 20;
@@ -786,6 +788,7 @@ public final class SunbirdQaCommand extends CommandBase {
     }
 
     private void prepareArena() {
+        qaChunks.around(world, originX, originZ);
         for (int x = originX - ARENA_RADIUS; x <= originX + ARENA_RADIUS; ++x) {
             for (int z = originZ - ARENA_RADIUS; z <= originZ + ARENA_RADIUS; ++z) {
                 for (int y = originY - 2; y <= originY + 40; ++y)
@@ -825,6 +828,7 @@ public final class SunbirdQaCommand extends CommandBase {
     }
 
     private void restoreSettings() {
+        qaChunks.close();
         clearSunbirdEffects();
         if (player != null && world != null) world.playerEntities.remove(player);
     }

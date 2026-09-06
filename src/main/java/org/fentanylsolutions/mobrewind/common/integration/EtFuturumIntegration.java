@@ -9,6 +9,7 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
 
 import org.fentanylsolutions.mobrewind.MobRewind;
+import org.fentanylsolutions.mobrewind.api.boat.BoatRegistry;
 import org.fentanylsolutions.mobrewind.api.crocodile.CrocodileHabitatRegistry;
 import org.fentanylsolutions.mobrewind.api.crocodile.CrocodilePreyRegistry;
 import org.fentanylsolutions.mobrewind.api.fly.FlyHabitatRegistry;
@@ -27,12 +28,18 @@ import ganymedes01.etfuturum.blocks.BlockBeeHive;
 import ganymedes01.etfuturum.entities.EntityBee;
 import ganymedes01.etfuturum.entities.EntityFox;
 import ganymedes01.etfuturum.entities.EntityHusk;
+import ganymedes01.etfuturum.entities.EntityNewBoat;
 import ganymedes01.etfuturum.entities.EntityRabbit;
 import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 
 final class EtFuturumIntegration {
 
     static void register() {
+        BoatRegistry.register(EntityNewBoat.class, EntityNewBoat::getControllingPassenger);
+        if (ModBlocks.SHROOMLIGHT.isEnabled()) org.fentanylsolutions.mobrewind.api.warpedtoad.WarpedToadRegistry
+            .registerShroomlight(ModBlocks.SHROOMLIGHT.getItem());
+        ganymedes01.etfuturum.api.CompostingRegistry
+            .registerCompostable(org.fentanylsolutions.mobrewind.common.block.ModBlocks.BANANA_PEEL, 100);
         GrizzlyBearPreyRegistry.register(EntityFox.class);
         CrocodilePreyRegistry.register(EntityFox.class);
         CrocodilePreyRegistry.register(EntityRabbit.class);

@@ -8,6 +8,8 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModBlocks {
 
+    public static final BlockBananaPeel BANANA_PEEL = new BlockBananaPeel();
+
     public static final BlockCrocodileEgg CROCODILE_EGG = new BlockCrocodileEgg();
     public static final BlockHummingbirdFeeder HUMMINGBIRD_FEEDER = new BlockHummingbirdFeeder();
 
@@ -16,6 +18,7 @@ public final class ModBlocks {
     public static void register() {
         if (registered) throw new IllegalStateException("Mob Rewind blocks are already registered");
         registered = true;
+        GameRegistry.registerBlock(BANANA_PEEL, ItemBlockBananaPeel.class, "banana_peel");
         GameRegistry.registerBlock(CROCODILE_EGG, ItemBlockCrocodileEgg.class, "crocodile_egg");
         GameRegistry.registerBlock(HUMMINGBIRD_FEEDER, ItemBlockHummingbirdFeeder.class, "hummingbird_feeder");
         GameRegistry.registerTileEntity(TileEntityHummingbirdFeeder.class, "mobrewind.hummingbird_feeder");

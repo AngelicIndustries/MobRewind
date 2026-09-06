@@ -38,6 +38,8 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 /** Debug-only headless integration suite for server-observable Gorilla behavior. */
 public final class GorillaQaCommand extends CommandBase {
 
+    private final QaChunkLease chunks = new QaChunkLease();
+
     private static final String PREFIX = "[GorillaQA] ";
     private static final UUID PLAYER_ID = UUID.fromString("205d28e4-57e7-4bd5-884a-1e4495b6e39d");
     private static final int ARENA_OFFSET = 224;
@@ -74,6 +76,7 @@ public final class GorillaQaCommand extends CommandBase {
     private int damageAnimationTick = -1;
     private int mountTick = -1;
     private int caravanSettlingTicks;
+    private int rideStressRemaining, rideSeed;
     private int forageBreakTick = -1;
     private double stareStartDistance;
     private int stareMoveTick = -1;
@@ -87,7 +90,7 @@ public final class GorillaQaCommand extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/mobrewind_gorillaqa <start|status|cleanup>";
+        return "/mobrewind_gorillaqa <start|rides|status|cleanup>";
     }
 
     @Override
@@ -104,8 +107,15 @@ public final class GorillaQaCommand extends CommandBase {
     @Override
     public void processCommand(ICommandSender sender, String[] arguments) {
         String action = arguments.length == 0 ? "status" : arguments[0];
-        if ("start".equalsIgnoreCase(action)) start(sender);
-        else if ("status".equalsIgnoreCase(action)) sender.addChatMessage(
+        if ("start".equalsIgnoreCase(action)) {
+            rideStressRemaining = 0;
+            start(sender);
+        } else if ("rides".equalsIgnoreCase(action)) {
+            rideStressRemaining = 16;
+            rideSeed = 0;
+            start(sender);
+            beginRiding();
+        } else if ("status".equalsIgnoreCase(action)) sender.addChatMessage(
             new ChatComponentText(
                 PREFIX + "stage=" + stage + " passed=" + passed + " failed=" + failed + " ticks=" + stageTicks));
         else if ("cleanup".equalsIgnoreCase(action)) {
@@ -125,7 +135,16 @@ public final class GorillaQaCommand extends CommandBase {
         originX = spawn.posX + ARENA_OFFSET;
         originY = 180;
         originZ = spawn.posZ + ARENA_OFFSET;
+        chunks.around(world, originX, originZ);
         player = new QaPlayer(world, new GameProfile(PLAYER_ID, "GorillaQaPlayer"));
+        player.playerNetServerHandler = new net.minecraft.network.NetHandlerPlayServer(
+            MinecraftServer.getServer(),
+            new net.minecraft.network.NetworkManager(false),
+            player) {
+
+            @Override
+            public void sendPacket(net.minecraft.network.Packet p) {}
+        };
         player.setPosition(originX, originY + 1, originZ);
         world.playerEntities.add(player);
         world.getChunkFromBlockCoords(originX, originZ)
@@ -426,10 +445,38 @@ public final class GorillaQaCommand extends CommandBase {
         secondGorilla = spawnGorilla("GorillaQaRideBaby", originX + 6, originY + 1, originZ);
         secondGorilla.setGrowingAge(-24_000);
         secondGorilla.setSilverback(false);
+        if (rideStressRemaining > 0) {
+            gorilla.getRNG()
+                .setSeed(rideSeed);
+            secondGorilla.getRNG()
+                .setSeed(100 + rideSeed++);
+            log("RIDE_SEED %d", rideSeed - 1);
+        }
         log("STAGE RIDING");
     }
 
     private void tickRiding() {
+        if (stageTicks % 20 == 0) log(
+            "RIDE_ENTITY_TICKS wall=%d adult=%d baby=%d",
+            stageTicks,
+            gorilla.ticksExisted,
+            secondGorilla.ticksExisted);
+        if (stageTicks % 20 == 0) log(
+            "RIDE_SAMPLE tick=%d adult=(%.3f,%.3f,%.3f) baby=(%.3f,%.3f,%.3f) dist=%.3f path=%s sitting=%s motion=(%.3f,%.3f) mounted=%s",
+            stageTicks,
+            gorilla.posX,
+            gorilla.posY,
+            gorilla.posZ,
+            secondGorilla.posX,
+            secondGorilla.posY,
+            secondGorilla.posZ,
+            secondGorilla.getDistanceToEntity(gorilla),
+            !secondGorilla.getNavigator()
+                .noPath(),
+            secondGorilla.isSitting(),
+            secondGorilla.motionX,
+            secondGorilla.motionZ,
+            secondGorilla.ridingEntity != null);
         if (secondGorilla.ridingEntity == gorilla) {
             if (mountTick < 0) {
                 mountTick = stageTicks;
@@ -438,11 +485,18 @@ public final class GorillaQaCommand extends CommandBase {
             double offset = secondGorilla.posY - gorilla.posY;
             check("baby_mounts_parent", mountTick <= 120, "mounted at tick=" + mountTick);
             check("baby_mount_offset", Math.abs(offset - 1.0175D) < 0.12D, "verticalOffset=" + offset);
-            beginCaravan();
+            afterRiding();
         } else if (stageTicks >= 240) {
             check("baby_mounts_parent", false, "not mounted after 240 ticks");
-            beginCaravan();
+            afterRiding();
         }
+    }
+
+    private void afterRiding() {
+        if (rideStressRemaining > 0) {
+            if (--rideStressRemaining == 0) finish();
+            else beginRiding();
+        } else beginCaravan();
     }
 
     private void beginCaravan() {
@@ -453,6 +507,9 @@ public final class GorillaQaCommand extends CommandBase {
         gorilla = spawnGorilla("GorillaQaCaravanSilver", originX, originY + 1, originZ);
         gorilla.setSilverback(true);
         gorilla.setSitting(true);
+        // Ordinary sitting expires after75ticks. This assertion needs a stationary leader for its whole window.
+        gorilla.setTamed(true);
+        gorilla.forcedSit = true;
         secondGorilla = spawnGorilla("GorillaQaCaravanTwo", originX + 6, originY + 1, originZ);
         thirdGorilla = null;
         log("STAGE CARAVAN");
@@ -470,6 +527,17 @@ public final class GorillaQaCommand extends CommandBase {
             return;
         }
         ++caravanSettlingTicks;
+        if (caravanSettlingTicks % 20 == 0) log(
+            "CARAVAN_SAMPLE tick=%d gaps=%.3f/%.3f headMotion=(%.3f,%.3f) middleMotion=(%.3f,%.3f) tailMotion=(%.3f,%.3f)",
+            caravanSettlingTicks,
+            secondGorilla.getDistanceToEntity(gorilla),
+            thirdGorilla.getDistanceToEntity(secondGorilla),
+            gorilla.motionX,
+            gorilla.motionZ,
+            secondGorilla.motionX,
+            secondGorilla.motionZ,
+            thirdGorilla.motionX,
+            thirdGorilla.motionZ);
         if (caravanSettlingTicks >= 240) {
             boolean chain = secondGorilla.inCaravan() && thirdGorilla.inCaravan()
                 && secondGorilla.getCaravanHead() == gorilla
@@ -590,6 +658,7 @@ public final class GorillaQaCommand extends CommandBase {
     }
 
     private void finish() {
+        chunks.close();
         stage = Stage.COMPLETE;
         log("COMPLETE passed=%d failed=%d", passed, failed);
         cleanupArenaEntities();
@@ -645,6 +714,7 @@ public final class GorillaQaCommand extends CommandBase {
     }
 
     private void cleanup() {
+        chunks.close();
         cleanupArenaEntities();
         removeQaPlayer();
         restoreGameRules();

@@ -5,8 +5,6 @@
  */
 package org.fentanylsolutions.mobrewind.common.entity;
 
-import java.util.List;
-
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.command.IEntitySelector;
@@ -19,7 +17,6 @@ import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
 import net.minecraft.entity.ai.EntityAILookIdle;
 import net.minecraft.entity.ai.EntityAIWatchClosest;
-import net.minecraft.entity.item.EntityBoat;
 import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -33,6 +30,7 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 
 import org.fentanylsolutions.mobrewind.MobRewind;
+import org.fentanylsolutions.mobrewind.api.boat.BoatRegistry;
 import org.fentanylsolutions.mobrewind.api.orca.OrcaBreakableRegistry;
 import org.fentanylsolutions.mobrewind.api.orca.OrcaPreyRegistry;
 import org.fentanylsolutions.mobrewind.common.effect.ModEffects;
@@ -314,6 +312,8 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
                 + (getAttackTarget() == null ? -1 : getAttackTarget().getEntityId())
                 + " wanted="
                 + orcaMoveHelper.isUpdating()
+                + " intent="
+                + orcaMoveHelper.getIntentSource()
                 + " wantedPos=("
                 + orcaMoveHelper.getTargetX()
                 + ","
@@ -1233,18 +1233,18 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
         @Override
         public boolean continueExecuting() {
             if (!isModernGoalTick()) return true;
-            return !qaMoveOverride && orcaMoveHelper.isUpdating() && getDistanceSq(targetX, targetY, targetZ) > 2;
+            // Modern RandomStroll follows the navigator's CURRENT path, which boat following may replace.
+            return !qaMoveOverride && orcaMoveHelper.isUpdating()
+                && getDistanceSq(orcaMoveHelper.getTargetX(), orcaMoveHelper.getTargetY(), orcaMoveHelper.getTargetZ())
+                    > 2;
         }
 
         @Override
         public void startExecuting() {
-            setSwimTarget(targetX, targetY, targetZ, speed);
+            orcaMoveHelper.setMoveTo(targetX, targetY, targetZ, speed, "random_swim");
         }
 
-        @Override
-        public void updateTask() {
-            if (isModernGoalTick()) setSwimTarget(targetX, targetY, targetZ, speed);
-        }
+        // No per-tick destination write: upstream RandomSwimming/RandomStroll has no tick override.
 
         @Override
         public void resetTask() {
@@ -1475,6 +1475,7 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
         private static final int GO_IN_BOAT_DIRECTION = 1;
 
         private EntityPlayer following;
+        private Entity boat;
         private int currentGoal;
         private int timeToRecalculatePath;
 
@@ -1483,60 +1484,44 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
         @Override
         public boolean shouldExecute() {
             if (qaMoveOverride) return false;
-            boolean nearbyMovingBoat = false;
-            @SuppressWarnings("unchecked")
-            List<EntityBoat> boats = worldObj.getEntitiesWithinAABB(EntityBoat.class, boundingBox.expand(5, 5, 5));
-            for (EntityBoat candidate : boats) {
-                if (candidate.riddenByEntity instanceof EntityPlayer
-                    && hasMovementInput((EntityPlayer) candidate.riddenByEntity)) {
-                    nearbyMovingBoat = true;
-                    break;
-                }
-            }
+            boat = BoatRegistry.findMovingBoat(worldObj, boundingBox.expand(5, 5, 5));
+            following = BoatRegistry.getPlayerDriver(boat);
             if (qaBoatTest) {
-                Entity rider = boats.isEmpty() ? null : boats.get(0).riddenByEntity;
                 trace(
                     "BOAT_SCAN",
-                    "boats=" + boats.size()
-                        + " rider="
-                        + (rider == null ? "none"
-                            : rider.getClass()
-                                .getName())
-                        + " input="
-                        + (rider instanceof EntityPlayer && hasMovementInput((EntityPlayer) rider))
-                        + " following="
-                        + (following != null));
+                    "boat=" + (boat == null ? "none"
+                        : boat.getClass()
+                            .getName())
+                        + " driver="
+                        + (following == null ? -1 : following.getEntityId()));
             }
-            return following != null && hasMovementInput(following) || nearbyMovingBoat;
+            return following != null;
         }
 
         @Override
         public boolean continueExecuting() {
+            if (qaMoveOverride || following == null || BoatRegistry.getPlayerDriver(boat) != following) return false;
             if (!isModernGoalTick()) return true;
-            return !qaMoveOverride && following != null
-                && following.ridingEntity instanceof EntityBoat
-                && hasMovementInput(following);
+            return BoatRegistry.hasMovementInput(following);
         }
 
         @Override
         public void startExecuting() {
-            @SuppressWarnings("unchecked")
-            List<EntityBoat> boats = worldObj.getEntitiesWithinAABB(EntityBoat.class, boundingBox.expand(5, 5, 5));
-            for (EntityBoat candidate : boats) {
-                if (candidate.riddenByEntity instanceof EntityPlayer) {
-                    following = (EntityPlayer) candidate.riddenByEntity;
-                    break;
-                }
-            }
             timeToRecalculatePath = 0;
             currentGoal = GO_TO_BOAT;
-            trace("BOAT_START", "following=" + (following == null ? -1 : following.getEntityId()));
+            trace(
+                "BOAT_START",
+                "following=" + (following == null ? -1 : following.getEntityId())
+                    + " boat="
+                    + (boat == null ? "none"
+                        : boat.getClass()
+                            .getName()));
         }
 
         @Override
         public void updateTask() {
-            if (!isModernGoalTick() || following == null) return;
-            boolean moving = hasMovementInput(following);
+            if (!isModernGoalTick() || following == null || BoatRegistry.getPlayerDriver(boat) != following) return;
+            boolean moving = BoatRegistry.hasMovementInput(following);
             float impulse = currentGoal == GO_IN_BOAT_DIRECTION ? moving ? 0.01F : 0 : 0.015F;
             moveFlying(moveStrafing, moveForward, impulse);
             moveEntity(motionX, motionY, motionZ);
@@ -1549,14 +1534,14 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
             int z = MathHelper.floor_double(following.posZ);
             if (currentGoal == GO_TO_BOAT) {
                 direction = horizontalDirection(following.rotationYaw);
-                setSwimTarget(x - direction[0], y - 1, z - direction[1], 1);
+                orcaMoveHelper.setMoveTo(x - direction[0], y - 1, z - direction[1], 1, "boat");
                 if (getDistanceToEntity(following) < 4) {
                     timeToRecalculatePath = 0;
                     currentGoal = GO_IN_BOAT_DIRECTION;
                 }
             } else {
-                direction = boatMotionDirection((EntityBoat) following.ridingEntity, following.rotationYaw);
-                setSwimTarget(x + direction[0] * 10, y - 1, z + direction[1] * 10, 1);
+                direction = boatMotionDirection(boat, following.rotationYaw);
+                orcaMoveHelper.setMoveTo(x + direction[0] * 10, y - 1, z + direction[1] * 10, 1, "boat");
                 if (getDistanceToEntity(following) > 12) {
                     timeToRecalculatePath = 0;
                     currentGoal = GO_TO_BOAT;
@@ -1568,19 +1553,31 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
                     + " player="
                     + following.getEntityId()
                     + " distance="
-                    + getDistanceToEntity(following));
+                    + getDistanceToEntity(following)
+                    + " boatPos=("
+                    + boat.posX
+                    + ","
+                    + boat.posY
+                    + ","
+                    + boat.posZ
+                    + ")"
+                    + " requested=("
+                    + orcaMoveHelper.getTargetX()
+                    + ","
+                    + orcaMoveHelper.getTargetY()
+                    + ","
+                    + orcaMoveHelper.getTargetZ()
+                    + ")");
         }
 
         @Override
         public void resetTask() {
+            trace("BOAT_STOP", "following=" + (following == null ? -1 : following.getEntityId()));
             following = null;
+            boat = null;
         }
 
-        private boolean hasMovementInput(EntityPlayer candidate) {
-            return Math.abs(candidate.moveStrafing) > 0 || Math.abs(candidate.moveForward) > 0;
-        }
-
-        private int[] boatMotionDirection(EntityBoat boat, float fallbackYaw) {
+        private int[] boatMotionDirection(Entity boat, float fallbackYaw) {
             if (Math.abs(boat.motionX) > Math.abs(boat.motionZ) && Math.abs(boat.motionX) > 1.0E-4D)
                 return new int[] { boat.motionX > 0 ? 1 : -1, 0 };
             if (Math.abs(boat.motionZ) > 1.0E-4D) return new int[] { 0, boat.motionZ > 0 ? 1 : -1 };

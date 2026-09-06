@@ -9,6 +9,149 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Enable Moose in snowy taiga/wasteland and exact addon source habitats.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableMooseSpawning = true;
+    @Config.Comment("Moose spawn weight, groups 3-4.")
+    @Config.DefaultInt(9)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int mooseSpawnWeight = 9;
+    @Config.Comment("Extra 1-in-N spawn roll; 0/1 always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int mooseSpawnRolls = 0;
+    @Config.Comment("Allow untamed wolves to hunt Moose, as in Alex's Mobs.")
+    @Config.DefaultBoolean(true)
+    public static boolean wolvesAttackMoose = true;
+
+    @Config.Comment("Enable Warped Toads in exact warped forest/addon source habitats. No generic Nether substitution.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableWarpedToadSpawning = true;
+    @Config.Comment("Warped Toad spawn weight, groups5.")
+    @Config.DefaultInt(30)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int warpedToadSpawnWeight = 30;
+    @Config.Comment("Extra1-in-N spawn roll;0/1 alwayspasses.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int warpedToadSpawnRolls = 0;
+
+    @Config.Comment("Enable Cave Centipedes in non-ocean Overworld caves. Height remains the source default until configured for a legacy world.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCaveCentipedeSpawning = true;
+    @Config.Comment("Cave Centipede spawn weight, solitary groups.")
+    @Config.DefaultInt(8)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int caveCentipedeSpawnWeight = 8;
+    @Config.Comment("Extra 1-in-N spawn roll; 0/1 always passes.")
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int caveCentipedeSpawnRolls = 1;
+    @Config.Comment("Maximum Cave Centipede spawn Y. OG is 0; set a suitable positive depth for legacy Overworld caves. Eggs and commands bypass this.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 255)
+    public static int caveCentipedeSpawnHeight = 0;
+    @Config.Comment("Legacy numeric Potion ID for Poison Resistance. Must be unused and distinct from other Mob Rewind effects.")
+    @Config.DefaultInt(28)
+    @Config.RangeInt(min = 1, max = 255)
+    @Config.RequiresMcRestart
+    public static int poisonResistancePotionId = 28;
+
+    @Config.Comment("Enable Capuchin Monkeys in jungles except bamboo jungles, plus mangroves.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCapuchinMonkeySpawning = true;
+    @Config.Comment("Capuchin Monkey spawn weight; groups 9-16.")
+    @Config.DefaultInt(28)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int capuchinMonkeySpawnWeight = 28;
+    @Config.Comment("Extra 1-in-N spawn roll; 0 or 1 always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int capuchinMonkeySpawnRolls = 0;
+    @Config.Comment("Add one Ancient Dart to newly generated jungle temple chests and dispensers.")
+    @Config.DefaultBoolean(true)
+    public static boolean addAncientDartsToTempleLoot = true;
+
+    @Config.Comment("Enable Komodo Dragons in sparse jungle biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableKomodoDragonSpawning = true;
+    @Config.Comment("Komodo Dragon spawn weight; groups 1-2.")
+    @Config.DefaultInt(16)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int komodoDragonSpawnWeight = 16;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int komodoDragonSpawnRolls = 1;
+
+    @Config.Comment("Enable Lobsters in beach and stony shore biomes; legacy aquatic category.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableLobsterSpawning = true;
+    @Config.Comment("Lobster natural spawn weight; groups 3-5.")
+    @Config.DefaultInt(7)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int lobsterSpawnWeight = 7;
+    @Config.Comment("Extra 1-in-N spawn roll; zero disables the roll.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int lobsterSpawnRolls = 0;
+
+    @Config.Comment("Enable Hammerhead Sharks in hot ocean biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableHammerheadSharkSpawning = true;
+    @Config.Comment("Hammerhead Shark natural spawn weight; groups 2-3.")
+    @Config.DefaultInt(8)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int hammerheadSharkSpawnWeight = 8;
+    @Config.Comment("Extra 1-in-N natural spawn roll; 0 or 1 always passes.")
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int hammerheadSharkSpawnRolls = 1;
+
+    @Config.Comment("Enable Endergrade spawning in addon End biomes; the main End biome is excluded like upstream.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableEndergradeSpawning = true;
+    @Config.Comment("Endergrade natural spawn weight, group 2-6.")
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int endergradeSpawnWeight = 10;
+    @Config.Comment("Extra Endergrade natural spawn roll; zero disables the roll.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int endergradeSpawnRolls = 0;
+
+    @Config.Comment("Allow built-in Rattlesnake spawning in desert and badlands biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableRattlesnakeSpawning = true;
+
+    @Config.Comment("Rattlesnake natural spawn weight. Zero disables the built-in entries; groups contain 1-2 snakes.")
+    @Config.DefaultInt(12)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int rattlesnakeSpawnWeight = 12;
+
+    @Config.Comment("Extra 1-in-N natural Rattlesnake spawn roll. Zero disables the extra roll, matching upstream.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int rattlesnakeSpawnRolls = 0;
+
     @Config.Comment("Allow Mob Rewind to add Grizzly Bears to its built-in natural spawn biomes.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
@@ -71,6 +214,11 @@ public final class MobConfig {
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
     public static boolean enableGorillaSpawning = true;
+
+    @Config.Comment("Allow Mob Rewind to add Crimson Mosquitoes to backported Crimson Forest biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCrimsonMosquitoSpawning = true;
 
     @Config.Comment("Allow jungle leaves to occasionally drop Bananas when broken without Silk Touch or shears.")
     @Config.DefaultBoolean(true)

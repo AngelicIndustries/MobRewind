@@ -4,6 +4,7 @@ import net.minecraft.item.ItemStack;
 
 import org.fentanylsolutions.mobrewind.common.item.GazelleHornBrewing;
 import org.fentanylsolutions.mobrewind.common.item.ModItems;
+import org.fentanylsolutions.mobrewind.common.item.RattlesnakeBrewing;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -26,7 +27,12 @@ public abstract class MixinTileEntityNewBrewingStand {
     @Inject(method = "canBrew", at = @At("HEAD"), cancellable = true, require = 1, remap = false)
     private void mobrewind$checkGazelleHornRecipe(CallbackInfoReturnable<Boolean> callback) {
         ItemStack[] brewingStacks = mobrewind$getBrewingStacks();
-        if (mobrewind$hasGazelleHorn()) {
+        if (org.fentanylsolutions.mobrewind.common.item.CentipedeBrewing.handles(brewingStacks)) {
+            callback.setReturnValue(
+                fuel > 0 && org.fentanylsolutions.mobrewind.common.item.CentipedeBrewing.canBrew(brewingStacks));
+        } else if (RattlesnakeBrewing.hasRattle(brewingStacks)) {
+            callback.setReturnValue(fuel > 0 && RattlesnakeBrewing.canBrew(brewingStacks));
+        } else if (mobrewind$hasGazelleHorn()) {
             callback.setReturnValue(fuel > 0 && GazelleHornBrewing.canBrew(brewingStacks));
         } else if (GazelleHornBrewing.shouldProtectSpeedIII(brewingStacks)) {
             callback.setReturnValue(fuel > 0 && GazelleHornBrewing.canBrewVanillaIgnoringSpeedIII(brewingStacks));
@@ -38,7 +44,13 @@ public abstract class MixinTileEntityNewBrewingStand {
         ItemStack[] brewingStacks = mobrewind$getBrewingStacks();
         boolean handled = false;
         boolean completed = false;
-        if (mobrewind$hasGazelleHorn()) {
+        if (org.fentanylsolutions.mobrewind.common.item.CentipedeBrewing.handles(brewingStacks)) {
+            handled = true;
+            completed = fuel > 0 && org.fentanylsolutions.mobrewind.common.item.CentipedeBrewing.brew(brewingStacks);
+        } else if (RattlesnakeBrewing.hasRattle(brewingStacks)) {
+            handled = true;
+            completed = RattlesnakeBrewing.brew(brewingStacks);
+        } else if (mobrewind$hasGazelleHorn()) {
             handled = true;
             completed = GazelleHornBrewing.brew(brewingStacks);
         } else if (GazelleHornBrewing.shouldProtectSpeedIII(brewingStacks)) {
@@ -58,5 +70,12 @@ public abstract class MixinTileEntityNewBrewingStand {
 
     private boolean mobrewind$hasGazelleHorn() {
         return inventory.length > 3 && inventory[3] != null && inventory[3].getItem() == ModItems.GAZELLE_HORN;
+    }
+
+    @Inject(method = "isItemValidForSlot", at = @At("HEAD"), cancellable = true, require = 1, remap = false)
+    private void mobrewind$acceptBottledIngredients(int slot, ItemStack stack,
+        CallbackInfoReturnable<Boolean> callback) {
+        if (slot >= 0 && slot < 3 && org.fentanylsolutions.mobrewind.common.item.CentipedeBrewing.isBase(stack))
+            callback.setReturnValue(true);
     }
 }

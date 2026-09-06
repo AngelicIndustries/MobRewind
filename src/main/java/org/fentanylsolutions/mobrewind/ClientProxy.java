@@ -3,29 +3,36 @@ package org.fentanylsolutions.mobrewind;
 import net.minecraft.client.Minecraft;
 
 import org.fentanylsolutions.mobrewind.client.BoneSerpentStruggleInput;
+import org.fentanylsolutions.mobrewind.client.ClientRenderQa;
 import org.fentanylsolutions.mobrewind.client.particle.HummingbirdNectarFX;
 import org.fentanylsolutions.mobrewind.client.particle.SunbirdFeatherFX;
 import org.fentanylsolutions.mobrewind.client.render.CrocodileEggRenderer;
 import org.fentanylsolutions.mobrewind.client.render.HummingbirdFeederRenderer;
 import org.fentanylsolutions.mobrewind.client.render.RenderBoneSerpent;
+import org.fentanylsolutions.mobrewind.client.render.RenderCrimsonMosquito;
 import org.fentanylsolutions.mobrewind.client.render.RenderCrocodile;
 import org.fentanylsolutions.mobrewind.client.render.RenderFly;
 import org.fentanylsolutions.mobrewind.client.render.RenderGazelle;
 import org.fentanylsolutions.mobrewind.client.render.RenderGorilla;
 import org.fentanylsolutions.mobrewind.client.render.RenderGrizzlyBear;
 import org.fentanylsolutions.mobrewind.client.render.RenderHummingbird;
+import org.fentanylsolutions.mobrewind.client.render.RenderMosquitoSpit;
 import org.fentanylsolutions.mobrewind.client.render.RenderOrca;
+import org.fentanylsolutions.mobrewind.client.render.RenderRattlesnake;
 import org.fentanylsolutions.mobrewind.client.render.RenderRoadrunner;
 import org.fentanylsolutions.mobrewind.client.render.RenderSunbird;
 import org.fentanylsolutions.mobrewind.common.block.ModBlocks;
 import org.fentanylsolutions.mobrewind.common.entity.EntityBoneSerpent;
+import org.fentanylsolutions.mobrewind.common.entity.EntityCrimsonMosquito;
 import org.fentanylsolutions.mobrewind.common.entity.EntityCrocodile;
 import org.fentanylsolutions.mobrewind.common.entity.EntityFly;
 import org.fentanylsolutions.mobrewind.common.entity.EntityGazelle;
 import org.fentanylsolutions.mobrewind.common.entity.EntityGorilla;
 import org.fentanylsolutions.mobrewind.common.entity.EntityGrizzlyBear;
 import org.fentanylsolutions.mobrewind.common.entity.EntityHummingbird;
+import org.fentanylsolutions.mobrewind.common.entity.EntityMosquitoSpit;
 import org.fentanylsolutions.mobrewind.common.entity.EntityOrca;
+import org.fentanylsolutions.mobrewind.common.entity.EntityRattlesnake;
 import org.fentanylsolutions.mobrewind.common.entity.EntityRoadrunner;
 import org.fentanylsolutions.mobrewind.common.entity.EntitySunbird;
 
@@ -33,6 +40,27 @@ import cpw.mods.fml.client.registry.RenderingRegistry;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 
 public class ClientProxy extends CommonProxy {
+
+    @Override
+    public void spawnEndergradeParticle(double x, double y, double z, double mx, double my, double mz) {
+        if (cpw.mods.fml.common.Loader.isModLoaded("etfuturum")) EndergradeParticles.spawn(x, y, z, mx, my, mz);
+        else Minecraft.getMinecraft().theWorld.spawnParticle("fireworksSpark", x, y, z, mx, my, mz);
+    }
+
+    private static final class EndergradeParticles {
+
+        static void spawn(double x, double y, double z, double mx, double my, double mz) {
+            net.minecraft.client.particle.EntityFX fx = new ganymedes01.etfuturum.client.particle.EndRodFX(
+                Minecraft.getMinecraft().theWorld,
+                x,
+                y,
+                z);
+            fx.motionX = mx;
+            fx.motionY = my;
+            fx.motionZ = mz;
+            Minecraft.getMinecraft().effectRenderer.addEffect(fx);
+        }
+    }
 
     @Override
     public void spawnHummingbirdNectarParticle(double x, double y, double z, double motionX, double motionY,
@@ -51,10 +79,49 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
+        net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
+            org.fentanylsolutions.mobrewind.common.item.ModItems.BLOOD_SPRAYER,
+            new org.fentanylsolutions.mobrewind.client.render.BloodSprayerRenderer());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityMoose.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderMoose());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityWarpedToad.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderWarpedToad());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityCaveCentipede.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderCaveCentipede());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityCapuchinMonkey.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderCapuchinMonkey());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityTossedItem.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderTossedItem());
+        org.fentanylsolutions.mobrewind.client.render.BananaPeelRenderer peel = new org.fentanylsolutions.mobrewind.client.render.BananaPeelRenderer();
+        RenderingRegistry.registerBlockHandler(peel);
+        org.fentanylsolutions.mobrewind.common.block.ModBlocks.BANANA_PEEL.setRenderId(peel.getRenderId());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityKomodoDragon.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderKomodoDragon());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityEndergrade.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderEndergrade());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityHammerheadShark.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderHammerheadShark());
         BoneSerpentStruggleInput.register();
+        ClientRenderQa.register();
+        org.fentanylsolutions.mobrewind.client.BloodSprayerClientQa.register();
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityLobster.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderLobster());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntitySharkToothArrow.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderSharkToothArrow());
         SunbirdFeatherFX.registerTextureHandler();
         RenderingRegistry.registerEntityRenderingHandler(EntityGrizzlyBear.class, new RenderGrizzlyBear());
         RenderingRegistry.registerEntityRenderingHandler(EntityRoadrunner.class, new RenderRoadrunner());
+        RenderingRegistry.registerEntityRenderingHandler(EntityRattlesnake.class, new RenderRattlesnake());
         RenderingRegistry.registerEntityRenderingHandler(EntityBoneSerpent.class, new RenderBoneSerpent());
         RenderingRegistry.registerEntityRenderingHandler(EntityGazelle.class, new RenderGazelle());
         RenderingRegistry.registerEntityRenderingHandler(EntityCrocodile.class, new RenderCrocodile());
@@ -63,6 +130,8 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(EntityOrca.class, new RenderOrca());
         RenderingRegistry.registerEntityRenderingHandler(EntitySunbird.class, new RenderSunbird());
         RenderingRegistry.registerEntityRenderingHandler(EntityGorilla.class, new RenderGorilla());
+        RenderingRegistry.registerEntityRenderingHandler(EntityCrimsonMosquito.class, new RenderCrimsonMosquito());
+        RenderingRegistry.registerEntityRenderingHandler(EntityMosquitoSpit.class, new RenderMosquitoSpit());
         CrocodileEggRenderer eggRenderer = new CrocodileEggRenderer();
         ModBlocks.CROCODILE_EGG.setEggRenderType(eggRenderer.getRenderId());
         RenderingRegistry.registerBlockHandler(eggRenderer);
