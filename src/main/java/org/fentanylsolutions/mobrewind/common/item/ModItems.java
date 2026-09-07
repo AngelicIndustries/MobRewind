@@ -15,6 +15,15 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item BALD_EAGLE_SPAWN_EGG = new ItemMobSpawnEgg(
+        "bald_eagle",
+        0x321F18,
+        0xF4F4F4,
+        org.fentanylsolutions.mobrewind.common.entity.EntityBaldEagle::new);
+    public static final Item FALCONRY_GLOVE = new ItemFalconryGlove();
+    public static final Item FALCONRY_HOOD = new Item().setUnlocalizedName("falconry_hood")
+        .setTextureName("mobrewind:falconry_hood");
+
     public static final Item ENDERIOPHAGE_SPAWN_EGG = new ItemMobSpawnEgg(
         "enderiophage",
         0x872D83,
@@ -476,6 +485,13 @@ public final class ModItems {
 
     public static void register() {
         GameRegistry.registerItem(ENDERIOPHAGE_SPAWN_EGG, "spawn_egg_enderiophage");
+        GameRegistry.registerItem(BALD_EAGLE_SPAWN_EGG, "spawn_egg_bald_eagle");
+        ((ItemMobSpawnEgg) BALD_EAGLE_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(FALCONRY_GLOVE, "falconry_glove");
+        GameRegistry.registerItem(FALCONRY_HOOD, "falconry_hood");
+        GameRegistry.addRecipe(new ItemStack(FALCONRY_GLOVE), " L ", "LLL", " H ", 'L', Items.leather, 'H', BEAR_FUR);
+        GameRegistry.addRecipe(new ItemStack(FALCONRY_HOOD), " LF", "L L", 'L', Items.leather, 'F', ROADRUNNER_FEATHER);
+        GameRegistry.addRecipe(new ItemStack(FALCONRY_HOOD), "FL ", "L L", 'L', Items.leather, 'F', ROADRUNNER_FEATHER);
         ((ItemMobSpawnEgg) ENDERIOPHAGE_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(ENDERIOPHAGE_ROCKET, "enderiophage_rocket");
         GameRegistry.registerItem(MUSIC_DISC_DAZE, "music_disc_daze");

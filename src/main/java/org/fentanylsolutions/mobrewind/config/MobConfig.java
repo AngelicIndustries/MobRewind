@@ -11,6 +11,19 @@ public final class MobConfig {
 
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
+    public static boolean enableBaldEagleSpawning = true;
+    @Config.DefaultInt(15)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int baldEagleSpawnWeight = 15;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int baldEagleSpawnRolls = 0;
+    @Config.DefaultBoolean(false)
+    public static boolean falconryTeleportsBack = false;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
     public static boolean enableEnderiophageSpawning = true;
     @Config.DefaultInt(4)
     @Config.RangeInt(min = 0, max = 1000)

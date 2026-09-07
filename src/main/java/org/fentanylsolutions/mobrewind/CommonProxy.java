@@ -93,6 +93,8 @@ public class CommonProxy {
         ModItems.register();
         org.fentanylsolutions.mobrewind.common.block.LeafcutterWorldData.register();
         org.fentanylsolutions.mobrewind.common.block.EnderiophageWorldData.register();
+        org.fentanylsolutions.mobrewind.common.entity.BaldEagleDeliveries.register();
+        org.fentanylsolutions.mobrewind.common.entity.FalconryChunkLease.register();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS
             .register(new org.fentanylsolutions.mobrewind.common.event.EnderFluEvents());
         cpw.mods.fml.common.registry.GameRegistry
@@ -270,6 +272,12 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.EnderiophageClientQaCommand phageClient = new org.fentanylsolutions.mobrewind.common.entity.EnderiophageClientQaCommand();
             event.registerServerCommand(phageClient);
             phageClient.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.BaldEagleQaCommand eagleQa = new org.fentanylsolutions.mobrewind.common.entity.BaldEagleQaCommand();
+            event.registerServerCommand(eagleQa);
+            eagleQa.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.BaldEagleClientQaCommand eagleClient = new org.fentanylsolutions.mobrewind.common.entity.BaldEagleClientQaCommand();
+            event.registerServerCommand(eagleClient);
+            eagleClient.registerTickHandler();
             event.registerServerCommand(cachalot);
             cachalot.registerTickHandler();
             org.fentanylsolutions.mobrewind.common.entity.CachalotClientQaCommand cachalotClient = new org.fentanylsolutions.mobrewind.common.entity.CachalotClientQaCommand();

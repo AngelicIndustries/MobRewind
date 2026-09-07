@@ -28,6 +28,7 @@ public final class MobRewindNetwork {
             .registerMessage(PacketBoneSerpentStruggle.Handler.class, PacketBoneSerpentStruggle.class, 0, Side.SERVER);
         CHANNEL.registerMessage(PacketElephantCharge.Handler.class, PacketElephantCharge.class, 1, Side.SERVER);
         CHANNEL.registerMessage(PacketStraddleboardJump.Handler.class, PacketStraddleboardJump.class, 2, Side.SERVER);
+        CHANNEL.registerMessage(PacketFalconry.Handler.class, PacketFalconry.class, 3, Side.SERVER);
         FMLCommonHandler.instance()
             .bus()
             .register(new MobRewindNetwork());
@@ -35,6 +36,14 @@ public final class MobRewindNetwork {
 
     public static void requestBoneSerpentStruggle() {
         CHANNEL.sendToServer(new PacketBoneSerpentStruggle(PROTOCOL_VERSION));
+    }
+
+    public static void requestEagleLaunch() {
+        CHANNEL.sendToServer(new PacketFalconry(-1, 0, 0, 0, false));
+    }
+
+    public static void requestEagleControl(int id, int epoch, float yaw, float pitch, boolean release) {
+        CHANNEL.sendToServer(new PacketFalconry(id, epoch, yaw, pitch, release));
     }
 
     public static void requestElephantCharge() {

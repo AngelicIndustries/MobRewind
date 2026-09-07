@@ -68,6 +68,7 @@ public final class ModEntities {
 
     public static void register() {
         EntityRegistry.registerModEntity(EntityEnderiophage.class, "enderiophage", 55, MobRewind.MODID, 160, 1, true);
+        EntityRegistry.registerModEntity(EntityBaldEagle.class, "bald_eagle", 57, MobRewind.MODID, 224, 1, true);
         EntityRegistry
             .registerModEntity(EntityEnderiophageRocket.class, "enderiophage_rocket", 56, MobRewind.MODID, 96, 1, true);
         EntityRegistry
@@ -523,6 +524,18 @@ public final class ModEntities {
             MobRewind.LOG.info(
                 "Enderiophage exact habitat providers resolved {} biomes; central End is excluded",
                 biomes.size());
+        }
+        if (MobConfig.enableBaldEagleSpawning && MobConfig.baldEagleSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.baldeagle.BaldEagleRegistry.habitat(biome)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityBaldEagle.class,
+                MobConfig.baldEagleSpawnWeight,
+                2,
+                4,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
         }
         if (MobConfig.enableRattlesnakeSpawning && MobConfig.rattlesnakeSpawnWeight > 0) {
             List<BiomeGenBase> biomes = new ArrayList<>();
