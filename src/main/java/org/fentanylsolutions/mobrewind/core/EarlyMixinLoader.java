@@ -26,6 +26,7 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         mixins.add("minecraft.MixinPotionCapacity");
         mixins.add("minecraft.AccessorEntityAITasks");
         mixins.add("minecraft.AccessorEntityLiving");
+        mixins.add("minecraft.AccessorLivingDamageState");
         mixins.add("minecraft.MixinEntityArrow");
         mixins.add("minecraft.MixinEmuProjectileCollisions");
         mixins.add("minecraft.MixinStructureComponent");
@@ -50,6 +51,7 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
             mixins.add("minecraft.client.MixinChunkBiomeFallback");
             mixins.add("minecraft.client.MixinRenderGlobalCockroach");
             mixins.add("minecraft.client.MixinEntityRenderer");
+            mixins.add("minecraft.client.MixinClingingPlayerRender");
             mixins.add("minecraft.client.MixinMinecraft");
             mixins.add("minecraft.client.MixinNetHandlerPlayClientSprayer");
             mixins.add("minecraft.client.MixinPlayerControllerSprayer");

@@ -27,7 +27,10 @@ public abstract class MixinTileEntityNewBrewingStand {
     @Inject(method = "canBrew", at = @At("HEAD"), cancellable = true, require = 1, remap = false)
     private void mobrewind$checkGazelleHornRecipe(CallbackInfoReturnable<Boolean> callback) {
         ItemStack[] brewingStacks = mobrewind$getBrewingStacks();
-        if (org.fentanylsolutions.mobrewind.common.item.SoulstealBrewing.handles(brewingStacks)) {
+        if (org.fentanylsolutions.mobrewind.common.item.ClingingBrewing.handles(brewingStacks)) {
+            callback.setReturnValue(
+                fuel > 0 && org.fentanylsolutions.mobrewind.common.item.ClingingBrewing.canBrew(brewingStacks));
+        } else if (org.fentanylsolutions.mobrewind.common.item.SoulstealBrewing.handles(brewingStacks)) {
             callback.setReturnValue(
                 fuel > 0 && org.fentanylsolutions.mobrewind.common.item.SoulstealBrewing.canBrew(brewingStacks));
         } else if (org.fentanylsolutions.mobrewind.common.item.CockroachBrewing.handles(brewingStacks)) {
@@ -50,7 +53,13 @@ public abstract class MixinTileEntityNewBrewingStand {
         ItemStack[] brewingStacks = mobrewind$getBrewingStacks();
         boolean handled = false;
         boolean completed = false;
-        if (org.fentanylsolutions.mobrewind.common.item.SoulstealBrewing.handles(brewingStacks)) {
+        if (org.fentanylsolutions.mobrewind.common.item.ClingingBrewing.handles(brewingStacks)) {
+            ItemStack[] actual = inventory;
+            org.fentanylsolutions.mobrewind.common.item.ClingingBrewing
+                .brew(actual, () -> fuel > 0 && inventory == actual, () -> --fuel);
+            callback.cancel();
+            return;
+        } else if (org.fentanylsolutions.mobrewind.common.item.SoulstealBrewing.handles(brewingStacks)) {
             handled = true;
             completed = fuel > 0 && org.fentanylsolutions.mobrewind.common.item.SoulstealBrewing.brew(brewingStacks);
         } else if (org.fentanylsolutions.mobrewind.common.item.CockroachBrewing.handles(brewingStacks)) {

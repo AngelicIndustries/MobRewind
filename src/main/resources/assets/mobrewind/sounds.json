@@ -1,4 +1,6 @@
 {
+  "dropbear_idle":{"category":"hostile","sounds":["mobrewind:dropbear_idle_0","mobrewind:dropbear_idle_1","mobrewind:dropbear_idle_2"]},
+  "dropbear_hurt":{"category":"hostile","sounds":["mobrewind:dropbear_hurt_0","mobrewind:dropbear_hurt_1"]},
   "entity.emu.ambient":{"category":"neutral","sounds":["mobrewind:emu_idle_0","mobrewind:emu_idle_1","mobrewind:emu_idle_2"]},
   "entity.emu.hurt":{"category":"neutral","sounds":["mobrewind:emu_hurt_0","mobrewind:emu_hurt_1","mobrewind:emu_hurt_2"]},
   "warped_mosco_idle":{"category":"hostile","sounds":["mobrewind:warped_mosco_idle_0","mobrewind:warped_mosco_idle_1","mobrewind:warped_mosco_idle_2"]},

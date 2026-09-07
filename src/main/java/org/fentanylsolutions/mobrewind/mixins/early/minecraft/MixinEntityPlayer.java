@@ -12,6 +12,18 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(EntityPlayer.class)
 public abstract class MixinEntityPlayer {
 
+    @org.spongepowered.asm.mixin.injection.Inject(
+        method = "getEyeHeight",
+        at = @At("RETURN"),
+        cancellable = true,
+        require = 1)
+    private void mobrewind$clingingEye(
+        org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> cir) {
+        cir.setReturnValue(
+            org.fentanylsolutions.mobrewind.common.effect.PotionClinging
+                .playerEye((EntityPlayer) (Object) this, cir.getReturnValue()));
+    }
+
     // The setter argument is already evaluated: absorption is consumed, then final health damage becomes zero.
     // Do not cancel damageEntity: every RETURN must still close the existing turtle damage frame.
     @org.spongepowered.asm.mixin.injection.ModifyVariable(

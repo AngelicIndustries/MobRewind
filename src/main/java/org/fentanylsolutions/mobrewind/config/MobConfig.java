@@ -9,6 +9,24 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.DefaultInt(34)
+    @Config.RangeInt(min = 0, max = 127)
+    @Config.RequiresMcRestart
+    public static int clingingPotionId = 34;
+    @Config.DefaultBoolean(false)
+    public static boolean clingingFlipEffect = false;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableDropbearSpawning = true;
+    @Config.DefaultInt(19)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int dropbearSpawnWeight = 19;
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int dropbearSpawnRolls = 1;
+
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
     public static boolean enablePlatypusSpawning = true;

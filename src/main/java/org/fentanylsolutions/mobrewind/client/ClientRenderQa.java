@@ -344,6 +344,11 @@ public final class ClientRenderQa {
                 for (int i = 0; i < 8; i++)
                     entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus(mc.theWorld));
             }
+            if ("dropbear".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 8; i++)
+                    entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityDropBear(mc.theWorld));
+            }
             if ("emu".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                 entities.clear();
                 for (int i = 0; i < 8; i++)
@@ -382,6 +387,17 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityDropBear) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityDropBear bear = (org.fentanylsolutions.mobrewind.common.entity.EntityDropBear) entity;
+                    int i = entities.indexOf(bear);
+                    bear.setUpsideDown(i >= 4);
+                    bear.prevUpsideDownProgress = bear.upsideDownProgress = i >= 4 ? 5 : 0;
+                    bear.fallRotation = i % 2 == 0;
+                    bear.setAnimation(bear.getAnimations()[i % 4]);
+                    bear.setAnimationTick(
+                        ticks % bear.getAnimation()
+                            .getDuration());
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus p = (org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus) entity;
                     int i = entities.indexOf(p);

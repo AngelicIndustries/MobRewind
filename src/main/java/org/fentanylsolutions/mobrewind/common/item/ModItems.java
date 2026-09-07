@@ -15,6 +15,21 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item DROPBEAR_SPAWN_EGG = new ItemMobSpawnEgg(
+        "dropbear",
+        0x8A2D35,
+        0x60A3A3,
+        org.fentanylsolutions.mobrewind.common.entity.EntityDropBear::new);
+    public static final Item DROPBEAR_CLAW = new Item() {
+
+        @Override
+        public boolean isPotionIngredient(ItemStack stack) {
+            return true;
+        }
+    }.setUnlocalizedName("dropbear_claw")
+        .setTextureName(MobRewind.MODID + ":dropbear_claw")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+
     public static final Item PLATYPUS_SPAWN_EGG = new ItemMobSpawnEgg(
         "platypus",
         0x7D503E,
@@ -410,6 +425,13 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(DROPBEAR_SPAWN_EGG, "spawn_egg_dropbear");
+        ((ItemMobSpawnEgg) DROPBEAR_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(DROPBEAR_CLAW, "dropbear_claw");
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(net.minecraft.init.Items.flint_and_steel),
+            DROPBEAR_CLAW,
+            net.minecraft.init.Items.flint);
         GameRegistry.registerItem(PLATYPUS_SPAWN_EGG, "spawn_egg_platypus");
         ((ItemMobSpawnEgg) PLATYPUS_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(PLATYPUS_BUCKET, "platypus_bucket");

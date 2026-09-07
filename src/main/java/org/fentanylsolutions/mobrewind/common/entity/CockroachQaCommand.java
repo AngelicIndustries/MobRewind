@@ -302,10 +302,10 @@ public final class CockroachQaCommand extends CommandBase {
         check("centipede_prey", CentipedeRegistry.isPrey(r), "exact link");
         check(
             "sombrero",
-            ModItems.SOMBRERO.getMaxDamage() == 154
+            ModItems.SOMBRERO.getMaxDamage() == 182
                 && ((net.minecraft.item.ItemArmor) ModItems.SOMBRERO).damageReduceAmount == 2
                 && ModItems.SOMBRERO.getIsRepairable(new ItemStack(ModItems.SOMBRERO), new ItemStack(Blocks.hay_block)),
-            "154/2/hay");
+            "182/2/hay; measured modern helmet base13 times14");
         EntitySpider spider = new EntitySpider(world);
         player.addPotionEffect(new PotionEffect(ModEffects.BUG_PHEROMONES.id, 3600));
         spider.setAttackTarget(player);

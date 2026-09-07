@@ -1,4 +1,9 @@
 mobrewind.config.debug=Debug
+entity.mobrewind.dropbear.name=Dropbear
+item.spawn_egg_dropbear.name=Spawn Dropbear
+item.dropbear_claw.name=Dropbear Claw
+potion.clinging=Clinging
+item.clinging_potion.name=Potion of Clinging
 entity.mobrewind.emu.name=Emu
 entity.mobrewind.emu_egg.name=Emu Egg
 item.spawn_egg_emu.name=Spawn Emu

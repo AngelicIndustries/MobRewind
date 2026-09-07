@@ -68,6 +68,7 @@ public final class ModEntities {
 
     public static void register() {
         EntityRegistry.registerModEntity(EntityPlatypus.class, "platypus", 48, MobRewind.MODID, 160, 1, true);
+        EntityRegistry.registerModEntity(EntityDropBear.class, "dropbear", 49, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityEmu.class, "emu", 46, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityEmuEgg.class, "emu_egg", 47, MobRewind.MODID, 64, 1, true);
         EntityRegistry.registerModEntity(EntityStraddler.class, "straddler", 43, MobRewind.MODID, 128, 1, true);
@@ -194,6 +195,10 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableDropbearSpawning && MobConfig.dropbearSpawnWeight > 0)
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.dropbear.DropbearRegistry.habitat(b)) EntityRegistry
+                    .addSpawn(EntityDropBear.class, MobConfig.dropbearSpawnWeight, 1, 1, EnumCreatureType.monster, b);
         if (MobConfig.enablePlatypusSpawning && MobConfig.platypusSpawnWeight > 0)
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (org.fentanylsolutions.mobrewind.api.platypus.PlatypusRegistry.isHabitat(b)) EntityRegistry

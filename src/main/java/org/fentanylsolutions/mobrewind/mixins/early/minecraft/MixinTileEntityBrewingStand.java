@@ -21,7 +21,10 @@ public abstract class MixinTileEntityBrewingStand {
 
     @Inject(method = "canBrew", at = @At("HEAD"), cancellable = true, require = 1)
     private void mobrewind$checkGazelleHornRecipe(CallbackInfoReturnable<Boolean> callback) {
-        if (org.fentanylsolutions.mobrewind.common.item.SoulstealBrewing.handles(brewingItemStacks)) {
+        if (org.fentanylsolutions.mobrewind.common.item.ClingingBrewing.handles(brewingItemStacks)) {
+            callback
+                .setReturnValue(org.fentanylsolutions.mobrewind.common.item.ClingingBrewing.canBrew(brewingItemStacks));
+        } else if (org.fentanylsolutions.mobrewind.common.item.SoulstealBrewing.handles(brewingItemStacks)) {
             callback.setReturnValue(
                 org.fentanylsolutions.mobrewind.common.item.SoulstealBrewing.canBrew(brewingItemStacks));
         } else if (org.fentanylsolutions.mobrewind.common.item.CockroachBrewing.handles(brewingItemStacks)) {
@@ -41,7 +44,10 @@ public abstract class MixinTileEntityBrewingStand {
 
     @Inject(method = "brewPotions", at = @At("HEAD"), cancellable = true, require = 1)
     private void mobrewind$brewGazelleHornRecipe(CallbackInfo callback) {
-        if (org.fentanylsolutions.mobrewind.common.item.SoulstealBrewing.handles(brewingItemStacks)) {
+        if (org.fentanylsolutions.mobrewind.common.item.ClingingBrewing.handles(brewingItemStacks)) {
+            org.fentanylsolutions.mobrewind.common.item.ClingingBrewing.brew(brewingItemStacks);
+            callback.cancel();
+        } else if (org.fentanylsolutions.mobrewind.common.item.SoulstealBrewing.handles(brewingItemStacks)) {
             org.fentanylsolutions.mobrewind.common.item.SoulstealBrewing.brew(brewingItemStacks);
             callback.cancel();
         } else if (org.fentanylsolutions.mobrewind.common.item.CockroachBrewing.handles(brewingItemStacks)) {

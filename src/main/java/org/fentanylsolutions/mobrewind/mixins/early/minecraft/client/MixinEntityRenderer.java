@@ -25,6 +25,24 @@ public abstract class MixinEntityRenderer {
     @Shadow
     private Minecraft mc;
 
+    @org.spongepowered.asm.mixin.injection.ModifyConstant(
+        method = "orientCamera",
+        constant = @org.spongepowered.asm.mixin.injection.Constant(floatValue = 1.62F),
+        require = 1)
+    private float mobrewind$clingingCameraEye(float normal) {
+        return org.fentanylsolutions.mobrewind.common.effect.PotionClinging.playerAttached(mc.renderViewEntity)
+            ? org.fentanylsolutions.mobrewind.common.effect.PotionClinging.absolutePlayerEye(mc.renderViewEntity)
+            : normal;
+    }
+
+    @org.spongepowered.asm.mixin.injection.Inject(method = "orientCamera", at = @At("HEAD"), require = 1)
+    private void mobrewind$clingingCameraRoll(float partial,
+        org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (org.fentanylsolutions.mobrewind.config.MobConfig.clingingFlipEffect
+            && org.fentanylsolutions.mobrewind.common.effect.PotionClinging.playerAttached(mc.renderViewEntity))
+            org.lwjgl.opengl.GL11.glRotatef(180, 0, 0, 1);
+    }
+
     /**
      * The vanilla chunk query only contributes multipart children after their parent's own box intersects the query.
      * A Bone Serpent's head-sized parent box does not cover its tail, so look for nearby parents using the maximum
