@@ -93,7 +93,16 @@ public abstract class MixinTileEntityNewBrewingStand {
         return inventory.length > 3 && inventory[3] != null && inventory[3].getItem() == ModItems.GAZELLE_HORN;
     }
 
-    @Inject(method = "isItemValidForSlot", at = @At("HEAD"), cancellable = true, require = 1, remap = false)
+    // EFR-owned methods above keep their names, but this IInventory override is SRG-named in release jars.
+    // Explicit descriptors cover both runtimes without remapping EFR's private canBrew/brewPotions methods.
+    @Inject(
+        method = { "isItemValidForSlot(ILnet/minecraft/item/ItemStack;)Z",
+            "func_94041_b(ILnet/minecraft/item/ItemStack;)Z" },
+        at = @At("HEAD"),
+        cancellable = true,
+        require = 1,
+        allow = 1,
+        remap = false)
     private void mobrewind$acceptBottledIngredients(int slot, ItemStack stack,
         CallbackInfoReturnable<Boolean> callback) {
         if (slot >= 0 && slot < 3 && org.fentanylsolutions.mobrewind.common.item.CentipedeBrewing.isBase(stack))
