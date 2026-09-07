@@ -27,6 +27,8 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         mixins.add("minecraft.AccessorEntityAITasks");
         mixins.add("minecraft.AccessorEntityLiving");
         mixins.add("minecraft.AccessorLivingDamageState");
+        mixins.add("minecraft.AccessorVoidWormDragonDamage");
+        mixins.add("minecraft.AccessorVoidWormItemUse");
         mixins.add("minecraft.AccessorAnimalLove");
         mixins.add("minecraft.MixinEntityArrow");
         mixins.add("minecraft.MixinEmuProjectileCollisions");
@@ -53,6 +55,7 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         if (FMLLaunchHandler.side()
             .isClient()) {
             mixins.add("minecraft.client.MixinStandingMountInput");
+            mixins.add("minecraft.client.MixinVoidWormMusic");
             mixins.add("minecraft.client.MixinChunkBiomeFallback");
             mixins.add("minecraft.client.MixinRenderGlobalCockroach");
             mixins.add("minecraft.client.MixinRenderGlobalCachalot");

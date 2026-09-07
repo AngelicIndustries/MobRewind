@@ -56,6 +56,11 @@ public class CommonProxy {
 
     public void phageParticles(net.minecraft.entity.Entity entity, boolean burst) {}
 
+    public void voidWormParticles(net.minecraft.entity.Entity entity, boolean burst) {}
+
+    public void carverParticles(net.minecraft.entity.player.EntityPlayer player, net.minecraft.util.Vec3 anchor,
+        boolean start) {}
+
     public void platypusParticles(org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus p) {}
 
     public void preInit(FMLPreInitializationEvent event) {
@@ -98,6 +103,7 @@ public class CommonProxy {
         org.fentanylsolutions.mobrewind.common.entity.BaldEagleDeliveries.register();
         org.fentanylsolutions.mobrewind.common.entity.TigerDeliveries.register();
         org.fentanylsolutions.mobrewind.common.entity.TarantulaHawkWorldData.register();
+        org.fentanylsolutions.mobrewind.common.entity.VoidWormLoot.register();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS
             .register(new org.fentanylsolutions.mobrewind.common.effect.HawkStingLifecycle());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS
@@ -289,6 +295,12 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.TarantulaHawkQaCommand hawkQa = new org.fentanylsolutions.mobrewind.common.entity.TarantulaHawkQaCommand();
             event.registerServerCommand(hawkQa);
             hawkQa.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.VoidWormQaCommand wormQa = new org.fentanylsolutions.mobrewind.common.entity.VoidWormQaCommand();
+            event.registerServerCommand(wormQa);
+            wormQa.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.VoidWormClientQaCommand wormClient = new org.fentanylsolutions.mobrewind.common.entity.VoidWormClientQaCommand();
+            event.registerServerCommand(wormClient);
+            wormClient.registerTickHandler();
             org.fentanylsolutions.mobrewind.common.entity.HawkClientQaCommand hawkClient = new org.fentanylsolutions.mobrewind.common.entity.HawkClientQaCommand();
             event.registerServerCommand(hawkClient);
             hawkClient.registerTickHandler();

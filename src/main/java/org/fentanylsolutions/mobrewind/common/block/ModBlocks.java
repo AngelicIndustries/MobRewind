@@ -8,6 +8,10 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModBlocks {
 
+    public static final BlockEnderResidue ENDER_RESIDUE = new BlockEnderResidue();
+    public static final BlockVoidWormBeak VOID_WORM_BEAK = new BlockVoidWormBeak();
+    public static final BlockVoidWormEffigy VOID_WORM_EFFIGY = new BlockVoidWormEffigy();
+
     public static final BlockCapsid CAPSID = new BlockCapsid();
 
     public static final BlockLeafcutterAnthill LEAFCUTTER_ANTHILL = new BlockLeafcutterAnthill();
@@ -28,6 +32,14 @@ public final class ModBlocks {
     public static void register() {
         if (registered) throw new IllegalStateException("Mob Rewind blocks are already registered");
         registered = true;
+        GameRegistry.registerBlock(ENDER_RESIDUE, "ender_residue");
+        GameRegistry.registerBlock(VOID_WORM_BEAK, ItemBlockVoidWormBeak.class, "void_worm_beak");
+        GameRegistry.registerTileEntity(TileEntityVoidWormBeak.class, "mobrewind.void_worm_beak");
+        GameRegistry.registerBlock(VOID_WORM_EFFIGY, "void_worm_effigy");
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(VOID_WORM_BEAK),
+            org.fentanylsolutions.mobrewind.common.item.ModItems.VOID_WORM_MANDIBLE,
+            org.fentanylsolutions.mobrewind.common.item.ModItems.VOID_WORM_MANDIBLE);
         GameRegistry.registerBlock(CAPSID, "capsid");
         GameRegistry.registerTileEntity(TileEntityCapsid.class, "mobrewind.capsid");
         GameRegistry.registerBlock(LEAFCUTTER_ANTHILL, ItemBlockLeafcutterAnthill.class, "leafcutter_anthill");

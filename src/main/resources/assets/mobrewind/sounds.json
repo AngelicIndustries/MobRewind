@@ -1,4 +1,10 @@
 {
+  "entity.void_worm.ambient":{"category":"hostile","sounds":[{"name":"mobrewind:void_worm_idle_0","volume":0.7},{"name":"mobrewind:void_worm_idle_1","volume":0.7},{"name":"mobrewind:void_worm_idle_2","volume":0.7}]},
+  "entity.void_worm.hurt":{"category":"hostile","sounds":[{"name":"mobrewind:void_worm_hurt_0","volume":0.7},{"name":"mobrewind:void_worm_hurt_1","volume":0.7}]},
+  "entity.void_portal.open":{"category":"neutral","sounds":["mobrewind:void_portal_open"]},
+  "entity.void_portal.close":{"category":"neutral","sounds":["mobrewind:void_portal_close"]},
+  "music_wormboss":{"category":"record","sounds":[{"name":"mobrewind:wormboss","stream":true}]},
+  "carver.hit":{"category":"block","sounds":["minecraft:dig/stone1","minecraft:dig/stone2","minecraft:dig/stone3","minecraft:dig/stone4"]},
   "tiger_idle": { "category": "neutral", "sounds": ["mobrewind:tiger_idle_0", "mobrewind:tiger_idle_1", "mobrewind:tiger_idle_2", "mobrewind:tiger_idle_3"] },
   "tiger_hurt": { "category": "neutral", "sounds": ["mobrewind:tiger_hurt_0", "mobrewind:tiger_hurt_1", "mobrewind:tiger_hurt_2"] },
   "tiger_angry": { "category": "neutral", "sounds": ["mobrewind:tiger_angry_0", "mobrewind:tiger_angry_1", "mobrewind:tiger_angry_2"] },

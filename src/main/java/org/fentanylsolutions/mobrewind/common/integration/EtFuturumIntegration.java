@@ -36,6 +36,28 @@ import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 final class EtFuturumIntegration {
 
     static void register() {
+        if (ModItems.NETHERITE_INGOT.isEnabled()) cpw.mods.fml.common.registry.GameRegistry.addRecipe(
+            new ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.DIMENSIONAL_CARVER),
+            "MEM",
+            " X ",
+            " X ",
+            'M',
+            org.fentanylsolutions.mobrewind.common.item.ModItems.VOID_WORM_MANDIBLE,
+            'E',
+            org.fentanylsolutions.mobrewind.common.item.ModItems.VOID_WORM_EYE,
+            'X',
+            ModItems.NETHERITE_INGOT.get());
+        if (ModBlocks.PURPUR_BLOCK.isEnabled()) cpw.mods.fml.common.registry.GameRegistry.addRecipe(
+            new ItemStack(org.fentanylsolutions.mobrewind.common.block.ModBlocks.VOID_WORM_EFFIGY),
+            " B ",
+            "PEP",
+            "EPE",
+            'B',
+            org.fentanylsolutions.mobrewind.common.block.ModBlocks.VOID_WORM_BEAK,
+            'E',
+            net.minecraft.init.Items.ender_pearl,
+            'P',
+            ModBlocks.PURPUR_BLOCK.get());
         if (ModItems.ELYTRA.isEnabled()) cpw.mods.fml.common.registry.GameRegistry.addRecipe(
             new ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.TARANTULA_HAWK_ELYTRA),
             "WEW",

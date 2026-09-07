@@ -2,7 +2,8 @@ package org.fentanylsolutions.mobrewind;
 
 import static org.junit.Assert.*;
 
-import java.nio.file.*;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.security.MessageDigest;
 
 import org.fentanylsolutions.mobrewind.api.baldeagle.BaldEagleRegistry;

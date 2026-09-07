@@ -10,6 +10,24 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 public final class MobConfig {
 
     @Config.DefaultBoolean(true)
+    public static boolean voidWormSummonable = true;
+    @Config.DefaultStringList({ "1" })
+    public static String[] voidWormSpawnDimensions = { "1" };
+    @Config.DefaultDouble(160)
+    @Config.RangeDouble(min = 1, max = 1000000)
+    public static double voidWormMaxHealth = 160;
+    @Config.DefaultDouble(1)
+    @Config.RangeDouble(min = 0, max = 100)
+    public static double voidWormDamageModifier = 1;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int voidWormSpawnWeight = 0;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int voidWormSpawnRolls = 0;
+
+    @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
     public static boolean enableTarantulaHawkSpawning = true;
     @Config.DefaultInt(6)

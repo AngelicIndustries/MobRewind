@@ -67,6 +67,14 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry.registerModEntity(EntityVoidWorm.class, "void_worm", 60, MobRewind.MODID, 320, 1, true);
+        EntityRegistry
+            .registerModEntity(EntityVoidWormPart.class, "void_worm_part", 61, MobRewind.MODID, 320, 1, false);
+        EntityRegistry
+            .registerModEntity(EntityVoidWormShot.class, "void_worm_shot", 62, MobRewind.MODID, 160, 1, false);
+        EntityRegistry.registerModEntity(EntityVoidPortal.class, "void_portal", 63, MobRewind.MODID, 320, 1, false);
+        EntityRegistry
+            .registerModEntity(EntityVoidWormLoot.class, "void_worm_loot", 64, MobRewind.MODID, 160, 10, false);
         EntityRegistry.registerModEntity(EntityEnderiophage.class, "enderiophage", 55, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityBaldEagle.class, "bald_eagle", 57, MobRewind.MODID, 224, 1, true);
         EntityRegistry.registerModEntity(EntityTiger.class, "tiger", 58, MobRewind.MODID, 160, 1, true);

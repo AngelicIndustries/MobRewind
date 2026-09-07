@@ -51,6 +51,17 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public void voidWormParticles(net.minecraft.entity.Entity entity, boolean burst) {
+        org.fentanylsolutions.mobrewind.client.particle.VoidWormParticles.portal(entity, burst);
+    }
+
+    @Override
+    public void carverParticles(net.minecraft.entity.player.EntityPlayer player, net.minecraft.util.Vec3 anchor,
+        boolean start) {
+        org.fentanylsolutions.mobrewind.client.particle.VoidWormParticles.carve(player, anchor, start);
+    }
+
+    @Override
     public void platypusParticles(org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus p) {
         org.fentanylsolutions.mobrewind.client.particle.PlatypusParticles.spawn(p);
     }
@@ -127,7 +138,38 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityVoidWorm.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderVoidWorm());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityVoidWormPart.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderVoidWorm());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityVoidWormShot.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderVoidWormShot());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityVoidPortal.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderVoidPortal());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityVoidWormLoot.class,
+            new net.minecraft.client.renderer.entity.RenderItem());
+        org.fentanylsolutions.mobrewind.client.render.VoidWormEffigyRenderer effigy = new org.fentanylsolutions.mobrewind.client.render.VoidWormEffigyRenderer();
+        RenderingRegistry.registerBlockHandler(effigy);
+        org.fentanylsolutions.mobrewind.common.block.ModBlocks.VOID_WORM_EFFIGY.setRenderer(effigy.getRenderId());
+        cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
+            org.fentanylsolutions.mobrewind.common.block.TileEntityVoidWormBeak.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderVoidWormBeak());
+        net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
+            org.fentanylsolutions.mobrewind.common.item.ModItems.MYSTERIOUS_WORM,
+            new org.fentanylsolutions.mobrewind.client.render.MysteriousWormRenderer());
+        org.fentanylsolutions.mobrewind.client.render.ShatteredCarverRenderer shattered = new org.fentanylsolutions.mobrewind.client.render.ShatteredCarverRenderer();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(shattered);
+        org.fentanylsolutions.mobrewind.client.VoidWormMusic.register();
+        net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
+            org.fentanylsolutions.mobrewind.common.item.ModItems.SHATTERED_DIMENSIONAL_CARVER,
+            shattered);
         org.fentanylsolutions.mobrewind.client.particle.PhageParticles.register();
+        org.fentanylsolutions.mobrewind.client.particle.VoidWormParticles.register();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS
             .register(new org.fentanylsolutions.mobrewind.client.particle.TigerParticles());
         cpw.mods.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
@@ -138,6 +180,7 @@ public class ClientProxy extends CommonProxy {
         org.fentanylsolutions.mobrewind.client.BaldEagleClientQa.register();
         org.fentanylsolutions.mobrewind.client.TigerClientQa.register();
         org.fentanylsolutions.mobrewind.client.HawkClientQa.register();
+        org.fentanylsolutions.mobrewind.client.VoidWormClientQa.register();
         cpw.mods.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
             org.fentanylsolutions.mobrewind.common.entity.EntityTarantulaHawk.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderTarantulaHawk());

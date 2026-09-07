@@ -15,6 +15,27 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item VOID_WORM_SPAWN_EGG = new ItemMobSpawnEgg(
+        "void_worm",
+        0x0F1026,
+        0x1699AB,
+        org.fentanylsolutions.mobrewind.common.entity.EntityVoidWorm::new);
+    public static final Item MYSTERIOUS_WORM = new ItemMysteriousWorm();
+    public static final Item VOID_WORM_EYE = new Item() {
+
+        @Override
+        public net.minecraft.item.EnumRarity getRarity(ItemStack s) {
+            return net.minecraft.item.EnumRarity.rare;
+        }
+    }.setUnlocalizedName("void_worm_eye")
+        .setTextureName("mobrewind:void_worm_eye")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item VOID_WORM_MANDIBLE = new Item().setUnlocalizedName("void_worm_mandible")
+        .setTextureName("mobrewind:void_worm_mandible")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item DIMENSIONAL_CARVER = new ItemDimensionalCarver(false);
+    public static final Item SHATTERED_DIMENSIONAL_CARVER = new ItemDimensionalCarver(true);
+
     public static final Item TARANTULA_HAWK_SPAWN_EGG = new ItemMobSpawnEgg(
         "tarantula_hawk",
         0x234763,
@@ -506,6 +527,18 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(VOID_WORM_SPAWN_EGG, "spawn_egg_void_worm");
+        ((ItemMobSpawnEgg) VOID_WORM_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(MYSTERIOUS_WORM, "mysterious_worm");
+        GameRegistry.registerItem(VOID_WORM_EYE, "void_worm_eye");
+        GameRegistry.registerItem(VOID_WORM_MANDIBLE, "void_worm_mandible");
+        GameRegistry.registerItem(DIMENSIONAL_CARVER, "dimensional_carver");
+        GameRegistry.registerItem(SHATTERED_DIMENSIONAL_CARVER, "shattered_dimensional_carver");
+        org.fentanylsolutions.mobrewind.api.enderiophage.EnderiophageRegistry.registerRecipe(
+            new org.fentanylsolutions.mobrewind.api.enderiophage.EnderiophageRegistry.Recipe(
+                s -> s.getItem() == MOSQUITO_LARVA,
+                new ItemStack(MYSTERIOUS_WORM),
+                120));
         GameRegistry.registerItem(TARANTULA_HAWK_SPAWN_EGG, "spawn_egg_tarantula_hawk");
         ((ItemMobSpawnEgg) TARANTULA_HAWK_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(TARANTULA_HAWK_WING_FRAGMENT, "tarantula_hawk_wing_fragment");
