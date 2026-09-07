@@ -42,6 +42,10 @@ import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 public class ClientProxy extends CommonProxy {
 
     @Override
+    public void spawnTigerShock(net.minecraft.entity.Entity entity) {
+        org.fentanylsolutions.mobrewind.client.particle.TigerParticles.spawn(entity);
+    }
+
     public void phageParticles(net.minecraft.entity.Entity entity, boolean burst) {
         org.fentanylsolutions.mobrewind.client.particle.PhageParticles.spawn(entity, burst);
     }
@@ -124,9 +128,15 @@ public class ClientProxy extends CommonProxy {
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
         org.fentanylsolutions.mobrewind.client.particle.PhageParticles.register();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS
+            .register(new org.fentanylsolutions.mobrewind.client.particle.TigerParticles());
+        cpw.mods.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityTiger.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderTiger());
         org.fentanylsolutions.mobrewind.client.EnderiophageClientQa.register();
         org.fentanylsolutions.mobrewind.client.FalconryClient.register();
         org.fentanylsolutions.mobrewind.client.BaldEagleClientQa.register();
+        org.fentanylsolutions.mobrewind.client.TigerClientQa.register();
         net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
             org.fentanylsolutions.mobrewind.common.item.ModItems.FALCONRY_GLOVE,
             new org.fentanylsolutions.mobrewind.client.render.FalconryGloveRenderer());

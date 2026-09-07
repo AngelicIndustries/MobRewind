@@ -186,6 +186,9 @@ final class EtFuturumIntegration {
             GorillaBreakableRegistry.registerBreakable(GorillaBreakableRegistry.block(ModBlocks.BAMBOO.get()));
             GorillaFoodRegistry.registerFoodstuff(GorillaFoodRegistry.item(ModItems.BAMBOO.get()));
         }
+        if (ModBlocks.BAMBOO.isEnabled())
+            org.fentanylsolutions.mobrewind.api.tiger.TigerRegistry.registerBamboo(b -> b == ModBlocks.BAMBOO.get());
+        org.fentanylsolutions.mobrewind.api.tiger.TigerRegistry.registerPrey(EntityRabbit.class::isInstance);
 
         registerHoney(ModItems.HONEYCOMB.isEnabled() ? ModItems.HONEYCOMB.get() : null);
         registerHoney(ModItems.HONEY_BOTTLE.isEnabled() ? ModItems.HONEY_BOTTLE.get() : null);

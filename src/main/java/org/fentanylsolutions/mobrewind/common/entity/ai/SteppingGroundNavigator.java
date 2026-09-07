@@ -20,11 +20,22 @@ import net.minecraft.world.World;
 /** Bounded grounded A* respecting the mob's modern step height rather than legacy's hard-coded one block. */
 public final class SteppingGroundNavigator extends PathNavigate {
 
+    public interface CollisionQuery {
+
+        List<AxisAlignedBB> blockCollisions(AxisAlignedBB bounds);
+    }
+
+    private List<AxisAlignedBB> collisions(AxisAlignedBB bounds) {
+        return mob instanceof CollisionQuery ? ((CollisionQuery) mob).blockCollisions(bounds)
+            : world.func_147461_a(bounds);
+    }
+
     private final EntityLiving mob;
     private final World world;
     private final float climbHeight;
     private PathEntity path;
     private double speed;
+    private boolean straightShortcuts;
     private int age, lastRequest = -100, gx, gy, gz;
     private static final int[][] NEIGHBORS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
 
@@ -39,6 +50,38 @@ public final class SteppingGroundNavigator extends PathNavigate {
         this.world = world;
         this.climbHeight = climbHeight;
         setCanSwim(true);
+    }
+
+    /** Opt-in level corridor smoothing, matching native navigation's direct-path simplification. */
+    public void setStraightShortcuts(boolean value) {
+        straightShortcuts = value;
+    }
+
+    private void shortcut() {
+        if (!straightShortcuts || !(path instanceof CenteredPath) || !mob.onGround) return;
+        int current = path.getCurrentPathIndex();
+        for (int i = Math.min(path.getCurrentPathLength() - 1, current + 6); i > current; i--) {
+            Vec3 v = path.getVectorFromIndex(mob, i);
+            double dx = v.xCoord - mob.posX, dz = v.zCoord - mob.posZ;
+            if (Math.abs(v.yCoord - mob.boundingBox.minY) > .05 || dx * dx + dz * dz > 64) continue;
+            if (!collisions(
+                mob.boundingBox.getOffsetBoundingBox(0, .001, 0)
+                    .addCoord(dx, 0, dz)).isEmpty())
+                continue;
+            boolean supported = true;
+            int steps = Math.max(1, (int) Math.ceil(Math.sqrt(dx * dx + dz * dz) * 2));
+            for (int s = 1; s <= steps; s++) {
+                AxisAlignedBB feet = mob.boundingBox.getOffsetBoundingBox(dx * s / steps, -.05, dz * s / steps);
+                if (collisions(feet).isEmpty()) {
+                    supported = false;
+                    break;
+                }
+            }
+            if (supported) {
+                path.setCurrentPathIndex(i);
+                return;
+            }
+        }
     }
 
     @Override
@@ -126,20 +169,14 @@ public final class SteppingGroundNavigator extends PathNavigate {
                 .isLiquid())
             return false;
         AxisAlignedBB b = box(x, y, z);
-        return world.func_147461_a(b)
-            .isEmpty()
-            && !world.func_147461_a(b.getOffsetBoundingBox(0, -.05, 0))
-                .isEmpty();
+        return collisions(b).isEmpty() && !collisions(b.getOffsetBoundingBox(0, -.05, 0)).isEmpty();
     }
 
     private boolean clearStep(int x, int y, int z, int nx, int ny, int nz) {
         int top = Math.max(y, ny);
-        return world.func_147461_a(box(x, y, z).addCoord(0, top - y, 0))
-            .isEmpty()
-            && world.func_147461_a(box(nx, ny, nz).addCoord(0, top - ny, 0))
-                .isEmpty()
-            && world.func_147461_a(box(x, top, z).addCoord(nx - x, 0, nz - z))
-                .isEmpty();
+        return collisions(box(x, y, z).addCoord(0, top - y, 0)).isEmpty()
+            && collisions(box(nx, ny, nz).addCoord(0, top - ny, 0)).isEmpty()
+            && collisions(box(x, top, z).addCoord(nx - x, 0, nz - z)).isEmpty();
     }
 
     @Override
@@ -157,6 +194,7 @@ public final class SteppingGroundNavigator extends PathNavigate {
             clearPathEntity();
             return;
         }
+        shortcut();
         Vec3 p = path.getPosition(mob);
         double dx = p.xCoord - mob.posX, dz = p.zCoord - mob.posZ;
         if (dx * dx + dz * dz < .16 && Math.abs(p.yCoord - mob.boundingBox.minY) < .6) {

@@ -11,6 +11,23 @@ public final class MobConfig {
 
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
+    public static boolean enableTigerSpawning = true;
+    @Config.DefaultInt(30)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int tigerSpawnWeight = 30;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int tigerSpawnRolls = 0;
+    @Config.DefaultInt(36)
+    @Config.RequiresMcRestart
+    public static int tigersBlessingPotionId = 36;
+    @Config.DefaultInt(37)
+    @Config.RequiresMcRestart
+    public static int fearPotionId = 37;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
     public static boolean enableBaldEagleSpawning = true;
     @Config.DefaultInt(15)
     @Config.RangeInt(min = 0, max = 1000)

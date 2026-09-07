@@ -15,6 +15,12 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item TIGER_SPAWN_EGG = new ItemMobSpawnEgg(
+        "tiger",
+        0xC7612E,
+        0x2A3233,
+        org.fentanylsolutions.mobrewind.common.entity.EntityTiger::new);
+
     public static final Item BALD_EAGLE_SPAWN_EGG = new ItemMobSpawnEgg(
         "bald_eagle",
         0x321F18,
@@ -486,6 +492,8 @@ public final class ModItems {
     public static void register() {
         GameRegistry.registerItem(ENDERIOPHAGE_SPAWN_EGG, "spawn_egg_enderiophage");
         GameRegistry.registerItem(BALD_EAGLE_SPAWN_EGG, "spawn_egg_bald_eagle");
+        GameRegistry.registerItem(TIGER_SPAWN_EGG, "spawn_egg_tiger");
+        ((ItemMobSpawnEgg) TIGER_SPAWN_EGG).registerDispenserBehavior();
         ((ItemMobSpawnEgg) BALD_EAGLE_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(FALCONRY_GLOVE, "falconry_glove");
         GameRegistry.registerItem(FALCONRY_HOOD, "falconry_hood");

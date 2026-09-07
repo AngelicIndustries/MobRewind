@@ -1,4 +1,7 @@
 {
+  "tiger_idle": { "category": "neutral", "sounds": ["mobrewind:tiger_idle_0", "mobrewind:tiger_idle_1", "mobrewind:tiger_idle_2", "mobrewind:tiger_idle_3"] },
+  "tiger_hurt": { "category": "neutral", "sounds": ["mobrewind:tiger_hurt_0", "mobrewind:tiger_hurt_1", "mobrewind:tiger_hurt_2"] },
+  "tiger_angry": { "category": "neutral", "sounds": ["mobrewind:tiger_angry_0", "mobrewind:tiger_angry_1", "mobrewind:tiger_angry_2"] },
   "bald_eagle_idle":{"category":"neutral","sounds":["mobrewind:bald_eagle_idle_0","mobrewind:bald_eagle_idle_1","mobrewind:bald_eagle_idle_2"]},
   "bald_eagle_hurt":{"category":"neutral","sounds":["mobrewind:bald_eagle_hurt_0","mobrewind:bald_eagle_hurt_1"]},
   "enderiophage_hurt":{"category":"neutral","sounds":["mobrewind:enderiophage_hurt_0","mobrewind:enderiophage_hurt_1"]},

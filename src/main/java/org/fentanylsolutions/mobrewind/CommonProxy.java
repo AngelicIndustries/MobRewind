@@ -52,6 +52,8 @@ import cpw.mods.fml.common.event.FMLServerStartingEvent;
 
 public class CommonProxy {
 
+    public void spawnTigerShock(net.minecraft.entity.Entity entity) {}
+
     public void phageParticles(net.minecraft.entity.Entity entity, boolean burst) {}
 
     public void platypusParticles(org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus p) {}
@@ -94,6 +96,9 @@ public class CommonProxy {
         org.fentanylsolutions.mobrewind.common.block.LeafcutterWorldData.register();
         org.fentanylsolutions.mobrewind.common.block.EnderiophageWorldData.register();
         org.fentanylsolutions.mobrewind.common.entity.BaldEagleDeliveries.register();
+        org.fentanylsolutions.mobrewind.common.entity.TigerDeliveries.register();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS
+            .register(new org.fentanylsolutions.mobrewind.common.event.TigerEvents());
         org.fentanylsolutions.mobrewind.common.entity.FalconryChunkLease.register();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS
             .register(new org.fentanylsolutions.mobrewind.common.event.EnderFluEvents());
@@ -273,6 +278,12 @@ public class CommonProxy {
             event.registerServerCommand(phageClient);
             phageClient.registerTickHandler();
             org.fentanylsolutions.mobrewind.common.entity.BaldEagleQaCommand eagleQa = new org.fentanylsolutions.mobrewind.common.entity.BaldEagleQaCommand();
+            org.fentanylsolutions.mobrewind.common.entity.TigerQaCommand tigerQa = new org.fentanylsolutions.mobrewind.common.entity.TigerQaCommand();
+            event.registerServerCommand(tigerQa);
+            tigerQa.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.TigerClientQaCommand tigerClient = new org.fentanylsolutions.mobrewind.common.entity.TigerClientQaCommand();
+            event.registerServerCommand(tigerClient);
+            tigerClient.registerTickHandler();
             event.registerServerCommand(eagleQa);
             eagleQa.registerTickHandler();
             org.fentanylsolutions.mobrewind.common.entity.BaldEagleClientQaCommand eagleClient = new org.fentanylsolutions.mobrewind.common.entity.BaldEagleClientQaCommand();
