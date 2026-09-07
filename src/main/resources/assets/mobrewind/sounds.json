@@ -1,4 +1,6 @@
 {
+  "leafcutter_ant_hurt":{"category":"neutral","sounds":["mobrewind:leafcutter_ant_hurt_0","mobrewind:leafcutter_ant_hurt_1"]},
+  "leafcutter_ant_queen_hurt":{"category":"neutral","sounds":["mobrewind:leafcutter_ant_queen_hurt_0","mobrewind:leafcutter_ant_queen_hurt_1"]},
   "cachalot_whale_idle":{"category":"neutral","sounds":["mobrewind:cachalot_whale_idle_0","mobrewind:cachalot_whale_idle_1","mobrewind:cachalot_whale_idle_2"]},
   "cachalot_whale_hurt":{"category":"neutral","sounds":["mobrewind:cachalot_whale_hurt_0","mobrewind:cachalot_whale_hurt_1","mobrewind:cachalot_whale_hurt_2"]},
   "cachalot_whale_click":{"category":"neutral","sounds":["mobrewind:cachalot_whale_click_0","mobrewind:cachalot_whale_click_1","mobrewind:cachalot_whale_click_2"]},

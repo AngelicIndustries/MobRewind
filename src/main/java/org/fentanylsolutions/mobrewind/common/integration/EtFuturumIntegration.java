@@ -36,6 +36,17 @@ import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 final class EtFuturumIntegration {
 
     static void register() {
+        org.fentanylsolutions.mobrewind.api.leafcutter.LeafcutterRegistry.registerSoil((w, x, y, z) -> {
+            net.minecraft.block.Block b = w.getBlock(x, y, z);
+            int m = w.getBlockMetadata(x, y, z);
+            return ModBlocks.DEEPSLATE.isEnabled() && b == ModBlocks.DEEPSLATE.get()
+                || ModBlocks.MUD.isEnabled() && b == ModBlocks.MUD.get()
+                || ModBlocks.STONE.isEnabled() && b == ModBlocks.STONE.get() && (m == 1 || m == 3 || m == 5);
+        });
+        if (ModBlocks.SHROOMLIGHT.isEnabled()) org.fentanylsolutions.mobrewind.api.leafcutter.LeafcutterRegistry
+            .registerShroomlight((w, x, y, z) -> w.getBlock(x, y, z) == ModBlocks.SHROOMLIGHT.get());
+        ganymedes01.etfuturum.api.CompostingRegistry
+            .registerCompostable(org.fentanylsolutions.mobrewind.common.item.ModItems.GONGYLIDIA, 90);
         org.fentanylsolutions.mobrewind.api.kangaroo.KangarooRegistry.registerSpawnBase((w, x, y, z) -> {
             net.minecraft.block.Block b = w.getBlock(x, y, z);
             int meta = w.getBlockMetadata(x, y, z);

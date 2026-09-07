@@ -15,6 +15,15 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item LEAFCUTTER_ANT_SPAWN_EGG = new ItemMobSpawnEgg(
+        "leafcutter_ant",
+        0x964023,
+        0xA65930,
+        org.fentanylsolutions.mobrewind.common.entity.EntityLeafcutterAnt::new);
+    public static final Item GONGYLIDIA = new ItemFood(3, 1.2F, false).setUnlocalizedName("gongylidia")
+        .setTextureName("mobrewind:gongylidia");
+    public static final Item LEAFCUTTER_ANT_PUPA = new ItemLeafcutterPupa();
+
     public static final Item CACHALOT_WHALE_SPAWN_EGG = new ItemMobSpawnEgg(
         "cachalot_whale",
         0x949899,
@@ -459,6 +468,10 @@ public final class ModItems {
 
     public static void register() {
         GameRegistry.registerItem(CACHALOT_WHALE_SPAWN_EGG, "spawn_egg_cachalot_whale");
+        GameRegistry.registerItem(LEAFCUTTER_ANT_SPAWN_EGG, "spawn_egg_leafcutter_ant");
+        ((ItemMobSpawnEgg) LEAFCUTTER_ANT_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(GONGYLIDIA, "gongylidia");
+        GameRegistry.registerItem(LEAFCUTTER_ANT_PUPA, "leafcutter_ant_pupa");
         ((ItemMobSpawnEgg) CACHALOT_WHALE_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(AMBERGRIS, "ambergris");
         GameRegistry.registerItem(CACHALOT_WHALE_TOOTH, "cachalot_whale_tooth");

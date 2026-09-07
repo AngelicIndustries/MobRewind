@@ -11,6 +11,25 @@ public final class MobConfig {
 
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
+    public static boolean enableLeafcutterAntSpawning = true;
+    @Config.DefaultDouble(.005)
+    @Config.RangeDouble(min = 0, max = 1)
+    public static double leafcutterAntSpawnChance = .005;
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 1, max = 100)
+    public static int leafcutterAntColonySize = 10;
+    @Config.DefaultInt(25)
+    @Config.RangeInt(min = 1, max = 100000)
+    public static int leafcutterAntRepopulateFeedings = 25;
+    @Config.DefaultDouble(.3)
+    @Config.RangeDouble(min = 0, max = 1)
+    public static double leafcutterAntFungusGrowChance = .3;
+    @Config.DefaultDouble(.2)
+    @Config.RangeDouble(min = 0, max = 1)
+    public static double leafcutterAntBreakLeavesChance = .2;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
     public static boolean enableCachalotWhaleSpawning = true;
     @Config.DefaultInt(2)
     @Config.RangeInt(min = 0, max = 1000)

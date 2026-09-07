@@ -70,6 +70,8 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityCachalotWhale.class, "cachalot_whale", 52, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityCachalotEcho.class, "cachalot_echo", 53, MobRewind.MODID, 160, 1, true);
+        EntityRegistry
+            .registerModEntity(EntityLeafcutterAnt.class, "leafcutter_ant", 54, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityKangaroo.class, "kangaroo", 51, MobRewind.MODID, 160, 1, true);
         EntityRegistry
             .registerModEntity(EntityTasmanianDevil.class, "tasmanian_devil", 50, MobRewind.MODID, 160, 1, true);

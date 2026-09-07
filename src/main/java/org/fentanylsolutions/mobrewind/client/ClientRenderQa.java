@@ -354,6 +354,11 @@ public final class ClientRenderQa {
                 for (int i = 0; i < 8; i++)
                     entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale(mc.theWorld));
             }
+            if ("leafcutter".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 12; i++)
+                    entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityLeafcutterAnt(mc.theWorld));
+            }
             if ("kangaroo".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                 entities.clear();
                 for (int i = 0; i < 8; i++) {
@@ -429,6 +434,21 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityLeafcutterAnt) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityLeafcutterAnt ant = (org.fentanylsolutions.mobrewind.common.entity.EntityLeafcutterAnt) entity;
+                    int index = entities.indexOf(ant);
+                    ant.setQueen(index < 4);
+                    ant.setGrowingAge(index == 2 || index == 3 || index >= 10 ? -24000 : 0);
+                    ant.setLeaf(index >= 4);
+                    ant.getDataWatcher()
+                        .updateObject(22, index % 2 == 1 ? 100 : 0);
+                    ant.setAttachment(
+                        net.minecraftforge.common.util.ForgeDirection
+                            .getOrientation(index >= 4 && index < 10 ? index - 4 : 0));
+                    ant.prevAttachChangeProgress = ant.attachChangeProgress = 0;
+                    ant.setAnimation(org.fentanylsolutions.mobrewind.common.entity.EntityLeafcutterAnt.ANIMATION_BITE);
+                    ant.setAnimationTick(ticks % 13);
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale p = (org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale) entity;
                     int i = entities.indexOf(p);
@@ -670,6 +690,7 @@ public final class ClientRenderQa {
                     head.updateSegments();
                 }
                 if (entity instanceof EntityAgeable
+                    && !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityLeafcutterAnt)
                     && !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale)
                     && !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo)
                     && !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityTasmanianDevil))
@@ -866,7 +887,15 @@ public final class ClientRenderQa {
                     GL11.glRotatef(25, 1, 0, 0);
                     GL11.glRotatef(35, 0, 1, 0);
                     net.minecraft.client.renderer.RenderHelper.enableStandardItemLighting();
-                    if ("platypus".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                    if ("leafcutter".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                        mc.getTextureManager()
+                            .bindTexture(net.minecraft.client.renderer.texture.TextureMap.locationBlocksTexture);
+                        new net.minecraft.client.renderer.RenderBlocks().renderBlockAsItem(
+                            n == 0 ? org.fentanylsolutions.mobrewind.common.block.ModBlocks.LEAFCUTTER_ANTHILL
+                                : org.fentanylsolutions.mobrewind.common.block.ModBlocks.LEAFCUTTER_ANT_CHAMBER,
+                            n == 0 ? 0 : ticks / 30 % 6,
+                            1);
+                    } else if ("platypus".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                         if (n == 0) {
                             org.fentanylsolutions.mobrewind.client.render.PlatypusEggRenderer eggs = platypusEggRenderer;
                             mc.getTextureManager()
@@ -1029,17 +1058,19 @@ public final class ClientRenderQa {
                 }
                 drawCenteredString(
                     fontRendererObj,
-                    "platypus".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
-                        ? (n == 0 ? "Eggs / Sense" : "Fedora / Bucket")
-                        : "emu".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
-                            ? (n == 0 ? "Egg / Food" : "Leggings / Pattern")
-                            : "straddler".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
-                                ? (n == 0 ? "Straddleboard / dye" : "Straddlite / lava bucket")
-                                : "warped_mosco".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
-                                    ? (n == 0 ? "Hemolymph / Full blaster" : "Empty blaster / Sac")
-                                    : "guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
-                                        ? (n == 0 ? "Gust / Sand Shot" : "Gustmaker")
-                                        : n == 0 ? "Rock / Ancient Dart" : "Banana Peel",
+                    "leafcutter".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                        ? (n == 0 ? "Anthill / Colony" : "Chamber / Fungus")
+                        : "platypus".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                            ? (n == 0 ? "Eggs / Sense" : "Fedora / Bucket")
+                            : "emu".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                                ? (n == 0 ? "Egg / Food" : "Leggings / Pattern")
+                                : "straddler".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                                    ? (n == 0 ? "Straddleboard / dye" : "Straddlite / lava bucket")
+                                    : "warped_mosco".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                                        ? (n == 0 ? "Hemolymph / Full blaster" : "Empty blaster / Sac")
+                                        : "guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                                            ? (n == 0 ? "Gust / Sand Shot" : "Gustmaker")
+                                            : n == 0 ? "Rock / Ancient Dart" : "Banana Peel",
                     cx,
                     cy - 10,
                     0xFFFFFF);

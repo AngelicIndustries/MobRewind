@@ -89,6 +89,9 @@ public class CommonProxy {
         MobRewindNetwork.init();
         ModBlocks.register();
         ModItems.register();
+        org.fentanylsolutions.mobrewind.common.block.LeafcutterWorldData.register();
+        cpw.mods.fml.common.registry.GameRegistry
+            .registerWorldGenerator(new org.fentanylsolutions.mobrewind.common.block.LeafcutterColonyGenerator(), 20);
         org.fentanylsolutions.mobrewind.api.mungus.MungusRegistry.registerDefaults();
         org.fentanylsolutions.mobrewind.api.mungus.MungusRegistry
             .registerBreedable(s -> s.getItem() == ModItems.MUNGAL_SPORES);
@@ -253,6 +256,9 @@ public class CommonProxy {
             event.registerServerCommand(kangaroo);
             kangaroo.registerTickHandler();
             org.fentanylsolutions.mobrewind.common.entity.CachalotQaCommand cachalot = new org.fentanylsolutions.mobrewind.common.entity.CachalotQaCommand();
+            org.fentanylsolutions.mobrewind.common.entity.LeafcutterQaCommand leafcutter = new org.fentanylsolutions.mobrewind.common.entity.LeafcutterQaCommand();
+            event.registerServerCommand(leafcutter);
+            leafcutter.registerTickHandler();
             event.registerServerCommand(cachalot);
             cachalot.registerTickHandler();
             org.fentanylsolutions.mobrewind.common.entity.CachalotClientQaCommand cachalotClient = new org.fentanylsolutions.mobrewind.common.entity.CachalotClientQaCommand();
