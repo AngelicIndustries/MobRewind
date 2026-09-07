@@ -89,8 +89,7 @@ public abstract class MixinEntityLivingBase {
         org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> ci) {
         EntityLivingBase e = (EntityLivingBase) (Object) this;
         if (!(e instanceof net.minecraft.entity.player.EntityPlayer) && !source.isUnblockable()
-            && (org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler.wearing(e)
-                || org.fentanylsolutions.mobrewind.common.event.EmuDefense.wearing(e)))
+            && org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler.hasModernArmor(e))
             ci.setReturnValue(
                 org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler.mobArmor(e, damage));
     }

@@ -15,6 +15,14 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item PLATYPUS_SPAWN_EGG = new ItemMobSpawnEgg(
+        "platypus",
+        0x7D503E,
+        0x363B43,
+        org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus::new);
+    public static final Item PLATYPUS_BUCKET = new ItemPlatypusBucket();
+    public static final Item FEDORA = new ItemFedora();
+
     public static final Item EMU_SPAWN_EGG = new ItemMobSpawnEgg(
         "emu",
         0x665346,
@@ -402,6 +410,11 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(PLATYPUS_SPAWN_EGG, "spawn_egg_platypus");
+        ((ItemMobSpawnEgg) PLATYPUS_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(PLATYPUS_BUCKET, "platypus_bucket");
+        ((ItemPlatypusBucket) PLATYPUS_BUCKET).registerDispenserBehavior();
+        GameRegistry.registerItem(FEDORA, "fedora");
         GameRegistry.registerItem(EMU_SPAWN_EGG, "spawn_egg_emu");
         ((ItemMobSpawnEgg) EMU_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(EMU_EGG, "emu_egg");

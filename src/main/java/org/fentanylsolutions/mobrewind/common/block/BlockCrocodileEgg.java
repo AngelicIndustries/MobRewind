@@ -168,7 +168,9 @@ public final class BlockCrocodileEgg extends Block {
     }
 
     private static boolean canTrample(World world, Entity trampler) {
-        if (trampler instanceof EntityCrocodile || trampler instanceof EntityBat
+        if (trampler instanceof EntityCrocodile
+            || trampler instanceof org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus
+            || trampler instanceof EntityBat
             || !(trampler instanceof EntityLivingBase)) {
             return false;
         }

@@ -34,6 +34,66 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 /** Opt-in real OpenGL smoke fixture. Never spawns server entities or runs in an ordinary client session. */
 public final class ClientRenderQa {
 
+    private static final class EggView implements net.minecraft.world.IBlockAccess {
+
+        private final int meta;
+
+        EggView(int meta) {
+            this.meta = meta;
+        }
+
+        @Override
+        public net.minecraft.block.Block getBlock(int x, int y, int z) {
+            return org.fentanylsolutions.mobrewind.common.block.ModBlocks.PLATYPUS_EGG;
+        }
+
+        @Override
+        public net.minecraft.tileentity.TileEntity getTileEntity(int x, int y, int z) {
+            return null;
+        }
+
+        @Override
+        public int getLightBrightnessForSkyBlocks(int x, int y, int z, int minimum) {
+            return 0xF000F0;
+        }
+
+        @Override
+        public int getBlockMetadata(int x, int y, int z) {
+            return meta;
+        }
+
+        @Override
+        public int isBlockProvidingPowerTo(int x, int y, int z, int side) {
+            return 0;
+        }
+
+        @Override
+        public boolean isAirBlock(int x, int y, int z) {
+            return false;
+        }
+
+        @Override
+        public net.minecraft.world.biome.BiomeGenBase getBiomeGenForCoords(int x, int z) {
+            return net.minecraft.world.biome.BiomeGenBase.river;
+        }
+
+        @Override
+        public int getHeight() {
+            return 256;
+        }
+
+        @Override
+        public boolean extendedLevelsInChunkCache() {
+            return false;
+        }
+
+        @Override
+        public boolean isSideSolid(int x, int y, int z, net.minecraftforge.common.util.ForgeDirection side,
+            boolean fallback) {
+            return false;
+        }
+    }
+
     private static boolean completed;
 
     private boolean connecting, opened;
@@ -78,6 +138,7 @@ public final class ClientRenderQa {
             ? new CockroachClientQa()
             : null;
         private final org.fentanylsolutions.mobrewind.client.render.BananaPeelRenderer peelRenderer = new org.fentanylsolutions.mobrewind.client.render.BananaPeelRenderer();
+        private final org.fentanylsolutions.mobrewind.client.render.PlatypusEggRenderer platypusEggRenderer = new org.fentanylsolutions.mobrewind.client.render.PlatypusEggRenderer();
         private org.fentanylsolutions.mobrewind.common.entity.EntityTossedItem rock, dart;
 
         @Override
@@ -278,6 +339,11 @@ public final class ClientRenderQa {
                 for (int i = 0; i < 4; i++)
                     entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityStradpole(mc.theWorld));
             }
+            if ("platypus".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 8; i++)
+                    entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus(mc.theWorld));
+            }
             if ("emu".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                 entities.clear();
                 for (int i = 0; i < 8; i++)
@@ -316,6 +382,15 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus p = (org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus) entity;
+                    int i = entities.indexOf(p);
+                    p.setCustomNameTag(i % 2 == 0 ? "Ordinary" : "Perry");
+                    p.setFedora(i >= 4);
+                    p.prevInWaterProgress = p.inWaterProgress = i % 4 == 0 ? 0 : 5;
+                    p.prevDigProgress = p.digProgress = i % 4 == 3 ? 5 : 0;
+                    p.setSensing(i % 4 == 2);
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityEmu) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityEmu m = (org.fentanylsolutions.mobrewind.common.entity.EntityEmu) entity;
                     int i = entities.indexOf(m);
@@ -687,7 +762,68 @@ public final class ClientRenderQa {
                     GL11.glRotatef(25, 1, 0, 0);
                     GL11.glRotatef(35, 0, 1, 0);
                     net.minecraft.client.renderer.RenderHelper.enableStandardItemLighting();
-                    if ("emu".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                    if ("platypus".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                        if (n == 0) {
+                            org.fentanylsolutions.mobrewind.client.render.PlatypusEggRenderer eggs = platypusEggRenderer;
+                            mc.getTextureManager()
+                                .bindTexture(net.minecraft.client.renderer.texture.TextureMap.locationBlocksTexture);
+                            for (int j = 0; j < 4; j++) {
+                                GL11.glPushMatrix();
+                                try {
+                                    GL11.glTranslated((j % 2 - .5) * 1.4 - .5, j / 2 * .6, -.5);
+                                    net.minecraft.world.IBlockAccess view = new EggView(
+                                        Math.min(2, ticks / 60) * 4 + j);
+                                    net.minecraft.client.renderer.Tessellator.instance.startDrawingQuads();
+                                    eggs.renderWorldBlock(
+                                        view,
+                                        0,
+                                        0,
+                                        0,
+                                        org.fentanylsolutions.mobrewind.common.block.ModBlocks.PLATYPUS_EGG,
+                                        eggs.getRenderId(),
+                                        new net.minecraft.client.renderer.RenderBlocks(view));
+                                    net.minecraft.client.renderer.Tessellator.instance.draw();
+                                    renders++;
+                                } finally {
+                                    GL11.glPopMatrix();
+                                }
+                            }
+                            mc.getTextureManager()
+                                .bindTexture(net.minecraft.client.renderer.texture.TextureMap.locationItemsTexture);
+                            GL11.glDisable(GL11.GL_LIGHTING);
+                            GL11.glDisable(GL11.GL_CULL_FACE);
+                            GL11.glPushMatrix();
+                            try {
+                                GL11.glTranslatef(1.2F, 1.3F, 0);
+                                GL11.glScalef(12, 12, 12);
+                                org.fentanylsolutions.mobrewind.client.particle.PlatypusParticles.Sense fx = new org.fentanylsolutions.mobrewind.client.particle.PlatypusParticles.Sense(
+                                    mc.theWorld,
+                                    net.minecraft.client.particle.EntityFX.interpPosX,
+                                    net.minecraft.client.particle.EntityFX.interpPosY,
+                                    net.minecraft.client.particle.EntityFX.interpPosZ,
+                                    .03,
+                                    .02);
+                                for (int j = 0; j < ticks % 3; j++) fx.onUpdate();
+                                net.minecraft.client.renderer.Tessellator.instance.startDrawingQuads();
+                                fx.renderParticle(net.minecraft.client.renderer.Tessellator.instance, 0, 1, 1, 0, 0, 0);
+                                net.minecraft.client.renderer.Tessellator.instance.draw();
+                            } finally {
+                                GL11.glPopMatrix();
+                            }
+                        } else {
+                            net.minecraft.client.entity.EntityOtherPlayerMP wearer = new net.minecraft.client.entity.EntityOtherPlayerMP(
+                                mc.theWorld,
+                                new com.mojang.authlib.GameProfile(
+                                    java.util.UUID.fromString("7315d280-89ae-4f87-9fba-d755a81ba65e"),
+                                    "FedoraQa"));
+                            wearer.setCurrentItemOrArmor(
+                                4,
+                                new net.minecraft.item.ItemStack(
+                                    org.fentanylsolutions.mobrewind.common.item.ModItems.FEDORA));
+                            net.minecraft.client.renderer.entity.RenderManager.instance.getEntityRenderObject(wearer)
+                                .doRender(wearer, 0, 0, 0, 0, partial);
+                        }
+                    } else if ("emu".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                         if (n == 0) {
                             org.fentanylsolutions.mobrewind.common.entity.EntityEmuEgg egg = new org.fentanylsolutions.mobrewind.common.entity.EntityEmuEgg(
                                 mc.theWorld);
@@ -789,15 +925,17 @@ public final class ClientRenderQa {
                 }
                 drawCenteredString(
                     fontRendererObj,
-                    "emu".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
-                        ? (n == 0 ? "Egg / Food" : "Leggings / Pattern")
-                        : "straddler".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
-                            ? (n == 0 ? "Straddleboard / dye" : "Straddlite / lava bucket")
-                            : "warped_mosco".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
-                                ? (n == 0 ? "Hemolymph / Full blaster" : "Empty blaster / Sac")
-                                : "guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
-                                    ? (n == 0 ? "Gust / Sand Shot" : "Gustmaker")
-                                    : n == 0 ? "Rock / Ancient Dart" : "Banana Peel",
+                    "platypus".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                        ? (n == 0 ? "Eggs / Sense" : "Fedora / Bucket")
+                        : "emu".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                            ? (n == 0 ? "Egg / Food" : "Leggings / Pattern")
+                            : "straddler".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                                ? (n == 0 ? "Straddleboard / dye" : "Straddlite / lava bucket")
+                                : "warped_mosco".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                                    ? (n == 0 ? "Hemolymph / Full blaster" : "Empty blaster / Sac")
+                                    : "guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                                        ? (n == 0 ? "Gust / Sand Shot" : "Gustmaker")
+                                        : n == 0 ? "Rock / Ancient Dart" : "Banana Peel",
                     cx,
                     cy - 10,
                     0xFFFFFF);
@@ -835,6 +973,39 @@ public final class ClientRenderQa {
                         if (errors < 10) MobRewind.LOG.error("[ClientRenderQA] Mosco item", t);
                     } finally {
                         itemState.restore();
+                    }
+                }
+                if ("platypus".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                    com.geckolib.renderer.base.GlStateSnapshot platypusIcons = com.geckolib.renderer.base.GlStateSnapshot
+                        .capture();
+                    try {
+                        net.minecraft.client.renderer.entity.RenderItem renderer = new net.minecraft.client.renderer.entity.RenderItem();
+                        net.minecraft.item.Item[] items = n == 0
+                            ? new net.minecraft.item.Item[] {
+                                net.minecraft.item.Item.getItemFromBlock(
+                                    org.fentanylsolutions.mobrewind.common.block.ModBlocks.PLATYPUS_EGG),
+                                org.fentanylsolutions.mobrewind.common.item.ModItems.MAGGOT }
+                            : new net.minecraft.item.Item[] {
+                                org.fentanylsolutions.mobrewind.common.item.ModItems.FEDORA,
+                                org.fentanylsolutions.mobrewind.common.item.ModItems.PLATYPUS_BUCKET };
+                        for (int j = 0; j < items.length; j++) {
+                            renderer.renderItemAndEffectIntoGUI(
+                                fontRendererObj,
+                                mc.getTextureManager(),
+                                new net.minecraft.item.ItemStack(items[j]),
+                                cx - 20 + j * 24,
+                                cy - 70);
+                            renders++;
+                        }
+                        if (GL11.glGetError() != GL11.GL_NO_ERROR) {
+                            errors++;
+                            MobRewind.LOG.error("[ClientRenderQA] Platypus item GL error");
+                        }
+                    } catch (Throwable t) {
+                        errors++;
+                        MobRewind.LOG.error("[ClientRenderQA] Platypus item", t);
+                    } finally {
+                        platypusIcons.restore();
                     }
                 }
                 if ("emu".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {

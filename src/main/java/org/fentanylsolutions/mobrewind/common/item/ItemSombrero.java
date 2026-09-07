@@ -24,7 +24,7 @@ public final class ItemSombrero extends ItemArmor {
 
     public ItemSombrero(ArmorMaterial material) {
         super(material, 0, 0);
-        setMaxDamage(154);
+        setMaxDamage(182); // Pinned AM material indexes HELMET ordinal0:13 *14, not legacy helmet base11.
         setUnlocalizedName("sombrero");
         setTextureName("mobrewind:sombrero");
     }

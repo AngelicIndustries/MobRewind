@@ -11,6 +11,17 @@ public final class MobConfig {
 
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
+    public static boolean enablePlatypusSpawning = true;
+    @Config.DefaultInt(20)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int platypusSpawnWeight = 20;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int platypusSpawnRolls = 0;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
     public static boolean enableEmuSpawning = true;
     @Config.DefaultInt(20)
     @Config.RangeInt(min = 0, max = 1000)

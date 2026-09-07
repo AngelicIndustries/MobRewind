@@ -60,9 +60,23 @@ public final class SpikedTurtleShellHandler {
             e.addPotionEffect(new PotionEffect(Potion.waterBreathing.id, 310, 0));
     }
 
+    public static boolean hasModernArmor(EntityLivingBase e) {
+        return wearing(e) || EmuDefense.wearing(e) || modernHat(e);
+    }
+
+    private static boolean modernHat(EntityLivingBase e) {
+        ItemStack hat = e.getEquipmentInSlot(4);
+        return hat != null && (hat.getItem() instanceof org.fentanylsolutions.mobrewind.common.item.ItemFedora
+            || hat.getItem() instanceof org.fentanylsolutions.mobrewind.common.item.ItemSombrero);
+    }
+
+    private static float ownToughness(EntityLivingBase e) {
+        return (wearing(e) ? 1 : 0) + (EmuDefense.wearing(e) ? .5F : 0) + (modernHat(e) ? .5F : 0);
+    }
+
     public static float applyArmor(EntityLivingBase e, ItemStack[] armor, DamageSource source, double damage) {
-        boolean scoped = (wearing(e) || EmuDefense.wearing(e)) && !source.isUnblockable();
-        float points = 0, toughness = (wearing(e) ? 1 : 0) + (EmuDefense.wearing(e) ? .5F : 0);
+        boolean scoped = hasModernArmor(e) && !source.isUnblockable();
+        float points = 0, toughness = ownToughness(e);
         for (ItemStack s : armor) if (s != null) {
             if (s.getItem() instanceof ISpecialArmor) scoped = false;
             if (s.getItem() instanceof ItemArmor) {
@@ -132,7 +146,7 @@ public final class SpikedTurtleShellHandler {
     }
 
     public static float mobArmor(EntityLivingBase e, float damage) {
-        float toughness = (wearing(e) ? 1 : 0) + (EmuDefense.wearing(e) ? .5F : 0);
+        float toughness = ownToughness(e);
         for (int slot = 1; slot <= 4; slot++) {
             ItemStack s = e.getEquipmentInSlot(slot);
             if (s != null && s.getItem() instanceof ItemArmor

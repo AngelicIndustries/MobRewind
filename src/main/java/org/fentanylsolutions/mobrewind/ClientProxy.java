@@ -42,6 +42,11 @@ import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 public class ClientProxy extends CommonProxy {
 
     @Override
+    public void platypusParticles(org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus p) {
+        org.fentanylsolutions.mobrewind.client.particle.PlatypusParticles.spawn(p);
+    }
+
+    @Override
     public void spawnHemolymphParticle(double x, double y, double z, double mx, double my, double mz) {
         Minecraft.getMinecraft().effectRenderer.addEffect(
             new org.fentanylsolutions.mobrewind.client.particle.HemolymphFX(
@@ -166,6 +171,13 @@ public class ClientProxy extends CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.EntitySoulVulture.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderSoulVulture());
         org.fentanylsolutions.mobrewind.client.particle.SoulVultureParticles.register();
+        org.fentanylsolutions.mobrewind.client.particle.PlatypusParticles.register();
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderPlatypus());
+        org.fentanylsolutions.mobrewind.client.render.PlatypusEggRenderer platypusEgg = new org.fentanylsolutions.mobrewind.client.render.PlatypusEggRenderer();
+        org.fentanylsolutions.mobrewind.common.block.ModBlocks.PLATYPUS_EGG.setEggRenderType(platypusEgg.getRenderId());
+        RenderingRegistry.registerBlockHandler(platypusEgg);
         RenderingRegistry.registerEntityRenderingHandler(
             org.fentanylsolutions.mobrewind.common.entity.EntityShoebill.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderShoebill());

@@ -52,6 +52,8 @@ import cpw.mods.fml.common.event.FMLServerStartingEvent;
 
 public class CommonProxy {
 
+    public void platypusParticles(org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus p) {}
+
     public void preInit(FMLPreInitializationEvent event) {
         try {
             ConfigurationManager.registerConfig(DebugConfig.class);
@@ -234,6 +236,9 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.EmuQaCommand emu = new org.fentanylsolutions.mobrewind.common.entity.EmuQaCommand();
             event.registerServerCommand(emu);
             emu.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.PlatypusQaCommand platypus = new org.fentanylsolutions.mobrewind.common.entity.PlatypusQaCommand();
+            event.registerServerCommand(platypus);
+            platypus.registerTickHandler();
             cockroach.registerTickHandler();
         }
     }
