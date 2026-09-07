@@ -82,6 +82,9 @@ public class CommonProxy {
         MobRewindNetwork.init();
         ModBlocks.register();
         ModItems.register();
+        org.fentanylsolutions.mobrewind.api.mungus.MungusRegistry.registerDefaults();
+        org.fentanylsolutions.mobrewind.api.mungus.MungusRegistry
+            .registerBreedable(s -> s.getItem() == ModItems.MUNGAL_SPORES);
         org.fentanylsolutions.mobrewind.common.item.SealRewards.registerDefaults();
         org.fentanylsolutions.mobrewind.api.orca.OrcaPreyRegistry
             .registerPrey(org.fentanylsolutions.mobrewind.common.entity.EntitySeal.class);
@@ -211,6 +214,9 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.SnappingTurtleQaCommand turtle = new org.fentanylsolutions.mobrewind.common.entity.SnappingTurtleQaCommand();
             event.registerServerCommand(turtle);
             turtle.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.MungusQaCommand mungus = new org.fentanylsolutions.mobrewind.common.entity.MungusQaCommand();
+            event.registerServerCommand(mungus);
+            mungus.registerTickHandler();
             cockroach.registerTickHandler();
         }
     }

@@ -36,6 +36,27 @@ import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 final class EtFuturumIntegration {
 
     static void register() {
+        if (ModBlocks.NETHER_FUNGUS.isEnabled() && ModBlocks.NYLIUM.isEnabled()) {
+            for (int i = 0; i < 2; i++) {
+                final int meta = i;
+                if (meta == 0 ? !ganymedes01.etfuturum.configuration.configs.ConfigExperiments.enableCrimsonBlocks
+                    : !ganymedes01.etfuturum.configuration.configs.ConfigExperiments.enableWarpedBlocks) continue;
+                org.fentanylsolutions.mobrewind.api.mungus.MungusRegistry.register(
+                    new org.fentanylsolutions.mobrewind.api.mungus.MungusRegistry.Mushroom(
+                        ModBlocks.NETHER_FUNGUS.get(),
+                        meta,
+                        ModBlocks.NYLIUM.get(),
+                        meta,
+                        () -> mungusForest(meta == 1),
+                        meta == 1,
+                        true,
+                        s -> s.getItem() == ModBlocks.NETHER_FUNGUS.getItem() && s.getItemDamage() == meta));
+            }
+        }
+        org.fentanylsolutions.mobrewind.api.mungus.MungusRegistry.registerSurface(
+            (w, x, y, z, nether) -> nether
+                ? ModBlocks.NYLIUM.isEnabled() && w.getBlock(x, y, z) == ModBlocks.NYLIUM.get()
+                : ModBlocks.COARSE_DIRT.isEnabled() && w.getBlock(x, y, z) == ModBlocks.COARSE_DIRT.get());
         if (ModItems.BEETROOT_SEEDS.isEnabled()) org.fentanylsolutions.mobrewind.api.crow.CrowRegistry
             .registerFood(s -> s.getItem() == ModItems.BEETROOT_SEEDS.get());
         if (ModBlocks.BEETROOTS.isEnabled()) org.fentanylsolutions.mobrewind.api.crow.CrowRegistry
@@ -123,6 +144,13 @@ final class EtFuturumIntegration {
         GrizzlyBearFoodRegistry.Matcher matcher = GrizzlyBearFoodRegistry.item(item);
         GrizzlyBearFoodRegistry.registerFood(matcher);
         GrizzlyBearFoodRegistry.registerHoney(matcher);
+    }
+
+    private static net.minecraft.world.biome.BiomeGenBase mungusForest(boolean warped) {
+        for (net.minecraft.world.biome.BiomeGenBase biome : net.minecraft.world.biome.BiomeGenBase.getBiomeGenArray())
+            if (warped ? biome instanceof ganymedes01.etfuturum.world.nether.biome.BiomeWarpedForest
+                : biome instanceof ganymedes01.etfuturum.world.nether.biome.BiomeCrimsonForest) return biome;
+        return null;
     }
 
     private static void registerFood(Item item) {

@@ -1,4 +1,12 @@
 mobrewind.config.debug=Debug
+entity.mobrewind.mungus.name=Mungus
+item.spawn_egg_mungus.name=Spawn Mungus
+item.mungal_spores.name=Mungal Spores
+mobrewind.config.mobs.enableMungusSpawning=Enable Mungus spawning
+mobrewind.config.mobs.mungusSpawnWeight=Mungus spawn weight
+mobrewind.config.mobs.mungusSpawnRolls=Mungus spawn roll
+mobrewind.config.mobs.mungusBiomeTransformationType=Mungus biome transformation
+mobrewind.config.mobs.warpedMoscoTransformation=Warped Mosco transformation
 entity.mobrewind.shoebill.name=Shoebill
 item.spawn_egg_shoebill.name=Spawn Shoebill
 mobrewind.config.mobs.enableShoebillSpawning=Enable Shoebill spawning

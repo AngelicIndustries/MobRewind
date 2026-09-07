@@ -207,6 +207,11 @@ public final class ClientRenderQa {
                 for (int i = 0; i < 6; i++)
                     entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityCrow(mc.theWorld));
             }
+            if ("mungus".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 8; i++)
+                    entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityMungus(mc.theWorld));
+            }
             if ("snapping_turtle".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                 entities.clear();
                 for (int i = 0; i < 6; i++) entities
@@ -279,6 +284,22 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityMungus) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityMungus m = (org.fentanylsolutions.mobrewind.common.entity.EntityMungus) entity;
+                    int i = entities.indexOf(m);
+                    m.setMushroom(
+                        org.fentanylsolutions.mobrewind.api.mungus.MungusRegistry.fromBlock(
+                            i % 2 == 0 ? net.minecraft.init.Blocks.red_mushroom
+                                : net.minecraft.init.Blocks.brown_mushroom,
+                            0));
+                    m.setMushroomCount(Math.min(5, i));
+                    m.setGrowingAge(i == 5 ? -24000 : 0);
+                    if (i == 6) m.setCustomNameTag("drip");
+                    m.setBeamTarget(i == 7 ? new net.minecraft.util.ChunkCoordinates(-1, 0, 0) : null);
+                    m.swellProgress = m.prevSwellProgress = i == 4 ? 8 : 0;
+                    m.deathTime = i == 3 && state == 2 ? 12 : 0;
+                    m.setAltOrder(i == 1);
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityAlligatorSnappingTurtle) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityAlligatorSnappingTurtle t = (org.fentanylsolutions.mobrewind.common.entity.EntityAlligatorSnappingTurtle) entity;
                     int i = entities.indexOf(t);

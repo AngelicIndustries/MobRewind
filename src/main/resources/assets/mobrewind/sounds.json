@@ -1,4 +1,9 @@
 {
+  "mungus_idle":{"category":"neutral","sounds":["mobrewind:mungus_idle_0","mobrewind:mungus_idle_1","mobrewind:mungus_idle_2"]},
+  "mungus_hurt":{"category":"neutral","sounds":["mobrewind:mungus_hurt_0","mobrewind:mungus_hurt_1"]},
+  "mungus_laser_end":{"category":"neutral","sounds":["mobrewind:mungus_laser_end"]},
+  "mungus_laser_loop":{"category":"neutral","sounds":["mobrewind:mungus_laser_loop"]},
+  "mungus_laser_grow":{"category":"neutral","sounds":["mobrewind:mungus_laser_grow"]},
   "snapping_turtle_idle": {"category":"neutral","sounds":["mobrewind:alligator_snapping_turtle_idle_0","mobrewind:alligator_snapping_turtle_idle_1","mobrewind:alligator_snapping_turtle_idle_2"]},
   "snapping_turtle_hurt": {"category":"neutral","sounds":["mobrewind:alligator_snapping_turtle_hurt_0","mobrewind:alligator_snapping_turtle_hurt_1"]},
   "crow_idle": {"category":"neutral","sounds":["mobrewind:crow_idle_0","mobrewind:crow_idle_1","mobrewind:crow_idle_2","mobrewind:crow_idle_3"]},

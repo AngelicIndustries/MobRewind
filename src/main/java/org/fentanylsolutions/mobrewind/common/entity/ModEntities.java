@@ -67,6 +67,8 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry.registerModEntity(EntityMungus.class, "mungus", 36, MobRewind.MODID, 160, 1, true);
+        org.fentanylsolutions.mobrewind.api.mosquito.CrimsonMosquitoTargetRegistry.register(EntityMungus.class);
         EntityRegistry.registerModEntity(
             EntityAlligatorSnappingTurtle.class,
             "alligator_snapping_turtle",
@@ -180,6 +182,10 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableMungusSpawning && MobConfig.mungusSpawnWeight > 0)
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.mungus.MungusRegistry.habitat(biome)) EntityRegistry
+                    .addSpawn(EntityMungus.class, MobConfig.mungusSpawnWeight, 3, 5, EnumCreatureType.creature, biome);
         if (MobConfig.enableSnappingTurtleSpawning && MobConfig.snappingTurtleSpawnWeight > 0) {
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (org.fentanylsolutions.mobrewind.api.snappingturtle.SnappingTurtleRegistry.habitat(b))

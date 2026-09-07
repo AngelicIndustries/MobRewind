@@ -125,7 +125,8 @@ public class EntityCrimsonMosquito extends EntityMob {
             }));
         targetTasks.addTask(
             2,
-            new EntityAINearestTarget3D(this, EntityLivingBase.class, 50, false, true, new IEntitySelector() {
+            // Flight is direct intent steering; an airborne animal has no meaningful ground path to its prey.
+            new EntityAINearestTarget3D(this, EntityLivingBase.class, 50, true, false, new IEntitySelector() {
 
                 @Override
                 public boolean isEntityApplicable(Entity entity) {
@@ -192,7 +193,18 @@ public class EntityCrimsonMosquito extends EntityMob {
         if (drinkTime < 0) drinkTime = 0;
         ++drinkTime;
         if (drinkTime % DRINK_INTERVAL == 0 && !isDead) {
-            if (mount.attackEntityFrom(DamageSource.causeMobDamage(this), 2)) {
+            boolean warped = org.fentanylsolutions.mobrewind.config.MobConfig.warpedMoscoTransformation
+                && mount instanceof EntityMungus
+                && ((EntityMungus) mount).fullyWarped();
+            float healthBefore = mount.getHealth() + mount.getAbsorptionAmount();
+            if (mount.attackEntityFrom(DamageSource.causeMobDamage(this), warped ? 7 : 2)
+                && mount.getHealth() + mount.getAbsorptionAmount() < healthBefore) {
+                if (warped) {
+                    ((EntityMungus) mount).disableExplosion();
+                    setSick(true);
+                    setFlying(false);
+                    flightTicks = -150 - rand.nextInt(200);
+                }
                 playSound("random.drink", getSoundVolume(), getSoundPitch());
                 setBloodLevel(getBloodLevel() + 1);
                 trace(

@@ -15,6 +15,15 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item MUNGUS_SPAWN_EGG = new ItemMobSpawnEgg(
+        "mungus",
+        0x836A8D,
+        0x45454C,
+        org.fentanylsolutions.mobrewind.common.entity.EntityMungus::new);
+    public static final Item MUNGAL_SPORES = new Item().setUnlocalizedName("mungal_spores")
+        .setTextureName("mobrewind:mungal_spores")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+
     public static final Item SNAPPING_TURTLE_SPAWN_EGG = new ItemMobSpawnEgg(
         "alligator_snapping_turtle",
         0x6C5C52,
@@ -311,6 +320,9 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(MUNGUS_SPAWN_EGG, "spawn_egg_mungus");
+        GameRegistry.registerItem(MUNGAL_SPORES, "mungal_spores");
+        ((ItemMobSpawnEgg) MUNGUS_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(SNAPPING_TURTLE_SPAWN_EGG, "spawn_egg_alligator_snapping_turtle");
         GameRegistry.registerItem(SPIKED_SCUTE, "spiked_scute");
         GameRegistry.registerItem(SPIKED_TURTLE_SHELL, "spiked_turtle_shell");

@@ -9,6 +9,25 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Enable Mungus spawning in exact rare mushroom habitats.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableMungusSpawning = true;
+    @Config.DefaultInt(4)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int mungusSpawnWeight = 4;
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int mungusSpawnRolls = 1;
+    @Config.Comment("Mungus burst: 0 disabled, 1 surface blocks, 2 blocks and chunk's 2D biome map. Honors mobGriefing and Forge protection.")
+    @Config.DefaultInt(2)
+    @Config.RangeInt(min = 0, max = 2)
+    public static int mungusBiomeTransformationType = 2;
+    @Config.Comment("Enable accepted fully-warped Mungus bites to sicken Crimson Mosquitoes; transformation requires the Warped Mosco provider.")
+    @Config.DefaultBoolean(true)
+    public static boolean warpedMoscoTransformation = true;
+
     @Config.Comment("Enable Alligator Snapping Turtles in Overworld swamps, excluding exact mangrove habitats.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
