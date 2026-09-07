@@ -203,6 +203,9 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.SpectreQaCommand spectre = new org.fentanylsolutions.mobrewind.common.entity.SpectreQaCommand();
             event.registerServerCommand(spectre);
             spectre.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.CrowQaCommand crow = new org.fentanylsolutions.mobrewind.common.entity.CrowQaCommand();
+            event.registerServerCommand(crow);
+            crow.registerTickHandler();
             cockroach.registerTickHandler();
         }
     }

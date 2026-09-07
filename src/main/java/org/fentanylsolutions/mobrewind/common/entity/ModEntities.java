@@ -67,6 +67,16 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry.registerModEntity(EntityCrow.class, "crow", 34, MobRewind.MODID, 160, 1, true);
+        org.fentanylsolutions.mobrewind.api.snowleopard.SnowLeopardRegistry.registerPrey(e -> e instanceof EntityCrow);
+        org.fentanylsolutions.mobrewind.api.crow.CrowRegistry.registerFearedAnimal(
+            e -> e instanceof EntityElephant || e instanceof EntityEndergrade
+                || e instanceof EntityGrizzlyBear
+                || e instanceof EntityGorilla
+                || e instanceof EntityMoose
+                || e instanceof EntityRaccoon
+                || e instanceof EntityRattlesnake
+                || e instanceof EntitySnowLeopard);
         EntityRegistry.registerModEntity(EntitySpectre.class, "spectre", 33, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntitySnowLeopard.class, "snow_leopard", 32, MobRewind.MODID, 160, 3, true);
         EntityRegistry.registerModEntity(EntityCockroach.class, "cockroach", 27, MobRewind.MODID, 80, 3, true);
@@ -162,6 +172,11 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableCrowSpawning && MobConfig.crowSpawnWeight > 0) {
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.crow.CrowRegistry.habitat(b)) EntityRegistry
+                    .addSpawn(EntityCrow.class, MobConfig.crowSpawnWeight, 3, 5, EnumCreatureType.creature, b);
+        }
         if (MobConfig.enableSpectreSpawning && MobConfig.spectreSpawnWeight > 0) {
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (org.fentanylsolutions.mobrewind.api.spectre.SpectreRegistry.isHabitat(b)) EntityRegistry

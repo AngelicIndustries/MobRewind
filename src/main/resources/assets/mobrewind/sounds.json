@@ -1,4 +1,6 @@
 {
+  "crow_idle": {"category":"neutral","sounds":["mobrewind:crow_idle_0","mobrewind:crow_idle_1","mobrewind:crow_idle_2","mobrewind:crow_idle_3"]},
+  "crow_hurt": {"category":"neutral","sounds":["mobrewind:crow_hurt_0","mobrewind:crow_hurt_1"]},
   "entity.spectre.ambient": {"category":"neutral","sounds":["mobrewind:spectre_idle_0","mobrewind:spectre_idle_1","mobrewind:spectre_idle_2","mobrewind:spectre_idle_3","mobrewind:spectre_idle_4"]},
   "entity.spectre.hurt": {"category":"neutral","sounds":["mobrewind:spectre_hurt_0","mobrewind:spectre_hurt_1","mobrewind:spectre_hurt_2"]},
   "entity.snow_leopard.ambient": {"category":"neutral","sounds":["mobrewind:snow_leopard_idle_0","mobrewind:snow_leopard_idle_1","mobrewind:snow_leopard_idle_2"]},

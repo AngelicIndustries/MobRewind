@@ -9,6 +9,23 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Enable Crows in Overworld plains, forests and taiga; plains exclude savanna.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCrowSpawning = true;
+    @Config.Comment("Crow spawn weight, groups of three to five.")
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int crowSpawnWeight = 10;
+    @Config.Comment("Extra 1-in-N Crow spawn roll; 0/1 always pass.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int crowSpawnRolls = 0;
+    @Config.Comment("Allow wild adult Crows to peck crops; also respects mobGriefing and protection hooks.")
+    @Config.DefaultBoolean(true)
+    public static boolean crowsStealCrops = true;
+
     @Config.Comment("Enable Spectres in exact outer-End habitats; not the vanilla central End biome.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

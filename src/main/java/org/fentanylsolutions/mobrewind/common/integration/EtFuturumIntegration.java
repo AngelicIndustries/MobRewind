@@ -36,6 +36,21 @@ import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 final class EtFuturumIntegration {
 
     static void register() {
+        if (ModItems.BEETROOT_SEEDS.isEnabled()) org.fentanylsolutions.mobrewind.api.crow.CrowRegistry
+            .registerFood(s -> s.getItem() == ModItems.BEETROOT_SEEDS.get());
+        if (ModBlocks.BEETROOTS.isEnabled()) org.fentanylsolutions.mobrewind.api.crow.CrowRegistry
+            .registerCrop(new org.fentanylsolutions.mobrewind.api.crow.CrowRegistry.Crop() {
+
+                public boolean matches(World w, int x, int y, int z) {
+                    return w.getBlock(x, y, z) == ModBlocks.BEETROOTS.get();
+                }
+
+                public int peckMetadata(World w, int x, int y, int z) {
+                    // EFR encodes four visual stages in 0..7: 0/1, 2/3, 4/5/6, 7.
+                    int meta = w.getBlockMetadata(x, y, z);
+                    return meta >= 7 ? 4 : meta >= 4 ? 2 : meta >= 2 ? 0 : -1;
+                }
+            });
         if (ModBlocks.BONE.isEnabled()) org.fentanylsolutions.mobrewind.api.soulvulture.SoulVultureRegistry
             .registerPerch((w, x, y, z) -> w.getBlock(x, y, z) == ModBlocks.BONE.get());
         if (ModBlocks.SOUL_SOIL.isEnabled()) org.fentanylsolutions.mobrewind.api.soulvulture.SoulVultureRegistry

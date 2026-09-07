@@ -202,6 +202,11 @@ public final class ClientRenderQa {
                     entities.add(s);
                 }
             }
+            if ("crow".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 6; i++)
+                    entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityCrow(mc.theWorld));
+            }
             if ("elephant".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                 entities.clear();
                 for (int i = 0; i < 8; i++) {
@@ -262,6 +267,19 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCrow) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityCrow c = (org.fentanylsolutions.mobrewind.common.entity.EntityCrow) entity;
+                    int i = entities.indexOf(c);
+                    c.setGrowingAge(i == 5 ? -24000 : 0);
+                    c.setSitting(i == 2);
+                    c.setFlying(i == 1);
+                    c.prevFlyProgress = c.flyProgress = i == 1 ? 5 : 0;
+                    c.prevSitProgress = c.sitProgress = i == 2 ? 5 : 0;
+                    c.prevAttackProgress = c.attackProgress = i == 3 ? 5 : 0;
+                    c.setCurrentItemOrArmor(
+                        0,
+                        i >= 4 ? new net.minecraft.item.ItemStack(net.minecraft.init.Items.pumpkin_seeds) : null);
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySpectre) {
                     org.fentanylsolutions.mobrewind.common.entity.EntitySpectre s = (org.fentanylsolutions.mobrewind.common.entity.EntitySpectre) entity;
                     s.prevBirdPitch = s.birdPitch = state == 0 ? 0 : state == 1 ? -25 : 25;
