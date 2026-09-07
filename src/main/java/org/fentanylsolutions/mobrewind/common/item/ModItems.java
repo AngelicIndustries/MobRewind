@@ -15,6 +15,20 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item CACHALOT_WHALE_SPAWN_EGG = new ItemMobSpawnEgg(
+        "cachalot_whale",
+        0x949899,
+        0x5F666E,
+        org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale::new);
+    public static final Item AMBERGRIS = new Item().setUnlocalizedName("ambergris")
+        .setTextureName("mobrewind:ambergris")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item CACHALOT_WHALE_TOOTH = new Item().setUnlocalizedName("cachalot_whale_tooth")
+        .setTextureName("mobrewind:cachalot_whale_tooth")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item ECHOLOCATOR = new ItemEcholocator(false);
+    public static final Item ENDOLOCATOR = new ItemEcholocator(true);
+
     public static final Item KANGAROO_SPAWN_EGG = new ItemMobSpawnEgg(
         "kangaroo",
         0xCE9D65,
@@ -444,6 +458,27 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(CACHALOT_WHALE_SPAWN_EGG, "spawn_egg_cachalot_whale");
+        ((ItemMobSpawnEgg) CACHALOT_WHALE_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(AMBERGRIS, "ambergris");
+        GameRegistry.registerItem(CACHALOT_WHALE_TOOTH, "cachalot_whale_tooth");
+        GameRegistry.registerItem(ECHOLOCATOR, "echolocator");
+        GameRegistry.registerItem(ENDOLOCATOR, "endolocator");
+        GameRegistry.registerFuelHandler(stack -> stack != null && stack.getItem() == AMBERGRIS ? 12800 : 0);
+        GameRegistry.addRecipe(
+            new net.minecraftforge.oredict.ShapedOreRecipe(
+                new ItemStack(ECHOLOCATOR),
+                "CPC",
+                "PAP",
+                " P ",
+                'C',
+                CACHALOT_WHALE_TOOTH,
+                'P',
+                "ingotIron",
+                'A',
+                AMBERGRIS));
+        GameRegistry
+            .addRecipe(new ItemStack(ENDOLOCATOR), " P ", "PAP", " P ", 'P', Items.ender_pearl, 'A', ECHOLOCATOR);
         GameRegistry.registerItem(KANGAROO_SPAWN_EGG, "spawn_egg_kangaroo");
         ((ItemMobSpawnEgg) KANGAROO_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(KANGAROO_MEAT, "kangaroo_meat");

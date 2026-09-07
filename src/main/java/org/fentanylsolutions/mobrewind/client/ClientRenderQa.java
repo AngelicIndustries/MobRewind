@@ -349,6 +349,11 @@ public final class ClientRenderQa {
                 for (int i = 0; i < 8; i++)
                     entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityTasmanianDevil(mc.theWorld));
             }
+            if ("cachalot".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 8; i++)
+                    entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale(mc.theWorld));
+            }
             if ("kangaroo".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                 entities.clear();
                 for (int i = 0; i < 8; i++) {
@@ -424,6 +429,18 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale p = (org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale) entity;
+                    int i = entities.indexOf(p);
+                    p.setGrowingAge(i >= 6 ? -24000 : 0);
+                    p.setAlbino(i % 2 == 1);
+                    p.setSleeping(i == 2 || i == 3);
+                    p.setBeached(i == 4 || i == 5);
+                    p.prevSleepProgress = p.sleepProgress = p.isSleeping() ? 10 : 0;
+                    p.prevBeachedProgress = p.beachedProgress = p.isBeached() ? 10 : 0;
+                    p.prevChargingProgress = p.chargeProgress = state == 2 ? 10 : 0;
+                    p.updateParts();
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo p = (org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo) entity;
                     int i = entities.indexOf(p);
@@ -653,6 +670,7 @@ public final class ClientRenderQa {
                     head.updateSegments();
                 }
                 if (entity instanceof EntityAgeable
+                    && !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale)
                     && !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo)
                     && !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityTasmanianDevil))
                     ((EntityAgeable) entity).setGrowingAge(state == 1 ? -24000 : 0);
@@ -775,6 +793,11 @@ public final class ClientRenderQa {
                         (height - 40) / (float) rows / Math.max(2, entity.height * 2));
                     if (entity instanceof EntityOrca || entity instanceof EntityBoneSerpent)
                         scale = Math.min(scale, 12);
+                    if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale) {
+                        scale = Math.min(scale, 3);
+                        if (((org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale) entity).isSleeping())
+                            cellY -= 25;
+                    }
                     if (entity instanceof EntitySunbird) scale = Math.min(scale, 6);
                     if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySpectre)
                         scale = Math.min(scale, 16);

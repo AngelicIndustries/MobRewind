@@ -66,6 +66,14 @@ public abstract class MixinEntityRenderer {
             .expand(1, 1, 1);
         AxisAlignedBB parentSearch = rayBounds
             .expand(BONE_SERPENT_MAX_REACH, BONE_SERPENT_MAX_REACH, BONE_SERPENT_MAX_REACH);
+        for (Object o : mc.theWorld.getEntitiesWithinAABB(
+            org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale.class,
+            rayBounds.expand(16, 16, 16))) {
+            org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale whale = (org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale) o;
+            if (!whale.isEntityAlive()) continue;
+            for (org.fentanylsolutions.mobrewind.common.entity.EntityCachalotPart part : whale.whaleParts)
+                if (part.boundingBox.intersectsWith(rayBounds) && !candidates.contains(part)) candidates.add(part);
+        }
 
         @SuppressWarnings("unchecked")
         List<EntityBoneSerpent> serpents = mc.theWorld.getEntitiesWithinAABB(EntityBoneSerpent.class, parentSearch);

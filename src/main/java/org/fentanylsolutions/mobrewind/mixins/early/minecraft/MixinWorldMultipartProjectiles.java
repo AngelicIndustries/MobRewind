@@ -30,6 +30,15 @@ public abstract class MixinWorldMultipartProjectiles {
         if (!(excluded instanceof IProjectile) && !(excluded instanceof EntityFireball)) return;
         World world = (World) (Object) this;
         List<Entity> result = callback.getReturnValue();
+        for (Object o : world.getEntitiesWithinAABB(
+            org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale.class,
+            bounds.expand(16, 16, 16))) {
+            org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale whale = (org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale) o;
+            if (!whale.isEntityAlive()) continue;
+            for (org.fentanylsolutions.mobrewind.common.entity.EntityCachalotPart part : whale.whaleParts)
+                if (part.boundingBox.intersectsWith(bounds) && (filter == null || filter.isEntityApplicable(part))
+                    && !result.contains(part)) result.add(part);
+        }
         for (Object o : world.getEntitiesWithinAABB(EntityCaveCentipede.class, bounds.expand(9, 9, 9))) {
             EntityCaveCentipede head = (EntityCaveCentipede) o;
             if (!head.isEntityAlive()) continue;

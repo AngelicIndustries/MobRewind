@@ -133,6 +133,15 @@ final class EtFuturumIntegration {
             if (e instanceof ganymedes01.etfuturum.enchantment.Mending)
                 org.fentanylsolutions.mobrewind.api.mimicube.MimicubeRegistry.registerMending(e.effectId);
         BoatRegistry.register(EntityNewBoat.class, EntityNewBoat::getControllingPassenger);
+        org.fentanylsolutions.mobrewind.common.entity.CachalotBoatDestruction.registerSeat(
+            ganymedes01.etfuturum.entities.EntityNewBoatSeat.class,
+            ganymedes01.etfuturum.entities.EntityNewBoatSeat::getBoat);
+        org.fentanylsolutions.mobrewind.common.entity.CachalotBoatDestruction
+            .register(EntityNewBoat.class, EntityNewBoat::getPlankToDrop, EntityNewBoat::removePassengers);
+        org.fentanylsolutions.mobrewind.common.entity.CachalotBoatDestruction.register(
+            ganymedes01.etfuturum.entities.EntityNewBoatWithChest.class,
+            EntityNewBoat::getPlankToDrop,
+            EntityNewBoat::removePassengers);
         if (ModBlocks.SHROOMLIGHT.isEnabled()) org.fentanylsolutions.mobrewind.api.warpedtoad.WarpedToadRegistry
             .registerShroomlight(ModBlocks.SHROOMLIGHT.getItem());
         ganymedes01.etfuturum.api.CompostingRegistry

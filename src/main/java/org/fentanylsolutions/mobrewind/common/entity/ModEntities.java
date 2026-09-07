@@ -67,6 +67,9 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry
+            .registerModEntity(EntityCachalotWhale.class, "cachalot_whale", 52, MobRewind.MODID, 160, 1, true);
+        EntityRegistry.registerModEntity(EntityCachalotEcho.class, "cachalot_echo", 53, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityKangaroo.class, "kangaroo", 51, MobRewind.MODID, 160, 1, true);
         EntityRegistry
             .registerModEntity(EntityTasmanianDevil.class, "tasmanian_devil", 50, MobRewind.MODID, 160, 1, true);
@@ -198,6 +201,15 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableCachalotWhaleSpawning && MobConfig.cachalotWhaleSpawnWeight > 0)
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.cachalot.CachalotRegistry.habitat(b)) EntityRegistry.addSpawn(
+                    EntityCachalotWhale.class,
+                    MobConfig.cachalotWhaleSpawnWeight,
+                    1,
+                    2,
+                    EnumCreatureType.waterCreature,
+                    b);
         if (MobConfig.enableKangarooSpawning && MobConfig.kangarooSpawnWeight > 0)
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (org.fentanylsolutions.mobrewind.api.kangaroo.KangarooRegistry.habitat(b)) EntityRegistry

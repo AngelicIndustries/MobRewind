@@ -74,6 +74,10 @@ public class CommonProxy {
         CrocodileHabitatRegistry.registerDefaults();
         CrocodilePreyRegistry.registerDefaults();
         OrcaBreakableRegistry.registerDefaults();
+        org.fentanylsolutions.mobrewind.api.orca.OrcaPreyRegistry.registerPrey(
+            e -> e instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale
+                && ((org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale) e).isChild());
+        org.fentanylsolutions.mobrewind.common.entity.BeachedCachalotSpawner.register();
         org.fentanylsolutions.mobrewind.api.orca.OrcaPreyRegistry
             .registerPrey(org.fentanylsolutions.mobrewind.common.entity.EntityMoose.class);
         org.fentanylsolutions.mobrewind.common.event.MoosePredatorHandler.register();
@@ -248,6 +252,12 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.KangarooQaCommand kangaroo = new org.fentanylsolutions.mobrewind.common.entity.KangarooQaCommand();
             event.registerServerCommand(kangaroo);
             kangaroo.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.CachalotQaCommand cachalot = new org.fentanylsolutions.mobrewind.common.entity.CachalotQaCommand();
+            event.registerServerCommand(cachalot);
+            cachalot.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.CachalotClientQaCommand cachalotClient = new org.fentanylsolutions.mobrewind.common.entity.CachalotClientQaCommand();
+            event.registerServerCommand(cachalotClient);
+            cachalotClient.registerTickHandler();
             org.fentanylsolutions.mobrewind.common.entity.KangarooWindowQaCommand window = new org.fentanylsolutions.mobrewind.common.entity.KangarooWindowQaCommand();
             event.registerServerCommand(window);
             window.registerTickHandler();

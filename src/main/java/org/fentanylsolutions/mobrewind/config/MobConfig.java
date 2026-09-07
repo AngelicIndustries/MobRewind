@@ -11,6 +11,30 @@ public final class MobConfig {
 
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
+    public static boolean enableCachalotWhaleSpawning = true;
+    @Config.DefaultInt(2)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int cachalotWhaleSpawnWeight = 2;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int cachalotWhaleSpawnRolls = 0;
+    @Config.DefaultBoolean(true)
+    public static boolean cachalotDestruction = true;
+    @Config.DefaultDouble(3)
+    @Config.RangeDouble(min = 0, max = 10)
+    public static double cachalotVolume = 3;
+    @Config.DefaultBoolean(true)
+    public static boolean beachedCachalotWhales = true;
+    @Config.DefaultInt(5)
+    @Config.RangeInt(min = 0, max = 100)
+    public static int beachedCachalotWhaleSpawnChance = 5;
+    @Config.DefaultInt(24000)
+    @Config.RangeInt(min = 0, max = 2147483647)
+    public static int beachedCachalotWhaleSpawnDelay = 24000;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
     public static boolean enableKangarooSpawning = true;
     @Config.DefaultInt(25)
     @Config.RangeInt(min = 0, max = 1000)
