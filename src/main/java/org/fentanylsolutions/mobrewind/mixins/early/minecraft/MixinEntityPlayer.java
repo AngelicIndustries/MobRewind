@@ -12,6 +12,37 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(EntityPlayer.class)
 public abstract class MixinEntityPlayer {
 
+    @org.spongepowered.asm.mixin.Unique
+    private final java.util.ArrayDeque<org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler.DamageFrame> mobrewind$turtleDamageFrames = new java.util.ArrayDeque<>();
+
+    @org.spongepowered.asm.mixin.injection.Inject(method = "damageEntity", at = @At("HEAD"), require = 1)
+    private void mobrewind$turtleBeforeDamage(net.minecraft.util.DamageSource source, float amount,
+        org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        mobrewind$turtleDamageFrames.push(
+            new org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler.DamageFrame(
+                (EntityPlayer) (Object) this));
+    }
+
+    @org.spongepowered.asm.mixin.injection.Inject(method = "damageEntity", at = @At("RETURN"), require = 1)
+    private void mobrewind$turtleAfterDamage(net.minecraft.util.DamageSource source, float amount,
+        org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        mobrewind$turtleDamageFrames.pop()
+            .finish((EntityPlayer) (Object) this, source);
+    }
+
+    @Redirect(
+        method = "damageEntity",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraftforge/common/ISpecialArmor$ArmorProperties;ApplyArmor(Lnet/minecraft/entity/EntityLivingBase;[Lnet/minecraft/item/ItemStack;Lnet/minecraft/util/DamageSource;D)F",
+            remap = false),
+        require = 1)
+    private float mobrewind$turtleArmor(net.minecraft.entity.EntityLivingBase e, net.minecraft.item.ItemStack[] armor,
+        net.minecraft.util.DamageSource source, double damage) {
+        return org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler
+            .applyArmor(e, armor, source, damage);
+    }
+
     @Redirect(
         method = "damageEntity",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/EntityPlayer;setHealth(F)V"),
@@ -69,8 +100,12 @@ public abstract class MixinEntityPlayer {
     private void mobrewind$applyModernBonusKnockback(Entity target, double x, double y, double z) {
         if (target instanceof IModernKnockbackEntity) {
             ((IModernKnockbackEntity) target).mobrewind$applyBonusKnockback(x, z);
-        } else {
-            target.addVelocity(x, y, z);
-        }
+        } else if (target instanceof net.minecraft.entity.EntityLivingBase
+            && org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler
+                .bonusKnockback((net.minecraft.entity.EntityLivingBase) target, x, z)) {
+                    // Scoped modern resistance already applied.
+                } else {
+                    target.addVelocity(x, y, z);
+                }
     }
 }

@@ -15,6 +15,18 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item SNAPPING_TURTLE_SPAWN_EGG = new ItemMobSpawnEgg(
+        "alligator_snapping_turtle",
+        0x6C5C52,
+        0x456926,
+        org.fentanylsolutions.mobrewind.common.entity.EntityAlligatorSnappingTurtle::new);
+    public static final Item SPIKED_SCUTE = new Item().setUnlocalizedName("spiked_scute")
+        .setTextureName("mobrewind:spiked_scute")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    private static final ItemArmor.ArmorMaterial SPIKED_TURTLE_ARMOR = EnumHelper
+        .addArmorMaterial("MOBREWIND_SPIKED_TURTLE", 35, new int[] { 3, 3, 3, 3 }, 30);
+    public static final Item SPIKED_TURTLE_SHELL = new ItemSpikedTurtleShell(SPIKED_TURTLE_ARMOR);
+
     public static final Item CROW_SPAWN_EGG = new ItemMobSpawnEgg(
         "crow",
         0x0D111C,
@@ -299,6 +311,11 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(SNAPPING_TURTLE_SPAWN_EGG, "spawn_egg_alligator_snapping_turtle");
+        GameRegistry.registerItem(SPIKED_SCUTE, "spiked_scute");
+        GameRegistry.registerItem(SPIKED_TURTLE_SHELL, "spiked_turtle_shell");
+        ((ItemMobSpawnEgg) SNAPPING_TURTLE_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.addRecipe(new SpikedTurtleShellRecipe());
         GameRegistry.registerItem(SPECTRE_SPAWN_EGG, "spawn_egg_spectre");
         GameRegistry.registerItem(CROW_SPAWN_EGG, "spawn_egg_crow");
         ((ItemMobSpawnEgg) CROW_SPAWN_EGG).registerDispenserBehavior();

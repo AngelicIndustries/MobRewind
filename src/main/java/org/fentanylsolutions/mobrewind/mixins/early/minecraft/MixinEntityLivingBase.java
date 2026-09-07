@@ -70,9 +70,24 @@ public abstract class MixinEntityLivingBase {
         return (Object) this instanceof org.fentanylsolutions.mobrewind.common.entity.EntityEndergrade ? .003D : legacy;
     }
 
+    @Inject(method = "applyArmorCalculations", at = @At("HEAD"), cancellable = true, require = 1)
+    private void mobrewind$turtleMobArmor(net.minecraft.util.DamageSource source, float damage,
+        org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> ci) {
+        EntityLivingBase e = (EntityLivingBase) (Object) this;
+        if (!(e instanceof net.minecraft.entity.player.EntityPlayer) && !source.isUnblockable()
+            && org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler.wearing(e))
+            ci.setReturnValue(
+                org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler.mobArmor(e, damage));
+    }
+
     @Inject(method = "knockBack", at = @At("HEAD"), cancellable = true, require = 1)
     private void mobrewind$useBoneSerpentAttackKnockback(Entity attacker, float damage, double deltaX, double deltaZ,
         CallbackInfo callback) {
+        if (org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler
+            .knockback((EntityLivingBase) (Object) this, deltaX, deltaZ)) {
+            callback.cancel();
+            return;
+        }
         if (!(attacker instanceof EntityBoneSerpent)) return;
         ((EntityBoneSerpent) attacker).mobrewind$applyAttackKnockback((EntityLivingBase) (Object) this, deltaX, deltaZ);
         callback.cancel();

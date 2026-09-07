@@ -67,6 +67,14 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry.registerModEntity(
+            EntityAlligatorSnappingTurtle.class,
+            "alligator_snapping_turtle",
+            35,
+            MobRewind.MODID,
+            160,
+            1,
+            true);
         EntityRegistry.registerModEntity(EntityCrow.class, "crow", 34, MobRewind.MODID, 160, 1, true);
         org.fentanylsolutions.mobrewind.api.snowleopard.SnowLeopardRegistry.registerPrey(e -> e instanceof EntityCrow);
         org.fentanylsolutions.mobrewind.api.crow.CrowRegistry.registerFearedAnimal(
@@ -172,6 +180,17 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableSnappingTurtleSpawning && MobConfig.snappingTurtleSpawnWeight > 0) {
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.snappingturtle.SnappingTurtleRegistry.habitat(b))
+                    EntityRegistry.addSpawn(
+                        EntityAlligatorSnappingTurtle.class,
+                        MobConfig.snappingTurtleSpawnWeight,
+                        1,
+                        2,
+                        EnumCreatureType.creature,
+                        b);
+        }
         if (MobConfig.enableCrowSpawning && MobConfig.crowSpawnWeight > 0) {
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (org.fentanylsolutions.mobrewind.api.crow.CrowRegistry.habitat(b)) EntityRegistry

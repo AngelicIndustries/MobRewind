@@ -9,6 +9,20 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Enable Alligator Snapping Turtles in Overworld swamps, excluding exact mangrove habitats.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSnappingTurtleSpawning = true;
+    @Config.Comment("Alligator Snapping Turtle spawn weight; groups one to two.")
+    @Config.DefaultInt(20)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int snappingTurtleSpawnWeight = 20;
+    @Config.Comment("Extra 1-in-N Alligator Snapping Turtle spawn roll; 0/1 always pass.")
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int snappingTurtleSpawnRolls = 1;
+
     @Config.Comment("Enable Crows in Overworld plains, forests and taiga; plains exclude savanna.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

@@ -40,7 +40,7 @@ public class EntityAINearestTarget3D extends EntityAITarget {
         @SuppressWarnings({ "rawtypes", "unchecked" })
         List<Entity> entities = (List) taskOwner.worldObj.selectEntitiesWithinAABB(
             targetClass,
-            taskOwner.boundingBox.expand(range, range, range),
+            getTargetableArea(range),
             candidate -> candidate instanceof EntityLivingBase
                 && (selector == null || selector.isEntityApplicable(candidate))
                 && isSuitableTarget((EntityLivingBase) candidate, false));
@@ -54,5 +54,9 @@ public class EntityAINearestTarget3D extends EntityAITarget {
     public void startExecuting() {
         taskOwner.setAttackTarget(target);
         super.startExecuting();
+    }
+
+    protected net.minecraft.util.AxisAlignedBB getTargetableArea(double range) {
+        return taskOwner.boundingBox.expand(range, range, range);
     }
 }
