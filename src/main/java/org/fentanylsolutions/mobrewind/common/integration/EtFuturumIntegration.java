@@ -36,6 +36,16 @@ import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 final class EtFuturumIntegration {
 
     static void register() {
+        org.fentanylsolutions.mobrewind.api.straddler.StraddlerRegistry
+            .registerHabitat(b -> b instanceof ganymedes01.etfuturum.world.nether.biome.BiomeBasaltDeltas);
+        if (ModBlocks.BASALT.isEnabled()) {
+            org.fentanylsolutions.mobrewind.api.straddler.StraddlerRegistry
+                .registerBase((b, m) -> b == ModBlocks.BASALT.get() && (m & 3) == 0);
+            org.fentanylsolutions.mobrewind.api.straddler.StraddlerRegistry
+                .registerBasaltDrop(() -> new net.minecraft.item.ItemStack(ModBlocks.BASALT.get()));
+        }
+        if (ModBlocks.BLACKSTONE.isEnabled()) org.fentanylsolutions.mobrewind.api.straddler.StraddlerRegistry
+            .registerBase((b, m) -> b == ModBlocks.BLACKSTONE.get() && m == 0);
         if (ModBlocks.NETHER_WART.isEnabled())
             org.fentanylsolutions.mobrewind.api.warpedmosco.WarpedMoscoRegistry.registerBreakable(
                 (b, m) -> b == ModBlocks.NETHER_WART.get()

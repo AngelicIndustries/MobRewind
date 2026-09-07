@@ -67,6 +67,9 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry.registerModEntity(EntityStraddler.class, "straddler", 43, MobRewind.MODID, 128, 1, true);
+        EntityRegistry.registerModEntity(EntityStradpole.class, "stradpole", 44, MobRewind.MODID, 96, 1, true);
+        EntityRegistry.registerModEntity(EntityStraddleboard.class, "straddleboard", 45, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityGuster.class, "guster", 38, MobRewind.MODID, 128, 1, true);
         EntityRegistry.registerModEntity(EntitySandShot.class, "sand_shot", 39, MobRewind.MODID, 64, 1, true);
         EntityRegistry.registerModEntity(EntityGust.class, "gust", 40, MobRewind.MODID, 64, 1, true);
@@ -188,6 +191,18 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray()) {
+            if (!org.fentanylsolutions.mobrewind.api.straddler.StraddlerRegistry.habitat(b)) continue;
+            if (MobConfig.enableStraddlerSpawning && MobConfig.straddlerSpawnWeight > 0) EntityRegistry
+                .addSpawn(EntityStraddler.class, MobConfig.straddlerSpawnWeight, 1, 3, EnumCreatureType.monster, b);
+            if (MobConfig.enableStradpoleSpawning && MobConfig.stradpoleSpawnWeight > 0) EntityRegistry.addSpawn(
+                EntityStradpole.class,
+                MobConfig.stradpoleSpawnWeight,
+                1,
+                1,
+                EnumCreatureType.waterCreature,
+                b);
+        }
         if (MobConfig.enableWarpedMoscoSpawning && MobConfig.warpedMoscoSpawnWeight > 0)
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (org.fentanylsolutions.mobrewind.api.warpedmosco.WarpedMoscoRegistry.habitat(b))

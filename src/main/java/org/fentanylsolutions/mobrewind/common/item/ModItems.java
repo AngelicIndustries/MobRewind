@@ -15,6 +15,20 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item STRADDLER_SPAWN_EGG = new ItemMobSpawnEgg(
+        "straddler",
+        0x5D5F6E,
+        0xCDA886,
+        org.fentanylsolutions.mobrewind.common.entity.EntityStraddler::new);
+    public static final Item STRADPOLE_SPAWN_EGG = new ItemMobSpawnEgg(
+        "stradpole",
+        0x5D5F6E,
+        0x576A8B,
+        org.fentanylsolutions.mobrewind.common.entity.EntityStradpole::new);
+    public static final Item STRADDLITE = new ItemStraddlite();
+    public static final Item STRADDLEBOARD = new ItemStraddleboard();
+    public static final Item STRADPOLE_BUCKET = new ItemStradpoleBucket();
+
     public static final Item WARPED_MOSCO_SPAWN_EGG = new ItemMobSpawnEgg(
         "warped_mosco",
         0x322F58,
@@ -362,6 +376,27 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(STRADDLER_SPAWN_EGG, "spawn_egg_straddler");
+        GameRegistry.registerItem(STRADPOLE_SPAWN_EGG, "spawn_egg_stradpole");
+        ((ItemMobSpawnEgg) STRADDLER_SPAWN_EGG).registerDispenserBehavior();
+        ((ItemMobSpawnEgg) STRADPOLE_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(STRADDLITE, "straddlite");
+        GameRegistry.registerItem(STRADDLEBOARD, "straddleboard");
+        GameRegistry.addRecipe(new StraddleboardDyeRecipe());
+        GameRegistry.addRecipe(
+            new net.minecraftforge.oredict.ShapedOreRecipe(
+                new ItemStack(STRADDLEBOARD),
+                " SN",
+                "SNS",
+                "NS ",
+                'S',
+                STRADDLITE,
+                'N',
+                "ingotNetherite"));
+        GameRegistry.registerItem(STRADPOLE_BUCKET, "stradpole_bucket");
+        ((ItemStradpoleBucket) STRADPOLE_BUCKET).registerDispenserBehavior();
+        org.fentanylsolutions.mobrewind.api.straddler.StraddlerRegistry
+            .registerGrowable(s -> s.getItem() == MOSQUITO_LARVA);
         GameRegistry.registerItem(WARPED_MOSCO_SPAWN_EGG, "spawn_egg_warped_mosco");
         ((ItemMobSpawnEgg) WARPED_MOSCO_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(HEMOLYMPH_SAC, "hemolymph_sac");

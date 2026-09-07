@@ -271,6 +271,13 @@ public final class ClientRenderQa {
             if ("raccoon".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) entities.removeIf(
                 entity -> !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityRaccoon)
                     && entity != capFixture);
+            if ("straddler".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 4; i++)
+                    entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityStraddler(mc.theWorld));
+                for (int i = 0; i < 4; i++)
+                    entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityStradpole(mc.theWorld));
+            }
             rock = new org.fentanylsolutions.mobrewind.common.entity.EntityTossedItem(mc.theWorld);
             dart = new org.fentanylsolutions.mobrewind.common.entity.EntityTossedItem(mc.theWorld);
             dart.setDart(true);
@@ -304,6 +311,15 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityStraddler) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityStraddler m = (org.fentanylsolutions.mobrewind.common.entity.EntityStraddler) entity;
+                    m.setAnimation(org.fentanylsolutions.mobrewind.common.entity.EntityStraddler.ANIMATION_LAUNCH);
+                    m.setAnimationTick((ticks + entities.indexOf(m) * 7) % 30);
+                }
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityStradpole) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityStradpole p = (org.fentanylsolutions.mobrewind.common.entity.EntityStradpole) entity;
+                    p.swimPitch = p.prevSwimPitch = (entities.indexOf(p) - 5) * 20;
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityWarpedMosco) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityWarpedMosco m = (org.fentanylsolutions.mobrewind.common.entity.EntityWarpedMosco) entity;
                     int i = entities.indexOf(m);
@@ -656,7 +672,26 @@ public final class ClientRenderQa {
                     GL11.glRotatef(25, 1, 0, 0);
                     GL11.glRotatef(35, 0, 1, 0);
                     net.minecraft.client.renderer.RenderHelper.enableStandardItemLighting();
-                    if ("warped_mosco".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                    if ("straddler".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                        if (n == 0) {
+                            org.fentanylsolutions.mobrewind.common.entity.EntityStraddleboard board = new org.fentanylsolutions.mobrewind.common.entity.EntityStraddleboard(
+                                mc.theWorld);
+                            board.ticksExisted = ticks;
+                            board.setDefaultColor(ticks < 60);
+                            board.setColor(ticks < 120 ? 0xB02E26 : 0x3C44AA);
+                            board.prevBoardRot = (float) Math.sin(ticks * .07) * 25;
+                            board.setBoardRot(board.prevBoardRot);
+                            net.minecraft.client.renderer.entity.RenderManager.instance.getEntityRenderObject(board)
+                                .doRender(board, 0, 0, 0, 0, partial);
+                        } else {
+                            mc.getTextureManager()
+                                .bindTexture(net.minecraft.client.renderer.texture.TextureMap.locationBlocksTexture);
+                            new net.minecraft.client.renderer.RenderBlocks().renderBlockAsItem(
+                                org.fentanylsolutions.mobrewind.common.block.ModBlocks.STRADDLITE_BLOCK,
+                                0,
+                                1);
+                        }
+                    } else if ("warped_mosco".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                         org.fentanylsolutions.mobrewind.common.entity.EntityHemolymph shot = new org.fentanylsolutions.mobrewind.common.entity.EntityHemolymph(
                             mc.theWorld);
                         net.minecraft.client.renderer.entity.RenderManager.instance.getEntityRenderObject(shot)
@@ -720,11 +755,13 @@ public final class ClientRenderQa {
                 }
                 drawCenteredString(
                     fontRendererObj,
-                    "warped_mosco".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
-                        ? (n == 0 ? "Hemolymph / Full blaster" : "Empty blaster / Sac")
-                        : "guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
-                            ? (n == 0 ? "Gust / Sand Shot" : "Gustmaker")
-                            : n == 0 ? "Rock / Ancient Dart" : "Banana Peel",
+                    "straddler".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                        ? (n == 0 ? "Straddleboard / dye" : "Straddlite / lava bucket")
+                        : "warped_mosco".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                            ? (n == 0 ? "Hemolymph / Full blaster" : "Empty blaster / Sac")
+                            : "guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                                ? (n == 0 ? "Gust / Sand Shot" : "Gustmaker")
+                                : n == 0 ? "Rock / Ancient Dart" : "Banana Peel",
                     cx,
                     cy - 10,
                     0xFFFFFF);
@@ -791,6 +828,34 @@ public final class ClientRenderQa {
                     } catch (Throwable t) {
                         errors++;
                         if (errors < 10) MobRewind.LOG.error("[ClientRenderQA] Guster item GUI", t);
+                    } finally {
+                        icons.restore();
+                    }
+                }
+                if ("straddler".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                    com.geckolib.renderer.base.GlStateSnapshot icons = com.geckolib.renderer.base.GlStateSnapshot
+                        .capture();
+                    try {
+                        net.minecraft.item.ItemStack icon = new net.minecraft.item.ItemStack(
+                            n == 0 ? org.fentanylsolutions.mobrewind.common.item.ModItems.STRADDLEBOARD
+                                : org.fentanylsolutions.mobrewind.common.item.ModItems.STRADPOLE_BUCKET);
+                        if (n == 0 && ticks >= 60) org.fentanylsolutions.mobrewind.common.item.ItemStraddleboard
+                            .setColor(icon, ticks < 120 ? 0xB02E26 : 0x3C44AA);
+                        net.minecraft.client.renderer.entity.RenderItem itemRenderer = new net.minecraft.client.renderer.entity.RenderItem();
+                        itemRenderer.renderItemAndEffectIntoGUI(
+                            fontRendererObj,
+                            mc.getTextureManager(),
+                            icon,
+                            cx + 38,
+                            cy - 45);
+                        renders++;
+                        if (GL11.glGetError() != GL11.GL_NO_ERROR) {
+                            errors++;
+                            MobRewind.LOG.error("[ClientRenderQA] Straddler item GL error");
+                        }
+                    } catch (Throwable t) {
+                        errors++;
+                        MobRewind.LOG.error("[ClientRenderQA] Straddler item", t);
                     } finally {
                         icons.restore();
                     }

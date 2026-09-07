@@ -27,6 +27,7 @@ public final class MobRewindNetwork {
         CHANNEL
             .registerMessage(PacketBoneSerpentStruggle.Handler.class, PacketBoneSerpentStruggle.class, 0, Side.SERVER);
         CHANNEL.registerMessage(PacketElephantCharge.Handler.class, PacketElephantCharge.class, 1, Side.SERVER);
+        CHANNEL.registerMessage(PacketStraddleboardJump.Handler.class, PacketStraddleboardJump.class, 2, Side.SERVER);
         FMLCommonHandler.instance()
             .bus()
             .register(new MobRewindNetwork());
@@ -40,6 +41,10 @@ public final class MobRewindNetwork {
         CHANNEL.sendToServer(new PacketElephantCharge());
     }
 
+    public static void requestStraddleboardJump(boolean pressed) {
+        CHANNEL.sendToServer(new PacketStraddleboardJump(pressed));
+    }
+
     @SubscribeEvent
     public void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
@@ -51,7 +56,7 @@ public final class MobRewindNetwork {
     }
 
     static void enqueueServerTask(Runnable task) {
-        if (!SERVER_TASKS.offer(task)) MobRewind.debug("Dropped a Bone Serpent struggle packet: server queue is full");
+        if (!SERVER_TASKS.offer(task)) MobRewind.debug("Dropped a mount-input packet: server queue is full");
     }
 
     private MobRewindNetwork() {}

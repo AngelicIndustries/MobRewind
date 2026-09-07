@@ -45,6 +45,7 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         mixins.add("minecraft.MixinWorldMultipartProjectiles");
         if (FMLLaunchHandler.side()
             .isClient()) {
+            mixins.add("minecraft.client.MixinStandingMountInput");
             mixins.add("minecraft.client.MixinChunkBiomeFallback");
             mixins.add("minecraft.client.MixinRenderGlobalCockroach");
             mixins.add("minecraft.client.MixinEntityRenderer");

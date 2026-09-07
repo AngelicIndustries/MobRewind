@@ -9,6 +9,51 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Enable the four Straddleboard enchantments. Numeric IDs must match between legacy clients and servers.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean straddleboardEnchants = true;
+    @Config.Comment("-1 allocates an unused enchantment slot once and saves it. Do not change IDs in an existing world.")
+    @Config.DefaultInt(-1)
+    @Config.RangeInt(min = -1, max = 255)
+    @Config.RequiresMcRestart
+    public static int straddleJumpEnchantmentId = -1;
+    @Config.DefaultInt(-1)
+    @Config.RangeInt(min = -1, max = 255)
+    @Config.RequiresMcRestart
+    public static int lavawaxEnchantmentId = -1;
+    @Config.DefaultInt(-1)
+    @Config.RangeInt(min = -1, max = 255)
+    @Config.RequiresMcRestart
+    public static int serpentfriendEnchantmentId = -1;
+    @Config.DefaultInt(-1)
+    @Config.RangeInt(min = -1, max = 255)
+    @Config.RequiresMcRestart
+    public static int boardReturnEnchantmentId = -1;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableStraddlerSpawning = true;
+    @Config.DefaultInt(70)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int straddlerSpawnWeight = 70;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int straddlerSpawnRolls = 0;
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableStradpoleSpawning = true;
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int stradpoleSpawnWeight = 10;
+    @Config.DefaultInt(3)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int stradpoleSpawnRolls = 3;
+    @Config.DefaultBoolean(false)
+    public static boolean debugStraddler = false;
+
     @Config.Comment("Warped Mosco's default biome list is empty; exact addon habitat providers can opt in.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

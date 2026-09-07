@@ -114,6 +114,12 @@ public class ClientProxy extends CommonProxy {
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
         RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityStraddler.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderStraddler());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityStradpole.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderStradpole());
+        RenderingRegistry.registerEntityRenderingHandler(
             org.fentanylsolutions.mobrewind.common.entity.EntityGuster.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderGuster());
         RenderingRegistry.registerEntityRenderingHandler(
@@ -210,6 +216,11 @@ public class ClientProxy extends CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.EntityHammerheadShark.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderHammerheadShark());
         BoneSerpentStruggleInput.register();
+        org.fentanylsolutions.mobrewind.client.StraddleboardInput.register();
+        org.fentanylsolutions.mobrewind.client.StraddleboardClientQa.register();
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityStraddleboard.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderStraddleboard());
         ClientRenderQa.register();
         org.fentanylsolutions.mobrewind.client.BloodSprayerClientQa.register();
         org.fentanylsolutions.mobrewind.client.HemolymphClientQa.register();

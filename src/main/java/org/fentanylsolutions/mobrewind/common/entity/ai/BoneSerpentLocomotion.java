@@ -9,6 +9,7 @@ import net.minecraft.util.MathHelper;
 
 import org.fentanylsolutions.mobrewind.common.entity.EntityBoneSerpent;
 import org.fentanylsolutions.mobrewind.common.entity.EntityBoneSerpentPart;
+import org.fentanylsolutions.mobrewind.common.entity.EntityStraddleboard;
 
 /** Server-authoritative locomotion and encounter state for the Bone Serpent. */
 public final class BoneSerpentLocomotion {
@@ -118,13 +119,26 @@ public final class BoneSerpentLocomotion {
             tickDive(null);
             return;
         }
-        if (pathNeedsReplacement() && !chooseGoalAround(serpent.posX, serpent.posZ, 4, 10, false)) {
+        EntityStraddleboard board = serpent.getFriendlyBoard();
+        double centerX = serpent.posX, centerZ = serpent.posZ;
+        if (board != null) {
+            double dx = board.posX - centerX, dz = board.posZ - centerZ;
+            double distance = Math.sqrt(dx * dx + dz * dz);
+            double scale = distance > 12 ? 12 / distance : 1;
+            centerX += dx * scale;
+            centerZ += dz * scale;
+        }
+        if (pathNeedsReplacement()
+            && !chooseGoalAround(centerX, centerZ, board == null ? 4 : 1, board == null ? 10 : 4, false)) {
             dampHorizontalMotion();
             return;
         }
-        followPath(IDLE_SPEED, SWIM_ACCELERATION);
+        if (board != null && serpent.getDistanceSqToEntity(board) < 25) dampHorizontalMotion();
+        else followPath(board == null ? IDLE_SPEED : STALK_SPEED, SWIM_ACCELERATION);
         if (idleBreachCooldown <= 0 && isBodySubmerged() && launchCosmeticBreach()) {
-            idleBreachCooldown = nextIdleBreachCooldown();
+            idleBreachCooldown = board == null ? nextIdleBreachCooldown()
+                : 100 + serpent.getRNG()
+                    .nextInt(300);
         }
     }
 

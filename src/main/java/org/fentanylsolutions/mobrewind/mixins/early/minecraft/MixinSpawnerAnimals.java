@@ -14,6 +14,21 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(SpawnerAnimals.class)
 public abstract class MixinSpawnerAnimals {
 
+    @org.spongepowered.asm.mixin.Shadow
+    private java.util.HashMap<net.minecraft.world.ChunkCoordIntPair, Boolean> eligibleChunksForSpawning;
+
+    @org.spongepowered.asm.mixin.injection.Inject(
+        method = "findChunksForSpawning",
+        at = @At("RETURN"),
+        cancellable = true,
+        require = 1)
+    private void mobrewind$shallowLavaSpawns(net.minecraft.world.WorldServer world, boolean hostile, boolean peaceful,
+        boolean animals, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Integer> callback) {
+        callback.setReturnValue(
+            callback.getReturnValue() + org.fentanylsolutions.mobrewind.common.event.StradpoleSpawnHandler
+                .spawn(world, peaceful, eligibleChunksForSpawning));
+    }
+
     @Redirect(
         method = "performWorldGenSpawning",
         at = @At(

@@ -9,6 +9,7 @@ import cpw.mods.fml.common.registry.GameRegistry;
 public final class ModBlocks {
 
     public static final BlockGustmaker GUSTMAKER = new BlockGustmaker();
+    public static final BlockStraddlite STRADDLITE_BLOCK = new BlockStraddlite();
 
     public static final BlockBananaPeel BANANA_PEEL = new BlockBananaPeel();
 
@@ -20,6 +21,17 @@ public final class ModBlocks {
     public static void register() {
         if (registered) throw new IllegalStateException("Mob Rewind blocks are already registered");
         registered = true;
+        GameRegistry.registerBlock(STRADDLITE_BLOCK, "straddlite_block");
+        GameRegistry.addRecipe(
+            new ItemStack(STRADDLITE_BLOCK),
+            "SSS",
+            "SSS",
+            "SSS",
+            'S',
+            org.fentanylsolutions.mobrewind.common.item.ModItems.STRADDLITE);
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.STRADDLITE, 9),
+            new ItemStack(STRADDLITE_BLOCK));
         GameRegistry.registerBlock(GUSTMAKER, ItemBlockGustmaker.class, "gustmaker");
         GameRegistry.addRecipe(
             new ItemStack(GUSTMAKER),

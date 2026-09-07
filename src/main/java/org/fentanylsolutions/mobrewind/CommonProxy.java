@@ -110,6 +110,7 @@ public class CommonProxy {
     }
 
     public void postInit(FMLPostInitializationEvent event) {
+        org.fentanylsolutions.mobrewind.common.enchantment.StraddleEnchantments.register();
         org.fentanylsolutions.mobrewind.common.item.SnappingTurtleDispenser.register();
         org.fentanylsolutions.mobrewind.common.integration.SealEFRIntegration.register();
         org.fentanylsolutions.mobrewind.api.centipede.CentipedeRegistry
@@ -227,6 +228,9 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.WarpedMoscoQaCommand mosco = new org.fentanylsolutions.mobrewind.common.entity.WarpedMoscoQaCommand();
             event.registerServerCommand(mosco);
             mosco.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.StraddlerQaCommand straddler = new org.fentanylsolutions.mobrewind.common.entity.StraddlerQaCommand();
+            event.registerServerCommand(straddler);
+            straddler.registerTickHandler();
             cockroach.registerTickHandler();
         }
     }

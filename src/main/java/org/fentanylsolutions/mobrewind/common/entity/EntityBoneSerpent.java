@@ -129,7 +129,7 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
 
             @Override
             public boolean isEntityApplicable(Entity entity) {
-                return !MobConfig.neutralBoneSerpents;
+                return !MobConfig.neutralBoneSerpents && !isSerpentFriend(entity);
             }
         };
         targetTasks.addTask(
@@ -152,7 +152,43 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     @Override
     protected void updateAITasks() {
         super.updateAITasks();
+        if (isSerpentFriend(getAttackTarget())) setAttackTarget(null);
         locomotion.tick();
+    }
+
+    private EntityStraddleboard friendlyBoard;
+    private int nextBoardSearch;
+
+    public static boolean isSerpentFriend(Entity entity) {
+        return entity != null && entity.ridingEntity instanceof EntityStraddleboard
+            && !((EntityStraddleboard) entity.ridingEntity).isRemoveLogic()
+            && ((EntityStraddleboard) entity.ridingEntity).shouldSerpentFriend();
+    }
+
+    /** Loaded entities only; refresh the source's 100..249 tick search without introducing a second movement writer. */
+    public EntityStraddleboard getFriendlyBoard() {
+        if (friendlyBoard != null && (friendlyBoard.isRemoveLogic() || friendlyBoard.worldObj != worldObj
+            || friendlyBoard.riddenByEntity == null
+            || !friendlyBoard.riddenByEntity.isEntityAlive()
+            || !friendlyBoard.shouldSerpentFriend()
+            || getDistanceSqToEntity(friendlyBoard) > 40000)) friendlyBoard = null;
+        if (--nextBoardSearch <= 0) {
+            nextBoardSearch = 100 + rand.nextInt(150);
+            double nearest = Double.MAX_VALUE;
+            for (Object value : worldObj
+                .getEntitiesWithinAABB(EntityStraddleboard.class, boundingBox.expand(100, 15, 100))) {
+                EntityStraddleboard board = (EntityStraddleboard) value;
+                double distance = getDistanceSqToEntity(board);
+                if (!board.isRemoveLogic() && board.riddenByEntity != null
+                    && board.riddenByEntity.isEntityAlive()
+                    && board.shouldSerpentFriend()
+                    && distance < nearest) {
+                    nearest = distance;
+                    friendlyBoard = board;
+                }
+            }
+        }
+        return friendlyBoard;
     }
 
     @Override
@@ -436,6 +472,7 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
 
     @Override
     public boolean attackEntityAsMob(Entity target) {
+        if (isSerpentFriend(target)) return false;
         boolean hit = super.attackEntityAsMob(target);
         if (!hit || worldObj.isRemote) return hit;
 

@@ -274,5 +274,7 @@
   "entity.soul_vulture.ambient": {"category":"neutral","sounds":["mobrewind:soul_vulture_idle_0","mobrewind:soul_vulture_idle_1","mobrewind:soul_vulture_idle_2"]},
   "entity.soul_vulture.hurt": {"category":"neutral","sounds":["mobrewind:soul_vulture_hurt_0","mobrewind:soul_vulture_hurt_1"]},
   "guster_idle": {"category":"hostile","sounds":["mobrewind:guster_idle_0","mobrewind:guster_idle_1","mobrewind:guster_idle_2","mobrewind:guster_idle_3"]},
-  "guster_hurt": {"category":"hostile","sounds":["mobrewind:guster_hurt_0","mobrewind:guster_hurt_1"]}
+  "guster_hurt": {"category":"hostile","sounds":["mobrewind:guster_hurt_0","mobrewind:guster_hurt_1"]},
+  "straddler_idle": {"category":"hostile","sounds":["mobrewind:straddler_idle_0","mobrewind:straddler_idle_1","mobrewind:straddler_idle_2"]},
+  "straddler_hurt": {"category":"hostile","sounds":["mobrewind:straddler_hurt_0","mobrewind:straddler_hurt_1"]}
 }
