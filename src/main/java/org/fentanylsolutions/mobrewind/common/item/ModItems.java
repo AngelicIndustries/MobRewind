@@ -15,6 +15,30 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item WARPED_MOSCO_SPAWN_EGG = new ItemMobSpawnEgg(
+        "warped_mosco",
+        0x322F58,
+        0x5B5EF1,
+        org.fentanylsolutions.mobrewind.common.entity.EntityWarpedMosco::new);
+    public static final Item HEMOLYMPH_SAC = new Item().setUnlocalizedName("hemolymph_sac")
+        .setTextureName("mobrewind:hemolymph_sac")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item WARPED_MUSCLE = new Item().setUnlocalizedName("warped_muscle")
+        .setTextureName("mobrewind:warped_muscle")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item WARPED_MIXTURE = new Item() {
+
+        @Override
+        public net.minecraft.item.EnumRarity getRarity(ItemStack s) {
+            return net.minecraft.item.EnumRarity.rare;
+        }
+    }.setUnlocalizedName("warped_mixture")
+        .setTextureName("mobrewind:warped_mixture")
+        .setMaxStackSize(1)
+        .setContainerItem(Items.glass_bottle)
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item HEMOLYMPH_BLASTER = new ItemHemolymphBlaster();
+
     public static final Item GUSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "guster",
         0xF8D49A,
@@ -338,6 +362,28 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(WARPED_MOSCO_SPAWN_EGG, "spawn_egg_warped_mosco");
+        ((ItemMobSpawnEgg) WARPED_MOSCO_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(HEMOLYMPH_SAC, "hemolymph_sac");
+        GameRegistry.registerItem(WARPED_MUSCLE, "warped_muscle");
+        GameRegistry.registerItem(WARPED_MIXTURE, "warped_mixture");
+        GameRegistry.registerItem(HEMOLYMPH_BLASTER, "hemolymph_blaster");
+        GameRegistry.addRecipe(
+            new net.minecraftforge.oredict.ShapedOreRecipe(
+                new ItemStack(HEMOLYMPH_BLASTER),
+                "SSS",
+                "CBP",
+                "M  ",
+                'S',
+                HEMOLYMPH_SAC,
+                'C',
+                MIMICREAM,
+                'B',
+                new ItemStack(BLOOD_SPRAYER, 1, 32767),
+                'P',
+                MOSQUITO_PROBOSCIS,
+                'M',
+                WARPED_MUSCLE));
         GameRegistry.registerItem(GUSTER_SPAWN_EGG, "spawn_egg_guster");
         ((ItemMobSpawnEgg) GUSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(GUSTER_EYE, "guster_eye");

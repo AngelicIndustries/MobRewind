@@ -20,5 +20,8 @@ public abstract class MixinPlayerControllerSprayer {
         CallbackInfoReturnable<Boolean> cir) {
         if (stack != null && stack.getItem() instanceof ItemBloodSprayer && ItemBloodSprayer.isReloading(player))
             cir.setReturnValue(false);
+        if (stack != null && stack.getItem() instanceof org.fentanylsolutions.mobrewind.common.item.ItemHemolymphBlaster
+            && org.fentanylsolutions.mobrewind.common.item.ItemHemolymphBlaster.isReloading(player))
+            cir.setReturnValue(false);
     }
 }

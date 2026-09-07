@@ -212,6 +212,11 @@ public final class ClientRenderQa {
                 for (int i = 0; i < 8; i++)
                     entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityMungus(mc.theWorld));
             }
+            if ("warped_mosco".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 8; i++)
+                    entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityWarpedMosco(mc.theWorld));
+            }
             if ("guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                 entities.clear();
                 for (int i = 0; i < 6; i++) {
@@ -299,6 +304,18 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityWarpedMosco) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityWarpedMosco m = (org.fentanylsolutions.mobrewind.common.entity.EntityWarpedMosco) entity;
+                    int i = entities.indexOf(m);
+                    m.prevLeftFlyProgress = m.flyLeftProgress = i == 6 ? 5 : 0;
+                    m.prevFlyRightProgress = m.flyRightProgress = i == 7 ? 5 : 0;
+                    m.setAnimation(
+                        i > 0 && i < 6 ? m.getAnimations()[i - 1]
+                            : org.fentanylsolutions.mobrewind.common.entity.EntityWarpedMosco.NO_ANIMATION);
+                    if (i > 0 && i < 6) m.setAnimationTick(
+                        ticks % m.getAnimation()
+                            .getDuration());
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityMantisShrimp) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityMantisShrimp m = (org.fentanylsolutions.mobrewind.common.entity.EntityMantisShrimp) entity;
                     int i = entities.indexOf(m);
@@ -639,7 +656,12 @@ public final class ClientRenderQa {
                     GL11.glRotatef(25, 1, 0, 0);
                     GL11.glRotatef(35, 0, 1, 0);
                     net.minecraft.client.renderer.RenderHelper.enableStandardItemLighting();
-                    if ("guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                    if ("warped_mosco".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                        org.fentanylsolutions.mobrewind.common.entity.EntityHemolymph shot = new org.fentanylsolutions.mobrewind.common.entity.EntityHemolymph(
+                            mc.theWorld);
+                        net.minecraft.client.renderer.entity.RenderManager.instance.getEntityRenderObject(shot)
+                            .doRender(shot, 0, 0, 0, 0, partial);
+                    } else if ("guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                         if (n == 0) {
                             org.fentanylsolutions.mobrewind.common.entity.EntityGust gust = new org.fentanylsolutions.mobrewind.common.entity.EntityGust(
                                 mc.theWorld);
@@ -698,12 +720,50 @@ public final class ClientRenderQa {
                 }
                 drawCenteredString(
                     fontRendererObj,
-                    "guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
-                        ? (n == 0 ? "Gust / Sand Shot" : "Gustmaker")
-                        : n == 0 ? "Rock / Ancient Dart" : "Banana Peel",
+                    "warped_mosco".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                        ? (n == 0 ? "Hemolymph / Full blaster" : "Empty blaster / Sac")
+                        : "guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                            ? (n == 0 ? "Gust / Sand Shot" : "Gustmaker")
+                            : n == 0 ? "Rock / Ancient Dart" : "Banana Peel",
                     cx,
                     cy - 10,
                     0xFFFFFF);
+                if ("warped_mosco".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                    com.geckolib.renderer.base.GlStateSnapshot itemState = com.geckolib.renderer.base.GlStateSnapshot
+                        .capture();
+                    try {
+                        net.minecraft.item.ItemStack gun = new net.minecraft.item.ItemStack(
+                            org.fentanylsolutions.mobrewind.common.item.ModItems.HEMOLYMPH_BLASTER,
+                            1,
+                            n == 0 ? 0 : 149);
+                        net.minecraft.client.renderer.entity.RenderItem items = new net.minecraft.client.renderer.entity.RenderItem();
+                        GL11.glPushMatrix();
+                        try {
+                            GL11.glTranslatef(cx - 45, cy - 64, 0);
+                            GL11.glScalef(3, 3, 3);
+                            items.renderItemAndEffectIntoGUI(fontRendererObj, mc.getTextureManager(), gun, 0, 0);
+                        } finally {
+                            GL11.glPopMatrix();
+                        }
+                        items.renderItemAndEffectIntoGUI(
+                            fontRendererObj,
+                            mc.getTextureManager(),
+                            new net.minecraft.item.ItemStack(
+                                org.fentanylsolutions.mobrewind.common.item.ModItems.HEMOLYMPH_SAC),
+                            cx + 30,
+                            cy - 50);
+                        renders += 2;
+                        if (GL11.glGetError() != GL11.GL_NO_ERROR) {
+                            errors++;
+                            MobRewind.LOG.error("[ClientRenderQA] Mosco item GL error");
+                        }
+                    } catch (Throwable t) {
+                        errors++;
+                        if (errors < 10) MobRewind.LOG.error("[ClientRenderQA] Mosco item", t);
+                    } finally {
+                        itemState.restore();
+                    }
+                }
                 if (n == 1 && "guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                     com.geckolib.renderer.base.GlStateSnapshot icons = com.geckolib.renderer.base.GlStateSnapshot
                         .capture();

@@ -650,6 +650,12 @@ public final class MungusQaCommand extends CommandBase {
             e.setCanceled(true);
     }
 
+    @SubscribeEvent
+    public void converted(org.fentanylsolutions.mobrewind.api.warpedmosco.WarpedMoscoEvent event) {
+        if (event.kind == org.fentanylsolutions.mobrewind.api.warpedmosco.WarpedMoscoEvent.Kind.CONVERT
+            && owned.contains(event.target)) owned.add(event.mosco);
+    }
+
     private void cleanup() {
         for (Entity e : owned) e.setDead();
         owned.clear();

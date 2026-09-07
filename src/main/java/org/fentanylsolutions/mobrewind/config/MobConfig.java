@@ -9,6 +9,20 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Warped Mosco's default biome list is empty; exact addon habitat providers can opt in.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableWarpedMoscoSpawning = true;
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int warpedMoscoSpawnWeight = 1;
+    @Config.DefaultInt(1000)
+    @Config.RangeInt(min = 0, max = Integer.MAX_VALUE)
+    public static int warpedMoscoSpawnRolls = 1000;
+    @Config.DefaultBoolean(false)
+    public static boolean debugWarpedMosco = false;
+
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
     public static boolean enableGusterSpawning = true;

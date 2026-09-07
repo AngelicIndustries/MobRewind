@@ -9,7 +9,8 @@ public final class BloodSprayerStackSync {
 
     public static ItemStack reconcile(ItemStack current, ItemStack incoming) {
         if (current != null && incoming != null
-            && current.getItem() instanceof ItemBloodSprayer
+            && (current.getItem() instanceof ItemBloodSprayer
+                || current.getItem() instanceof org.fentanylsolutions.mobrewind.common.item.ItemHemolymphBlaster)
             && current.getItem() == incoming.getItem()
             && current.stackSize == incoming.stackSize
             && ItemStack.areItemStackTagsEqual(current, incoming)) {

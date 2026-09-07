@@ -71,6 +71,7 @@ public class EntityCrimsonMosquito extends EntityMob {
     private int shotsFiredForQa;
     private int drinkTime;
     private int loopSoundTick;
+    private int sickTicks;
     private boolean landing;
     private boolean traceFlying;
     private boolean traceRiding;
@@ -165,6 +166,15 @@ public class EntityCrimsonMosquito extends EntityMob {
             updateLoopSound();
         }
         updateScale();
+        if (!worldObj.isRemote && isSick()) {
+            sickTicks = Math.min(180, sickTicks + 1);
+            if (ridingEntity == null) setAttackTarget(null);
+            if (sickTicks > 100) {
+                setShrinking(false);
+                setMosquitoScale(Math.min(1.915F, getMosquitoScale() + .015F));
+                if (sickTicks > 160) WarpedMoscoWorldActions.convert(this);
+            }
+        }
         traceTick();
     }
 
@@ -194,13 +204,13 @@ public class EntityCrimsonMosquito extends EntityMob {
         ++drinkTime;
         if (drinkTime % DRINK_INTERVAL == 0 && !isDead) {
             boolean warped = org.fentanylsolutions.mobrewind.config.MobConfig.warpedMoscoTransformation
-                && mount instanceof EntityMungus
-                && ((EntityMungus) mount).fullyWarped();
+                && (mount instanceof EntityMungus && ((EntityMungus) mount).fullyWarped()
+                    || org.fentanylsolutions.mobrewind.api.warpedmosco.WarpedMoscoRegistry.triggers(mount));
             float healthBefore = mount.getHealth() + mount.getAbsorptionAmount();
             if (mount.attackEntityFrom(DamageSource.causeMobDamage(this), warped ? 7 : 2)
                 && mount.getHealth() + mount.getAbsorptionAmount() < healthBefore) {
                 if (warped) {
-                    ((EntityMungus) mount).disableExplosion();
+                    if (mount instanceof EntityMungus) ((EntityMungus) mount).disableExplosion();
                     setSick(true);
                     setFlying(false);
                     flightTicks = -150 - rand.nextInt(200);
@@ -505,6 +515,7 @@ public class EntityCrimsonMosquito extends EntityMob {
         nbt.setBoolean("Shrinking", isShrinking());
         nbt.setBoolean("IsFromFly", isFromFly());
         nbt.setBoolean("Sick", isSick());
+        nbt.setInteger("SickTicks", sickTicks);
     }
 
     @Override
@@ -521,6 +532,7 @@ public class EntityCrimsonMosquito extends EntityMob {
         setShrinking(nbt.getBoolean("Shrinking"));
         setFromFly(nbt.getBoolean("IsFromFly"));
         setSick(nbt.getBoolean("Sick"));
+        sickTicks = MathHelper.clamp_int(nbt.getInteger("SickTicks"), 0, 180);
     }
 
     public boolean isFlying() {
@@ -571,7 +583,43 @@ public class EntityCrimsonMosquito extends EntityMob {
     }
 
     public void setSick(boolean value) {
+        if (!value) sickTicks = 0;
         setStateFlag(FLAG_SICK, value);
+    }
+
+    public int getSickTicks() {
+        return sickTicks;
+    }
+
+    @Override
+    public boolean interact(EntityPlayer player) {
+        net.minecraft.item.ItemStack held = player.getHeldItem();
+        if (!isSick() && held != null
+            && held.getItem() == org.fentanylsolutions.mobrewind.common.item.ModItems.WARPED_MIXTURE) {
+            if (!worldObj.isRemote) {
+                entityDropItem(new net.minecraft.item.ItemStack(net.minecraft.init.Items.glass_bottle), 0);
+                setSick(true);
+                if (!player.capabilities.isCreativeMode && --held.stackSize <= 0)
+                    player.inventory.setInventorySlotContents(player.inventory.currentItem, null);
+            }
+            return true;
+        }
+        return super.interact(player);
+    }
+
+    @Override
+    @cpw.mods.fml.relauncher.SideOnly(cpw.mods.fml.relauncher.Side.CLIENT)
+    public void handleHealthUpdate(byte state) {
+        if (state == 79) {
+            for (int i = 0; i < 27; i++) worldObj.spawnParticle(
+                "explode",
+                posX + (rand.nextDouble() - .5) * 3.2,
+                posY + rand.nextDouble() * 3.4,
+                posZ + (rand.nextDouble() - .5) * 3.2,
+                rand.nextGaussian() * .02,
+                rand.nextGaussian() * .02,
+                rand.nextGaussian() * .02);
+        } else super.handleHealthUpdate(state);
     }
 
     public float getMosquitoScale() {

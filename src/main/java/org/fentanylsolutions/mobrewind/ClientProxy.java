@@ -42,6 +42,19 @@ import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 public class ClientProxy extends CommonProxy {
 
     @Override
+    public void spawnHemolymphParticle(double x, double y, double z, double mx, double my, double mz) {
+        Minecraft.getMinecraft().effectRenderer.addEffect(
+            new org.fentanylsolutions.mobrewind.client.particle.HemolymphFX(
+                Minecraft.getMinecraft().theWorld,
+                x,
+                y,
+                z,
+                mx,
+                my,
+                mz));
+    }
+
+    @Override
     public void spawnGusterParticle(boolean spin, int variant, double x, double y, double z, double mx, double my,
         double mz) {
         Minecraft.getMinecraft().effectRenderer.addEffect(
@@ -103,6 +116,15 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(
             org.fentanylsolutions.mobrewind.common.entity.EntityGuster.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderGuster());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityWarpedMosco.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderWarpedMosco());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityHemolymph.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderHemolymph());
+        net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
+            org.fentanylsolutions.mobrewind.common.item.ModItems.HEMOLYMPH_BLASTER,
+            new org.fentanylsolutions.mobrewind.client.render.HemolymphBlasterRenderer());
         RenderingRegistry.registerEntityRenderingHandler(
             org.fentanylsolutions.mobrewind.common.entity.EntityGust.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderGust());
@@ -190,6 +212,7 @@ public class ClientProxy extends CommonProxy {
         BoneSerpentStruggleInput.register();
         ClientRenderQa.register();
         org.fentanylsolutions.mobrewind.client.BloodSprayerClientQa.register();
+        org.fentanylsolutions.mobrewind.client.HemolymphClientQa.register();
         RenderingRegistry.registerEntityRenderingHandler(
             org.fentanylsolutions.mobrewind.common.entity.EntityLobster.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderLobster());

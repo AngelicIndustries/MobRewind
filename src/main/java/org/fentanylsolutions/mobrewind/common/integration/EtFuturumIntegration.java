@@ -36,6 +36,11 @@ import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 final class EtFuturumIntegration {
 
     static void register() {
+        if (ModBlocks.NETHER_WART.isEnabled())
+            org.fentanylsolutions.mobrewind.api.warpedmosco.WarpedMoscoRegistry.registerBreakable(
+                (b, m) -> b == ModBlocks.NETHER_WART.get()
+                    && (m == 0 && ganymedes01.etfuturum.configuration.configs.ConfigBlocksItems.enableNetherwartBlock
+                        || m == 1 && ganymedes01.etfuturum.configuration.configs.ConfigExperiments.enableWarpedBlocks));
         if (ModBlocks.NETHER_FUNGUS.isEnabled() && ModBlocks.NYLIUM.isEnabled()) {
             for (int i = 0; i < 2; i++) {
                 final int meta = i;

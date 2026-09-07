@@ -25,6 +25,9 @@ public abstract class MixinItemRendererSprayer {
             target = "Lnet/minecraft/item/ItemStack;getItemUseAction()Lnet/minecraft/item/EnumAction;"),
         require = 2)
     private EnumAction mobrewind$skipSprayerBowCharge(EnumAction action) {
-        return itemToRender != null && itemToRender.getItem() instanceof ItemBloodSprayer ? EnumAction.none : action;
+        return itemToRender != null && (itemToRender.getItem() instanceof ItemBloodSprayer
+            || itemToRender.getItem() instanceof org.fentanylsolutions.mobrewind.common.item.ItemHemolymphBlaster)
+                ? EnumAction.none
+                : action;
     }
 }

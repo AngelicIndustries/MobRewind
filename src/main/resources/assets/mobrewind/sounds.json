@@ -1,4 +1,6 @@
 {
+  "warped_mosco_idle":{"category":"hostile","sounds":["mobrewind:warped_mosco_idle_0","mobrewind:warped_mosco_idle_1","mobrewind:warped_mosco_idle_2"]},
+  "warped_mosco_hurt":{"category":"hostile","sounds":["mobrewind:warped_mosco_hurt_0","mobrewind:warped_mosco_hurt_1","mobrewind:warped_mosco_hurt_2"]},
   "mantis_shrimp_hurt":{"category":"neutral","sounds":["mobrewind:mantis_shrimp_hurt_0","mobrewind:mantis_shrimp_hurt_1"]},
   "mantis_shrimp_snap":{"category":"neutral","sounds":["mobrewind:mantis_shrimp_snap_0","mobrewind:mantis_shrimp_snap_1","mobrewind:mantis_shrimp_snap_2"]},
   "mungus_idle":{"category":"neutral","sounds":["mobrewind:mungus_idle_0","mobrewind:mungus_idle_1","mobrewind:mungus_idle_2"]},
