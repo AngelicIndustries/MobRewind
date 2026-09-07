@@ -64,7 +64,7 @@ public final class MobRewindNetwork {
         }
     }
 
-    static void enqueueServerTask(Runnable task) {
+    public static void enqueueServerTask(Runnable task) {
         if (!SERVER_TASKS.offer(task)) MobRewind.debug("Dropped a mount-input packet: server queue is full");
     }
 

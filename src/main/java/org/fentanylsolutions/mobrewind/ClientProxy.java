@@ -137,6 +137,10 @@ public class ClientProxy extends CommonProxy {
         org.fentanylsolutions.mobrewind.client.FalconryClient.register();
         org.fentanylsolutions.mobrewind.client.BaldEagleClientQa.register();
         org.fentanylsolutions.mobrewind.client.TigerClientQa.register();
+        org.fentanylsolutions.mobrewind.client.HawkClientQa.register();
+        cpw.mods.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityTarantulaHawk.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderTarantulaHawk());
         net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
             org.fentanylsolutions.mobrewind.common.item.ModItems.FALCONRY_GLOVE,
             new org.fentanylsolutions.mobrewind.client.render.FalconryGloveRenderer());

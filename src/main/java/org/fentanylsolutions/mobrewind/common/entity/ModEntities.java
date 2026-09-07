@@ -71,6 +71,8 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntityBaldEagle.class, "bald_eagle", 57, MobRewind.MODID, 224, 1, true);
         EntityRegistry.registerModEntity(EntityTiger.class, "tiger", 58, MobRewind.MODID, 160, 1, true);
         EntityRegistry
+            .registerModEntity(EntityTarantulaHawk.class, "tarantula_hawk", 59, MobRewind.MODID, 160, 1, true);
+        EntityRegistry
             .registerModEntity(EntityEnderiophageRocket.class, "enderiophage_rocket", 56, MobRewind.MODID, 96, 1, true);
         EntityRegistry
             .registerModEntity(EntityCachalotWhale.class, "cachalot_whale", 52, MobRewind.MODID, 160, 1, true);
@@ -552,6 +554,18 @@ public final class ModEntities {
             MobRewind.LOG.info(
                 "Tiger exact bamboo/cherry habitat providers resolved {} biomes; ordinary jungles excluded",
                 biomes.size());
+        }
+        if (MobConfig.enableTarantulaHawkSpawning && MobConfig.tarantulaHawkSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.tarantulahawk.TarantulaHawkRegistry.habitat(b)) biomes.add(b);
+            EntityRegistry.addSpawn(
+                EntityTarantulaHawk.class,
+                MobConfig.tarantulaHawkSpawnWeight,
+                1,
+                1,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
         }
         if (MobConfig.enableRattlesnakeSpawning && MobConfig.rattlesnakeSpawnWeight > 0) {
             List<BiomeGenBase> biomes = new ArrayList<>();

@@ -97,6 +97,11 @@ public class CommonProxy {
         org.fentanylsolutions.mobrewind.common.block.EnderiophageWorldData.register();
         org.fentanylsolutions.mobrewind.common.entity.BaldEagleDeliveries.register();
         org.fentanylsolutions.mobrewind.common.entity.TigerDeliveries.register();
+        org.fentanylsolutions.mobrewind.common.entity.TarantulaHawkWorldData.register();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS
+            .register(new org.fentanylsolutions.mobrewind.common.effect.HawkStingLifecycle());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS
+            .register(new org.fentanylsolutions.mobrewind.common.event.TarantulaHawkEvents());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS
             .register(new org.fentanylsolutions.mobrewind.common.event.TigerEvents());
         org.fentanylsolutions.mobrewind.common.entity.FalconryChunkLease.register();
@@ -281,6 +286,12 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.TigerQaCommand tigerQa = new org.fentanylsolutions.mobrewind.common.entity.TigerQaCommand();
             event.registerServerCommand(tigerQa);
             tigerQa.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.TarantulaHawkQaCommand hawkQa = new org.fentanylsolutions.mobrewind.common.entity.TarantulaHawkQaCommand();
+            event.registerServerCommand(hawkQa);
+            hawkQa.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.HawkClientQaCommand hawkClient = new org.fentanylsolutions.mobrewind.common.entity.HawkClientQaCommand();
+            event.registerServerCommand(hawkClient);
+            hawkClient.registerTickHandler();
             org.fentanylsolutions.mobrewind.common.entity.TigerClientQaCommand tigerClient = new org.fentanylsolutions.mobrewind.common.entity.TigerClientQaCommand();
             event.registerServerCommand(tigerClient);
             tigerClient.registerTickHandler();

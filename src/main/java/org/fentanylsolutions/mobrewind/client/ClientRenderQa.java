@@ -379,6 +379,21 @@ public final class ClientRenderQa {
                 for (int i = 0; i < 12; i++)
                     entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityTiger(mc.theWorld));
             }
+            if ("tarantula_hawk".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 12; i++)
+                    entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityTarantulaHawk(mc.theWorld));
+                for (int i = 0; i < 2; i++) {
+                    net.minecraft.client.entity.EntityOtherPlayerMP p = new net.minecraft.client.entity.EntityOtherPlayerMP(
+                        mc.theWorld,
+                        new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "HawkWing" + i));
+                    net.minecraft.item.ItemStack wings = new net.minecraft.item.ItemStack(
+                        org.fentanylsolutions.mobrewind.common.item.ModItems.TARANTULA_HAWK_ELYTRA);
+                    if (i == 1) wings.addEnchantment(net.minecraft.enchantment.Enchantment.unbreaking, 1);
+                    p.setCurrentItemOrArmor(3, wings);
+                    entities.add(p);
+                }
+            }
             if ("kangaroo".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                 entities.clear();
                 for (int i = 0; i < 8; i++) {
@@ -454,6 +469,26 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityTarantulaHawk) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityTarantulaHawk a = (org.fentanylsolutions.mobrewind.common.entity.EntityTarantulaHawk) entity;
+                    int i = entities.indexOf(a);
+                    a.setGrowingAge(i >= 10 ? -24000 : 0);
+                    a.setNether(i % 2 == 1);
+                    a.getDataWatcher()
+                        .updateObject(
+                            20,
+                            (byte) ((i % 2 == 1 ? 2 : 0) | (i == 2 || i == 3 ? 32 : 0) | (i == 8 || i == 9 ? 16 : 0)));
+                    a.prevFlyProgress = a.flyProgress = i >= 2 && i < 6 ? 5 : 0;
+                    a.prevSitProgress = a.sitProgress = i < 2 ? 5 : 0;
+                    a.prevDragProgress = a.dragProgress = i == 6 || i == 7 ? 5 : 0;
+                    a.prevDigProgress = a.digProgress = i == 8 || i == 9 ? 5 : 0;
+                    a.prevAttackProgress = a.attackProgress = state == 2 ? ticks % 6 : 0;
+                    a.setFlyAngle(i % 2 == 0 ? 30 : -30);
+                    a.prevFlyAngle = a.getFlyAngle();
+                }
+                if (entity instanceof net.minecraft.client.entity.EntityOtherPlayerMP
+                    && "tarantula_hawk".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS")))
+                    entity.setSneaking(state == 1);
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityTiger) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityTiger a = (org.fentanylsolutions.mobrewind.common.entity.EntityTiger) entity;
                     int i = entities.indexOf(a);
@@ -758,6 +793,7 @@ public final class ClientRenderQa {
                     head.updateSegments();
                 }
                 if (entity instanceof EntityAgeable
+                    && !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityTarantulaHawk)
                     && !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityTiger)
                     && !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityBaldEagle)
                     && !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityEnderiophage)

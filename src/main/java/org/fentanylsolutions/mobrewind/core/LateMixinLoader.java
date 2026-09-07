@@ -27,6 +27,10 @@ public class LateMixinLoader implements ILateMixinLoader {
         if (loadedMods.contains("etfuturum")) {
             mixins.add("etfuturum.MixinTileEntityNewBrewingStand");
             mixins.add("etfuturum.MixinNewBrewingPotionSlot");
+            mixins.add("etfuturum.MixinHawkElytra");
+            mixins.add("etfuturum.MixinHawkTakeoff");
+            if (cpw.mods.fml.relauncher.FMLLaunchHandler.side()
+                .isClient()) mixins.add("etfuturum.MixinHawkElytraLayer");
         }
         return mixins;
     }

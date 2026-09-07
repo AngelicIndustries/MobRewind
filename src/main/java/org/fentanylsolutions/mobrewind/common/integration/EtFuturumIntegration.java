@@ -36,6 +36,13 @@ import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 final class EtFuturumIntegration {
 
     static void register() {
+        if (ModItems.ELYTRA.isEnabled()) cpw.mods.fml.common.registry.GameRegistry.addRecipe(
+            new ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.TARANTULA_HAWK_ELYTRA),
+            "WEW",
+            'W',
+            org.fentanylsolutions.mobrewind.common.item.ModItems.TARANTULA_HAWK_WING,
+            'E',
+            ModItems.ELYTRA.get());
         if (ModBlocks.END_ROD.isEnabled())
             org.fentanylsolutions.mobrewind.api.enderiophage.EnderiophageRegistry.registerRod(
                 (w, x, y, z) -> w.getBlock(x, y, z) == ModBlocks.END_ROD.get() && w.getBlockMetadata(x, y, z) % 6 < 2);
@@ -78,6 +85,10 @@ final class EtFuturumIntegration {
                 new ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.BOILED_EMU_EGG),
                 .15F);
         if (ModBlocks.BANNER.isEnabled()) try {
+            ganymedes01.etfuturum.api.BannerPatternHelper.addPattern(
+                "mobrewind_new_mexico",
+                "mrnm",
+                new ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.HAWK_BANNER_PATTERN));
             ganymedes01.etfuturum.api.BannerPatternHelper.addPattern(
                 "mobrewind_australia_1",
                 "mrau1",

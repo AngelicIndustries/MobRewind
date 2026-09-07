@@ -15,6 +15,22 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item TARANTULA_HAWK_SPAWN_EGG = new ItemMobSpawnEgg(
+        "tarantula_hawk",
+        0x234763,
+        0xE37B38,
+        org.fentanylsolutions.mobrewind.common.entity.EntityTarantulaHawk::new);
+    public static final Item TARANTULA_HAWK_WING_FRAGMENT = new Item()
+        .setUnlocalizedName("tarantula_hawk_wing_fragment")
+        .setTextureName("mobrewind:tarantula_hawk_wing_fragment")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item TARANTULA_HAWK_WING = new Item().setUnlocalizedName("tarantula_hawk_wing")
+        .setTextureName("mobrewind:tarantula_hawk_wing")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item TARANTULA_HAWK_ELYTRA = new ItemTarantulaHawkElytra(
+        EnumHelper.addArmorMaterial("MOBREWIND_HAWK_ELYTRA", 9, new int[] { 3, 3, 3, 3 }, 5));
+    public static final Item HAWK_BANNER_PATTERN = new ItemHawkBannerPattern();
+
     public static final Item TIGER_SPAWN_EGG = new ItemMobSpawnEgg(
         "tiger",
         0xC7612E,
@@ -490,6 +506,15 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(TARANTULA_HAWK_SPAWN_EGG, "spawn_egg_tarantula_hawk");
+        ((ItemMobSpawnEgg) TARANTULA_HAWK_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(TARANTULA_HAWK_WING_FRAGMENT, "tarantula_hawk_wing_fragment");
+        GameRegistry.registerItem(TARANTULA_HAWK_WING, "tarantula_hawk_wing");
+        GameRegistry.registerItem(TARANTULA_HAWK_ELYTRA, "tarantula_hawk_elytra");
+        GameRegistry.registerItem(HAWK_BANNER_PATTERN, "banner_pattern_new_mexico");
+        GameRegistry.addShapelessRecipe(new ItemStack(HAWK_BANNER_PATTERN), Items.paper, TARANTULA_HAWK_WING_FRAGMENT);
+        GameRegistry
+            .addRecipe(new ItemStack(TARANTULA_HAWK_WING), "FFF", "FFF", "FFF", 'F', TARANTULA_HAWK_WING_FRAGMENT);
         GameRegistry.registerItem(ENDERIOPHAGE_SPAWN_EGG, "spawn_egg_enderiophage");
         GameRegistry.registerItem(BALD_EAGLE_SPAWN_EGG, "spawn_egg_bald_eagle");
         GameRegistry.registerItem(TIGER_SPAWN_EGG, "spawn_egg_tiger");

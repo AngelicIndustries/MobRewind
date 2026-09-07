@@ -11,6 +11,23 @@ public final class MobConfig {
 
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
+    public static boolean enableTarantulaHawkSpawning = true;
+    @Config.DefaultInt(6)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int tarantulaHawkSpawnWeight = 6;
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int tarantulaHawkSpawnRolls = 1;
+    @Config.DefaultBoolean(false)
+    public static boolean fireproofTarantulaHawk = false;
+    @Config.DefaultInt(38)
+    @Config.RangeInt(min = 0, max = 127)
+    @Config.RequiresMcRestart
+    public static int debilitatingStingPotionId = 38;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
     public static boolean enableTigerSpawning = true;
     @Config.DefaultInt(30)
     @Config.RangeInt(min = 0, max = 1000)

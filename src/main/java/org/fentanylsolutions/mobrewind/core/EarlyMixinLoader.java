@@ -49,6 +49,7 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         mixins.add("minecraft.MixinFalconryTracking");
         mixins.add("minecraft.MixinTigerFoliage");
         mixins.add("minecraft.MixinTigerVisibility");
+        mixins.add("minecraft.MixinHawkStingMotion");
         if (FMLLaunchHandler.side()
             .isClient()) {
             mixins.add("minecraft.client.MixinStandingMountInput");

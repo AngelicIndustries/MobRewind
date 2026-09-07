@@ -18,6 +18,7 @@ public final class ModEffects {
     public static Potion ENDER_FLU;
     public static Potion TIGERS_BLESSING;
     public static Potion FEAR;
+    public static Potion DEBILITATING_STING;
 
     public static void register() {
         int mightId = MobConfig.orcasMightPotionId;
@@ -61,6 +62,8 @@ public final class ModEffects {
         TIGERS_BLESSING = new PotionTiger(MobConfig.tigersBlessingPotionId, false);
         validateSlot("Fear", MobConfig.fearPotionId);
         FEAR = new PotionTiger(MobConfig.fearPotionId, true);
+        validateSlot("Debilitating Sting", MobConfig.debilitatingStingPotionId);
+        DEBILITATING_STING = new PotionDebilitatingSting(MobConfig.debilitatingStingPotionId);
     }
 
     public static void clearResistedPoison(net.minecraft.entity.EntityLivingBase entity) {
