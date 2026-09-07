@@ -36,6 +36,32 @@ import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 final class EtFuturumIntegration {
 
     static void register() {
+        org.fentanylsolutions.mobrewind.api.emu.EmuRegistry.registerSpawnBase((w, x, y, z) -> {
+            net.minecraft.block.Block b = w.getBlock(x, y, z);
+            int meta = w.getBlockMetadata(x, y, z);
+            return ModBlocks.DEEPSLATE.isEnabled() && b == ModBlocks.DEEPSLATE.get()
+                || ModBlocks.MUD.isEnabled() && b == ModBlocks.MUD.get()
+                || ModBlocks.STONE.isEnabled() && b == ModBlocks.STONE.get() && (meta == 1 || meta == 3 || meta == 5);
+        });
+        ganymedes01.etfuturum.recipes.SmokerRecipes.smelting()
+            .addRecipe(
+                new ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.EMU_EGG),
+                new ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.BOILED_EMU_EGG),
+                .15F);
+        if (ModBlocks.BANNER.isEnabled()) try {
+            ganymedes01.etfuturum.api.BannerPatternHelper.addPattern(
+                "mobrewind_australia_1",
+                "mrau1",
+                new ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.EMU_BANNER_PATTERN));
+            // EFR's public extension API updates enum values(), but its recipes/NEI iterate a separate cached array.
+            // Refresh that cache through Forge's supported enum field writer, retaining every registered pattern.
+            net.minecraftforge.common.util.EnumHelper.setFailsafeFieldValue(
+                ganymedes01.etfuturum.tileentities.TileEntityBanner.EnumBannerPattern.class.getField("VALUES"),
+                null,
+                ganymedes01.etfuturum.tileentities.TileEntityBanner.EnumBannerPattern.values());
+        } catch (Exception ex) {
+            throw new IllegalStateException("EFR banner provider is missing its declared pattern enum", ex);
+        }
         org.fentanylsolutions.mobrewind.api.straddler.StraddlerRegistry
             .registerHabitat(b -> b instanceof ganymedes01.etfuturum.world.nether.biome.BiomeBasaltDeltas);
         if (ModBlocks.BASALT.isEnabled()) {

@@ -7,6 +7,10 @@ import cpw.mods.fml.common.Loader;
 public final class OptionalIntegrations {
 
     public static void register() {
+        if (Loader.isModLoaded("BiomesOPlenty")) org.fentanylsolutions.mobrewind.api.emu.EmuRegistry.registerHabitat(
+            b -> b.getClass()
+                .getName()
+                .equals("biomesoplenty.common.biome.overworld.BiomeGenLushDesert"));
         if (Loader.isModLoaded("etfuturum")) {
             EtFuturumIntegration.register();
             MobRewind.LOG

@@ -15,6 +15,15 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(EntityArrow.class)
 public abstract class MixinEntityArrow {
 
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(
+        method = "onUpdate",
+        at = @At("STORE"),
+        ordinal = 0,
+        require = 1)
+    private net.minecraft.util.MovingObjectPosition mobrewind$emuDodge(net.minecraft.util.MovingObjectPosition hit) {
+        return org.fentanylsolutions.mobrewind.common.event.EmuDefense.impact((Entity) (Object) this, hit);
+    }
+
     @Redirect(
         method = "onUpdate",
         at = @At(

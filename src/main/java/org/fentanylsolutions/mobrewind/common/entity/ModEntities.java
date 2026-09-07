@@ -67,6 +67,8 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry.registerModEntity(EntityEmu.class, "emu", 46, MobRewind.MODID, 160, 1, true);
+        EntityRegistry.registerModEntity(EntityEmuEgg.class, "emu_egg", 47, MobRewind.MODID, 64, 1, true);
         EntityRegistry.registerModEntity(EntityStraddler.class, "straddler", 43, MobRewind.MODID, 128, 1, true);
         EntityRegistry.registerModEntity(EntityStradpole.class, "stradpole", 44, MobRewind.MODID, 96, 1, true);
         EntityRegistry.registerModEntity(EntityStraddleboard.class, "straddleboard", 45, MobRewind.MODID, 160, 1, true);
@@ -191,6 +193,10 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableEmuSpawning && MobConfig.emuSpawnWeight > 0) for (BiomeGenBase b : BiomeGenBase
+            .getBiomeGenArray())
+            if (org.fentanylsolutions.mobrewind.api.emu.EmuRegistry.isHabitat(b))
+                EntityRegistry.addSpawn(EntityEmu.class, MobConfig.emuSpawnWeight, 2, 5, EnumCreatureType.creature, b);
         for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray()) {
             if (!org.fentanylsolutions.mobrewind.api.straddler.StraddlerRegistry.habitat(b)) continue;
             if (MobConfig.enableStraddlerSpawning && MobConfig.straddlerSpawnWeight > 0) EntityRegistry

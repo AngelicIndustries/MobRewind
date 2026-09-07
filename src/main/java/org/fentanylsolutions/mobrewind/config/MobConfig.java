@@ -9,6 +9,23 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableEmuSpawning = true;
+    @Config.DefaultInt(20)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int emuSpawnWeight = 20;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int emuSpawnRolls = 0;
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean emuTargetSkeletons = true;
+    @Config.DefaultDouble(.45)
+    @Config.RangeDouble(min = 0, max = 1)
+    public static double emuPantsDodgeChance = .45;
+
     @Config.Comment("Enable the four Straddleboard enchantments. Numeric IDs must match between legacy clients and servers.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

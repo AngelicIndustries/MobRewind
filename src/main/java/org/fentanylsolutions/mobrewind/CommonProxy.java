@@ -231,6 +231,9 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.StraddlerQaCommand straddler = new org.fentanylsolutions.mobrewind.common.entity.StraddlerQaCommand();
             event.registerServerCommand(straddler);
             straddler.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.EmuQaCommand emu = new org.fentanylsolutions.mobrewind.common.entity.EmuQaCommand();
+            event.registerServerCommand(emu);
+            emu.registerTickHandler();
             cockroach.registerTickHandler();
         }
     }

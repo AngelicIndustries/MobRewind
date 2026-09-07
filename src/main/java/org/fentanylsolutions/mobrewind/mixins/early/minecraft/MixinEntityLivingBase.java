@@ -17,6 +17,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MixinEntityLivingBase {
 
     @org.spongepowered.asm.mixin.injection.ModifyVariable(
+        method = "damageEntity",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/entity/EntityLivingBase;setAbsorptionAmount(F)V",
+            ordinal = 0),
+        argsOnly = true,
+        ordinal = 0,
+        require = 1)
+    private float mobrewind$emuFinalDamage(float damage, net.minecraft.util.DamageSource source, float original) {
+        return org.fentanylsolutions.mobrewind.common.event.EmuDefense
+            .finalDamage((EntityLivingBase) (Object) this, source, damage);
+    }
+
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(
         method = "onDeath",
         at = @At("STORE"),
         ordinal = 0,
@@ -75,7 +89,8 @@ public abstract class MixinEntityLivingBase {
         org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> ci) {
         EntityLivingBase e = (EntityLivingBase) (Object) this;
         if (!(e instanceof net.minecraft.entity.player.EntityPlayer) && !source.isUnblockable()
-            && org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler.wearing(e))
+            && (org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler.wearing(e)
+                || org.fentanylsolutions.mobrewind.common.event.EmuDefense.wearing(e)))
             ci.setReturnValue(
                 org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler.mobArmor(e, damage));
     }

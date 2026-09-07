@@ -114,6 +114,13 @@ public class ClientProxy extends CommonProxy {
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
         RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityEmu.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderEmu());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityEmuEgg.class,
+            new net.minecraft.client.renderer.entity.RenderSnowball(
+                org.fentanylsolutions.mobrewind.common.item.ModItems.EMU_EGG));
+        RenderingRegistry.registerEntityRenderingHandler(
             org.fentanylsolutions.mobrewind.common.entity.EntityStraddler.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderStraddler());
         RenderingRegistry.registerEntityRenderingHandler(

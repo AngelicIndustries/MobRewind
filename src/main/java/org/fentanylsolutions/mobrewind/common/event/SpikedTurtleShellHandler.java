@@ -61,8 +61,8 @@ public final class SpikedTurtleShellHandler {
     }
 
     public static float applyArmor(EntityLivingBase e, ItemStack[] armor, DamageSource source, double damage) {
-        boolean scoped = wearing(e) && !source.isUnblockable();
-        float points = 0, toughness = 1;
+        boolean scoped = (wearing(e) || EmuDefense.wearing(e)) && !source.isUnblockable();
+        float points = 0, toughness = (wearing(e) ? 1 : 0) + (EmuDefense.wearing(e) ? .5F : 0);
         for (ItemStack s : armor) if (s != null) {
             if (s.getItem() instanceof ISpecialArmor) scoped = false;
             if (s.getItem() instanceof ItemArmor) {
@@ -132,7 +132,7 @@ public final class SpikedTurtleShellHandler {
     }
 
     public static float mobArmor(EntityLivingBase e, float damage) {
-        float toughness = 1;
+        float toughness = (wearing(e) ? 1 : 0) + (EmuDefense.wearing(e) ? .5F : 0);
         for (int slot = 1; slot <= 4; slot++) {
             ItemStack s = e.getEquipmentInSlot(slot);
             if (s != null && s.getItem() instanceof ItemArmor

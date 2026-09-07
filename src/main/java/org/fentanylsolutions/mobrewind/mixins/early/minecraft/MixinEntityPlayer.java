@@ -12,6 +12,22 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(EntityPlayer.class)
 public abstract class MixinEntityPlayer {
 
+    // The setter argument is already evaluated: absorption is consumed, then final health damage becomes zero.
+    // Do not cancel damageEntity: every RETURN must still close the existing turtle damage frame.
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(
+        method = "damageEntity",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/entity/player/EntityPlayer;setAbsorptionAmount(F)V",
+            ordinal = 0),
+        argsOnly = true,
+        ordinal = 0,
+        require = 1)
+    private float mobrewind$emuFinalDamage(float damage, net.minecraft.util.DamageSource source, float original) {
+        return org.fentanylsolutions.mobrewind.common.event.EmuDefense
+            .finalDamage((EntityPlayer) (Object) this, source, damage);
+    }
+
     @org.spongepowered.asm.mixin.Unique
     private final java.util.ArrayDeque<org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler.DamageFrame> mobrewind$turtleDamageFrames = new java.util.ArrayDeque<>();
 

@@ -15,6 +15,32 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item EMU_SPAWN_EGG = new ItemMobSpawnEgg(
+        "emu",
+        0x665346,
+        0x3B3938,
+        org.fentanylsolutions.mobrewind.common.entity.EntityEmu::new);
+    public static final Item EMU_EGG = new ItemEmuEgg();
+    public static final Item EMU_FEATHER = new Item() {
+
+        @Override
+        public boolean onEntityItemUpdate(net.minecraft.entity.item.EntityItem e) {
+            ((org.fentanylsolutions.mobrewind.mixins.early.minecraft.AccessorEntity) (Object) e)
+                .mobrewind$setImmuneToFire(true);
+            return false;
+        }
+    }.setUnlocalizedName("emu_feather")
+        .setTextureName("mobrewind:emu_feather")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item BOILED_EMU_EGG = new ItemFood(4, 1F, true).setUnlocalizedName("boiled_emu_egg")
+        .setTextureName("mobrewind:boiled_emu_egg");
+    // Required source recipe material. Survival source arrives with the later kangaroo port.
+    public static final Item KANGAROO_HIDE = new Item().setUnlocalizedName("kangaroo_hide")
+        .setTextureName("mobrewind:kangaroo_hide")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item EMU_LEGGINGS = new ItemEmuLeggings();
+    public static final Item EMU_BANNER_PATTERN = new ItemEmuBannerPattern();
+
     public static final Item STRADDLER_SPAWN_EGG = new ItemMobSpawnEgg(
         "straddler",
         0x5D5F6E,
@@ -376,6 +402,18 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(EMU_SPAWN_EGG, "spawn_egg_emu");
+        ((ItemMobSpawnEgg) EMU_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(EMU_EGG, "emu_egg");
+        ((ItemEmuEgg) EMU_EGG).registerDispenser();
+        GameRegistry.registerItem(EMU_FEATHER, "emu_feather");
+        GameRegistry.registerItem(BOILED_EMU_EGG, "boiled_emu_egg");
+        GameRegistry.registerItem(KANGAROO_HIDE, "kangaroo_hide");
+        GameRegistry.registerItem(EMU_LEGGINGS, "emu_leggings");
+        GameRegistry.registerItem(EMU_BANNER_PATTERN, "banner_pattern_australia_1");
+        GameRegistry.addShapelessRecipe(new ItemStack(EMU_BANNER_PATTERN), Items.paper, EMU_FEATHER);
+        GameRegistry.addRecipe(new ItemStack(EMU_LEGGINGS), "FKF", "K K", "F F", 'F', EMU_FEATHER, 'K', KANGAROO_HIDE);
+        GameRegistry.addSmelting(EMU_EGG, new ItemStack(BOILED_EMU_EGG), .15F);
         GameRegistry.registerItem(STRADDLER_SPAWN_EGG, "spawn_egg_straddler");
         GameRegistry.registerItem(STRADPOLE_SPAWN_EGG, "spawn_egg_stradpole");
         ((ItemMobSpawnEgg) STRADDLER_SPAWN_EGG).registerDispenserBehavior();
