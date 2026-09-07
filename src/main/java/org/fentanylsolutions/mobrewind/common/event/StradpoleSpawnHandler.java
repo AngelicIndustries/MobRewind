@@ -7,7 +7,6 @@ import java.util.Map;
 
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.util.ChunkCoordinates;
-import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraftforge.event.ForgeEventFactory;
@@ -21,8 +20,10 @@ import cpw.mods.fml.common.eventhandler.Event;
 /** Selective lava supplement to the native water loop; same eligible chunks, cap, distances and spawn events. */
 public final class StradpoleSpawnHandler {
 
-    public static int spawn(WorldServer world, boolean peaceful, Map<ChunkCoordIntPair, Boolean> eligible) {
-        if (!peaceful || !MobConfig.enableStradpoleSpawning
+    public static int spawn(WorldServer world, boolean peaceful, Map<?, Boolean> eligible) {
+        if (eligible == null || eligible.isEmpty()
+            || !peaceful
+            || !MobConfig.enableStradpoleSpawning
             || MobConfig.stradpoleSpawnWeight <= 0
             || !world.getGameRules()
                 .getGameRuleBooleanValue("doMobSpawning"))
@@ -30,13 +31,14 @@ public final class StradpoleSpawnHandler {
         int cap = EnumCreatureType.waterCreature.getMaxNumberOfCreature() * eligible.size() / 256;
         int remaining = cap - world.countEntities(EnumCreatureType.waterCreature, true);
         if (remaining <= 0) return 0;
-        List<ChunkCoordIntPair> choices = new ArrayList<>(eligible.keySet());
+        List<?> choices = new ArrayList<>(eligible.keySet());
         Collections.shuffle(choices, world.rand);
         int spawned = 0, checked = 0;
-        for (ChunkCoordIntPair c : choices) {
+        for (Object c : choices) {
             if (Boolean.TRUE.equals(eligible.get(c))) continue;
             if (++checked > 8 || spawned >= remaining) break;
-            int x = c.chunkXPos * 16 + world.rand.nextInt(16), z = c.chunkZPos * 16 + world.rand.nextInt(16);
+            int x = SpawnChunkAccess.chunkX(c) * 16 + world.rand.nextInt(16),
+                z = SpawnChunkAccess.chunkZ(c) * 16 + world.rand.nextInt(16);
             if (!world.blockExists(x, 0, z) || !StraddlerRegistry.habitat(world.getBiomeGenForCoords(x, z))) continue;
             int y = world.rand.nextInt(
                 Math.max(

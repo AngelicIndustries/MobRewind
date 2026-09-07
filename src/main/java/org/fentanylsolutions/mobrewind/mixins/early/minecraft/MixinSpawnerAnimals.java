@@ -6,6 +6,7 @@ import net.minecraft.world.World;
 
 import org.fentanylsolutions.mobrewind.common.entity.EntityCrocodile;
 import org.fentanylsolutions.mobrewind.common.entity.EntitySunbird;
+import org.fentanylsolutions.mobrewind.common.event.SpawnChunkAccess;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -24,9 +25,10 @@ public abstract class MixinSpawnerAnimals {
         require = 1)
     private void mobrewind$shallowLavaSpawns(net.minecraft.world.WorldServer world, boolean hostile, boolean peaceful,
         boolean animals, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Integer> callback) {
+        if (!peaceful) return;
         callback.setReturnValue(
             callback.getReturnValue() + org.fentanylsolutions.mobrewind.common.event.StradpoleSpawnHandler
-                .spawn(world, peaceful, eligibleChunksForSpawning));
+                .spawn(world, peaceful, SpawnChunkAccess.eligible(this, eligibleChunksForSpawning)));
     }
 
     @Redirect(
