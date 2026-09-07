@@ -188,6 +188,20 @@ public final class ClientRenderQa {
                 for (int i = 0; i < 6; i++)
                     entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntitySnowLeopard(mc.theWorld));
             }
+            if ("spectre".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 4; i++) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntitySpectre s = new org.fentanylsolutions.mobrewind.common.entity.EntitySpectre(
+                        mc.theWorld);
+                    if (i % 2 == 1) {
+                        net.minecraft.entity.passive.EntityCow holder = new net.minecraft.entity.passive.EntityCow(
+                            mc.theWorld);
+                        holder.setPosition(0, 2, -3);
+                        s.setLeashedToEntity(holder, false);
+                    }
+                    entities.add(s);
+                }
+            }
             if ("elephant".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                 entities.clear();
                 for (int i = 0; i < 8; i++) {
@@ -248,6 +262,10 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySpectre) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntitySpectre s = (org.fentanylsolutions.mobrewind.common.entity.EntitySpectre) entity;
+                    s.prevBirdPitch = s.birdPitch = state == 0 ? 0 : state == 1 ? -25 : 25;
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySnowLeopard) {
                     org.fentanylsolutions.mobrewind.common.entity.EntitySnowLeopard c = (org.fentanylsolutions.mobrewind.common.entity.EntitySnowLeopard) entity;
                     int i = entities.indexOf(c);
@@ -464,6 +482,8 @@ public final class ClientRenderQa {
                     if (entity instanceof EntityOrca || entity instanceof EntityBoneSerpent)
                         scale = Math.min(scale, 12);
                     if (entity instanceof EntitySunbird) scale = Math.min(scale, 6);
+                    if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySpectre)
+                        scale = Math.min(scale, 16);
                     if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySeal)
                         scale = Math.min(scale, 35);
                     if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityCockroach)

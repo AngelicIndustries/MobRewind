@@ -67,6 +67,7 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry.registerModEntity(EntitySpectre.class, "spectre", 33, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntitySnowLeopard.class, "snow_leopard", 32, MobRewind.MODID, 160, 3, true);
         EntityRegistry.registerModEntity(EntityCockroach.class, "cockroach", 27, MobRewind.MODID, 80, 3, true);
         EntityRegistry.registerModEntity(EntityCockroachEgg.class, "cockroach_egg", 28, MobRewind.MODID, 64, 1, true);
@@ -161,6 +162,11 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableSpectreSpawning && MobConfig.spectreSpawnWeight > 0) {
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.spectre.SpectreRegistry.isHabitat(b)) EntityRegistry
+                    .addSpawn(EntitySpectre.class, MobConfig.spectreSpawnWeight, 1, 2, EnumCreatureType.creature, b);
+        }
         if (MobConfig.enableSnowLeopardSpawning && MobConfig.snowLeopardSpawnWeight > 0) {
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (org.fentanylsolutions.mobrewind.api.snowleopard.SnowLeopardRegistry.isHabitat(b))

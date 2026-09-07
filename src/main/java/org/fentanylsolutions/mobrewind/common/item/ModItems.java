@@ -15,6 +15,12 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item SPECTRE_SPAWN_EGG = new ItemMobSpawnEgg(
+        "spectre",
+        0xC8D0EF,
+        0x8791EF,
+        org.fentanylsolutions.mobrewind.common.entity.EntitySpectre::new);
+
     public static final Item SNOW_LEOPARD_SPAWN_EGG = new ItemMobSpawnEgg(
         "snow_leopard",
         0xACA293,
@@ -287,6 +293,8 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(SPECTRE_SPAWN_EGG, "spawn_egg_spectre");
+        ((ItemMobSpawnEgg) SPECTRE_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(SNOW_LEOPARD_SPAWN_EGG, "spawn_egg_snow_leopard");
         ((ItemMobSpawnEgg) SNOW_LEOPARD_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(SOUL_VULTURE_SPAWN_EGG, "spawn_egg_soul_vulture");

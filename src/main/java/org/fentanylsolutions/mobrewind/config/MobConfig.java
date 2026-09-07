@@ -9,6 +9,20 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Enable Spectres in exact outer-End habitats; not the vanilla central End biome.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSpectreSpawning = true;
+    @Config.Comment("Spectre spawn weight, groups of one to two.")
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int spectreSpawnWeight = 10;
+    @Config.Comment("Extra 1-in-N Spectre spawn roll; 0/1 always pass.")
+    @Config.DefaultInt(5)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int spectreSpawnRolls = 5;
+
     @Config.Comment("Enable Snow Leopards in snowy Overworld biomes.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
