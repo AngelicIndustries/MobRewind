@@ -42,6 +42,22 @@ import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 public class ClientProxy extends CommonProxy {
 
     @Override
+    public void spawnGusterParticle(boolean spin, int variant, double x, double y, double z, double mx, double my,
+        double mz) {
+        Minecraft.getMinecraft().effectRenderer.addEffect(
+            new org.fentanylsolutions.mobrewind.client.particle.GusterSandFX(
+                Minecraft.getMinecraft().theWorld,
+                spin,
+                variant,
+                x,
+                y,
+                z,
+                mx,
+                my,
+                mz));
+    }
+
+    @Override
     public void spawnSoulVultureParticle(boolean flame, double x, double y, double z, double mx, double my, double mz) {
         org.fentanylsolutions.mobrewind.client.particle.SoulVultureParticles.spawn(flame, x, y, z, mx, my, mz);
     }
@@ -84,6 +100,15 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityGuster.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderGuster());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityGust.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderGust());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntitySandShot.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderSandShot());
         RenderingRegistry.registerEntityRenderingHandler(
             org.fentanylsolutions.mobrewind.common.entity.EntityMantisShrimp.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderMantisShrimp());

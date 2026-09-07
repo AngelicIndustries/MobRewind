@@ -15,6 +15,16 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item GUSTER_SPAWN_EGG = new ItemMobSpawnEgg(
+        "guster",
+        0xF8D49A,
+        0xFF720A,
+        org.fentanylsolutions.mobrewind.common.entity.EntityGuster::new);
+    public static final Item GUSTER_EYE = new Item().setUnlocalizedName("guster_eye")
+        .setTextureName("mobrewind:guster_eye")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item POCKET_SAND = new ItemPocketSand();
+
     public static final Item MANTIS_SHRIMP_SPAWN_EGG = new ItemMobSpawnEgg(
         "mantis_shrimp",
         0xDB4858,
@@ -328,6 +338,22 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(GUSTER_SPAWN_EGG, "spawn_egg_guster");
+        ((ItemMobSpawnEgg) GUSTER_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(GUSTER_EYE, "guster_eye");
+        GameRegistry.registerItem(POCKET_SAND, "pocket_sand");
+        GameRegistry.addRecipe(
+            new net.minecraftforge.oredict.ShapedOreRecipe(
+                new ItemStack(POCKET_SAND),
+                "SSS",
+                "LEL",
+                "LLL",
+                'S',
+                new ItemStack(Blocks.sand, 1, net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE),
+                'L',
+                Items.leather,
+                'E',
+                GUSTER_EYE));
         GameRegistry.registerItem(MANTIS_SHRIMP_SPAWN_EGG, "spawn_egg_mantis_shrimp");
         GameRegistry.registerItem(SHRIMP_FRIED_RICE, "shrimp_fried_rice");
         ((ItemMobSpawnEgg) MANTIS_SHRIMP_SPAWN_EGG).registerDispenserBehavior();

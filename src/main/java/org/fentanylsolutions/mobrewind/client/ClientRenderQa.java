@@ -212,6 +212,16 @@ public final class ClientRenderQa {
                 for (int i = 0; i < 8; i++)
                     entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityMungus(mc.theWorld));
             }
+            if ("guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 6; i++) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityGuster g = new org.fentanylsolutions.mobrewind.common.entity.EntityGuster(
+                        mc.theWorld);
+                    g.setVariant(i % 3);
+                    if (i >= 3) g.setCustomNameTag("Tweester");
+                    entities.add(g);
+                }
+            }
             if ("mantis_shrimp".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                 entities.clear();
                 for (int i = 0; i < 8; i++)
@@ -629,7 +639,27 @@ public final class ClientRenderQa {
                     GL11.glRotatef(25, 1, 0, 0);
                     GL11.glRotatef(35, 0, 1, 0);
                     net.minecraft.client.renderer.RenderHelper.enableStandardItemLighting();
-                    if (n == 0) {
+                    if ("guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                        if (n == 0) {
+                            org.fentanylsolutions.mobrewind.common.entity.EntityGust gust = new org.fentanylsolutions.mobrewind.common.entity.EntityGust(
+                                mc.theWorld);
+                            org.fentanylsolutions.mobrewind.common.entity.EntitySandShot sand = new org.fentanylsolutions.mobrewind.common.entity.EntitySandShot(
+                                mc.theWorld);
+                            gust.ticksExisted = sand.ticksExisted = ticks;
+                            sand.setVariant(Math.min(2, ticks / 60));
+                            net.minecraft.client.renderer.entity.RenderManager.instance.getEntityRenderObject(gust)
+                                .doRender(gust, -.6, 0, 0, 0, partial);
+                            net.minecraft.client.renderer.entity.RenderManager.instance.getEntityRenderObject(sand)
+                                .doRender(sand, .8, 0, 0, 0, partial);
+                        } else {
+                            mc.getTextureManager()
+                                .bindTexture(net.minecraft.client.renderer.texture.TextureMap.locationBlocksTexture);
+                            new net.minecraft.client.renderer.RenderBlocks().renderBlockAsItem(
+                                org.fentanylsolutions.mobrewind.common.block.ModBlocks.GUSTMAKER,
+                                (ticks / 30 % 6) | (ticks / 60 % 2 * 8),
+                                1);
+                        }
+                    } else if (n == 0) {
                         rock.ticksExisted = dart.ticksExisted = ticks;
                         net.minecraft.client.renderer.entity.RenderManager.instance.getEntityRenderObject(rock)
                             .doRender(rock, -.6, 0, 0, 0, partial);
@@ -668,10 +698,43 @@ public final class ClientRenderQa {
                 }
                 drawCenteredString(
                     fontRendererObj,
-                    n == 0 ? "Rock / Ancient Dart" : "Banana Peel",
+                    "guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))
+                        ? (n == 0 ? "Gust / Sand Shot" : "Gustmaker")
+                        : n == 0 ? "Rock / Ancient Dart" : "Banana Peel",
                     cx,
                     cy - 10,
                     0xFFFFFF);
+                if (n == 1 && "guster".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                    com.geckolib.renderer.base.GlStateSnapshot icons = com.geckolib.renderer.base.GlStateSnapshot
+                        .capture();
+                    try {
+                        net.minecraft.client.renderer.entity.RenderItem itemRenderer = new net.minecraft.client.renderer.entity.RenderItem();
+                        itemRenderer.renderItemAndEffectIntoGUI(
+                            fontRendererObj,
+                            mc.getTextureManager(),
+                            new net.minecraft.item.ItemStack(
+                                org.fentanylsolutions.mobrewind.common.item.ModItems.POCKET_SAND),
+                            cx - 42,
+                            cy - 40);
+                        itemRenderer.renderItemAndEffectIntoGUI(
+                            fontRendererObj,
+                            mc.getTextureManager(),
+                            new net.minecraft.item.ItemStack(
+                                org.fentanylsolutions.mobrewind.common.item.ModItems.GUSTER_EYE),
+                            cx + 28,
+                            cy - 40);
+                        renders += 2;
+                        if (GL11.glGetError() != GL11.GL_NO_ERROR) {
+                            errors++;
+                            MobRewind.LOG.error("[ClientRenderQA] Guster item GUI GL error");
+                        }
+                    } catch (Throwable t) {
+                        errors++;
+                        if (errors < 10) MobRewind.LOG.error("[ClientRenderQA] Guster item GUI", t);
+                    } finally {
+                        icons.restore();
+                    }
+                }
             }
         }
     }

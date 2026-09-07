@@ -221,6 +221,9 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.MantisShrimpQaCommand mantis = new org.fentanylsolutions.mobrewind.common.entity.MantisShrimpQaCommand();
             event.registerServerCommand(mantis);
             mantis.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.GusterQaCommand guster = new org.fentanylsolutions.mobrewind.common.entity.GusterQaCommand();
+            event.registerServerCommand(guster);
+            guster.registerTickHandler();
             cockroach.registerTickHandler();
         }
     }
@@ -232,6 +235,9 @@ public class CommonProxy {
         double motionZ) {}
 
     public void spawnEndergradeParticle(double x, double y, double z, double mx, double my, double mz) {}
+
+    public void spawnGusterParticle(boolean spin, int variant, double x, double y, double z, double mx, double my,
+        double mz) {}
 
     public void spawnSoulVultureParticle(boolean flame, double x, double y, double z, double mx, double my,
         double mz) {}

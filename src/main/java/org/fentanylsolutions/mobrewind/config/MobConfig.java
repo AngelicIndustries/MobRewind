@@ -9,6 +9,22 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableGusterSpawning = true;
+    @Config.DefaultInt(35)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int gusterSpawnWeight = 35;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int gusterSpawnRolls = 0;
+    @Config.Comment("Require rain/thunder for natural Gusters; exact soul-sand-valley variants bypass this check.")
+    @Config.DefaultBoolean(true)
+    public static boolean gusterSpawnWeatherLimit = true;
+    @Config.DefaultBoolean(false)
+    public static boolean debugGuster = false;
+
     @Config.Comment("Enable Mantis Shrimp in exact hot-ocean or mangrove habitats with coral/mud support.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

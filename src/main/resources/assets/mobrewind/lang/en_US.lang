@@ -215,3 +215,16 @@ mobrewind.config.mobs.enableMantisShrimpSpawning=Enable Mantis Shrimp spawning
 mobrewind.config.mobs.mantisShrimpSpawnWeight=Mantis Shrimp spawn weight
 mobrewind.config.mobs.mantisShrimpSpawnRolls=Mantis Shrimp spawn roll
 mobrewind.config.mobs.debugMantisShrimp=Mantis Shrimp diagnostic traces
+
+entity.mobrewind.guster.name=Guster
+entity.mobrewind.gust.name=Gust
+entity.mobrewind.sand_shot.name=Sand Shot
+item.spawn_egg_guster.name=Spawn Guster
+item.guster_eye.name=Guster Eye
+item.pocket_sand.name=Pocket Sand
+tile.gustmaker.name=Gustmaker
+mobrewind.config.mobs.enableGusterSpawning=Enable Guster spawning
+mobrewind.config.mobs.gusterSpawnWeight=Guster spawn weight
+mobrewind.config.mobs.gusterSpawnRolls=Guster spawn roll
+mobrewind.config.mobs.gusterSpawnWeatherLimit=Guster storm requirement
+mobrewind.config.mobs.debugGuster=Guster diagnostic traces

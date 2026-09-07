@@ -67,6 +67,9 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry.registerModEntity(EntityGuster.class, "guster", 38, MobRewind.MODID, 128, 1, true);
+        EntityRegistry.registerModEntity(EntitySandShot.class, "sand_shot", 39, MobRewind.MODID, 64, 1, true);
+        EntityRegistry.registerModEntity(EntityGust.class, "gust", 40, MobRewind.MODID, 64, 1, true);
         EntityRegistry.registerModEntity(EntityMungus.class, "mungus", 36, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityMantisShrimp.class, "mantis_shrimp", 37, MobRewind.MODID, 160, 1, true);
         org.fentanylsolutions.mobrewind.api.mosquito.CrimsonMosquitoTargetRegistry.register(EntityMungus.class);
@@ -183,6 +186,10 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableGusterSpawning && MobConfig.gusterSpawnWeight > 0)
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.guster.GusterRegistry.isHabitat(b)) EntityRegistry
+                    .addSpawn(EntityGuster.class, MobConfig.gusterSpawnWeight, 1, 2, EnumCreatureType.monster, b);
         if (MobConfig.enableMantisShrimpSpawning && MobConfig.mantisShrimpSpawnWeight > 0)
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (org.fentanylsolutions.mobrewind.api.mantisshrimp.MantisShrimpRegistry.habitat(b))
