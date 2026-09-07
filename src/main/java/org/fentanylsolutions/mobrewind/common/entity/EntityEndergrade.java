@@ -180,6 +180,10 @@ public final class EntityEndergrade extends EntityAnimal implements IModernBabyG
             }
             return true;
         }
+        if (org.fentanylsolutions.mobrewind.common.effect.ModEffects.ENDER_FLU != null
+            && isPotionActive(org.fentanylsolutions.mobrewind.common.effect.ModEffects.ENDER_FLU)
+            && isBreedingItem(held))
+            return org.fentanylsolutions.mobrewind.common.event.EnderFluEvents.feed(player, this, true);
         if (super.interact(player)) return true;
         if (!isBreedingItem(held) && !player.isSneaking() && isSaddled() && riddenByEntity == null) {
             if (!worldObj.isRemote) player.mountEntity(this);

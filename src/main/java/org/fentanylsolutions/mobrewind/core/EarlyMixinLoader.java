@@ -54,6 +54,7 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
             mixins.add("minecraft.client.MixinRenderGlobalCachalot");
             mixins.add("minecraft.client.MixinEntityRenderer");
             mixins.add("minecraft.client.MixinClingingPlayerRender");
+            mixins.add("minecraft.client.MixinEnderFluRender");
             mixins.add("minecraft.client.MixinMinecraft");
             mixins.add("minecraft.client.MixinNetHandlerPlayClientSprayer");
             mixins.add("minecraft.client.MixinPlayerControllerSprayer");

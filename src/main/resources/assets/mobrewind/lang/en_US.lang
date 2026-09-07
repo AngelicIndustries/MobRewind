@@ -1,4 +1,13 @@
 mobrewind.config.debug=Debug
+entity.mobrewind.enderiophage.name=Enderiophage
+entity.mobrewind.enderiophage_rocket.name=Enderiophage Rocket
+item.spawn_egg_enderiophage.name=Spawn Enderiophage
+item.enderiophage_rocket.name=Enderiophage Rocket
+item.music_disc_daze.name=Music Disc
+item.record.daze.desc=LudoCrypt - Daze
+tile.capsid.name=Capsid
+container.mobrewind.capsid=Capsid
+potion.ender_flu=Ender Flu
 entity.mobrewind.cachalot_whale.name=Cachalot Whale
 entity.mobrewind.cachalot_echo.name=Cachalot Echo
 item.spawn_egg_cachalot_whale.name=Spawn Cachalot Whale

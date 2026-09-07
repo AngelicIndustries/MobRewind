@@ -36,6 +36,12 @@ import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 final class EtFuturumIntegration {
 
     static void register() {
+        if (ModBlocks.END_ROD.isEnabled())
+            org.fentanylsolutions.mobrewind.api.enderiophage.EnderiophageRegistry.registerRod(
+                (w, x, y, z) -> w.getBlock(x, y, z) == ModBlocks.END_ROD.get() && w.getBlockMetadata(x, y, z) % 6 < 2);
+        org.fentanylsolutions.mobrewind.api.enderiophage.EnderiophageRegistry.registerGlider(
+            e -> e instanceof ganymedes01.etfuturum.api.elytra.IElytraPlayer
+                && ((ganymedes01.etfuturum.api.elytra.IElytraPlayer) e).etfu$isElytraFlying());
         org.fentanylsolutions.mobrewind.api.leafcutter.LeafcutterRegistry.registerSoil((w, x, y, z) -> {
             net.minecraft.block.Block b = w.getBlock(x, y, z);
             int m = w.getBlockMetadata(x, y, z);

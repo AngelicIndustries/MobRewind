@@ -67,6 +67,9 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry.registerModEntity(EntityEnderiophage.class, "enderiophage", 55, MobRewind.MODID, 160, 1, true);
+        EntityRegistry
+            .registerModEntity(EntityEnderiophageRocket.class, "enderiophage_rocket", 56, MobRewind.MODID, 96, 1, true);
         EntityRegistry
             .registerModEntity(EntityCachalotWhale.class, "cachalot_whale", 52, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityCachalotEcho.class, "cachalot_echo", 53, MobRewind.MODID, 160, 1, true);
@@ -492,6 +495,7 @@ public final class ModEntities {
                 biomes.toArray(new BiomeGenBase[biomes.size()]));
         }
         if (MobConfig.enableEndergradeSpawning && MobConfig.endergradeSpawnWeight > 0) {
+            // Enderiophage habitats are separately typed: no central-island or unrelated-End-biome substitution.
             List<BiomeGenBase> endergradeBiomes = new ArrayList<>();
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (org.fentanylsolutions.mobrewind.api.endergrade.EndergradeRegistry.isHabitat(biome))
@@ -503,6 +507,22 @@ public final class ModEntities {
                 6,
                 EnumCreatureType.creature,
                 endergradeBiomes.toArray(new BiomeGenBase[endergradeBiomes.size()]));
+        }
+        if (MobConfig.enableEnderiophageSpawning && MobConfig.enderiophageSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.enderiophage.EnderiophageRegistry.habitat(biome))
+                    biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityEnderiophage.class,
+                MobConfig.enderiophageSpawnWeight,
+                2,
+                2,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+            MobRewind.LOG.info(
+                "Enderiophage exact habitat providers resolved {} biomes; central End is excluded",
+                biomes.size());
         }
         if (MobConfig.enableRattlesnakeSpawning && MobConfig.rattlesnakeSpawnWeight > 0) {
             List<BiomeGenBase> biomes = new ArrayList<>();

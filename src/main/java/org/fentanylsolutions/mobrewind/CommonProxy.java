@@ -52,6 +52,8 @@ import cpw.mods.fml.common.event.FMLServerStartingEvent;
 
 public class CommonProxy {
 
+    public void phageParticles(net.minecraft.entity.Entity entity, boolean burst) {}
+
     public void platypusParticles(org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus p) {}
 
     public void preInit(FMLPreInitializationEvent event) {
@@ -90,6 +92,9 @@ public class CommonProxy {
         ModBlocks.register();
         ModItems.register();
         org.fentanylsolutions.mobrewind.common.block.LeafcutterWorldData.register();
+        org.fentanylsolutions.mobrewind.common.block.EnderiophageWorldData.register();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS
+            .register(new org.fentanylsolutions.mobrewind.common.event.EnderFluEvents());
         cpw.mods.fml.common.registry.GameRegistry
             .registerWorldGenerator(new org.fentanylsolutions.mobrewind.common.block.LeafcutterColonyGenerator(), 20);
         org.fentanylsolutions.mobrewind.api.mungus.MungusRegistry.registerDefaults();
@@ -259,6 +264,12 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.LeafcutterQaCommand leafcutter = new org.fentanylsolutions.mobrewind.common.entity.LeafcutterQaCommand();
             event.registerServerCommand(leafcutter);
             leafcutter.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.EnderiophageQaCommand phage = new org.fentanylsolutions.mobrewind.common.entity.EnderiophageQaCommand();
+            event.registerServerCommand(phage);
+            phage.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.EnderiophageClientQaCommand phageClient = new org.fentanylsolutions.mobrewind.common.entity.EnderiophageClientQaCommand();
+            event.registerServerCommand(phageClient);
+            phageClient.registerTickHandler();
             event.registerServerCommand(cachalot);
             cachalot.registerTickHandler();
             org.fentanylsolutions.mobrewind.common.entity.CachalotClientQaCommand cachalotClient = new org.fentanylsolutions.mobrewind.common.entity.CachalotClientQaCommand();

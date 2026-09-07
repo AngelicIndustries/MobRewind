@@ -15,6 +15,14 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item ENDERIOPHAGE_SPAWN_EGG = new ItemMobSpawnEgg(
+        "enderiophage",
+        0x872D83,
+        0xF6E2CD,
+        org.fentanylsolutions.mobrewind.common.entity.EntityEnderiophage::new);
+    public static final Item ENDERIOPHAGE_ROCKET = new ItemEnderiophageRocket();
+    public static final Item MUSIC_DISC_DAZE = new ItemDazeRecord();
+
     public static final Item LEAFCUTTER_ANT_SPAWN_EGG = new ItemMobSpawnEgg(
         "leafcutter_ant",
         0x964023,
@@ -467,6 +475,56 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(ENDERIOPHAGE_SPAWN_EGG, "spawn_egg_enderiophage");
+        ((ItemMobSpawnEgg) ENDERIOPHAGE_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(ENDERIOPHAGE_ROCKET, "enderiophage_rocket");
+        GameRegistry.registerItem(MUSIC_DISC_DAZE, "music_disc_daze");
+        org.fentanylsolutions.mobrewind.api.enderiophage.EnderiophageRegistry.registerRecipe(
+            new org.fentanylsolutions.mobrewind.api.enderiophage.EnderiophageRegistry.Recipe(
+                s -> s.getItem() instanceof net.minecraft.item.ItemRecord && s.getItem() != MUSIC_DISC_DAZE,
+                new ItemStack(MUSIC_DISC_DAZE),
+                120));
+        GameRegistry.addRecipe(
+            new net.minecraftforge.oredict.ShapedOreRecipe(
+                new ItemStack(ENDERIOPHAGE_ROCKET, 3),
+                " C ",
+                " I ",
+                "EIE",
+                'C',
+                org.fentanylsolutions.mobrewind.common.block.ModBlocks.CAPSID,
+                'I',
+                "nuggetIron",
+                'E',
+                Blocks.end_stone));
+        net.minecraft.block.BlockDispenser.dispenseBehaviorRegistry
+            .putObject(ENDERIOPHAGE_ROCKET, new net.minecraft.dispenser.BehaviorDefaultDispenseItem() {
+
+                @Override
+                protected ItemStack dispenseStack(net.minecraft.dispenser.IBlockSource source, ItemStack stack) {
+                    net.minecraft.dispenser.IPosition p = net.minecraft.block.BlockDispenser.func_149939_a(source);
+                    org.fentanylsolutions.mobrewind.common.entity.EntityEnderiophageRocket rocket = new org.fentanylsolutions.mobrewind.common.entity.EntityEnderiophageRocket(
+                        source.getWorld(),
+                        p.getX(),
+                        p.getY(),
+                        p.getZ());
+                    ItemStack before = stack.copy();
+                    if (!org.fentanylsolutions.mobrewind.api.enderiophage.EnderiophageRegistry.permit(
+                        org.fentanylsolutions.mobrewind.api.enderiophage.EnderiophageActionEvent.Kind.ROCKET,
+                        source.getWorld(),
+                        null,
+                        rocket,
+                        source.getXInt(),
+                        source.getYInt(),
+                        source.getZInt(),
+                        stack) || !ItemStack.areItemStacksEqual(before, stack)) return stack;
+                    if (source.getWorld()
+                        .spawnEntityInWorld(rocket)) {
+                        if (ItemStack.areItemStacksEqual(before, stack)) stack.stackSize--;
+                        else rocket.setDead();
+                    } else rocket.setDead();
+                    return stack;
+                }
+            });
         GameRegistry.registerItem(CACHALOT_WHALE_SPAWN_EGG, "spawn_egg_cachalot_whale");
         GameRegistry.registerItem(LEAFCUTTER_ANT_SPAWN_EGG, "spawn_egg_leafcutter_ant");
         ((ItemMobSpawnEgg) LEAFCUTTER_ANT_SPAWN_EGG).registerDispenserBehavior();

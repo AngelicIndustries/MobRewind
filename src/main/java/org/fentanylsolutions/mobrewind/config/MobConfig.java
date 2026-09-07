@@ -11,6 +11,21 @@ public final class MobConfig {
 
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
+    public static boolean enableEnderiophageSpawning = true;
+    @Config.DefaultInt(4)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int enderiophageSpawnWeight = 4;
+    @Config.DefaultInt(2)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int enderiophageSpawnRolls = 2;
+    @Config.DefaultInt(35)
+    @Config.RangeInt(min = 0, max = 127)
+    @Config.RequiresMcRestart
+    public static int enderFluPotionId = 35;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
     public static boolean enableLeafcutterAntSpawning = true;
     @Config.DefaultDouble(.005)
     @Config.RangeDouble(min = 0, max = 1)

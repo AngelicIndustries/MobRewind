@@ -8,6 +8,8 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModBlocks {
 
+    public static final BlockCapsid CAPSID = new BlockCapsid();
+
     public static final BlockLeafcutterAnthill LEAFCUTTER_ANTHILL = new BlockLeafcutterAnthill();
     public static final BlockLeafcutterAntChamber LEAFCUTTER_ANT_CHAMBER = new BlockLeafcutterAntChamber();
 
@@ -26,6 +28,8 @@ public final class ModBlocks {
     public static void register() {
         if (registered) throw new IllegalStateException("Mob Rewind blocks are already registered");
         registered = true;
+        GameRegistry.registerBlock(CAPSID, "capsid");
+        GameRegistry.registerTileEntity(TileEntityCapsid.class, "mobrewind.capsid");
         GameRegistry.registerBlock(LEAFCUTTER_ANTHILL, ItemBlockLeafcutterAnthill.class, "leafcutter_anthill");
         GameRegistry.registerBlock(LEAFCUTTER_ANT_CHAMBER, "leafcutter_ant_chamber");
         GameRegistry.registerTileEntity(TileEntityLeafcutterAnthill.class, "mobrewind.leafcutter_anthill");

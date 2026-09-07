@@ -15,6 +15,7 @@ public final class ModEffects {
     public static Potion BUG_PHEROMONES;
     public static Potion SOULSTEAL;
     public static Potion CLINGING;
+    public static Potion ENDER_FLU;
 
     public static void register() {
         int mightId = MobConfig.orcasMightPotionId;
@@ -52,6 +53,8 @@ public final class ModEffects {
         SOULSTEAL = new PotionSoulsteal(soulId);
         validateSlot("Clinging", MobConfig.clingingPotionId);
         CLINGING = new PotionClinging(MobConfig.clingingPotionId);
+        validateSlot("Ender Flu", MobConfig.enderFluPotionId);
+        ENDER_FLU = new PotionEnderFlu(MobConfig.enderFluPotionId);
     }
 
     public static void clearResistedPoison(net.minecraft.entity.EntityLivingBase entity) {

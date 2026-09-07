@@ -1,4 +1,9 @@
 {
+  "enderiophage_hurt":{"category":"neutral","sounds":["mobrewind:enderiophage_hurt_0","mobrewind:enderiophage_hurt_1"]},
+  "enderiophage_walk":{"category":"neutral","sounds":["mobrewind:enderiophage_walk_0","mobrewind:enderiophage_walk_1","mobrewind:enderiophage_walk_2"]},
+  "enderiophage_squish":{"category":"neutral","sounds":["mobrewind:enderiophage_squish_0","mobrewind:enderiophage_squish_1","mobrewind:enderiophage_squish_2"]},
+  "mosquito_capsid_convert":{"category":"block","sounds":["mobrewind:mosquito_capsid_convert"]},
+  "music_disc_daze":{"category":"record","sounds":[{"name":"mobrewind:daze","stream":true}]},
   "leafcutter_ant_hurt":{"category":"neutral","sounds":["mobrewind:leafcutter_ant_hurt_0","mobrewind:leafcutter_ant_hurt_1"]},
   "leafcutter_ant_queen_hurt":{"category":"neutral","sounds":["mobrewind:leafcutter_ant_queen_hurt_0","mobrewind:leafcutter_ant_queen_hurt_1"]},
   "cachalot_whale_idle":{"category":"neutral","sounds":["mobrewind:cachalot_whale_idle_0","mobrewind:cachalot_whale_idle_1","mobrewind:cachalot_whale_idle_2"]},

@@ -42,6 +42,11 @@ import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 public class ClientProxy extends CommonProxy {
 
     @Override
+    public void phageParticles(net.minecraft.entity.Entity entity, boolean burst) {
+        org.fentanylsolutions.mobrewind.client.particle.PhageParticles.spawn(entity, burst);
+    }
+
+    @Override
     public void platypusParticles(org.fentanylsolutions.mobrewind.common.entity.EntityPlatypus p) {
         org.fentanylsolutions.mobrewind.client.particle.PlatypusParticles.spawn(p);
     }
@@ -118,6 +123,18 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
+        org.fentanylsolutions.mobrewind.client.particle.PhageParticles.register();
+        org.fentanylsolutions.mobrewind.client.EnderiophageClientQa.register();
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityEnderiophage.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderEnderiophage());
+        RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityEnderiophageRocket.class,
+            new net.minecraft.client.renderer.entity.RenderSnowball(
+                org.fentanylsolutions.mobrewind.common.item.ModItems.ENDERIOPHAGE_ROCKET));
+        cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
+            org.fentanylsolutions.mobrewind.common.block.TileEntityCapsid.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderCapsid());
         RenderingRegistry.registerEntityRenderingHandler(
             org.fentanylsolutions.mobrewind.common.entity.EntityEmu.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderEmu());
