@@ -212,6 +212,11 @@ public final class ClientRenderQa {
                 for (int i = 0; i < 8; i++)
                     entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityMungus(mc.theWorld));
             }
+            if ("mantis_shrimp".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 8; i++)
+                    entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityMantisShrimp(mc.theWorld));
+            }
             if ("snapping_turtle".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                 entities.clear();
                 for (int i = 0; i < 6; i++) entities
@@ -284,6 +289,22 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityMantisShrimp) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityMantisShrimp m = (org.fentanylsolutions.mobrewind.common.entity.EntityMantisShrimp) entity;
+                    int i = entities.indexOf(m);
+                    m.setVariant(i % 4);
+                    m.setGrowingAge(i >= 6 ? -24000 : 0);
+                    m.setLeftHanded(i % 2 == 1);
+                    m.prevInWaterProgress = m.inWaterProgress = i % 2 == 0 ? 5 : 0;
+                    m.prevPunchProgress = m.punchProgress = i == 3 || state == 1 ? 2 : 0;
+                    m.setCurrentItemOrArmor(
+                        0,
+                        i % 4 == 0 ? null
+                            : i % 4 == 1 ? new net.minecraft.item.ItemStack(net.minecraft.init.Items.water_bucket)
+                                : i % 4 == 2 ? new net.minecraft.item.ItemStack(net.minecraft.init.Blocks.cobblestone)
+                                    : new net.minecraft.item.ItemStack(
+                                        org.fentanylsolutions.mobrewind.common.item.ModItems.SHRIMP_FRIED_RICE));
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityMungus) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityMungus m = (org.fentanylsolutions.mobrewind.common.entity.EntityMungus) entity;
                     int i = entities.indexOf(m);

@@ -125,6 +125,8 @@ public final class ItemMobSpawnEgg extends Item {
         }
         if (!clear) return false;
         entity.onSpawnWithEgg(null);
+        if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityMantisShrimp)
+            ((org.fentanylsolutions.mobrewind.common.entity.EntityMantisShrimp) entity).randomizeEggVariant();
         entity.rotationYawHead = entity.renderYawOffset = entity.rotationYaw;
         if (stack.hasDisplayName()) entity.setCustomNameTag(stack.getDisplayName());
         return world.spawnEntityInWorld(entity);

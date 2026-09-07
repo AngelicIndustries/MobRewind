@@ -9,6 +9,21 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.Comment("Enable Mantis Shrimp in exact hot-ocean or mangrove habitats with coral/mud support.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableMantisShrimpSpawning = true;
+    @Config.DefaultInt(15)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int mantisShrimpSpawnWeight = 15;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int mantisShrimpSpawnRolls = 0;
+    @Config.Comment("Opt-in Mantis Shrimp movement, punch and job traces. Disable outside QA.")
+    @Config.DefaultBoolean(false)
+    public static boolean debugMantisShrimp = false;
+
     @Config.Comment("Enable Mungus spawning in exact rare mushroom habitats.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

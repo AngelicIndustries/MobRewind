@@ -15,6 +15,14 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item MANTIS_SHRIMP_SPAWN_EGG = new ItemMobSpawnEgg(
+        "mantis_shrimp",
+        0xDB4858,
+        0x15991E,
+        org.fentanylsolutions.mobrewind.common.entity.EntityMantisShrimp::new);
+    public static final Item SHRIMP_FRIED_RICE = new ItemFood(12, 1, false).setUnlocalizedName("shrimp_fried_rice")
+        .setTextureName("mobrewind:shrimp_fried_rice");
+
     public static final Item MUNGUS_SPAWN_EGG = new ItemMobSpawnEgg(
         "mungus",
         0x836A8D,
@@ -320,6 +328,9 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(MANTIS_SHRIMP_SPAWN_EGG, "spawn_egg_mantis_shrimp");
+        GameRegistry.registerItem(SHRIMP_FRIED_RICE, "shrimp_fried_rice");
+        ((ItemMobSpawnEgg) MANTIS_SHRIMP_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(MUNGUS_SPAWN_EGG, "spawn_egg_mungus");
         GameRegistry.registerItem(MUNGAL_SPORES, "mungal_spores");
         ((ItemMobSpawnEgg) MUNGUS_SPAWN_EGG).registerDispenserBehavior();
