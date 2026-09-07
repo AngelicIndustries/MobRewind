@@ -15,6 +15,12 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item TASMANIAN_DEVIL_SPAWN_EGG = new ItemMobSpawnEgg(
+        "tasmanian_devil",
+        0x252426,
+        0xA8B4BF,
+        org.fentanylsolutions.mobrewind.common.entity.EntityTasmanianDevil::new);
+
     public static final Item DROPBEAR_SPAWN_EGG = new ItemMobSpawnEgg(
         "dropbear",
         0x8A2D35,
@@ -425,6 +431,8 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(TASMANIAN_DEVIL_SPAWN_EGG, "spawn_egg_tasmanian_devil");
+        ((ItemMobSpawnEgg) TASMANIAN_DEVIL_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(DROPBEAR_SPAWN_EGG, "spawn_egg_dropbear");
         ((ItemMobSpawnEgg) DROPBEAR_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(DROPBEAR_CLAW, "dropbear_claw");

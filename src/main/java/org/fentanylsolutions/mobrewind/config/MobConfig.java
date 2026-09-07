@@ -9,6 +9,14 @@ import com.gtnewhorizon.gtnhlib.config.Config;
 @Config.Sync
 public final class MobConfig {
 
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableTasmanianDevilSpawning = true;
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int tasmanianDevilSpawnWeight = 10;
+
     @Config.DefaultInt(34)
     @Config.RangeInt(min = 0, max = 127)
     @Config.RequiresMcRestart

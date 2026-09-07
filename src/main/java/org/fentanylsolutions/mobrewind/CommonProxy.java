@@ -242,6 +242,9 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.DropbearQaCommand dropbear = new org.fentanylsolutions.mobrewind.common.entity.DropbearQaCommand();
             event.registerServerCommand(dropbear);
             dropbear.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.TasmanianQaCommand tasmanian = new org.fentanylsolutions.mobrewind.common.entity.TasmanianQaCommand();
+            event.registerServerCommand(tasmanian);
+            tasmanian.registerTickHandler();
             cockroach.registerTickHandler();
         }
     }

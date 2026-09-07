@@ -1,4 +1,6 @@
 mobrewind.config.debug=Debug
+entity.mobrewind.tasmanian_devil.name=Tasmanian Devil
+item.spawn_egg_tasmanian_devil.name=Spawn Tasmanian Devil
 entity.mobrewind.dropbear.name=Dropbear
 item.spawn_egg_dropbear.name=Spawn Dropbear
 item.dropbear_claw.name=Dropbear Claw

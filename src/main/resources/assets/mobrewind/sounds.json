@@ -1,4 +1,7 @@
 {
+  "tasmanian_devil_idle":{"category":"neutral","sounds":["mobrewind:tasmanian_devil_idle_0","mobrewind:tasmanian_devil_idle_1","mobrewind:tasmanian_devil_idle_2"]},
+  "tasmanian_devil_hurt":{"category":"neutral","sounds":["mobrewind:tasmanian_devil_hurt_0","mobrewind:tasmanian_devil_hurt_1"]},
+  "tasmanian_devil_roar":{"category":"neutral","sounds":["mobrewind:tasmanian_devil_roar_0","mobrewind:tasmanian_devil_roar_1"]},
   "dropbear_idle":{"category":"hostile","sounds":["mobrewind:dropbear_idle_0","mobrewind:dropbear_idle_1","mobrewind:dropbear_idle_2"]},
   "dropbear_hurt":{"category":"hostile","sounds":["mobrewind:dropbear_hurt_0","mobrewind:dropbear_hurt_1"]},
   "entity.emu.ambient":{"category":"neutral","sounds":["mobrewind:emu_idle_0","mobrewind:emu_idle_1","mobrewind:emu_idle_2"]},

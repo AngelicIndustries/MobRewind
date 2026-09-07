@@ -67,6 +67,8 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry
+            .registerModEntity(EntityTasmanianDevil.class, "tasmanian_devil", 50, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityPlatypus.class, "platypus", 48, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityDropBear.class, "dropbear", 49, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityEmu.class, "emu", 46, MobRewind.MODID, 160, 1, true);
@@ -195,6 +197,15 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableTasmanianDevilSpawning && MobConfig.tasmanianDevilSpawnWeight > 0)
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.tasmanian.TasmanianRegistry.habitat(b)) EntityRegistry.addSpawn(
+                    EntityTasmanianDevil.class,
+                    MobConfig.tasmanianDevilSpawnWeight,
+                    1,
+                    2,
+                    EnumCreatureType.creature,
+                    b);
         if (MobConfig.enableDropbearSpawning && MobConfig.dropbearSpawnWeight > 0)
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (org.fentanylsolutions.mobrewind.api.dropbear.DropbearRegistry.habitat(b)) EntityRegistry

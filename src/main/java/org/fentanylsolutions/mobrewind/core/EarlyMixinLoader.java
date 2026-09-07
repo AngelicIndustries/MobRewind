@@ -27,6 +27,7 @@ public class EarlyMixinLoader extends FentEarlyMixinLoader {
         mixins.add("minecraft.AccessorEntityAITasks");
         mixins.add("minecraft.AccessorEntityLiving");
         mixins.add("minecraft.AccessorLivingDamageState");
+        mixins.add("minecraft.AccessorAnimalLove");
         mixins.add("minecraft.MixinEntityArrow");
         mixins.add("minecraft.MixinEmuProjectileCollisions");
         mixins.add("minecraft.MixinStructureComponent");

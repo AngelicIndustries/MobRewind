@@ -173,6 +173,9 @@ public class ClientProxy extends CommonProxy {
         org.fentanylsolutions.mobrewind.client.particle.SoulVultureParticles.register();
         org.fentanylsolutions.mobrewind.client.particle.PlatypusParticles.register();
         RenderingRegistry.registerEntityRenderingHandler(
+            org.fentanylsolutions.mobrewind.common.entity.EntityTasmanianDevil.class,
+            new org.fentanylsolutions.mobrewind.client.render.RenderTasmanianDevil());
+        RenderingRegistry.registerEntityRenderingHandler(
             org.fentanylsolutions.mobrewind.common.entity.EntityDropBear.class,
             new org.fentanylsolutions.mobrewind.client.render.RenderDropBear());
         RenderingRegistry.registerEntityRenderingHandler(
