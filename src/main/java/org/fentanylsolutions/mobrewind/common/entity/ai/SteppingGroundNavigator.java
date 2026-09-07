@@ -22,15 +22,22 @@ public final class SteppingGroundNavigator extends PathNavigate {
 
     private final EntityLiving mob;
     private final World world;
+    private final float climbHeight;
     private PathEntity path;
     private double speed;
     private int age, lastRequest = -100, gx, gy, gz;
     private static final int[][] NEIGHBORS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
 
     public SteppingGroundNavigator(EntityLiving mob, World world) {
+        this(mob, world, 0);
+    }
+
+    /** Hopping animals can plan a one-block ascent without silently increasing their physical step height. */
+    public SteppingGroundNavigator(EntityLiving mob, World world, float climbHeight) {
         super(mob, world);
         this.mob = mob;
         this.world = world;
+        this.climbHeight = climbHeight;
         setCanSwim(true);
     }
 
@@ -83,7 +90,7 @@ public final class SteppingGroundNavigator extends PathNavigate {
                 int nx = n.x + dir[0], nz = n.z + dir[1];
                 if (Math.abs(nx - start.x) > 32 || Math.abs(nz - start.z) > 32) continue;
                 int ny = Integer.MIN_VALUE;
-                for (int dy = 0; dy <= Math.min(3, (int) mob.stepHeight); dy++)
+                for (int dy = 0; dy <= Math.min(3, (int) (climbHeight > 0 ? climbHeight : mob.stepHeight)); dy++)
                     if (standable(nx, n.y + dy, nz) && clearStep(n.x, n.y, n.z, nx, n.y + dy, nz)) {
                         ny = n.y + dy;
                         break;

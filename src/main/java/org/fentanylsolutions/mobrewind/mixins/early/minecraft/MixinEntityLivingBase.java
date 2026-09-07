@@ -97,6 +97,12 @@ public abstract class MixinEntityLivingBase {
     @Inject(method = "knockBack", at = @At("HEAD"), cancellable = true, require = 1)
     private void mobrewind$useBoneSerpentAttackKnockback(Entity attacker, float damage, double deltaX, double deltaZ,
         CallbackInfo callback) {
+        if (attacker instanceof org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo
+            && ((org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo) attacker)
+                .deferStrikeKnockback((EntityLivingBase) (Object) this, deltaX, deltaZ)) {
+            callback.cancel();
+            return;
+        }
         if (org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler
             .knockback((EntityLivingBase) (Object) this, deltaX, deltaZ)) {
             callback.cancel();

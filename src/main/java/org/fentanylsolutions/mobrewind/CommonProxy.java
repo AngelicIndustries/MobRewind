@@ -245,6 +245,12 @@ public class CommonProxy {
             org.fentanylsolutions.mobrewind.common.entity.TasmanianQaCommand tasmanian = new org.fentanylsolutions.mobrewind.common.entity.TasmanianQaCommand();
             event.registerServerCommand(tasmanian);
             tasmanian.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.KangarooQaCommand kangaroo = new org.fentanylsolutions.mobrewind.common.entity.KangarooQaCommand();
+            event.registerServerCommand(kangaroo);
+            kangaroo.registerTickHandler();
+            org.fentanylsolutions.mobrewind.common.entity.KangarooWindowQaCommand window = new org.fentanylsolutions.mobrewind.common.entity.KangarooWindowQaCommand();
+            event.registerServerCommand(window);
+            window.registerTickHandler();
             cockroach.registerTickHandler();
         }
     }

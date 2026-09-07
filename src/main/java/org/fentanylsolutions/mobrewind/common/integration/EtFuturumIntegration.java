@@ -36,6 +36,18 @@ import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 final class EtFuturumIntegration {
 
     static void register() {
+        org.fentanylsolutions.mobrewind.api.kangaroo.KangarooRegistry.registerSpawnBase((w, x, y, z) -> {
+            net.minecraft.block.Block b = w.getBlock(x, y, z);
+            int meta = w.getBlockMetadata(x, y, z);
+            return ModBlocks.DEEPSLATE.isEnabled() && b == ModBlocks.DEEPSLATE.get()
+                || ModBlocks.MUD.isEnabled() && b == ModBlocks.MUD.get()
+                || ModBlocks.STONE.isEnabled() && b == ModBlocks.STONE.get() && (meta == 1 || meta == 3 || meta == 5);
+        });
+        ganymedes01.etfuturum.recipes.SmokerRecipes.smelting()
+            .addRecipe(
+                new ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.KANGAROO_MEAT),
+                new ItemStack(org.fentanylsolutions.mobrewind.common.item.ModItems.COOKED_KANGAROO_MEAT),
+                .15F);
         org.fentanylsolutions.mobrewind.api.emu.EmuRegistry.registerSpawnBase((w, x, y, z) -> {
             net.minecraft.block.Block b = w.getBlock(x, y, z);
             int meta = w.getBlockMetadata(x, y, z);

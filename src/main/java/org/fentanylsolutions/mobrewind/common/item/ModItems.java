@@ -15,6 +15,19 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
 
+    public static final Item KANGAROO_SPAWN_EGG = new ItemMobSpawnEgg(
+        "kangaroo",
+        0xCE9D65,
+        0xDEBDA0,
+        org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo::new);
+    public static final Item KANGAROO_MEAT = new ItemFood(4, .6F, true).setUnlocalizedName("kangaroo_meat")
+        .setTextureName("mobrewind:kangaroo_meat");
+    public static final Item COOKED_KANGAROO_MEAT = new ItemFood(8, .85F, true)
+        .setUnlocalizedName("cooked_kangaroo_meat")
+        .setTextureName("mobrewind:cooked_kangaroo_meat");
+    public static final Item KANGAROO_BURGER = new ItemFood(12, 1, true).setUnlocalizedName("kangaroo_burger")
+        .setTextureName("mobrewind:kangaroo_burger");
+
     public static final Item TASMANIAN_DEVIL_SPAWN_EGG = new ItemMobSpawnEgg(
         "tasmanian_devil",
         0x252426,
@@ -63,7 +76,7 @@ public final class ModItems {
         .setCreativeTab(CreativeTabs.tabMaterials);
     public static final Item BOILED_EMU_EGG = new ItemFood(4, 1F, true).setUnlocalizedName("boiled_emu_egg")
         .setTextureName("mobrewind:boiled_emu_egg");
-    // Required source recipe material. Survival source arrives with the later kangaroo port.
+    // Shared by the kangaroo's loot and the Emu Outback Leggings recipe: preserve its original identity.
     public static final Item KANGAROO_HIDE = new Item().setUnlocalizedName("kangaroo_hide")
         .setTextureName("mobrewind:kangaroo_hide")
         .setCreativeTab(CreativeTabs.tabMaterials);
@@ -431,6 +444,15 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
+        GameRegistry.registerItem(KANGAROO_SPAWN_EGG, "spawn_egg_kangaroo");
+        ((ItemMobSpawnEgg) KANGAROO_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(KANGAROO_MEAT, "kangaroo_meat");
+        GameRegistry.registerItem(COOKED_KANGAROO_MEAT, "cooked_kangaroo_meat");
+        GameRegistry.registerItem(KANGAROO_BURGER, "kangaroo_burger");
+        GameRegistry.addSmelting(KANGAROO_MEAT, new ItemStack(COOKED_KANGAROO_MEAT), .15F);
+        GameRegistry.addShapelessRecipe(new ItemStack(Items.leather), KANGAROO_HIDE, KANGAROO_HIDE);
+        GameRegistry
+            .addRecipe(new ItemStack(KANGAROO_BURGER), "B", "K", "B", 'B', Items.bread, 'K', COOKED_KANGAROO_MEAT);
         GameRegistry.registerItem(TASMANIAN_DEVIL_SPAWN_EGG, "spawn_egg_tasmanian_devil");
         ((ItemMobSpawnEgg) TASMANIAN_DEVIL_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(DROPBEAR_SPAWN_EGG, "spawn_egg_dropbear");

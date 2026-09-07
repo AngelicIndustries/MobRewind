@@ -11,6 +11,17 @@ public final class MobConfig {
 
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
+    public static boolean enableKangarooSpawning = true;
+    @Config.DefaultInt(25)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int kangarooSpawnWeight = 25;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int kangarooSpawnRolls = 0;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
     public static boolean enableTasmanianDevilSpawning = true;
     @Config.DefaultInt(10)
     @Config.RangeInt(min = 0, max = 1000)

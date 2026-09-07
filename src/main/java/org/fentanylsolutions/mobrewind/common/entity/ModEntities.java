@@ -67,6 +67,7 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        EntityRegistry.registerModEntity(EntityKangaroo.class, "kangaroo", 51, MobRewind.MODID, 160, 1, true);
         EntityRegistry
             .registerModEntity(EntityTasmanianDevil.class, "tasmanian_devil", 50, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityPlatypus.class, "platypus", 48, MobRewind.MODID, 160, 1, true);
@@ -197,6 +198,10 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        if (MobConfig.enableKangarooSpawning && MobConfig.kangarooSpawnWeight > 0)
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (org.fentanylsolutions.mobrewind.api.kangaroo.KangarooRegistry.habitat(b)) EntityRegistry
+                    .addSpawn(EntityKangaroo.class, MobConfig.kangarooSpawnWeight, 3, 5, EnumCreatureType.creature, b);
         if (MobConfig.enableTasmanianDevilSpawning && MobConfig.tasmanianDevilSpawnWeight > 0)
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (org.fentanylsolutions.mobrewind.api.tasmanian.TasmanianRegistry.habitat(b)) EntityRegistry.addSpawn(

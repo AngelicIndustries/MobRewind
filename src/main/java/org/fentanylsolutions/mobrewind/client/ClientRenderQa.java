@@ -349,6 +349,38 @@ public final class ClientRenderQa {
                 for (int i = 0; i < 8; i++)
                     entities.add(new org.fentanylsolutions.mobrewind.common.entity.EntityTasmanianDevil(mc.theWorld));
             }
+            if ("kangaroo".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
+                entities.clear();
+                for (int i = 0; i < 8; i++) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo p = new org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo(
+                        mc.theWorld);
+                    p.setGrowingAge(i >= 6 ? -24000 : 0);
+                    if (i == 1) p.setCustomNameTag("Roger");
+                    p.setCurrentItemOrArmor(
+                        0,
+                        new net.minecraft.item.ItemStack(net.minecraft.init.Items.diamond_sword));
+                    p.setLeftHanded(i % 2 == 0);
+                    if (i == 2 || i == 3) {
+                        net.minecraft.item.ItemStack hat = new net.minecraft.item.ItemStack(
+                            i == 2 ? net.minecraft.init.Items.diamond_helmet
+                                : org.fentanylsolutions.mobrewind.common.item.ModItems.FEDORA);
+                        hat.addEnchantment(net.minecraft.enchantment.Enchantment.protection, 1);
+                        p.setCurrentItemOrArmor(4, hat);
+                        net.minecraft.item.ItemStack chest = new net.minecraft.item.ItemStack(
+                            i == 2 ? net.minecraft.init.Items.diamond_chestplate
+                                : net.minecraft.init.Items.leather_chestplate);
+                        if (i == 3) ((net.minecraft.item.ItemArmor) chest.getItem()).func_82813_b(chest, 0xCA275E);
+                        p.setCurrentItemOrArmor(3, chest);
+                    }
+                    if (i == 4 || i == 5) {
+                        org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo baby = new org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo(
+                            mc.theWorld);
+                        baby.setGrowingAge(-24000);
+                        baby.mountEntity(p);
+                    }
+                    entities.add(p);
+                }
+            }
             if ("dropbear".equals(System.getenv("MOBREWIND_CLIENT_QA_FOCUS"))) {
                 entities.clear();
                 for (int i = 0; i < 8; i++)
@@ -392,6 +424,17 @@ public final class ClientRenderQa {
                 entity.limbSwing = ticks * .6F;
                 entity.prevLimbSwingAmount = entity.limbSwingAmount = state == 2 ? 1.5F : .3F;
                 entity.hurtTime = state == 2 ? 5 : 0;
+                if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo) {
+                    org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo p = (org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo) entity;
+                    int i = entities.indexOf(p);
+                    p.setAnimation(p.getAnimations()[i % 4]);
+                    p.setAnimationTick(
+                        ticks % p.getAnimation()
+                            .getDuration());
+                    p.prevSitProgress = p.sitProgress = i == 5 || state == 1 ? 5 : 0;
+                    p.prevStandProgress = p.standProgress = i == 4 || state == 2 ? 5 : 0;
+                    p.prevPouchProgress = p.pouchProgress = i == 4 || i == 5 ? 5 : 0;
+                }
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityTasmanianDevil) {
                     org.fentanylsolutions.mobrewind.common.entity.EntityTasmanianDevil p = (org.fentanylsolutions.mobrewind.common.entity.EntityTasmanianDevil) entity;
                     int i = entities.indexOf(p), pose = i % 4;
@@ -610,6 +653,7 @@ public final class ClientRenderQa {
                     head.updateSegments();
                 }
                 if (entity instanceof EntityAgeable
+                    && !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityKangaroo)
                     && !(entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityTasmanianDevil))
                     ((EntityAgeable) entity).setGrowingAge(state == 1 ? -24000 : 0);
                 if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntityMoose) {
