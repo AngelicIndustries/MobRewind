@@ -87,9 +87,7 @@ public class ModelVoidWormBody extends AdvancedEntityModel<EntityVoidWormPart> {
         float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         this.root.rotateAngleX += headPitch * ((float) Math.PI / 180);
-        float yawAmount = (entityIn.prevWormAngle
-            + (entityIn.getWormAngle() - entityIn.prevWormAngle) * (ageInTicks - entityIn.ticksExisted)) / 57.295776F
-            * 0.5F;
+        float yawAmount = entityIn.getWormAngle(ageInTicks - entityIn.ticksExisted) / 57.295776F * 0.5F;
         this.body.rotateAngleZ += yawAmount;
     }
 

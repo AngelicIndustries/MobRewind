@@ -56,7 +56,7 @@ final class VoidWormChainIO {
             if (!node.positioned) node.x = node.y = node.z = 0;
             node.yaw = VoidWormMath.wrap(part.getFloat("Yaw"));
             node.pitch = VoidWormMath.clamp(part.getFloat("Pitch"), -90, 90);
-            node.bank = VoidWormMath.clamp(part.getFloat("Bank"), -60, 60);
+            node.bank = VoidWormMath.finiteRoll(part.getFloat("Bank"));
             node.portalTicks = Math.max(0, Math.min(1024, part.getInteger("PortalTicks")));
             node.severed = part.getBoolean("Severed") && node.health() <= 0;
             nodes.add(node);

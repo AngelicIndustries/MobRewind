@@ -94,6 +94,14 @@ public final class EntityVoidPortal extends Entity {
         return null;
     }
 
+    /** One bounded extension on accepted entry, never a per-tick refresh while a worm is nearby. */
+    void keepOpenForTransit(int segments) {
+        int remaining = VoidWormTransit.duration(segments) + 21;
+        setLifespan(Math.max(getLifespan(), remaining));
+        EntityVoidPortal other = getLoadedSister();
+        if (other != null) other.setLifespan(Math.max(other.getLifespan(), remaining));
+    }
+
     /** Caller owns payment and passes its fresh inventory/AI condition. No chunk generation occurs here. */
     public static EntityVoidPortal createPair(Entity actor, WorldServer start, Vec3 from, int face, WorldServer end,
         Vec3 to, int endFace, int life, boolean shattered, BooleanSupplier fresh) {

@@ -22,6 +22,8 @@ public final class EntityVoidWormPart extends EntityLiving implements IVoidWormE
     private VoidWormChain.Node node;
     private boolean hurting, projecting, deathCanceled;
     public float prevWormAngle;
+    private float sampledWormAngle;
+    private boolean hasSampledWormAngle;
 
     public EntityVoidWormPart(World world) {
         super(world);
@@ -56,6 +58,7 @@ public final class EntityVoidWormPart extends EntityLiving implements IVoidWormE
         dataWatcher.updateObject(20, head.getEntityId());
         dataWatcher.updateObject(21, index);
         project();
+        parentVisual(head.hurtTime, head.deathTime);
     }
 
     boolean belongsTo(EntityVoidWorm head, VoidWormChain.Node state) {
@@ -104,13 +107,29 @@ public final class EntityVoidWormPart extends EntityLiving implements IVoidWormE
 
     void parentVisual(int hurt, int dying) {
         hurtTime = Math.max(hurtTime, hurt);
-        if (dying > 0) deathTime = dying;
+        inheritDeathVisual(dying);
         dataWatcher.updateObject(26, hurtTime);
         dataWatcher.updateObject(27, dying);
     }
 
+    private void inheritDeathVisual(int dying) {
+        // A pending cut can lend its death pose to healthy descendants. Rebinding to a living head
+        // must also copy zero: otherwise they stay red and rotated sideways forever after a split.
+        // A genuinely dying segment still owns its pending-cut/detached death animation.
+        deathTime = inheritedDeathTime(deathTime, dying, getHealth() > 0);
+    }
+
+    static int inheritedDeathTime(int current, int parent, boolean alive) {
+        return alive ? parent : Math.max(current, parent);
+    }
+
     public float getWormAngle() {
         return dataWatcher.getWatchableObjectFloat(24);
+    }
+
+    public float getWormAngle(float partialTick) {
+        float angle = getWormAngle();
+        return hasSampledWormAngle ? prevWormAngle + (angle - prevWormAngle) * partialTick : angle;
     }
 
     public int getPortalTicks() {
@@ -162,12 +181,14 @@ public final class EntityVoidWormPart extends EntityLiving implements IVoidWormE
             setDead();
             return;
         }
-        prevWormAngle = getWormAngle();
+        prevWormAngle = hasSampledWormAngle ? sampledWormAngle : getWormAngle();
+        sampledWormAngle = getWormAngle();
+        hasSampledWormAngle = true;
         noClip = true;
         super.onUpdate();
         if (worldObj.isRemote && !detached()) {
             hurtTime = Math.max(hurtTime, dataWatcher.getWatchableObjectInt(26));
-            if (dataWatcher.getWatchableObjectInt(27) > 0) deathTime = dataWatcher.getWatchableObjectInt(27);
+            inheritDeathVisual(dataWatcher.getWatchableObjectInt(27));
         }
         resize();
         fallDistance = 0;

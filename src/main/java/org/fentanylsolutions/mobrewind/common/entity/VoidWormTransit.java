@@ -40,7 +40,11 @@ final class VoidWormTransit {
     }
 
     boolean finished(int count) {
-        return elapsed >= Math.max(10, (count - 1) * 5 + 10);
+        return elapsed >= duration(count);
+    }
+
+    static int duration(int count) {
+        return Math.max(10, (Math.max(0, Math.min(VoidWormChain.MAX_SEGMENTS, count)) - 1) * 5 + 10);
     }
 
     NBTTagCompound write() {

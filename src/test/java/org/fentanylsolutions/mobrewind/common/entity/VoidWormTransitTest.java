@@ -71,4 +71,20 @@ public class VoidWormTransitTest {
         t.advance();
         assertTrue(t.finished(0));
     }
+
+    @Test
+    public void portalHoldHasAFiniteDeadlineForEverySupportedChainLength() {
+        for (int count = 0; count <= 64; count++) {
+            VoidWormTransit t = transit();
+            int deadline = VoidWormTransit.duration(count);
+            assertTrue(deadline >= 10 && deadline <= 325);
+            for (int tick = 0; tick < deadline; tick++) {
+                assertFalse(t.finished(count));
+                t.advance();
+            }
+            assertTrue(t.finished(count));
+            if (count > 0) assertEquals(0, t.segmentTicks(count - 1));
+        }
+        assertEquals(325, VoidWormTransit.duration(Integer.MAX_VALUE));
+    }
 }

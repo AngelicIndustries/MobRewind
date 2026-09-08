@@ -225,7 +225,7 @@ final class VoidWormFlight {
             outFace < 0 ? ForgeDirection.getOrientation(face)
                 .getOpposite()
                 .ordinal() : outFace,
-            10000,
+            300,
             false,
             () -> head.isEntityAlive() && !head.isNoAI()
                 && portalTarget == null

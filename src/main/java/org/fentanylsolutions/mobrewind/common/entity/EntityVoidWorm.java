@@ -41,6 +41,8 @@ public final class EntityVoidWorm extends EntityMob
     private int deathLooting, deathPlayerTime;
     private UUID deathPlayer;
     public float prevWormAngle, prevJawProgress, jawProgress;
+    private float sampledWormAngle;
+    private boolean hasSampledWormAngle;
 
     public EntityVoidWorm(World world) {
         super(world);
@@ -106,6 +108,11 @@ public final class EntityVoidWorm extends EntityMob
 
     public float getWormAngle() {
         return dataWatcher.getWatchableObjectFloat(21);
+    }
+
+    public float getWormAngle(float partialTick) {
+        float angle = getWormAngle();
+        return hasSampledWormAngle ? prevWormAngle + (angle - prevWormAngle) * partialTick : angle;
     }
 
     public int getPortalTicks() {
@@ -298,7 +305,8 @@ public final class EntityVoidWorm extends EntityMob
 
     @Override
     public void onLivingUpdate() {
-        prevWormAngle = getWormAngle();
+        // Metadata arrives before the client tick. Preserve the previous tick's sample, not the new packet value.
+        prevWormAngle = hasSampledWormAngle ? sampledWormAngle : getWormAngle();
         prevJawProgress = jawProgress;
         int jaw = dataWatcher.getWatchableObjectInt(20);
         jawProgress = Math.max(0, Math.min(5, jawProgress + (jaw > 0 ? 1 : -1)));
@@ -320,6 +328,8 @@ public final class EntityVoidWorm extends EntityMob
             if (transit != null && transit.finished(chain.size())) transit = null;
         }
         fallDistance = 0;
+        sampledWormAngle = getWormAngle();
+        hasSampledWormAngle = true;
     }
 
     private void processSplit() {
@@ -352,6 +362,8 @@ public final class EntityVoidWorm extends EntityMob
                         Math.max(1, getEntityAttribute(SharedMonsterAttributes.maxHealth).getBaseValue() * .5));
                 child.setHealth(child.getMaxHealth());
                 child.setLocationAndAngles(cut.x, cut.y, cut.z, cut.yaw, cut.pitch);
+                child.dataWatcher.updateObject(21, cut.bank);
+                child.prevWormAngle = child.sampledWormAngle = cut.bank;
                 if (!worldObj.spawnEntityInWorld(child) || !child.isEntityAlive()
                     || !isEntityAlive()
                     || !chain.isFresh(plan)) {
@@ -399,11 +411,11 @@ public final class EntityVoidWorm extends EntityMob
             }
             double nx = n.x, ny = n.y, nz = n.z;
             float bank = n.bank;
+            // Fixed anatomical spacing: feeding each parent's speed back into the next link's length
+            // amplifies compression/rebound down long chains, making the tail jump backwards.
             double r = VoidWormMath.spacing(i, n.scale(), n.tail());
-            double speed2 = (px - oldX) * (px - oldX) + (py - oldY) * (py - oldY) + (pz - oldZ) * (pz - oldZ);
-            r *= Math.max(.5, Math.min(1, 1 - speed2 * .25));
             double tx = px + Math.sin(Math.toRadians(yaw)) * r, tz = pz - Math.cos(Math.toRadians(yaw)) * r;
-            double ty = Math.abs(py - oldY) > 1.2 * (n.scale() + .5) ? py : oldY;
+            double ty = VoidWormMath.followY(py, oldY, n.scale());
             if (i > 0 && n.tail()
                 && !chain.get(i - 1)
                     .tail())
@@ -492,7 +504,6 @@ public final class EntityVoidWorm extends EntityMob
         }
         float previousYaw = rotationYaw;
         rotationYaw = VoidWormMath.flightYaw(rotationYaw, motionX, motionZ, 12);
-        rotationPitch = VoidWormMath.flightPitch(rotationPitch, motionX, motionY, motionZ);
         dataWatcher.updateObject(21, VoidWormMath.bank(getWormAngle(), previousYaw, rotationYaw));
         if (VoidWormRegistry.loadedBounds(
             worldObj,
@@ -503,6 +514,7 @@ public final class EntityVoidWorm extends EntityMob
         motionX *= .91;
         motionY *= .98;
         motionZ *= .91;
+        rotationPitch = VoidWormMath.headPitch(rotationPitch, motionY);
         renderYawOffset = rotationYawHead = rotationYaw;
     }
 
@@ -526,6 +538,14 @@ public final class EntityVoidWorm extends EntityMob
                 rand.nextGaussian() * .02,
                 rand.nextGaussian() * .02,
                 rand.nextGaussian() * .02);
+        } else if (event == 2) {
+            float limb = limbSwingAmount, previousLimb = prevLimbSwingAmount;
+            super.handleHealthUpdate(event);
+            // Legacy damage sets limbSwingAmount to 1.5, but custom flight never decays it. The head model
+            // uses that value for its fore/aft pivot, causing a permanent per-tick sawtooth after one hit.
+            // Keep the normal hurt flash/sound without injecting a locomotion animation.
+            limbSwingAmount = limb;
+            prevLimbSwingAmount = previousLimb;
         } else super.handleHealthUpdate(event);
     }
 
@@ -636,6 +656,7 @@ public final class EntityVoidWorm extends EntityMob
         n.setBoolean("WormInvulnerable", forcedInvulnerable);
         n.setBoolean("Splitter", isSplitter());
         n.setFloat("WormSpeed", getWormSpeed());
+        n.setFloat("WormRoll", getWormAngle());
         n.setInteger("JawTicks", dataWatcher.getWatchableObjectInt(20));
         n.setString("WormFamily", family.toString());
         if (splitFrom != null) n.setString("SplitFrom", splitFrom.toString());
@@ -653,6 +674,8 @@ public final class EntityVoidWorm extends EntityMob
         forcedInvulnerable = n.getBoolean("WormInvulnerable");
         setSplitter(n.getBoolean("Splitter"));
         setWormSpeed(n.hasKey("WormSpeed", 99) ? n.getFloat("WormSpeed") : 1);
+        prevWormAngle = sampledWormAngle = VoidWormMath.finiteRoll(n.getFloat("WormRoll"));
+        dataWatcher.updateObject(21, sampledWormAngle);
         openMouth(n.getInteger("JawTicks"));
         family = uuid(n.getString("WormFamily"));
         if (family == null) family = getUniqueID();

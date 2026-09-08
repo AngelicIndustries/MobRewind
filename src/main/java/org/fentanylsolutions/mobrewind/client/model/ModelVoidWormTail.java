@@ -64,9 +64,7 @@ public class ModelVoidWormTail extends AdvancedEntityModel<EntityVoidWormPart> {
     public void setupAnim(EntityVoidWormPart entityIn, float limbSwing, float limbSwingAmount, float ageInTicks,
         float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
-        float yawAmount = (entityIn.prevWormAngle
-            + (entityIn.getWormAngle() - entityIn.prevWormAngle) * (ageInTicks - entityIn.ticksExisted)) / 57.295776F
-            * 0.5F;
+        float yawAmount = entityIn.getWormAngle(ageInTicks - entityIn.ticksExisted) / 57.295776F * 0.5F;
         this.body.rotateAngleZ += yawAmount;
     }
 

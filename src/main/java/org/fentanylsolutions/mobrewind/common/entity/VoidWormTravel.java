@@ -43,7 +43,12 @@ final class VoidWormTravel {
                 MathHelper.floor_double(to.yCoord),
                 MathHelper.floor_double(to.zCoord),
                 null) || !fresh(portal, e, before, start, x, y, z) || !safe(end, e, to)) return false;
-            if (e instanceof EntityVoidWorm) return ((EntityVoidWorm) e).beginTransit(to);
+            if (e instanceof EntityVoidWorm) {
+                EntityVoidWorm worm = (EntityVoidWorm) e;
+                if (!worm.beginTransit(to)) return false;
+                portal.keepOpenForTransit(worm.getSegmentCount());
+                return true;
+            }
             if (start == end) {
                 place(e, to);
                 e.timeUntilPortal = Math.max(100, e.getPortalCooldown());

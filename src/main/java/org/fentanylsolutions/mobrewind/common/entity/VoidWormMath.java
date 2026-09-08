@@ -1,6 +1,6 @@
 package org.fentanylsolutions.mobrewind.common.entity;
 
-/** Finite, bounded geometry shared by the live controller, multipart projections and deterministic tests. */
+/** Geometry shared by the live controller, multipart projections and deterministic tests. */
 final class VoidWormMath {
 
     static float clamp(float v, float min, float max) {
@@ -32,13 +32,35 @@ final class VoidWormMath {
     }
 
     static float bank(float current, float previousYaw, float yaw) {
-        float desired = clamp(wrap(previousYaw - yaw) * 3, -60, 60);
-        return clamp(current + clamp(desired - current, -15, 15), -60, 60);
+        current = finiteRoll(current);
+        float turn = wrap(previousYaw - yaw);
+        // This is an accumulated roll, not a bounded banking angle. The source models render half of it.
+        if (turn > .05F) return current + 15;
+        if (turn < -.05F) return current - 15;
+        return current + clamp(-current, -20, 20);
+    }
+
+    static float finiteRoll(float roll) {
+        return Float.isFinite(roll) ? roll : 0;
+    }
+
+    static float headPitch(float current, double verticalVelocity) {
+        // Source head pitch is proportional to vertical speed; the body separately follows segment geometry.
+        // atan2 here makes an almost stationary upward drift tip the head vertically above a level body.
+        float desired = clamp((float) Math.toDegrees(-verticalVelocity), -75, 75);
+        return turn(current, desired, 5);
     }
 
     static double spacing(int index, float scale, boolean tail) {
         double radius = 1 + scale * (tail ? .65 : .3) + (index == 0 ? .8 : 0);
         return index == 0 ? radius * (tail ? .8 : .4) : radius;
+    }
+
+    static double followY(double parentY, double previousParentY, float scale) {
+        double maxLag = 1.2 * (scale + .5);
+        // Preserve the one-tick trail, but continuously limit stretching. Snapping to parentY when
+        // crossing maxLag changes position by a whole segment height and sends a pulse down the chain.
+        return parentY - Math.max(-maxLag, Math.min(maxLag, parentY - previousParentY));
     }
 
     static float homingSpeed(int progress) {

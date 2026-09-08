@@ -110,9 +110,7 @@ public class ModelVoidWorm extends AdvancedEntityModel<EntityVoidWorm> {
         this.root.rotateAngleX += headPitch * ((float) Math.PI / 180);
         this.root.rotationPointY += -3 - MathHelper.clamp_float(headPitch * -0.125F, -10, 10) * 0.3F;
         this.root.rotationPointZ += -15 + (limbSwingAmount * 10);
-        float yawAmount = (entityIn.prevWormAngle
-            + (entityIn.getWormAngle() - entityIn.prevWormAngle) * (ageInTicks - entityIn.ticksExisted)) / 57.295776F
-            * 0.5F;
+        float yawAmount = entityIn.getWormAngle(ageInTicks - entityIn.ticksExisted) / 57.295776F * 0.5F;
         neck.rotateAngleZ += yawAmount;
         float jawProgress = entityIn.prevJawProgress
             + (entityIn.jawProgress - entityIn.prevJawProgress) * (ageInTicks - entityIn.ticksExisted);

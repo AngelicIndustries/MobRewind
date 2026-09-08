@@ -4,6 +4,7 @@
 /.vscode/
 /run/
 /build/
+/libs/*.jar
 /docs/
 /eclipse/
 .classpath

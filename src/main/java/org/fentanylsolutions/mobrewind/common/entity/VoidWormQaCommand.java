@@ -60,7 +60,7 @@ public final class VoidWormQaCommand extends CommandBase {
     private EntityLivingBase hurtVeto, deathVeto;
     private int x, z, ticks, passed, failed, shots;
     private EntityVoidWorm live;
-    private float lastYaw, maxYaw, maxPitch, maxBank;
+    private float lastYaw, maxYaw, maxPitch, maxBank, lastBank, maxBankStep;
 
     public String getCommandName() {
         return "mobrewind_voidwormqa";
@@ -92,7 +92,7 @@ public final class VoidWormQaCommand extends CommandBase {
             z = w.getSpawnPoint().posZ - 17000;
             active = true;
             ticks = passed = failed = shots = 0;
-            maxYaw = maxPitch = maxBank = 0;
+            maxYaw = maxPitch = maxBank = lastBank = maxBankStep = 0;
             denySplit = false;
             modes.clear();
             try {
@@ -750,6 +750,8 @@ public final class VoidWormQaCommand extends CommandBase {
             lastYaw = live.rotationYaw;
             maxPitch = Math.max(maxPitch, Math.abs(live.rotationPitch));
             maxBank = Math.max(maxBank, Math.abs(live.getWormAngle()));
+            maxBankStep = Math.max(maxBankStep, Math.abs(live.getWormAngle() - lastBank));
+            lastBank = live.getWormAngle();
             if (ticks % 20 == 0) MobRewind.LOG.info(
                 "[VoidWormQA] LIVE tick={} pos={},{},{} yaw={} pitch={} bank={} mode={} shots={}",
                 ticks,
@@ -768,7 +770,7 @@ public final class VoidWormQaCommand extends CommandBase {
                 check("live_crystals", shots >= 4);
                 check("bounded_yaw", maxYaw <= 12.001F);
                 check("bounded_pitch", maxPitch <= 75.001F);
-                check("bounded_bank", maxBank <= 60.001F);
+                check("finite_roll_bounded_step", Float.isFinite(maxBank) && maxBankStep <= 20.001F);
                 finish();
             }
         } catch (Throwable t) {
