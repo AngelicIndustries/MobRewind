@@ -22,6 +22,9 @@ import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import org.fentanylsolutions.mobrewind.common.entity.EntityAlligatorSnappingTurtle;
 import org.fentanylsolutions.mobrewind.common.item.ModItems;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 /** Scoped modern helmet effects. Foreign special-armor providers retain ownership of their damage rules. */
@@ -64,6 +67,11 @@ public final class SpikedTurtleShellHandler {
         return wearing(e) || EmuDefense.wearing(e) || modernHat(e);
     }
 
+    /** An installed armor overhaul owns its formula and durability, including its VANILLA configuration. */
+    public static boolean usesModernArmor(EntityLivingBase e) {
+        return !Loader.isModLoaded("armorcalcmixin") && hasModernArmor(e);
+    }
+
     private static boolean modernHat(EntityLivingBase e) {
         ItemStack hat = e.getEquipmentInSlot(4);
         return hat != null && (hat.getItem() instanceof org.fentanylsolutions.mobrewind.common.item.ItemFedora
@@ -74,18 +82,18 @@ public final class SpikedTurtleShellHandler {
         return (wearing(e) ? 1 : 0) + (EmuDefense.wearing(e) ? .5F : 0) + (modernHat(e) ? .5F : 0);
     }
 
-    public static float applyArmor(EntityLivingBase e, ItemStack[] armor, DamageSource source, double damage) {
-        boolean scoped = hasModernArmor(e) && !source.isUnblockable();
+    public static float applyArmor(EntityLivingBase e, ItemStack[] armor, DamageSource source, double damage,
+        Operation<Float> original) {
+        if (!usesModernArmor(e) || source.isUnblockable()) return original.call(e, armor, source, damage);
         float points = 0, toughness = ownToughness(e);
         for (ItemStack s : armor) if (s != null) {
-            if (s.getItem() instanceof ISpecialArmor) scoped = false;
+            if (s.getItem() instanceof ISpecialArmor) return original.call(e, armor, source, damage);
             if (s.getItem() instanceof ItemArmor) {
                 ItemArmor item = (ItemArmor) s.getItem();
                 points += item.damageReduceAmount;
                 if (item.getArmorMaterial() == ItemArmor.ArmorMaterial.DIAMOND) toughness += 2;
             }
         }
-        if (!scoped) return ISpecialArmor.ArmorProperties.ApplyArmor(e, armor, source, damage);
         // Modern ordinary armor wears by incoming damage/4, not each legacy piece's absorbed fraction.
         int wear = Math.max(1, (int) (damage / 4));
         if (damage > 0) for (int slot = 0; slot < armor.length; slot++) {

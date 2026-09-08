@@ -9,6 +9,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
 @Mixin(EntityPlayer.class)
 public abstract class MixinEntityPlayer {
 
@@ -58,7 +61,8 @@ public abstract class MixinEntityPlayer {
             .finish((EntityPlayer) (Object) this, source);
     }
 
-    @Redirect(
+    // ArmorCalcRewrite redirects this same invocation; wrapping preserves its continuation.
+    @WrapOperation(
         method = "damageEntity",
         at = @At(
             value = "INVOKE",
@@ -66,9 +70,9 @@ public abstract class MixinEntityPlayer {
             remap = false),
         require = 1)
     private float mobrewind$turtleArmor(net.minecraft.entity.EntityLivingBase e, net.minecraft.item.ItemStack[] armor,
-        net.minecraft.util.DamageSource source, double damage) {
+        net.minecraft.util.DamageSource source, double damage, Operation<Float> original) {
         return org.fentanylsolutions.mobrewind.common.event.SpikedTurtleShellHandler
-            .applyArmor(e, armor, source, damage);
+            .applyArmor(e, armor, source, damage, original);
     }
 
     @Redirect(
