@@ -66,7 +66,7 @@ public class ModelStradpole extends AdvancedEntityModel<EntityStradpole> {
         this.flap(body, walkSpeed, walkDegree * 0.2F, true, 0, 0F, limbSwing, limbSwingAmount);
         this.swing(body, walkSpeed, walkDegree * 0.4F, true, 2, 0F, limbSwing, limbSwingAmount);
         this.swing(tail, walkSpeed * 1.4F, walkDegree * 2F, false, 2, 0F, limbSwing, limbSwingAmount);
-        this.faceTarget(netHeadYaw, headPitch, 1.2F, body);
+        ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1.2F, body);
         float partialTick = Math.max(0, Math.min(1, ageInTicks - entity.ticksExisted));
         float birdPitch = entity.prevSwimPitch + (entity.swimPitch - entity.prevSwimPitch) * partialTick;
         this.body.rotateAngleX += birdPitch * ((float) Math.PI / 180F);

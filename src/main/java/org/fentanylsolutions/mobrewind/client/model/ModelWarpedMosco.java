@@ -541,7 +541,7 @@ public class ModelWarpedMosco extends AdvancedEntityModel<EntityWarpedMosco> {
             this.bob(body, flySpeed, flyDegree * 5, false, ageInTicks, 1);
         }
         if (entity.getAnimation() != EntityWarpedMosco.ANIMATION_SUCK) {
-            this.head.rotateAngleY += netHeadYaw * 0.6F * ((float) Math.PI / 180);
+            this.head.rotateAngleY += ModelLookAngles.yaw(netHeadYaw) * 0.6F * ((float) Math.PI / 180);
             this.head.rotateAngleX += headPitch * 0.9F * ((float) Math.PI / 180);
         }
     }

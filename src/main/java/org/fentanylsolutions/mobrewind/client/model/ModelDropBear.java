@@ -209,7 +209,7 @@ public class ModelDropBear extends AdvancedEntityModel<EntityDropBear> {
         this.flap(ear_right, idleSpeed, idleDegree, false, -1F, 0, ageInTicks, 1);
         this.flap(ear_left, idleSpeed, idleDegree, true, -1F, 0, ageInTicks, 1);
         this.flap(nose, idleSpeed * 0.5F, idleDegree, false, 0F, 0F, ageInTicks, 1);
-        this.head.rotateAngleY += netHeadYaw * 0.9F * invert * ((float) Math.PI / 180F);
+        this.head.rotateAngleY += ModelLookAngles.yaw(netHeadYaw) * 0.9F * invert * ((float) Math.PI / 180F);
         this.head.rotateAngleX += headPitch * 0.9F * invert * ((float) Math.PI / 180F);
 
     }

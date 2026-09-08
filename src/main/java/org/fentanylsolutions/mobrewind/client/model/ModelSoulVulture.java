@@ -173,7 +173,7 @@ public class ModelSoulVulture extends AdvancedEntityModel<EntitySoulVulture> {
         this.walk(neck, idleSpeed, idleDegree, false, 0F, 0F, ageInTicks, 1);
         this.walk(head, idleSpeed, idleDegree, false, -1F, 0.2F, ageInTicks, 1);
 
-        this.faceTarget(netHeadYaw, headPitch, 2, neck, head);
+        ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 2, neck, head);
         float bloatScale = 1F + Math.min(1F, entity.getSoulLevel() * 0.5F);
         this.heart.setScale(bloatScale, bloatScale, bloatScale);
     }

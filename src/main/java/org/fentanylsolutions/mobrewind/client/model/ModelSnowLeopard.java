@@ -268,7 +268,7 @@ public class ModelSnowLeopard extends AdvancedEntityModel<EntitySnowLeopard> {
             this.bubble.showModel = false;
         }
         if (sleepProgress <= 0.0F) {
-            this.faceTarget(netHeadYaw, headPitch, 1, head);
+            ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1, head);
         }
     }
 

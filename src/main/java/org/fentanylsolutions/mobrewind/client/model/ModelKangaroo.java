@@ -344,14 +344,21 @@ public class ModelKangaroo extends AdvancedEntityModel<EntityKangaroo> {
                 this.arm_right.rotateAngleX -= 25 * 0.017453292F;
             }
         }
-        this.head.rotateAngleY += netHeadYaw * 0.35F * 0.017453292F;
-        this.head.rotateAngleX += headPitch * 0.65F * 0.017453292F;
-        this.neck.rotateAngleY += netHeadYaw * 0.15F * 0.017453292F;
+        applyLookRotation(netHeadYaw, headPitch);
         if (entity.isChild() && entity.ridingEntity != null && entity.ridingEntity instanceof EntityKangaroo) {
             this.head.rotateAngleX -= 50 * 0.017453292F;
             this.neck.rotateAngleX += 120 * 0.017453292F;
             progressPositionPrev(head, 1F, 0, 0F, -2F, 1F);
         }
+    }
+
+    public void applyLookRotation(float yaw, float pitch) {
+        // 1.7's renderer subtracts independently interpolated headings without wrapping the difference.
+        // Wrap before distributing it across the neck/head: 360 degrees * .5 is an erroneous half-turn.
+        yaw = MathHelper.wrapAngleTo180_float(yaw);
+        head.rotateAngleY += yaw * .35F * 0.017453292F;
+        head.rotateAngleX += pitch * .65F * 0.017453292F;
+        neck.rotateAngleY += yaw * .15F * 0.017453292F;
     }
 
     @Override

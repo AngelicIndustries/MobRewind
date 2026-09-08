@@ -243,7 +243,7 @@ public class ModelSeal extends AdvancedEntityModel<EntitySeal> {
             this.swing(head, 0.1F, 0.6F, true, 3F, 0.0F, ageInTicks, 1);
             this.walk(head, 0.1F, 0.1F, true, 2F, 0.3F, ageInTicks, 1);
         }
-        this.faceTarget(netHeadYaw, headPitch, 1, head);
+        ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1, head);
         float yawAmount = swimAngle / 57.295776F * 0.5F;
         body.rotateAngleZ += yawAmount;
 

@@ -138,7 +138,7 @@ public final class ModelGorilla extends AdvancedEntityModel<EntityGorilla> {
         float ride = mountedBaby ? 5 : 0;
         float locomotionAmount = mountedLocomotionAmount(mountedBaby, limbSwingAmount);
 
-        faceTarget(netHeadYaw, headPitch, 1, head);
+        ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1, head);
         progressRotationPrev(leftArm, ride, rad(-20), rad(-20), rad(-40), 5);
         progressRotationPrev(rightArm, ride, rad(-20), rad(20), rad(40), 5);
         progressRotationPrev(leftLeg, ride, rad(-20), 0, rad(-80), 5);

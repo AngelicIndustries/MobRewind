@@ -134,7 +134,7 @@ public class ModelPlatypus extends AdvancedEntityModel<EntityPlatypus> {
             this.swing(head, swimSpeed, swimDegree * 0.25F, false, 2F, 0F, ageInTicks, 1);
             this.walk(head, swimSpeed, swimDegree * 0.25F, false, 1F, 0F, ageInTicks, 1);
         } else {
-            this.faceTarget(netHeadYaw, headPitch, 1.2F, head);
+            ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1.2F, head);
         }
         if (swimProgress > 0F) {
             this.bob(body, idleSpeed, idleDegree * 2F, false, ageInTicks, 1);

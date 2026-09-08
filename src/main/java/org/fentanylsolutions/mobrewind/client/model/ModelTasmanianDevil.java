@@ -183,7 +183,7 @@ public class ModelTasmanianDevil extends AdvancedEntityModel<EntityTasmanianDevi
         this.swing(earRight, walkSpeed, walkDegree * 0.6F, false, -1F, 0.3F, limbSwing, limbSwingAmount);
         this.swing(earLeft, walkSpeed, walkDegree * 0.6F, true, -1F, 0.3F, limbSwing, limbSwingAmount);
         this.swing(tail, idleSpeed, idleDegree * 0.9F, false, 1F, 0F, ageInTicks, 1);
-        this.faceTarget(netHeadYaw, headPitch, 1, head);
+        ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1, head);
 
     }
 

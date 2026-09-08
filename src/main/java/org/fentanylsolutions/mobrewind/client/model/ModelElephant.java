@@ -418,7 +418,7 @@ public class ModelElephant extends AdvancedEntityModel<EntityElephant> {
         this.swing(right_ear, walkSpeed, walkDegree * 0.34F, false, 1F, -0.01F, limbSwing, limbSwingAmount);
         this.swing(left_ear, walkSpeed, walkDegree * 0.34F, true, 1F, -0.01F, limbSwing, limbSwingAmount);
         this.bob(body, walkSpeed * 2F, walkDegree * 2F, false, limbSwing, limbSwingAmount);
-        this.faceTarget(netHeadYaw, headPitch, 2, head);
+        ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 2, head);
     }
 
     @Override

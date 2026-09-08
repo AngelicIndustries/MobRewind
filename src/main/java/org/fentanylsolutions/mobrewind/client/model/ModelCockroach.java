@@ -201,7 +201,7 @@ public class ModelCockroach extends AdvancedEntityModel<EntityCockroach> {
         this.swing(left_leg_front, walkSpeed, walkDegree, true, 1, 0F, limbSwing, limbSwingAmount);
         this.swing(left_leg_back, walkSpeed, walkDegree, true, -1, 0F, limbSwing, limbSwingAmount);
         this.swing(right_leg_mid, walkSpeed, walkDegree, true, 0, 0F, limbSwing, limbSwingAmount);
-        this.faceTarget(netHeadYaw, headPitch, 1, head);
+        ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1, head);
         if (entity.isHeadless()) {
             head.showModel = false;
             left_antenna.showModel = false;

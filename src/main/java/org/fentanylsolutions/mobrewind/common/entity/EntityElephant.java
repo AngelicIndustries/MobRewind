@@ -18,7 +18,6 @@ import net.minecraft.entity.ai.EntityAILookIdle;
 import net.minecraft.entity.ai.EntityAIMate;
 import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
 import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
-import net.minecraft.entity.ai.EntityAISwimming;
 import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityTameable;
@@ -82,8 +81,10 @@ public class EntityElephant extends EntityTameable
         stepHeight = 1.1F;
         groundMove = new ElephantMoveHelper(this);
         ((AccessorEntityLiving) this).mobrewind$setMoveHelper(groundMove);
-        ((AccessorEntityLiving) this).mobrewind$setNavigator(new SteppingGroundNavigator(this, world));
-        tasks.addTask(0, new EntityAISwimming(this));
+        SteppingGroundNavigator navigator = new SteppingGroundNavigator(this, world);
+        navigator.setSurfaceSwimming(true);
+        ((AccessorEntityLiving) this).mobrewind$setNavigator(navigator);
+        tasks.addTask(0, new ElephantGoals.Swim(this));
         tasks.addTask(1, new EntityAIBase() {
 
             {

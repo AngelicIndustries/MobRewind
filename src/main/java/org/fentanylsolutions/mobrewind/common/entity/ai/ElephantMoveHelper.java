@@ -70,7 +70,16 @@ public final class ElephantMoveHelper extends EntityMoveHelper {
             (float) (speed * align
                 * mob.getEntityAttribute(SharedMonsterAttributes.movementSpeed)
                     .getAttributeValue()));
-        if (y - mob.posY > mob.stepHeight && dx * dx + dz * dz < Math.max(1, mob.width)) mob.getJumpHelper()
-            .setJumping();
+        boolean swimming = mob.isInWater();
+        double reach = mob.width + 1;
+        if (y - mob.posY > (swimming ? .1 : mob.stepHeight)
+            && dx * dx + dz * dz < (swimming ? reach * reach : Math.max(1, mob.width))) {
+            int bx = MathHelper.floor_double(x), by = MathHelper.floor_double(y) - 1, bz = MathHelper.floor_double(z);
+            // Water-surface path nodes are not steps. Only boost toward a supported bank while swimming.
+            if (!swimming || mob.worldObj.blockExists(bx, by, bz) && mob.worldObj.getBlock(bx, by, bz)
+                .getMaterial()
+                .blocksMovement()) mob.getJumpHelper()
+                    .setJumping();
+        }
     }
 }

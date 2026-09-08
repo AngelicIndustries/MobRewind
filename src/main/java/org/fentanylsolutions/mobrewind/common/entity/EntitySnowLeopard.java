@@ -443,6 +443,11 @@ public final class EntitySnowLeopard extends EntityAnimal implements IAnimatedEn
     public void moveEntityWithHeading(float strafe, float forward) {
         if (worldObj.isRemote) {
             motionX = motionY = motionZ = 0;
+            // Server interpolation supplies displacement, but the skipped travel method also owned gait.
+            prevLimbSwingAmount = limbSwingAmount;
+            float gait = Math.min(1, (float) Math.hypot(posX - prevPosX, posZ - prevPosZ) * 4);
+            limbSwingAmount += (gait - limbSwingAmount) * .4F;
+            limbSwing += limbSwingAmount;
             return;
         }
         if (isResting() || isLeaping()) {

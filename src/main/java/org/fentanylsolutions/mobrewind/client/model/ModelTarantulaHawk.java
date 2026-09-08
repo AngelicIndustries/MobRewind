@@ -323,7 +323,7 @@ public class ModelTarantulaHawk extends AdvancedEntityModel<EntityTarantulaHawk>
         float f = rad(flyAngle);
         this.body.rotateAngleZ += f;
         if (dragProgress == 0) {
-            this.faceTarget(netHeadYaw, headPitch, 1.2F, head);
+            ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1.2F, head);
         }
     }
 

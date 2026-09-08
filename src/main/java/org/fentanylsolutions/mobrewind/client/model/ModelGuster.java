@@ -103,7 +103,7 @@ public class ModelGuster extends AdvancedEntityModel<EntityGuster> {
             this.eye_right.rotationPointY += (float) (Math.sin((double) (ageInTicks * 0.1) + 2) * (double) 0.9);
         }
         this.bob(eyes, idleSpeed, idleDegree * -3.2F, false, ageInTicks, 1);
-        this.eyes.rotateAngleY += netHeadYaw * 0.5F * ((float) Math.PI / 180);
+        this.eyes.rotateAngleY += ModelLookAngles.yaw(netHeadYaw) * 0.5F * ((float) Math.PI / 180);
         this.eyes.rotateAngleX += headPitch * 0.8F * ((float) Math.PI / 180);
 
         tornado.rotationPointX += Math.cos(ageInTicks * 0.7F) * 4F;

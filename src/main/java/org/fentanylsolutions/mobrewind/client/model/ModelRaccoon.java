@@ -253,7 +253,7 @@ public class ModelRaccoon extends AdvancedEntityModel<EntityRaccoon> {
             leg_left.rotateAngleZ -= bodyFlap;
             leg_right.rotateAngleZ -= bodyFlap;
         } else {
-            this.faceTarget(v3, v4, 1.3F, head);
+            ModelLookAngles.faceTarget(this, v3, v4, 1.3F, head);
         }
         if (standProgress <= 0) {
             this.walk(arm_right, walkSpeed, walkDegree * 1.1F, true, 0F, 0F, limbSwing, limbSwingAmount);

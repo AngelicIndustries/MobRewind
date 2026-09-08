@@ -204,7 +204,7 @@ public class ModelMantisShrimp extends AdvancedEntityModel<EntityMantisShrimp> {
         this.eye_left.rotateAngleY += leftEyeYaw * ((float) Math.PI / 180);
         this.eye_right.rotateAngleX += rightEyePitch * ((float) Math.PI / 180);
         this.eye_right.rotateAngleY += rightEyeYaw * ((float) Math.PI / 180);
-        this.head.rotateAngleY += netHeadYaw * 0.5F * ((float) Math.PI / 180);
+        this.head.rotateAngleY += ModelLookAngles.yaw(netHeadYaw) * 0.5F * ((float) Math.PI / 180);
         this.head.rotateAngleX += headPitch * 0.8F * ((float) Math.PI / 180);
         this.walk(whisker_left, idleSpeed * 1.5F, idleDegree, false, 0F, -0.25F, ageInTicks, 1);
         this.walk(whisker_right, idleSpeed * 1.5F, idleDegree, true, 0F, 0.25F, ageInTicks, 1);

@@ -209,7 +209,7 @@ public final class ModelCrocodile extends AdvancedEntityModel<EntityCrocodile> {
         float baskProgress = lerp(partialTick, crocodile.prevBaskingProgress, crocodile.baskingProgress);
         float grabProgress = lerp(partialTick, crocodile.prevGrabProgress, crocodile.grabProgress);
 
-        if (!swimAnimate && grabProgress <= 0) faceTarget(netHeadYaw, headPitch, 2, neck, head);
+        if (!swimAnimate && grabProgress <= 0) ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 2, neck, head);
         progressRotationPrev(jaw, grabProgress, rad(30), 0, 0, 10);
         progressRotationPrev(head, grabProgress, rad(-10), 0, 0, 10);
 

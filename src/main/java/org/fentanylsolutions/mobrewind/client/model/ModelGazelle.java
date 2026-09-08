@@ -145,7 +145,7 @@ public final class ModelGazelle extends AdvancedEntityModel<EntityGazelle> {
 
         float idleSpeed = 0.05F;
         float idleDegree = 0.1F;
-        faceTarget(netHeadYaw, headPitch, 2, neck, head);
+        ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 2, neck, head);
         walk(neck, idleSpeed, idleDegree, false, 0, 0, ageInTicks, 1);
         flap(tail, idleSpeed * 3, idleDegree, false, 1, 0, ageInTicks, 1);
         walk(head, idleSpeed, -idleDegree, false, 0.5F, 0, ageInTicks, 1);

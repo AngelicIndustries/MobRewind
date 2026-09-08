@@ -155,7 +155,7 @@ public final class ModelSunbird extends AdvancedEntityModel<EntitySunbird> {
         walk(leftLeg, flySpeed, flyDegree * 0.2F, false, 3, 0, limbSwing, limbSwingAmount);
         walk(rightLeg, flySpeed, flyDegree * 0.2F, false, 3, 0, limbSwing, limbSwingAmount);
         bob(body, flySpeed, flyDegree * 6, false, limbSwing, limbSwingAmount);
-        faceTarget(netHeadYaw, headPitch, 1, neck, head);
+        ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1, neck, head);
         float pitch = sunbird.prevBirdPitch + (sunbird.birdPitch - sunbird.prevBirdPitch) * partialTick;
         body.rotateAngleX = pitch * (float) Math.PI / 180F;
 

@@ -4,6 +4,7 @@ package org.fentanylsolutions.mobrewind.common.entity.ai;
 import java.util.List;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.EntityAIPanic;
@@ -21,9 +22,32 @@ import net.minecraftforge.event.world.BlockEvent;
 
 import org.fentanylsolutions.mobrewind.api.elephant.ElephantRegistry;
 import org.fentanylsolutions.mobrewind.common.entity.EntityElephant;
+import org.fentanylsolutions.mobrewind.common.entity.StraddlerLiquids;
 import org.fentanylsolutions.mobrewind.common.item.ModItems;
 
 public final class ElephantGoals {
+
+    /** Float with the torso immersed, instead of treating an elephant like a half-block-tall mob. */
+    public static final class Swim extends net.minecraft.entity.ai.EntityAISwimming {
+
+        private final EntityElephant elephant;
+
+        public Swim(EntityElephant elephant) {
+            super(elephant);
+            this.elephant = elephant;
+        }
+
+        public static double targetDepth(float height) {
+            return height * .7;
+        }
+
+        @Override
+        public boolean shouldExecute() {
+            return elephant.isInWater()
+                && StraddlerLiquids.depth(elephant, Material.water) > targetDepth(elephant.height)
+                || elephant.handleLavaMovement();
+        }
+    }
 
     public static final class VillagerRide extends EntityAIBase {
 

@@ -160,7 +160,7 @@ public class ModelRattlesnake extends AdvancedEntityModel<EntityRattlesnake> {
         } else {
             progressRotationPrev(tail2, curlProgress, rad(10), rad(-90), 0, 5F);
         }
-        this.faceTarget(netHeadYaw, headPitch, 2, neck2, head);
+        ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 2, neck2, head);
         this.chainSwing(bodyParts, walkSpeed, walkDegree, -5, limbSwing, limbSwingAmount);
         if (entity.isTraceSnake() && entity.ticksExisted <= 1200
             && !Integer.valueOf(entity.ticksExisted)

@@ -227,7 +227,7 @@ public class ModelLeafcutterAnt extends AdvancedEntityModel<EntityLeafcutterAnt>
             limbSwing,
             limbSwingAmount);
         this.swing(abdomen, walkSpeed, walkDegree * 0.2F, false, 3, 0, limbSwing, limbSwingAmount);
-        this.faceTarget(netHeadYaw, headPitch, 1.2F, head);
+        ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1.2F, head);
 
     }
 

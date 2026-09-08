@@ -36,6 +36,7 @@ public final class SteppingGroundNavigator extends PathNavigate {
     private PathEntity path;
     private double speed;
     private boolean straightShortcuts;
+    private boolean surfaceSwimming;
     private int age, lastRequest = -100, gx, gy, gz;
     private static final int[][] NEIGHBORS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
 
@@ -55,6 +56,11 @@ public final class SteppingGroundNavigator extends PathNavigate {
     /** Opt-in level corridor smoothing, matching native navigation's direct-path simplification. */
     public void setStraightShortcuts(boolean value) {
         straightShortcuts = value;
+    }
+
+    /** Deep swimmers follow water-surface waypoints horizontally, not with their submerged feet. */
+    public void setSurfaceSwimming(boolean value) {
+        surfaceSwimming = value;
     }
 
     private void shortcut() {
@@ -197,7 +203,14 @@ public final class SteppingGroundNavigator extends PathNavigate {
         shortcut();
         Vec3 p = path.getPosition(mob);
         double dx = p.xCoord - mob.posX, dz = p.zCoord - mob.posZ;
-        if (dx * dx + dz * dz < .16 && Math.abs(p.yCoord - mob.boundingBox.minY) < .6) {
+        int px = MathHelper.floor_double(p.xCoord), py = MathHelper.floor_double(p.yCoord) - 1,
+            pz = MathHelper.floor_double(p.zCoord);
+        boolean waterNode = surfaceSwimming && mob.isInWater()
+            && world.blockExists(px, py, pz)
+            && world.getBlock(px, py, pz)
+                .getMaterial() == net.minecraft.block.material.Material.water;
+        if (dx * dx + dz * dz < (waterNode ? mob.width * mob.width : .16)
+            && (waterNode || Math.abs(p.yCoord - mob.boundingBox.minY) < .6)) {
             path.incrementPathIndex();
             age = 0;
             if (noPath()) return;

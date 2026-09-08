@@ -235,7 +235,7 @@ public class ModelMoose extends AdvancedEntityModel<EntityMoose> {
             head.rotateAngleY += yawAmount;
             head.rotateAngleZ += yawAmount;
         } else {
-            this.faceTarget(netHeadYaw, headPitch, 2, neck, head);
+            ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 2, neck, head);
         }
     }
 

@@ -260,7 +260,7 @@ public class ModelKomodoDragon extends AdvancedEntityModel<EntityKomodoDragon> {
             this.neck.rotateAngleX -= inv;
             this.head.rotateAngleX -= inv;
         } else {
-            this.faceTarget(netHeadYaw, headPitch, 1, neck, head);
+            ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1, neck, head);
         }
 
     }

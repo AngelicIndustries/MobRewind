@@ -274,7 +274,7 @@ public class ModelCapuchinMonkey extends AdvancedEntityModel<EntityCapuchinMonke
             0,
             10F);
 
-        this.faceTarget(netHeadYaw, headPitch, 1, head);
+        ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1, head);
         this.swing(tail1, idleSpeed, idleDegree * 0.2F, false, 0.3F, 0F, ageInTicks, 1);
         this.swing(tail2, idleSpeed, idleDegree * 0.2F, false, 0.3F, 0F, ageInTicks, 1);
         this.walk(tail1, walkSpeed, walkDegree * 0.2F, false, 1, 0F, limbSwing, limbSwingAmount);

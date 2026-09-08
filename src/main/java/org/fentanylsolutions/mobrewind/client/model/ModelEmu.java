@@ -302,7 +302,7 @@ public class ModelEmu extends AdvancedEntityModel<EntityEmu> {
             this.bob(body, walkSpeed, walkDegree * 5F, true, limbSwing, limbSwingAmount);
 
         }
-        this.faceTarget(netHeadYaw, headPitch, 1F, neck2, head);
+        ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1F, neck2, head);
         float runProgress = 5F * limbSwingAmount;
         if (emu.getAnimation() != EntityEmu.ANIMATION_PECK_GROUND) {
             progressPositionPrev(neck1, runProgress, 0, -3, -1.5F, 5F);

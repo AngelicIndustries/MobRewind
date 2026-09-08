@@ -341,7 +341,7 @@ public class ModelTiger extends AdvancedEntityModel<EntityTiger> {
         this.flap(earleft, 0.85F, 0.3F, false, -1, 0F, ageInTicks, holdProgress * 0.2F);
         this.flap(earright, 0.85F, 0.3F, false, -1, 0F, ageInTicks, holdProgress * 0.2F);
         if (sleepProgress == 0) {
-            this.faceTarget(netHeadYaw, headPitch, 1.2F, head);
+            ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1.2F, head);
         }
     }
 
