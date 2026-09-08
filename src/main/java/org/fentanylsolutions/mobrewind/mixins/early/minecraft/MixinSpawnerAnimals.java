@@ -9,7 +9,9 @@ import org.fentanylsolutions.mobrewind.common.entity.EntitySunbird;
 import org.fentanylsolutions.mobrewind.common.event.SpawnChunkAccess;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 /** Makes legacy chunk-generation spawning honor source predicates omitted by vanilla 1.7's worldgen path. */
 @Mixin(SpawnerAnimals.class)
@@ -31,17 +33,19 @@ public abstract class MixinSpawnerAnimals {
                 .spawn(world, peaceful, SpawnChunkAccess.eligible(this, eligibleChunksForSpawning)));
     }
 
-    @Redirect(
+    // Compose with ArchaicFix's collision redirect instead of competing for this invocation.
+    @WrapOperation(
         method = "performWorldGenSpawning",
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/world/World;spawnEntityInWorld(Lnet/minecraft/entity/Entity;)Z"),
         require = 1)
-    private static boolean mobrewind$validateWorldgenCrocodileSpawn(World world, Entity entity) {
+    private static boolean mobrewind$validateWorldgenCrocodileSpawn(World world, Entity entity,
+        Operation<Boolean> original) {
         if (entity instanceof EntityCrocodile && !((EntityCrocodile) entity).getCanSpawnHere()) return false;
         if (entity instanceof EntitySunbird && !((EntitySunbird) entity).getCanSpawnHere()) return false;
         if (entity instanceof org.fentanylsolutions.mobrewind.common.entity.EntitySeal
             && !((org.fentanylsolutions.mobrewind.common.entity.EntitySeal) entity).getCanSpawnHere()) return false;
-        return world.spawnEntityInWorld(entity);
+        return original.call(world, entity);
     }
 }
