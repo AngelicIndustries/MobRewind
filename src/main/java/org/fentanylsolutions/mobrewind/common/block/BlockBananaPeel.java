@@ -5,8 +5,10 @@ import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.entity.Entity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.IIcon;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
 import cpw.mods.fml.relauncher.Side;
@@ -31,6 +33,14 @@ public final class BlockBananaPeel extends Block {
 
     public void setRenderId(int id) {
         renderId = id;
+    }
+
+    /** Vanilla samples a full block below the feet, missing the peel's fractional-height collider. */
+    public static Block frictionSample(Entity entity, Block sampled) {
+        int x = MathHelper.floor_double(entity.posX), y = MathHelper.floor_double(entity.boundingBox.minY - .01),
+            z = MathHelper.floor_double(entity.posZ);
+        Block foot = entity.worldObj.getBlock(x, y, z);
+        return foot instanceof BlockBananaPeel && Math.abs(entity.boundingBox.minY - y - .5625) < .02 ? foot : sampled;
     }
 
     @Override

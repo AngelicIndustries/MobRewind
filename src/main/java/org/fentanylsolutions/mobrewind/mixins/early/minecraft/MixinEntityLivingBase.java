@@ -1,17 +1,23 @@
 package org.fentanylsolutions.mobrewind.mixins.early.minecraft;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 
+import org.fentanylsolutions.mobrewind.common.block.BlockBananaPeel;
 import org.fentanylsolutions.mobrewind.common.entity.EntityBoneSerpent;
 import org.fentanylsolutions.mobrewind.common.event.CrocodileChestplateHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.Group;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 @Mixin(EntityLivingBase.class)
 public abstract class MixinEntityLivingBase {
@@ -63,18 +69,30 @@ public abstract class MixinEntityLivingBase {
         org.fentanylsolutions.mobrewind.common.effect.ModEffects.clearResistedPoison((EntityLivingBase) (Object) this);
     }
 
-    @org.spongepowered.asm.mixin.injection.Redirect(
+    // Alfheim replaces the two field reads with a virtual getter before Mixin runs.
+    // Either layout (or a mixture) must still provide both friction sampling sites.
+    @Group(name = "mobrewind$bananaFriction", min = 2)
+    @WrapOperation(
         method = "moveEntityWithHeading",
         at = @At(value = "FIELD", target = "Lnet/minecraft/block/Block;slipperiness:F"),
-        require = 2)
-    private float mobrewind$bananaPeelFootFriction(net.minecraft.block.Block sampled) {
-        EntityLivingBase entity = (EntityLivingBase) (Object) this;
-        int x = net.minecraft.util.MathHelper.floor_double(entity.posX),
-            y = net.minecraft.util.MathHelper.floor_double(entity.boundingBox.minY - .01),
-            z = net.minecraft.util.MathHelper.floor_double(entity.posZ);
-        net.minecraft.block.Block foot = entity.worldObj.getBlock(x, y, z);
-        return foot instanceof org.fentanylsolutions.mobrewind.common.block.BlockBananaPeel
-            && Math.abs(entity.boundingBox.minY - y - .5625) < .02 ? foot.slipperiness : sampled.slipperiness;
+        require = 0,
+        expect = 0)
+    private float mobrewind$bananaPeelFootFriction(Block sampled, Operation<Float> original) {
+        return original.call(BlockBananaPeel.frictionSample((EntityLivingBase) (Object) this, sampled));
+    }
+
+    @Group(name = "mobrewind$bananaFriction", min = 2)
+    @WrapOperation(
+        method = "moveEntityWithHeading",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/block/Block;getRelativeSlipperiness(Lnet/minecraft/entity/Entity;)F",
+            remap = false),
+        require = 0,
+        expect = 0)
+    private float mobrewind$bananaPeelRelativeFriction(Block sampled, Entity entity, Operation<Float> original) {
+        // Do not read peel.slipperiness directly: Alfheim's snow armor can override it for this entity.
+        return original.call(BlockBananaPeel.frictionSample(entity, sampled), entity);
     }
 
     @ModifyConstant(method = "onLivingUpdate", constant = @Constant(doubleValue = 0.005D), require = 3)
