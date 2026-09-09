@@ -1,13 +1,10 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package org.fentanylsolutions.mobrewind.client.render;
 
-import net.minecraft.block.Block;
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.init.Blocks;
-import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -75,12 +72,7 @@ public final class RenderLeafcutterAnt extends RenderLiving {
         if (pass != 0 || e.isInvisible() || a.isQueen() || !a.hasLeaf()) return -1;
         leafState = GlStateSnapshot.capture();
         bindTexture(LEAVES[Math.floorMod(e.getEntityId(), 3)]);
-        Block b = a.getHarvestedBlock();
-        ChunkCoordinates p = a.getHarvestedPos();
-        int color = Blocks.leaves.getRenderColor(3);
-        if (b != null && p != null) color = e.worldObj.blockExists(p.posX, p.posY, p.posZ)
-            ? b.colorMultiplier(e.worldObj, p.posX, p.posY, p.posZ)
-            : b.getRenderColor(a.getHarvestedMeta());
+        int color = LeafcutterLeafColors.color(a);
         GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glEnable(GL11.GL_ALPHA_TEST);
         GL11.glDisable(GL11.GL_BLEND);

@@ -64,6 +64,15 @@ public final class LeafcutterMoveHelper extends EntityMoveHelper {
         return vertical;
     }
 
+    /** Finish at the target feet height, including the last fraction of a block at a wall's lip. */
+    public static double climbingStep(double remaining) {
+        return Double.isFinite(remaining) ? Math.max(-.14, Math.min(.14, remaining)) : 0;
+    }
+
+    public double climbingMotion() {
+        return moving ? climbingStep(y - ant.posY) : 0;
+    }
+
     public boolean awayFrom(net.minecraftforge.common.util.ForgeDirection face) {
         if (!moving || face == net.minecraftforge.common.util.ForgeDirection.DOWN) return false;
         return (x - ant.posX) * face.offsetX + (y - ant.posY) * face.offsetY + (z - ant.posZ) * face.offsetZ < -.3;
@@ -80,8 +89,8 @@ public final class LeafcutterMoveHelper extends EntityMoveHelper {
             return;
         }
         double dx = x - ant.posX, dy = y - ant.posY, dz = z - ant.posZ, horizontal = dx * dx + dz * dz;
-        vertical = moving && Math.abs(dy) > .25 ? Math.signum(dy) : 0;
-        if (horizontal < .04 && Math.abs(dy) < .35) {
+        vertical = moving ? Math.signum(climbingStep(dy)) : 0;
+        if (horizontal < .04 && Math.abs(dy) < (ant.isQueen() ? .35 : 1.0E-7)) {
             stop();
             ant.motionX *= .5;
             ant.motionZ *= .5;

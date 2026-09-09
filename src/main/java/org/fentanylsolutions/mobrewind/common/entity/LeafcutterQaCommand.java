@@ -59,12 +59,15 @@ public final class LeafcutterQaCommand extends CommandBase {
     private final List<QaChunkLease> leases = new ArrayList<>();
     private WorldServer world;
     private FakePlayer player;
-    private int x, z, passed, failed, ticks, mutation, joinMode, joins, items, multiEvents;
+    private int x, z, passed, failed, ticks, mutation, joinMode, joins, items, multiEvents, singlePlaceEvents;
     private boolean active, live, placeVeto, sawLeaf, sawEntry, sawRelease, sawClimb;
     private Kind veto;
     private EntityLivingBase hurtVeto;
     private TileEntityLeafcutterAnthill joinHive, liveHive;
     private EntityLeafcutterAnt forager, climber, queen;
+    private final EntityLeafcutterAnt[] ledgeAnts = new EntityLeafcutterAnt[3];
+    private final TileEntityLeafcutterAnthill[] ledgeHives = new TileEntityLeafcutterAnthill[3];
+    private final boolean[] toppedOut = new boolean[3];
     private float lastYaw, maxYaw;
     private double maxSpeed, highest;
     private int oldCapacity, oldFeedings;
@@ -102,7 +105,7 @@ public final class LeafcutterQaCommand extends CommandBase {
                 .worldServerForDimension(0);
             x = world.getSpawnPoint().posX - 8000;
             z = world.getSpawnPoint().posZ - 8000;
-            passed = failed = ticks = mutation = joinMode = joins = items = multiEvents = 0;
+            passed = failed = ticks = mutation = joinMode = joins = items = multiEvents = singlePlaceEvents = 0;
             active = true;
             oldCapacity = MobConfig.leafcutterAntColonySize;
             oldFeedings = MobConfig.leafcutterAntRepopulateFeedings;
@@ -270,7 +273,10 @@ public final class LeafcutterQaCommand extends CommandBase {
 
     @SubscribeEvent
     public void placeSingle(BlockEvent.PlaceEvent e) {
-        if (active && e.world == world && !(e instanceof BlockEvent.MultiPlaceEvent) && placeVeto) e.setCanceled(true);
+        if (active && e.world == world && !(e instanceof BlockEvent.MultiPlaceEvent)) {
+            singlePlaceEvents++;
+            if (placeVeto) e.setCanceled(true);
+        }
     }
 
     private void immediate() throws Exception {
@@ -882,8 +888,12 @@ public final class LeafcutterQaCommand extends CommandBase {
         hives.add(source);
         ItemStack colonyItem = held(ModBlocks.LEAFCUTTER_ANTHILL.colonyItem(source));
         source.readColony(new NBTTagCompound());
+        // The earlier chunk-aligned worldgen mound can overlap this site for some spawn coordinates.
+        world.setBlock(bx + 2, 179, bz, Blocks.stone, 0, 2);
+        world.setBlockToAir(bx + 2, 180, bz);
         placeVeto = true;
         pending = data.pendingCount();
+        int priorSingleEvents = singlePlaceEvents;
         check(
             "forge_outer_colony_cancel",
             !net.minecraftforge.common.ForgeHooks
@@ -895,7 +905,8 @@ public final class LeafcutterQaCommand extends CommandBase {
                     .getTagList("Ants", 10)
                     .tagCount() == 3
                 && world.isAirBlock(bx + 2, 180, bz)
-                && data.pendingCount() == pending,
+                && data.pendingCount() == pending
+                && singlePlaceEvents == priorSingleEvents + 1,
             "original occupied item retained without duplicate ants");
         placeVeto = false;
         a = ant(-25, 25);
@@ -948,6 +959,23 @@ public final class LeafcutterQaCommand extends CommandBase {
         queen.setQueen(true);
         queen.setStayOutOfHiveCountdown(2000);
         field(queen, "haveBabyCooldown", 24000);
+        // A partial rise is insufficient: workers must clear the lip and deliver to a nest on top.
+        for (int i = 0; i < ledgeAnts.length; i++) {
+            int height = i + 1, dz = -12 + i * 5;
+            for (int dx = -12; dx <= -4; dx++) for (int bz = dz - 1; bz <= dz + 1; bz++)
+                for (int by = 180; by < 180 + height; by++) world.setBlock(x + dx, by, z + bz, Blocks.dirt, 0, 2);
+            world.setBlock(x - 6, 179 + height, z + dz, ModBlocks.LEAFCUTTER_ANTHILL, 0, 2);
+            TileEntityLeafcutterAnthill hive = (TileEntityLeafcutterAnthill) world
+                .getTileEntity(x - 6, 179 + height, z + dz);
+            hives.add(hive);
+            ledgeHives[i] = hive;
+            EntityLeafcutterAnt ant = ant(-15, dz + .5);
+            ant.rotationYaw = -90;
+            ant.setLeaf(true);
+            ant.setHivePos(hive.xCoord, hive.yCoord, hive.zCoord);
+            ledgeAnts[i] = ant;
+            toppedOut[i] = false;
+        }
         live = true;
         sawLeaf = sawEntry = sawRelease = sawClimb = false;
         ticks = 0;
@@ -962,6 +990,10 @@ public final class LeafcutterQaCommand extends CommandBase {
         if (!active || !live || e.phase != TickEvent.Phase.END) return;
         try {
             ticks++;
+            for (int i = 0; i < ledgeAnts.length; i++) {
+                EntityLeafcutterAnt ant = ledgeAnts[i];
+                toppedOut[i] |= ant.boundingBox.minY >= ledgeHives[i].yCoord + 1 && ant.posX > x - 11.5;
+            }
             sawLeaf |= forager.hasLeaf();
             sawEntry |= liveHive.getLeafFeedings() > 0;
             sawClimb |= climber.getAttachmentFacing() != net.minecraftforge.common.util.ForgeDirection.DOWN;
@@ -1008,6 +1040,17 @@ public final class LeafcutterQaCommand extends CommandBase {
                 check("live_fungus", world.getBlockMetadata(x, 178, z + 10) > 0, "growth chance1");
                 check("live_queen_retained", liveHive.hasQueen(), "queen not auto-released");
                 check("live_climb", sawClimb && highest > 180.3, "highest=" + highest);
+                for (int i = 0; i < ledgeAnts.length; i++) {
+                    EntityLeafcutterAnt ant = ledgeAnts[i];
+                    check(
+                        "live_ledge_" + (i + 1),
+                        toppedOut[i] && ant.isDead && ant.getHealth() == 8 && ledgeHives[i].getLeafFeedings() > 0,
+                        "toppedOut=" + toppedOut[i]
+                            + " feedings="
+                            + ledgeHives[i].getLeafFeedings()
+                            + " feet="
+                            + ant.boundingBox.minY);
+                }
                 check("live_yaw", maxYaw <= 15.001, "maximum=" + maxYaw);
                 check("live_speed", Double.isFinite(maxSpeed) && maxSpeed < .8, "maximum=" + maxSpeed);
                 check(

@@ -169,6 +169,7 @@ public class ClientProxy extends CommonProxy {
             org.fentanylsolutions.mobrewind.common.item.ModItems.SHATTERED_DIMENSIONAL_CARVER,
             shattered);
         org.fentanylsolutions.mobrewind.client.particle.PhageParticles.register();
+        org.fentanylsolutions.mobrewind.client.render.LeafcutterLeafColors.register();
         org.fentanylsolutions.mobrewind.client.particle.VoidWormParticles.register();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS
             .register(new org.fentanylsolutions.mobrewind.client.particle.TigerParticles());

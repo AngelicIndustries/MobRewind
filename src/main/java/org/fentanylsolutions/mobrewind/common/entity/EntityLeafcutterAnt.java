@@ -1012,7 +1012,7 @@ public final class EntityLeafcutterAnt extends EntityAnimal implements IAnimated
                 moveFlying(strafe, forward, .04F);
                 motionX += face.offsetX * .02;
                 motionZ += face.offsetZ * .02;
-                motionY = noAI ? 0 : movement.verticalIntent() * .14;
+                motionY = noAI ? 0 : movement.climbingMotion();
             }
             motionX = MathHelper.clamp_double(motionX, -.16, .16);
             motionZ = MathHelper.clamp_double(motionZ, -.16, .16);
