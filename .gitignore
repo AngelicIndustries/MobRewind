@@ -3,6 +3,7 @@
 /.idea/
 /.vscode/
 /run/
+/third-party/
 /build/
 /libs/*.jar
 /docs/

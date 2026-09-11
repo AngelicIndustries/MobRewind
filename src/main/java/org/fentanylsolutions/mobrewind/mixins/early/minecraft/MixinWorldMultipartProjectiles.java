@@ -31,6 +31,18 @@ public abstract class MixinWorldMultipartProjectiles {
         World world = (World) (Object) this;
         List<Entity> result = callback.getReturnValue();
         for (Object o : world.getEntitiesWithinAABB(
+            org.fentanylsolutions.mobrewind.common.entity.EntityColossoteus.class,
+            bounds.expand(
+                org.fentanylsolutions.mobrewind.common.entity.ColossoteusRig.MAX_REACH,
+                org.fentanylsolutions.mobrewind.common.entity.ColossoteusRig.MAX_REACH,
+                org.fentanylsolutions.mobrewind.common.entity.ColossoteusRig.MAX_REACH))) {
+            for (org.fentanylsolutions.mobrewind.common.entity.EntityColossoteusPart part : ((org.fentanylsolutions.mobrewind.common.entity.EntityColossoteus) o)
+                .getBodyParts())
+                if (part.canBeCollidedWith() && part.boundingBox.intersectsWith(bounds)
+                    && (filter == null || filter.isEntityApplicable(part))
+                    && !result.contains(part)) result.add(part);
+        }
+        for (Object o : world.getEntitiesWithinAABB(
             org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale.class,
             bounds.expand(16, 16, 16))) {
             org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale whale = (org.fentanylsolutions.mobrewind.common.entity.EntityCachalotWhale) o;

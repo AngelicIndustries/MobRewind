@@ -183,6 +183,9 @@ final class EtFuturumIntegration {
             if (e instanceof ganymedes01.etfuturum.enchantment.Mending)
                 org.fentanylsolutions.mobrewind.api.mimicube.MimicubeRegistry.registerMending(e.effectId);
         BoatRegistry.register(EntityNewBoat.class, EntityNewBoat::getControllingPassenger);
+        BoatRegistry.registerSeat(
+            ganymedes01.etfuturum.entities.EntityNewBoatSeat.class,
+            ganymedes01.etfuturum.entities.EntityNewBoatSeat::getBoat);
         org.fentanylsolutions.mobrewind.common.entity.CachalotBoatDestruction.registerSeat(
             ganymedes01.etfuturum.entities.EntityNewBoatSeat.class,
             ganymedes01.etfuturum.entities.EntityNewBoatSeat::getBoat);

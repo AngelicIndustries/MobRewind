@@ -1,15 +1,28 @@
 package org.fentanylsolutions.mobrewind.mixins.early.minecraft.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.IResourcePack;
 
 import org.fentanylsolutions.mobrewind.common.entity.EntityBoneSerpent;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 
 @Mixin(Minecraft.class)
 public abstract class MixinMinecraft {
+
+    @Shadow
+    private java.util.List<IResourcePack> defaultResourcePacks;
+
+    @Inject(method = "refreshResources", at = @At("HEAD"), require = 1)
+    private void mobrewind$refreshImportedAssets(CallbackInfo ci) {
+        org.fentanylsolutions.mobrewind.client.ThirdPartyAssetPacks
+            .refresh(defaultResourcePacks, ((Minecraft) (Object) this).mcDataDir);
+    }
 
     /**
      * Vanilla permanently switches to first person when the player's eyes enter an opaque block. A dragged player can

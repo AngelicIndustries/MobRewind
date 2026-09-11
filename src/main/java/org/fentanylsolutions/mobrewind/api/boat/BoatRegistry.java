@@ -1,5 +1,6 @@
 package org.fentanylsolutions.mobrewind.api.boat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -15,6 +16,7 @@ import net.minecraft.world.World;
 public final class BoatRegistry {
 
     private static final List<Adapter<?>> ADAPTERS = new CopyOnWriteArrayList<>();
+    private static final List<Function<Entity, Entity>> SEATS = new CopyOnWriteArrayList<>();
 
     static {
         register(EntityBoat.class, boat -> boat.riddenByEntity);
@@ -23,6 +25,45 @@ public final class BoatRegistry {
     /** Register only real boat classes; return the controlling passenger, not a secondary-seat passenger. */
     public static <T extends Entity> void register(Class<T> type, Function<T, Entity> controller) {
         ADAPTERS.add(new Adapter<>(Objects.requireNonNull(type), Objects.requireNonNull(controller)));
+    }
+
+    /** A secondary seat is not itself a boat, but its occupant belongs to the registered parent hull. */
+    public static <T extends Entity> void registerSeat(Class<T> type, Function<T, Entity> parent) {
+        SEATS.add(e -> type.isInstance(e) ? parent.apply(type.cast(e)) : null);
+    }
+
+    public static boolean isBoat(Entity entity) {
+        if (entity == null || entity.isDead) return false;
+        for (Adapter<?> adapter : ADAPTERS) if (adapter.type.isInstance(entity)) return true;
+        return false;
+    }
+
+    public static Entity getPassengerBoat(Entity passenger) {
+        if (passenger == null || !passenger.isEntityAlive()) return null;
+        Entity mount = passenger.ridingEntity;
+        if (mount == null || mount.isDead || mount.riddenByEntity != passenger) return null;
+        Entity boat = mount;
+        if (!isBoat(boat)) {
+            boat = null;
+            for (Function<Entity, Entity> resolver : SEATS) {
+                boat = resolver.apply(mount);
+                if (boat != null) break;
+            }
+        }
+        return isBoat(boat) && boat.worldObj == passenger.worldObj ? boat : null;
+    }
+
+    /** Snapshot before destroying a hull: providers can dismount/move occupants during their damage callback. */
+    public static List<EntityPlayer> getPlayerPassengers(Entity boat) {
+        List<EntityPlayer> passengers = new ArrayList<>();
+        if (!isBoat(boat)) return passengers;
+        EntityPlayer driver = getPlayerDriver(boat);
+        if (driver != null) passengers.add(driver);
+        for (Object value : boat.worldObj.playerEntities) {
+            EntityPlayer player = (EntityPlayer) value;
+            if (player != driver && getPassengerBoat(player) == boat) passengers.add(player);
+        }
+        return passengers;
     }
 
     public static EntityPlayer getPlayerDriver(Entity boat) {

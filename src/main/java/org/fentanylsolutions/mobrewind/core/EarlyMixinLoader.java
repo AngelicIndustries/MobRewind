@@ -2,6 +2,7 @@ package org.fentanylsolutions.mobrewind.core;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.fentanylsolutions.fentlib.core.FentEarlyMixinLoader;
@@ -13,6 +14,14 @@ import cpw.mods.fml.relauncher.IFMLLoadingPlugin;
 @SuppressWarnings("unused")
 @IFMLLoadingPlugin.MCVersion("1.7.10")
 public class EarlyMixinLoader extends FentEarlyMixinLoader {
+
+    @Override
+    public void injectData(Map<String, Object> data) {
+        super.injectData(data);
+        Object directory = data.get("mcLocation");
+        if (directory instanceof java.io.File)
+            org.fentanylsolutions.mobrewind.thirdparty.ThirdPartyAssets.refresh((java.io.File) directory);
+    }
 
     @Override
     public String getMixinConfig() {

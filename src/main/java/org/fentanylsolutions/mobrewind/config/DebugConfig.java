@@ -12,5 +12,13 @@ public final class DebugConfig {
     @Config.DefaultBoolean(false)
     public static boolean debugMode = false;
 
+    @Config.Comment("Trace one existing Colossoteus by server UUID, without renaming it or changing saved AI state. Empty disables this selector.")
+    @Config.DefaultString("")
+    public static String colossoteusTraceUuid = "";
+
+    @Config.Comment("Temporary: trace EVERY Colossoteus without naming or UUID selection. For AI tuning; leave off in normal play.")
+    @Config.DefaultBoolean(false)
+    public static boolean colossoteusTraceAll = false;
+
     private DebugConfig() {}
 }

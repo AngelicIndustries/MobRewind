@@ -23,6 +23,8 @@ public final class WaterPathNavigator extends PathNavigate {
     private final EntityLiving owner;
     private final World world;
     private final double entityApproachReach;
+    private final double entityApproachHeight;
+    private final java.util.function.ToDoubleFunction<net.minecraft.util.Vec3> targetHeight;
     private PathEntity waterPath;
     private double speed;
     private int lastRequest = -100, lastX, lastY, lastZ, pathAge;
@@ -32,10 +34,22 @@ public final class WaterPathNavigator extends PathNavigate {
     }
 
     public WaterPathNavigator(EntityLiving owner, World world, double entityApproachReach) {
+        this(owner, world, entityApproachReach, 0);
+    }
+
+    public WaterPathNavigator(EntityLiving owner, World world, double entityApproachReach,
+        double entityApproachHeight) {
+        this(owner, world, entityApproachReach, entityApproachHeight, null);
+    }
+
+    public WaterPathNavigator(EntityLiving owner, World world, double entityApproachReach, double entityApproachHeight,
+        java.util.function.ToDoubleFunction<net.minecraft.util.Vec3> targetHeight) {
         super(owner, world);
         this.owner = owner;
         this.world = world;
         this.entityApproachReach = entityApproachReach;
+        this.entityApproachHeight = entityApproachHeight;
+        this.targetHeight = targetHeight;
         setAvoidsWater(false);
         setCanSwim(true);
     }
@@ -46,19 +60,24 @@ public final class WaterPathNavigator extends PathNavigate {
         if (exact != null || !owner.isInWater() || entityApproachReach <= 0) return exact;
         // Prey can fit beside a shelf or in a pocket that cannot hold the attacker's whole body.
         // Select a collision-free endpoint close enough to bite, with a visible target from that endpoint.
-        int gx = MathHelper.floor_double(target.posX), gy = MathHelper.floor_double(target.posY),
+        int gx = MathHelper.floor_double(target.posX), gy = MathHelper.floor_double(target.posY - entityApproachHeight),
             gz = MathHelper.floor_double(target.posZ);
         List<PathPoint> candidates = new ArrayList<>();
-        for (int dx = -2; dx <= 2; dx++) for (int dy = -2; dy <= 2; dy++) for (int dz = -2; dz <= 2; dz++) {
-            int x = gx + dx, y = gy + dy, z = gz + dz;
-            if (target.getDistanceSq(x + .5, y, z + .5) > entityApproachReach * entityApproachReach
-                || !clearWater(x, y, z)) continue;
-            if (world.rayTraceBlocks(
-                net.minecraft.util.Vec3.createVectorHelper(x + .5, y + owner.getEyeHeight(), z + .5),
-                net.minecraft.util.Vec3
-                    .createVectorHelper(target.posX, target.posY + target.getEyeHeight(), target.posZ),
-                false) == null) candidates.add(new PathPoint(x, y, z));
-        }
+        int radius = entityApproachHeight == 0 ? 2 : (int) Math.ceil(entityApproachReach);
+        for (int dx = -radius; dx <= radius; dx++)
+            for (int dy = -2; dy <= 2; dy++) for (int dz = -radius; dz <= radius; dz++) {
+                int x = gx + dx, y = gy + dy, z = gz + dz;
+                if (target.getDistanceSq(x + .5, y + entityApproachHeight, z + .5)
+                    > entityApproachReach * entityApproachReach || !clearWater(x, y, z)) continue;
+                if (targetHeight != null && y
+                    > targetHeight.applyAsDouble(net.minecraft.util.Vec3.createVectorHelper(x + .5, y, z + .5)) + .01)
+                    continue;
+                if (world.rayTraceBlocks(
+                    net.minecraft.util.Vec3.createVectorHelper(x + .5, y + owner.getEyeHeight(), z + .5),
+                    net.minecraft.util.Vec3
+                        .createVectorHelper(target.posX, target.posY + target.getEyeHeight(), target.posZ),
+                    false) == null) candidates.add(new PathPoint(x, y, z));
+            }
         Collections.sort(
             candidates,
             (a, b) -> Double.compare(
@@ -89,6 +108,7 @@ public final class WaterPathNavigator extends PathNavigate {
     @Override
     public PathEntity getPathToXYZ(double x, double y, double z) {
         if (!owner.isInWater()) return super.getPathToXYZ(x, y, z);
+        if (targetHeight != null) y = targetHeight.applyAsDouble(net.minecraft.util.Vec3.createVectorHelper(x, y, z));
         int gx = MathHelper.floor_double(x), gy = MathHelper.floor_double(y), gz = MathHelper.floor_double(z);
         if (!clearWater(gx, gy, gz)) return null;
         if (owner.ticksExisted - lastRequest < 10 && gx == lastX && gy == lastY && gz == lastZ && waterPath != null)
@@ -108,7 +128,12 @@ public final class WaterPathNavigator extends PathNavigate {
             gx,
             gy,
             gz);
-        PriorityQueue<Node> open = new PriorityQueue<>((a, b) -> Double.compare(a.score, b.score));
+        PriorityQueue<Node> open = new PriorityQueue<>((a, b) -> {
+            int order = Double.compare(a.score, b.score);
+            // Manhattan paths around a shelf have many equal-f-score nodes. Prefer progress toward the
+            // goal on ties instead of spending the entire bounded search expanding a wide shallow fan.
+            return order == 0 && targetHeight != null ? Integer.compare(b.cost, a.cost) : order;
+        });
         Map<Long, Node> visited = new HashMap<>();
         open.add(start);
         visited.put(key(start.x, start.y, start.z), start);
@@ -149,6 +174,14 @@ public final class WaterPathNavigator extends PathNavigate {
             || world.getBlock(x, y, z)
                 .getMaterial() != Material.water)
             return false;
+        if (targetHeight != null) {
+            // A huge swimmer must keep a water margin ABOVE its collider, not merely fit inside it. Nodes with
+            // only collider-deep water let the body ride at the surface on shelves and then trap it there:
+            // no neighbouring node is valid at that level, and below is solid. Refuse such nodes outright.
+            int top = y + MathHelper.ceiling_float_int(owner.height);
+            for (int yy = top; yy <= top + 2; yy++) if (!world.blockExists(x, yy, z) || world.getBlock(x, yy, z)
+                .getMaterial() != Material.water) return false;
+        }
         double half = owner.width * .5;
         AxisAlignedBB box = AxisAlignedBB
             .getBoundingBox(x + .5 - half, y + .01, z + .5 - half, x + .5 + half, y + owner.height, z + .5 + half);
@@ -167,10 +200,27 @@ public final class WaterPathNavigator extends PathNavigate {
         double dx = tx - x, dy = ty - y, dz = tz - z;
         int steps = (int) Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz) * 2);
         if (steps > 80) return false;
-        for (int i = 1; i <= steps; i++) if (!clearWater(
-            MathHelper.floor_double(x + dx * i / steps),
-            MathHelper.floor_double(y + dy * i / steps),
-            MathHelper.floor_double(z + dz * i / steps))) return false;
+        for (int i = 1; i <= steps; i++) {
+            double px = x + dx * i / steps, py = y + dy * i / steps, pz = z + dz * i / steps;
+            if (!clearWater(MathHelper.floor_double(px), MathHelper.floor_double(py), MathHelper.floor_double(pz)))
+                return false;
+            if (targetHeight != null) {
+                double half = owner.width * .5;
+                if (!world.checkChunksExist(
+                    MathHelper.floor_double(px - half),
+                    MathHelper.floor_double(py),
+                    MathHelper.floor_double(pz - half),
+                    MathHelper.floor_double(px + half),
+                    MathHelper.ceiling_double_int(py + owner.height),
+                    MathHelper.floor_double(pz + half))) return false;
+                if (!world
+                    .getCollidingBoundingBoxes(
+                        owner,
+                        AxisAlignedBB
+                            .getBoundingBox(px - half, py + .01, pz - half, px + half, py + owner.height, pz + half))
+                    .isEmpty()) return false;
+            }
+        }
         return true;
     }
 
@@ -198,6 +248,19 @@ public final class WaterPathNavigator extends PathNavigate {
             return;
         }
         if (waterPath == null || waterPath.isFinished()) return;
+        if (targetHeight != null) {
+            // Broad axial swimmers cannot follow one-block right-angle staircases. Skip only nodes
+            // reachable by an actual full-collider straight segment, retaining bends around terrain.
+            int start = waterPath.getCurrentPathIndex();
+            for (int i = Math.min(waterPath.getCurrentPathLength() - 1, start + 16); i > start; i--) {
+                net.minecraft.util.Vec3 point = waterPath.getVectorFromIndex(owner, i);
+                if (clearSegment(owner.posX, owner.posY, owner.posZ, point.xCoord, point.yCoord, point.zCoord)) {
+                    waterPath.setCurrentPathIndex(i);
+                    pathAge = 0;
+                    break;
+                }
+            }
+        }
         if (++pathAge > 200) {
             clearPathEntity();
             return;
@@ -260,7 +323,7 @@ public final class WaterPathNavigator extends PathNavigate {
     }
 
     /** Vanilla offsets broad mobs by width/2 instead of the cell center; water nodes already denote centers. */
-    private static final class CenteredPath extends PathEntity {
+    private final class CenteredPath extends PathEntity {
 
         private double finalTolerance;
 
@@ -276,7 +339,10 @@ public final class WaterPathNavigator extends PathNavigate {
         @Override
         public net.minecraft.util.Vec3 getVectorFromIndex(Entity entity, int index) {
             PathPoint p = getPathPointFromIndex(index);
-            return net.minecraft.util.Vec3.createVectorHelper(p.xCoord + .5, p.yCoord, p.zCoord + .5);
+            // Aim just above a submerged step, not asymptotically at its exact collision surface.
+            // Tiny upward velocities are zeroed by legacy living-entity travel before crossing that surface.
+            return net.minecraft.util.Vec3
+                .createVectorHelper(p.xCoord + .5, p.yCoord + (targetHeight == null ? 0 : .1), p.zCoord + .5);
         }
     }
 }

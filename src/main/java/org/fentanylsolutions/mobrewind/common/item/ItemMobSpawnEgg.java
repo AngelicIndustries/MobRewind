@@ -27,12 +27,19 @@ public final class ItemMobSpawnEgg extends Item {
     private final String entityName;
     private final Function<World, EntityLiving> factory;
     private final int primary, secondary;
+    private final java.util.function.BooleanSupplier available;
 
     public ItemMobSpawnEgg(String name, int primary, int secondary, Function<World, EntityLiving> factory) {
+        this(name, primary, secondary, factory, () -> true);
+    }
+
+    public ItemMobSpawnEgg(String name, int primary, int secondary, Function<World, EntityLiving> factory,
+        java.util.function.BooleanSupplier available) {
         this.entityName = "mobrewind." + name;
         this.primary = primary;
         this.secondary = secondary;
         this.factory = factory;
+        this.available = available;
         setUnlocalizedName("spawn_egg_" + name);
         setCreativeTab(net.minecraft.creativetab.CreativeTabs.tabMisc);
     }
@@ -61,6 +68,7 @@ public final class ItemMobSpawnEgg extends Item {
     @Override
     public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float hx,
         float hy, float hz) {
+        if (!available.getAsBoolean()) return false;
         if (!world.canMineBlock(player, x, y, z) || !player.canPlayerEdit(x, y, z, side, stack)) return false;
         if (world.getBlock(x, y, z) == Blocks.mob_spawner) {
             if (!world.isRemote && world.getTileEntity(x, y, z) instanceof TileEntityMobSpawner) {
@@ -112,6 +120,7 @@ public final class ItemMobSpawnEgg extends Item {
     }
 
     public boolean spawn(World world, ItemStack stack, double x, double y, double z) {
+        if (!available.getAsBoolean()) return false;
         EntityLiving entity = factory.apply(world);
         boolean clear = false;
         // Swept collision, not a clear center block: broad sharks must not start inside a shore wall.
@@ -147,5 +156,11 @@ public final class ItemMobSpawnEgg extends Item {
                 return stack;
             }
         });
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void getSubItems(Item item, net.minecraft.creativetab.CreativeTabs tab, java.util.List items) {
+        if (available.getAsBoolean()) super.getSubItems(item, tab, items);
     }
 }
