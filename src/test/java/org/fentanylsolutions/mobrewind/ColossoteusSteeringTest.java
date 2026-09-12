@@ -28,6 +28,44 @@ public class ColossoteusSteeringTest {
     }
 
     @Test
+    public void verticalWaypointsDoNotLookLikeArrival() {
+        assertEquals(1, ColossoteusMover.arrivalThrust(0, 8), 0);
+        assertEquals(1, ColossoteusMover.arrivalThrust(0, -8), 0);
+        assertEquals(.5, ColossoteusMover.arrivalThrust(0, 2), 0);
+        assertEquals(.5, ColossoteusMover.arrivalThrust(2, 0), 0);
+        assertEquals(1, ColossoteusMover.arrivalThrust(3, 4), 0);
+        assertEquals(0, ColossoteusMover.arrivalThrust(0, 0), 0);
+    }
+
+    @Test
+    public void deliberateHalfTurnNeverCountsAsTerrainStall() {
+        float yaw = 0;
+        int stuck = 0;
+        for (int tick = 0; tick < 120; tick++) {
+            yaw = ColossoteusMover.approachAngle(yaw, 180, ColossoteusCombatRules.YAW_SPEED);
+            float thrust = ColossoteusMover.turnThrust(180 + yaw);
+            // Even resting against a shelf must not count as stuck while thrust is gated for turning.
+            if (thrust == 0) {
+                stuck = ColossoteusMover.nextStuckTicks(stuck, true, thrust, 0);
+                assertEquals(0, stuck);
+            }
+            assertEquals(0, ColossoteusMover.nextStuckTicks(20, false, thrust, 0));
+        }
+        assertEquals(-180, yaw, 0);
+    }
+
+    @Test
+    public void genuineBlockedTravelStillRecoversAndResetsOnProgress() {
+        int stuck = 0;
+        for (int tick = 0; tick < 21; tick++) stuck = ColossoteusMover.nextStuckTicks(stuck, true, 1, 0);
+        assertEquals(21, stuck);
+        assertEquals(0, ColossoteusMover.nextStuckTicks(stuck, true, 1, .1));
+        assertEquals(0, ColossoteusMover.nextStuckTicks(stuck, false, 1, 0));
+        assertEquals(0, ColossoteusMover.nextStuckTicks(stuck, true, 0, 0));
+        assertEquals(0, ColossoteusMover.nextStuckTicks(stuck, true, .01F, 0));
+    }
+
+    @Test
     public void enormousAnimalTurnsAtACappedRate() {
         float yaw = 0;
         int ticks = (int) Math.ceil(180 / ColossoteusCombatRules.YAW_SPEED);

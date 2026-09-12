@@ -66,6 +66,7 @@ public final class ColossoteusMover extends EntityMoveHelper {
 
     public void stop() {
         moving = facing = false;
+        stuckTicks = 0;
         aimPitch = null;
         vertical = thrust = 0;
         mob.setMoveForward(0);
@@ -116,6 +117,10 @@ public final class ColossoteusMover extends EntityMoveHelper {
         double surface = surface(mob.posX, mob.posZ);
         waterCeiling = ceiling(surface);
         waterFloor = floor();
+        double moved = Math.abs(mob.posX - lastX) + Math.abs(mob.posY - lastY) + Math.abs(mob.posZ - lastZ);
+        lastX = mob.posX;
+        lastY = mob.posY;
+        lastZ = mob.posZ;
 
         if (!moving && !facing) {
             mob.rotationPitch = approachAngle(mob.rotationPitch, 0, 2);
@@ -126,27 +131,6 @@ public final class ColossoteusMover extends EntityMoveHelper {
 
         float base = (float) mob.getEntityAttribute(SharedMonsterAttributes.movementSpeed)
             .getAttributeValue();
-
-        // Wedged-against-terrain recovery. If we are trying to travel but the body has barely moved for a
-        // second, rise toward open water/the surface (which is almost always clear) to free it, overriding
-        // pursuit and the tail back-off so it can never deadlock against a shelf or in shallow water.
-        double moved = Math.abs(mob.posX - lastX) + Math.abs(mob.posY - lastY) + Math.abs(mob.posZ - lastZ);
-        lastX = mob.posX;
-        lastY = mob.posY;
-        lastZ = mob.posZ;
-        if (moving && !facing && moved < .02) stuckTicks++;
-        else stuckTicks = 0;
-        if (stuckTicks > 20) {
-            if (Double.isFinite(surface)) waterCeiling = Math.max(waterCeiling, surface - mob.height - .5);
-            else waterCeiling = mob.posY + 8;
-            mob.rotationPitch = approachAngle(mob.rotationPitch, -20, 3);
-            mob.renderYawOffset = mob.rotationYawHead = mob.rotationYaw;
-            thrust = 1;
-            mob.setAIMoveSpeed(base);
-            mob.setMoveForward(base * .3F);
-            vertical = base;
-            return;
-        }
 
         double dx = x - mob.posX, dz = z - mob.posZ;
         double horizontal = Math.sqrt(dx * dx + dz * dz);
@@ -168,11 +152,33 @@ public final class ColossoteusMover extends EntityMoveHelper {
         float alignment = turnThrust(yawError);
 
         if (facing) {
+            stuckTicks = 0;
             mob.rotationPitch = approachAngle(mob.rotationPitch, submergedPitch(facePitch, surface - mob.posY), 2);
             level();
             return;
         }
 
+        float arrival = arrivalThrust(horizontal, dy);
+        // A breach erupts at full power regardless of heading (the vertical launch must not be gated by the
+        // turn-before-charge alignment, or the leap never leaves the water); normal travel eases in as usual.
+        thrust = depth == Depth.BREACH ? 1 : arrival * alignment;
+        // A slow turn deliberately commands zero thrust. It is not a terrain stall. Require physical
+        // collision and meaningful travel intent, and keep updating yaw even during genuine recovery.
+        stuckTicks = depth == Depth.BREACH ? 0
+            : nextStuckTicks(stuckTicks, mob.isCollidedHorizontally || mob.isCollidedVertically, thrust, moved);
+        if (stuckTicks > 20) {
+            if (Double.isFinite(surface)) waterCeiling = Math.max(waterCeiling, surface - mob.height - .5);
+            else waterCeiling = mob.posY + 8;
+            mob.rotationPitch = approachAngle(mob.rotationPitch, -20, 3);
+            thrust = 1;
+            mob.setAIMoveSpeed(base);
+            mob.setMoveForward(base * .3F);
+            vertical = base;
+            return;
+        }
+
+        // Resolve travel in 3D. An overhead/underfoot node still needs thrust, but must not inject forward
+        // motion in an arbitrary direction when there is no horizontal distance left to cover.
         if (depth == Depth.BREACH) {
             // Rear up steeply out of the water for the lunge; ramp fast so it reaches the angle mid-leap.
             mob.rotationPitch = approachAngle(mob.rotationPitch, -55, 6);
@@ -180,14 +186,10 @@ public final class ColossoteusMover extends EntityMoveHelper {
             float pitch = aimPitch != null ? aimPitch : ColossoteusCombatRules.bodyPitch(dy, horizontal, false);
             mob.rotationPitch = approachAngle(mob.rotationPitch, submergedPitch(pitch, surface - mob.posY), 2);
         }
-
-        float arrival = (float) Math.min(1, horizontal / 4);
-        // A breach erupts at full power regardless of heading (the vertical launch must not be gated by the
-        // turn-before-charge alignment, or the leap never leaves the water); normal travel eases in as usual.
-        thrust = depth == Depth.BREACH ? 1 : arrival * alignment;
+        double length = Math.max(1, Math.sqrt(horizontal * horizontal + dy * dy));
         mob.setAIMoveSpeed(base);
-        mob.setMoveForward((float) (Math.cos(Math.toRadians(mob.rotationPitch)) * speed * base));
-        vertical = (float) (speed * base * dy / Math.max(1, horizontal));
+        mob.setMoveForward((float) (Math.cos(Math.toRadians(mob.rotationPitch)) * speed * base * horizontal / length));
+        vertical = (float) (speed * base * dy / length);
         submerge();
     }
 
@@ -291,6 +293,14 @@ public final class ColossoteusMover extends EntityMoveHelper {
     /** Forward power falls off with heading error, so the animal turns onto course before charging. */
     public static float turnThrust(float yawError) {
         return Math.max(0, 1 - Math.abs(yawError) / 30);
+    }
+
+    public static float arrivalThrust(double horizontal, double vertical) {
+        return (float) Math.min(1, Math.sqrt(horizontal * horizontal + vertical * vertical) / 4);
+    }
+
+    public static int nextStuckTicks(int previous, boolean colliding, float commandedThrust, double moved) {
+        return colliding && commandedThrust > .05F && moved < .02 ? previous + 1 : 0;
     }
 
     /** Nose-down rotation lifts the trailing tail; only allow it once the body is deep enough. */

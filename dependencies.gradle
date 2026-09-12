@@ -64,11 +64,17 @@ dependencies {
 
     // Optional integrations under development
     compileOnly("com.github.GTNewHorizons:Angelica:2.2.12:dev")
+    // Transitives are its own obfuscated dev mods (Dynamic Surroundings, Shoulder Surfing) plus a second FentLib;
+    // GTNHLib/FentLib/UniMixins are already pinned above, so take the jar alone.
+    devOnlyNonPublishable("org.fentanylsolutions.anextratouch:AnExtraTouch:0.0.12:dev") { transitive = false }
     devOnlyNonPublishable("ganymedes01.etfuturum:Et-Futurum-Requiem:2.6.58-GTNH:dev")
     devOnlyNonPublishable("com.github.GTNewHorizons:ServerUtilities:2.4.9:dev")
     devOnlyNonPublishable("com.github.GTNewHorizons:waila:1.19.34:dev")
 
     // Test
     testImplementation("junit:junit:4.13.2")
+    // Exercise the optional bridge against the same real API used in dev clients; not a published dependency.
+    testImplementation("org.fentanylsolutions.anextratouch:AnExtraTouch:0.0.12:dev") { transitive = false }
+    testRuntimeOnly("it.unimi.dsi:fastutil:8.5.18") // AET client caches; normally supplied by GTNHExtLib's dependency loader.
     testRuntimeOnly("org.joml:joml:1.10.9") // GTNHLib loads this in game; CPU collision-pose tests have no mod loader.
 }

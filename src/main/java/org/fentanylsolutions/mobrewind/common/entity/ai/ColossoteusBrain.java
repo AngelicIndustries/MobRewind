@@ -429,6 +429,9 @@ public final class ColossoteusBrain extends EntityAIBase {
     }
 
     private void enterLunge(EntityLivingBase target) {
+        // Navigation runs after the brain and would overwrite the strike/withdrawal destinations with
+        // the previous pursuit waypoint. The lunge owns steering until it returns to its anchor.
+        hold();
         setPhase(Phase.LUNGE);
         lungeBit = lungeWithdraw = false;
         // Switch to the breach ceiling FIRST so the upward launch below isn't clamped to the deeper
@@ -445,6 +448,8 @@ public final class ColossoteusBrain extends EntityAIBase {
         // Aim the root just under the surface (the mover clamps it there); the steep rig lifts the head out.
         double top = Double.isFinite(surface) ? surface - ColossoteusCombatRules.BREACH_DEPTH : mob.posY + 4;
         lungeStrike = Vec3.createVectorHelper(mob.posX + dx / length * reach, top, mob.posZ + dz / length * reach);
+        mob.mover()
+            .setMoveTo(lungeStrike.xCoord, lungeStrike.yCoord, lungeStrike.zCoord, 1);
         mob.playAction(EntityColossoteus.BITE, ColossoteusCombatRules.LUNGE);
         mob.rotationPitch = -50; // rear up hard from the very first tick so the breach is steep, never flat
         mob.motionY = Math.max(mob.motionY, .5); // a gentle pop; the root only rises to just under the surface

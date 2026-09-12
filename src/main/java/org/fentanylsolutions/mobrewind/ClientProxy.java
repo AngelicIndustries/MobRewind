@@ -174,6 +174,7 @@ public class ClientProxy extends CommonProxy {
         org.fentanylsolutions.mobrewind.client.render.ShatteredCarverRenderer shattered = new org.fentanylsolutions.mobrewind.client.render.ShatteredCarverRenderer();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(shattered);
         org.fentanylsolutions.mobrewind.client.VoidWormMusic.register();
+        org.fentanylsolutions.mobrewind.client.ColossoteusCameraShake.register();
         net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
             org.fentanylsolutions.mobrewind.common.item.ModItems.SHATTERED_DIMENSIONAL_CARVER,
             shattered);
