@@ -6,16 +6,18 @@ import net.minecraft.client.renderer.EntityRenderer;
 import org.fentanylsolutions.mobrewind.client.FalconryClient;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 @Mixin(EntityRenderer.class)
 public abstract class MixinFalconryMouse {
 
-    @Redirect(
+    @WrapOperation(
         method = "updateCameraAndRender",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/EntityClientPlayerMP;setAngles(FF)V"),
         require = 2)
-    private void mobrewind$falconryMouse(EntityClientPlayerMP p, float dx, float dy) {
-        if (!FalconryClient.mouse(dx, dy)) p.setAngles(dx, dy);
+    private void mobrewind$falconryMouse(EntityClientPlayerMP p, float dx, float dy, Operation<Void> original) {
+        if (!FalconryClient.mouse(dx, dy)) original.call(p, dx, dy);
     }
 }
