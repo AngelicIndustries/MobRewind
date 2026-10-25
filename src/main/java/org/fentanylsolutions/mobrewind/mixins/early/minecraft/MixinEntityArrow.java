@@ -10,7 +10,9 @@ import org.fentanylsolutions.mobrewind.common.item.ModItems;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.Redirect;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 @Mixin(EntityArrow.class)
 public abstract class MixinEntityArrow {
@@ -24,16 +26,17 @@ public abstract class MixinEntityArrow {
         return org.fentanylsolutions.mobrewind.common.event.EmuDefense.impact((Entity) (Object) this, hit);
     }
 
-    @Redirect(
+    @WrapOperation(
         method = "onUpdate",
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/entity/Entity;attackEntityFrom(Lnet/minecraft/util/DamageSource;F)Z"),
         require = 1)
-    private boolean mobrewind$toothHit(Entity target, DamageSource source, float damage) {
+    private boolean mobrewind$toothHit(Entity target, DamageSource source, float damage,
+        Operation<Boolean> original) {
         Object self = this;
         return self instanceof EntitySharkToothArrow ? ((EntitySharkToothArrow) self).hit(target, source, damage)
-            : target.attackEntityFrom(source, damage);
+            : original.call(target, source, damage);
     }
 
     @ModifyArg(
