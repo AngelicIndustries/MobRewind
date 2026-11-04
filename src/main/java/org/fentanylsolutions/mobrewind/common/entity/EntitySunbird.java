@@ -308,28 +308,6 @@ public final class EntitySunbird extends EntityAnimal {
     }
 
     @Override
-    @SideOnly(Side.CLIENT)
-    public void handleHealthUpdate(byte event) {
-        float oldLimbSwingAmount = limbSwingAmount;
-        float oldPrevLimbSwingAmount = prevLimbSwingAmount;
-        super.handleHealthUpdate(event);
-        if (event != 2) return;
-        // 1.7 hard-sets limbSwingAmount to 1.5 for the red damage flash. The modern walk-animation state does not,
-        // and Sunbird's model uses this value for a large whole-body bob. Leaving the legacy value in place makes
-        // every render frame interpolate from the old value to 1.5 again, appearing as permanent 20 Hz jitter.
-        limbSwingAmount = oldLimbSwingAmount;
-        prevLimbSwingAmount = oldPrevLimbSwingAmount;
-        if (MobRewind.isDebugMode()) MobRewind.LOG.info(
-            "[SUNHIT17] DAMAGE_LIMB_RESTORE side=client id={} tick={} limb={}->{} prevLimb={}->{}",
-            getEntityId(),
-            ticksExisted,
-            1.5F,
-            limbSwingAmount,
-            oldPrevLimbSwingAmount,
-            prevLimbSwingAmount);
-    }
-
-    @Override
     public boolean attackEntityFrom(DamageSource source, float amount) {
         if (MobRewind.isDebugMode()) {
             hitTraceTicks = 120;

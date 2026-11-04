@@ -13,8 +13,8 @@
 		"logoFile": "",
 		"screenshots": [],
 		"parent": "",
-		"requiredMods": ["gtnhlib", "fentlib", "salamander"],
-		"dependencies": ["gtnhlib", "fentlib", "salamander"],
+		"requiredMods": ["gtnhlib", "angellib", "salamander"],
+		"dependencies": ["gtnhlib", "angellib", "salamander"],
 		"dependants": [],
 		"useDependencyInformation": false
 	}]

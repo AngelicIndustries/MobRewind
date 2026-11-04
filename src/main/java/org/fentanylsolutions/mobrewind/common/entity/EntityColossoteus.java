@@ -471,16 +471,6 @@ public final class EntityColossoteus extends EntityMob
     }
 
     @Override
-    public void handleHealthUpdate(byte event) {
-        float limb = limbSwingAmount, previous = prevLimbSwingAmount;
-        super.handleHealthUpdate(event);
-        if (event == 2) {
-            limbSwingAmount = limb;
-            prevLimbSwingAmount = previous;
-        }
-    }
-
-    @Override
     public boolean attackEntityFrom(DamageSource source, float amount) {
         if (diagnostics.enabled()) trace(
             "DAMAGE_REQUEST",

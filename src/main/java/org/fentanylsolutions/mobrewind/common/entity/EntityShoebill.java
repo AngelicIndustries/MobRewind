@@ -339,6 +339,9 @@ public class EntityShoebill extends EntityAnimal implements IAnimatedEntity {
         if (worldObj.isRemote) {
             motionX = motionY = motionZ = 0;
             fallDistance = 0;
+            // Position interpolation already moved the client entity; do not simulate physics twice, but
+            // do advance/decay gait for walking, wading and flight (including after a hurt status packet).
+            MobLocomotion.updateHorizontalGait(this);
             return;
         }
         if (isInWater()) {
@@ -361,10 +364,7 @@ public class EntityShoebill extends EntityAnimal implements IAnimatedEntity {
             super.moveEntityWithHeading(strafe, forward);
             return;
         }
-        double dx = posX - prevPosX, dz = posZ - prevPosZ;
-        prevLimbSwingAmount = limbSwingAmount;
-        limbSwingAmount += (Math.min(1, Math.hypot(dx, dz) * 4) - limbSwingAmount) * .4F;
-        limbSwing += limbSwingAmount;
+        MobLocomotion.updateHorizontalGait(this);
         fallDistance = 0;
     }
 

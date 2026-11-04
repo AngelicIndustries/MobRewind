@@ -538,14 +538,6 @@ public final class EntityVoidWorm extends EntityMob
                 rand.nextGaussian() * .02,
                 rand.nextGaussian() * .02,
                 rand.nextGaussian() * .02);
-        } else if (event == 2) {
-            float limb = limbSwingAmount, previousLimb = prevLimbSwingAmount;
-            super.handleHealthUpdate(event);
-            // Legacy damage sets limbSwingAmount to 1.5, but custom flight never decays it. The head model
-            // uses that value for its fore/aft pivot, causing a permanent per-tick sawtooth after one hit.
-            // Keep the normal hurt flash/sound without injecting a locomotion animation.
-            limbSwingAmount = limb;
-            prevLimbSwingAmount = previousLimb;
         } else super.handleHealthUpdate(event);
     }
 

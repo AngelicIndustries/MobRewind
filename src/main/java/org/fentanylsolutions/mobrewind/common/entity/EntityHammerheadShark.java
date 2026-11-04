@@ -153,16 +153,6 @@ public final class EntityHammerheadShark extends EntityWaterMob {
         return limb;
     }
 
-    @Override
-    public void handleHealthUpdate(byte event) {
-        float limb = limbSwingAmount, prev = prevLimbSwingAmount;
-        super.handleHealthUpdate(event);
-        if (event == 2) {
-            limbSwingAmount = limb;
-            prevLimbSwingAmount = prev;
-        }
-    }
-
     public boolean biteTarget(EntityLivingBase victim) {
         if (worldObj.isRemote || victim == null
             || !victim.isEntityAlive()

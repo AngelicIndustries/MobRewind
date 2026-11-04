@@ -7,7 +7,7 @@ Miscellaneous mob backports for Minecraft 1.7.10.
 [![curse](images/badges/curse.png)](https://www.curseforge.com/minecraft/mc-mods/mob-rewind)
 [![modrinth](images/badges/modrinth.png)](https://modrinth.com/mod/mob-rewind)
 [![67](images/badges/67.png)](https://67.fentanylsolutions.org/mod/mob-rewind)
-[![maven](images/badges/maven.png)](https://maven.fentanylsolutions.org/#/releases/org/fentanylsolutions/mobrewind/MobRewind)
+[![maven](images/badges/maven.png)](https://maven.angelic.industries/#/releases/org/fentanylsolutions/mobrewind/MobRewind)
 -->
 
 ![forge](images/badges/forge.png)
@@ -15,7 +15,7 @@ Miscellaneous mob backports for Minecraft 1.7.10.
 
 ## Dependencies
 
-* [FentLib](https://github.com/JackOfNoneTrades/FentLib) [![curse](images/icons/curse.png)](https://www.curseforge.com/minecraft/mc-mods/fentlib) [![modrinth](images/icons/modrinth.png)](https://modrinth.com/mod/fentlib) [![67](images/icons/67.png)](https://67.fentanylsolutions.org/mod/fentlib) [![git](images/icons/git.png)](https://github.com/JackOfNoneTrades/FentLib)
+* [AngelLib](https://github.com/AngelicIndustries/AngelLib) [![curse](images/icons/curse.png)](https://www.curseforge.com/minecraft/mc-mods/angellib) [![modrinth](images/icons/modrinth.png)](https://modrinth.com/mod/angellib) [![67](images/icons/67.png)](https://67minecraft.com/mod/angellib) [![git](images/icons/git.png)](https://github.com/AngelicIndustries/AngelLib)
 * [GTNHLib](https://github.com/GTNewHorizons/GTNHLib) [![curse](images/icons/curse.png)](https://www.curseforge.com/minecraft/mc-mods/gtnhlib) [![modrinth](images/icons/modrinth.png)](https://modrinth.com/mod/gtnhlib) [![git](images/icons/git.png)](https://github.com/GTNewHorizons/GTNHLib/releases)
 * [Salamander](https://github.com/JackOfNoneTrades/Salamander) [![git](images/icons/git.png)](https://github.com/JackOfNoneTrades/Salamander)
 * [UniMixins](https://github.com/LegacyModdingMC/UniMixins) [![curse](images/icons/curse.png)](https://www.curseforge.com/minecraft/mc-mods/unimixins) [![modrinth](images/icons/modrinth.png)](https://modrinth.com/mod/unimixins/versions) [![git](images/icons/git.png)](https://github.com/LegacyModdingMC/UniMixins/releases)

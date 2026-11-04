@@ -40,8 +40,6 @@ import org.fentanylsolutions.mobrewind.config.MobConfig;
 import org.fentanylsolutions.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 import cpw.mods.fml.common.registry.IEntityAdditionalSpawnData;
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
 
 /** One authoritative monster with transient vanilla multipart hitboxes, never separately saved children. */
@@ -249,18 +247,6 @@ public class EntityCaveCentipede extends EntityMob
             * 4;
         limbSwingAmount += (Math.min(1, moved) - limbSwingAmount) * .4F;
         limbSwing += limbSwingAmount;
-    }
-
-    @Override
-    @SideOnly(Side.CLIENT)
-    public void handleHealthUpdate(byte state) {
-        float a = limbSwing, b = limbSwingAmount, c = prevLimbSwingAmount;
-        super.handleHealthUpdate(state);
-        if (state == 2) {
-            limbSwing = a;
-            limbSwingAmount = b;
-            prevLimbSwingAmount = c;
-        }
     }
 
     public void updateSegments() {

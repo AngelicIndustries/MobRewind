@@ -36,9 +36,6 @@ import org.fentanylsolutions.mobrewind.common.item.ModItems;
 import org.fentanylsolutions.mobrewind.config.MobConfig;
 import org.fentanylsolutions.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
-
 /** Always-flying chorus feeder and saddle mount. Watchers20=byte saddle,21=int bite ticks. */
 public final class EntityEndergrade extends EntityAnimal implements IModernBabyGrowthAnimal {
 
@@ -366,17 +363,6 @@ public final class EntityEndergrade extends EntityAnimal implements IModernBabyG
         float target = MathHelper
             .clamp_float((float) -Math.toDegrees(verticalMotion * 3), -MAX_FLIGHT_PITCH, MAX_FLIGHT_PITCH);
         return previous + MathHelper.clamp_float(target - previous, -MAX_FLIGHT_PITCH_STEP, MAX_FLIGHT_PITCH_STEP);
-    }
-
-    @Override
-    @SideOnly(Side.CLIENT)
-    public void handleHealthUpdate(byte event) {
-        float limb = limbSwingAmount, previous = prevLimbSwingAmount;
-        super.handleHealthUpdate(event);
-        if (event == 2) {
-            limbSwingAmount = limb;
-            prevLimbSwingAmount = previous;
-        }
     }
 
     @Override

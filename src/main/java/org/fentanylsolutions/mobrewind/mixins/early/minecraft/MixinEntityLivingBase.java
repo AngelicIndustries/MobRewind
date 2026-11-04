@@ -22,6 +22,20 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 @Mixin(EntityLivingBase.class)
 public abstract class MixinEntityLivingBase {
 
+    @WrapOperation(
+        method = "attackEntityFrom",
+        at = @At(
+            value = "FIELD",
+            target = "Lnet/minecraft/entity/EntityLivingBase;limbSwingAmount:F",
+            opcode = org.objectweb.asm.Opcodes.PUTFIELD),
+        require = 1)
+    private void mobrewind$damageDoesNotDriveGait(EntityLivingBase entity, float amount, Operation<Void> original) {
+        original.call(
+            entity,
+            org.fentanylsolutions.mobrewind.common.entity.MobLocomotion
+                .damageLimbAmount(entity.getClass(), entity.limbSwingAmount, amount));
+    }
+
     @org.spongepowered.asm.mixin.injection.ModifyVariable(
         method = "damageEntity",
         at = @At(

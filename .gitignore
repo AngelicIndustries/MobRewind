@@ -6,7 +6,8 @@
 /third-party/
 /build/
 /libs/*.jar
-/docs/
+/docs/*
+!/docs/ENTITY_ANIMATION_CONTRACT.md
 /eclipse/
 .classpath
 .project

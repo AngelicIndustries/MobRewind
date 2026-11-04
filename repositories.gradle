@@ -3,7 +3,7 @@
 repositories {
     maven {
         name = "Fent Maven"
-        url "https://maven.fentanylsolutions.org/releases"
+        url "https://maven.angelic.industries/releases"
     }
     maven {
         name = "FalsePattern Releases"
