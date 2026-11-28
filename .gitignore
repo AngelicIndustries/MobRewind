@@ -1,12 +1,13 @@
 .gradle
 .env
+/AGENTS.md
+/CLAUDE.md
 .settings
 /.idea/
 /.vscode/
 /run/
 /third-party/
 /build/
-/libs/*.jar
 /docs/*
 !/docs/ENTITY_ANIMATION_CONTRACT.md
 /eclipse/
