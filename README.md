@@ -1,5 +1,8 @@
 # Mob Rewind
 
+> [!CAUTION]
+> Mob Rewind is extremely work in progress and not intended for use.
+
 Mobs from Alex's Mobs and Thalassophobia, backported to Minecraft 1.7.10.
 
 [![hub](images/badges/github.png)](https://github.com/AngelicIndustries/MobRewind/releases)
