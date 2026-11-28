@@ -1,0 +1,847 @@
+package industries.angelic.mobrewind.config;
+
+import com.gtnewhorizon.gtnhlib.config.Config;
+
+import industries.angelic.mobrewind.MobRewind;
+
+@Config(modid = MobRewind.MODID, category = "mobs", configSubDirectory = MobRewind.MODID)
+@Config.LangKeyPattern(pattern = "%mod.config.%cat.%field")
+@Config.Sync
+public final class MobConfig {
+
+    @Config.DefaultBoolean(true)
+    public static boolean enableColossoteusSpawning = true;
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int colossoteusSpawnWeight = 10;
+    @Config.DefaultBoolean(true)
+    public static boolean colossoteusBlockBreaking = true;
+    @Config.Comment("Colossoteus despawns only when the nearest player is farther than this many blocks (0 = never despawn). Vanilla mobs use ~32; this keeps the mini-boss around while you fight it.")
+    @Config.DefaultInt(128)
+    @Config.RangeInt(min = 0, max = 256)
+    public static int colossoteusDespawnRange = 128;
+
+    @Config.DefaultBoolean(true)
+    public static boolean voidWormSummonable = true;
+    @Config.DefaultStringList({ "1" })
+    public static String[] voidWormSpawnDimensions = { "1" };
+    @Config.DefaultDouble(160)
+    @Config.RangeDouble(min = 1, max = 1000000)
+    public static double voidWormMaxHealth = 160;
+    @Config.DefaultDouble(1)
+    @Config.RangeDouble(min = 0, max = 100)
+    public static double voidWormDamageModifier = 1;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int voidWormSpawnWeight = 0;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int voidWormSpawnRolls = 0;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableTarantulaHawkSpawning = true;
+    @Config.DefaultInt(6)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int tarantulaHawkSpawnWeight = 6;
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int tarantulaHawkSpawnRolls = 1;
+    @Config.DefaultBoolean(false)
+    public static boolean fireproofTarantulaHawk = false;
+    @Config.DefaultInt(38)
+    @Config.RangeInt(min = 0, max = 127)
+    @Config.RequiresMcRestart
+    public static int debilitatingStingPotionId = 38;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableTigerSpawning = true;
+    @Config.DefaultInt(30)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int tigerSpawnWeight = 30;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int tigerSpawnRolls = 0;
+    @Config.DefaultInt(36)
+    @Config.RequiresMcRestart
+    public static int tigersBlessingPotionId = 36;
+    @Config.DefaultInt(37)
+    @Config.RequiresMcRestart
+    public static int fearPotionId = 37;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableBaldEagleSpawning = true;
+    @Config.DefaultInt(15)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int baldEagleSpawnWeight = 15;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int baldEagleSpawnRolls = 0;
+    @Config.DefaultBoolean(false)
+    public static boolean falconryTeleportsBack = false;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableEnderiophageSpawning = true;
+    @Config.DefaultInt(4)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int enderiophageSpawnWeight = 4;
+    @Config.DefaultInt(2)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int enderiophageSpawnRolls = 2;
+    @Config.DefaultInt(35)
+    @Config.RangeInt(min = 0, max = 127)
+    @Config.RequiresMcRestart
+    public static int enderFluPotionId = 35;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableLeafcutterAntSpawning = true;
+    @Config.DefaultDouble(.005)
+    @Config.RangeDouble(min = 0, max = 1)
+    public static double leafcutterAntSpawnChance = .005;
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 1, max = 100)
+    public static int leafcutterAntColonySize = 10;
+    @Config.DefaultInt(25)
+    @Config.RangeInt(min = 1, max = 100000)
+    public static int leafcutterAntRepopulateFeedings = 25;
+    @Config.DefaultDouble(.3)
+    @Config.RangeDouble(min = 0, max = 1)
+    public static double leafcutterAntFungusGrowChance = .3;
+    @Config.DefaultDouble(.2)
+    @Config.RangeDouble(min = 0, max = 1)
+    public static double leafcutterAntBreakLeavesChance = .2;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCachalotWhaleSpawning = true;
+    @Config.DefaultInt(2)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int cachalotWhaleSpawnWeight = 2;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int cachalotWhaleSpawnRolls = 0;
+    @Config.DefaultBoolean(true)
+    public static boolean cachalotDestruction = true;
+    @Config.DefaultDouble(3)
+    @Config.RangeDouble(min = 0, max = 10)
+    public static double cachalotVolume = 3;
+    @Config.DefaultBoolean(true)
+    public static boolean beachedCachalotWhales = true;
+    @Config.DefaultInt(5)
+    @Config.RangeInt(min = 0, max = 100)
+    public static int beachedCachalotWhaleSpawnChance = 5;
+    @Config.DefaultInt(24000)
+    @Config.RangeInt(min = 0, max = 2147483647)
+    public static int beachedCachalotWhaleSpawnDelay = 24000;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableKangarooSpawning = true;
+    @Config.DefaultInt(25)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int kangarooSpawnWeight = 25;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int kangarooSpawnRolls = 0;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableTasmanianDevilSpawning = true;
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int tasmanianDevilSpawnWeight = 10;
+
+    @Config.DefaultInt(34)
+    @Config.RangeInt(min = 0, max = 127)
+    @Config.RequiresMcRestart
+    public static int clingingPotionId = 34;
+    @Config.DefaultBoolean(false)
+    public static boolean clingingFlipEffect = false;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableDropbearSpawning = true;
+    @Config.DefaultInt(19)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int dropbearSpawnWeight = 19;
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int dropbearSpawnRolls = 1;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enablePlatypusSpawning = true;
+    @Config.DefaultInt(20)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int platypusSpawnWeight = 20;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int platypusSpawnRolls = 0;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableEmuSpawning = true;
+    @Config.DefaultInt(20)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int emuSpawnWeight = 20;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int emuSpawnRolls = 0;
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean emuTargetSkeletons = true;
+    @Config.DefaultDouble(.45)
+    @Config.RangeDouble(min = 0, max = 1)
+    public static double emuPantsDodgeChance = .45;
+
+    @Config.Comment("Enable the four Straddleboard enchantments. Numeric IDs must match between legacy clients and servers.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean straddleboardEnchants = true;
+    @Config.Comment("-1 allocates an unused enchantment slot once and saves it. Do not change IDs in an existing world.")
+    @Config.DefaultInt(-1)
+    @Config.RangeInt(min = -1, max = 255)
+    @Config.RequiresMcRestart
+    public static int straddleJumpEnchantmentId = -1;
+    @Config.DefaultInt(-1)
+    @Config.RangeInt(min = -1, max = 255)
+    @Config.RequiresMcRestart
+    public static int lavawaxEnchantmentId = -1;
+    @Config.DefaultInt(-1)
+    @Config.RangeInt(min = -1, max = 255)
+    @Config.RequiresMcRestart
+    public static int serpentfriendEnchantmentId = -1;
+    @Config.DefaultInt(-1)
+    @Config.RangeInt(min = -1, max = 255)
+    @Config.RequiresMcRestart
+    public static int boardReturnEnchantmentId = -1;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableStraddlerSpawning = true;
+    @Config.DefaultInt(70)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int straddlerSpawnWeight = 70;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int straddlerSpawnRolls = 0;
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableStradpoleSpawning = true;
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int stradpoleSpawnWeight = 10;
+    @Config.DefaultInt(3)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int stradpoleSpawnRolls = 3;
+    @Config.DefaultBoolean(false)
+    public static boolean debugStraddler = false;
+
+    @Config.Comment("Warped Mosco's default biome list is empty; exact addon habitat providers can opt in.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableWarpedMoscoSpawning = true;
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int warpedMoscoSpawnWeight = 1;
+    @Config.DefaultInt(1000)
+    @Config.RangeInt(min = 0, max = Integer.MAX_VALUE)
+    public static int warpedMoscoSpawnRolls = 1000;
+    @Config.DefaultBoolean(false)
+    public static boolean debugWarpedMosco = false;
+
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableGusterSpawning = true;
+    @Config.DefaultInt(35)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int gusterSpawnWeight = 35;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int gusterSpawnRolls = 0;
+    @Config.Comment("Require rain/thunder for natural Gusters; exact soul-sand-valley variants bypass this check.")
+    @Config.DefaultBoolean(true)
+    public static boolean gusterSpawnWeatherLimit = true;
+    @Config.DefaultBoolean(false)
+    public static boolean debugGuster = false;
+
+    @Config.Comment("Enable Mantis Shrimp in exact hot-ocean or mangrove habitats with coral/mud support.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableMantisShrimpSpawning = true;
+    @Config.DefaultInt(15)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int mantisShrimpSpawnWeight = 15;
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int mantisShrimpSpawnRolls = 0;
+    @Config.Comment("Opt-in Mantis Shrimp movement, punch and job traces. Disable outside QA.")
+    @Config.DefaultBoolean(false)
+    public static boolean debugMantisShrimp = false;
+
+    @Config.Comment("Enable Mungus spawning in exact rare mushroom habitats.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableMungusSpawning = true;
+    @Config.DefaultInt(4)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int mungusSpawnWeight = 4;
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int mungusSpawnRolls = 1;
+    @Config.Comment("Mungus burst: 0 disabled, 1 surface blocks, 2 blocks and chunk's 2D biome map. Honors mobGriefing and Forge protection.")
+    @Config.DefaultInt(2)
+    @Config.RangeInt(min = 0, max = 2)
+    public static int mungusBiomeTransformationType = 2;
+    @Config.Comment("Enable accepted fully-warped Mungus bites to sicken Crimson Mosquitoes; transformation requires the Warped Mosco provider.")
+    @Config.DefaultBoolean(true)
+    public static boolean warpedMoscoTransformation = true;
+
+    @Config.Comment("Enable Alligator Snapping Turtles in Overworld swamps, excluding exact mangrove habitats.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSnappingTurtleSpawning = true;
+    @Config.Comment("Alligator Snapping Turtle spawn weight; groups one to two.")
+    @Config.DefaultInt(20)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int snappingTurtleSpawnWeight = 20;
+    @Config.Comment("Extra 1-in-N Alligator Snapping Turtle spawn roll; 0/1 always pass.")
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int snappingTurtleSpawnRolls = 1;
+
+    @Config.Comment("Enable Crows in Overworld plains, forests and taiga; plains exclude savanna.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCrowSpawning = true;
+    @Config.Comment("Crow spawn weight, groups of three to five.")
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int crowSpawnWeight = 10;
+    @Config.Comment("Extra 1-in-N Crow spawn roll; 0/1 always pass.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int crowSpawnRolls = 0;
+    @Config.Comment("Allow wild adult Crows to peck crops; also respects mobGriefing and protection hooks.")
+    @Config.DefaultBoolean(true)
+    public static boolean crowsStealCrops = true;
+
+    @Config.Comment("Enable Spectres in exact outer-End habitats; not the vanilla central End biome.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSpectreSpawning = true;
+    @Config.Comment("Spectre spawn weight, groups of one to two.")
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int spectreSpawnWeight = 10;
+    @Config.Comment("Extra 1-in-N Spectre spawn roll; 0/1 always pass.")
+    @Config.DefaultInt(5)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int spectreSpawnRolls = 5;
+
+    @Config.Comment("Enable Snow Leopards in snowy Overworld biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSnowLeopardSpawning = true;
+    @Config.Comment("Snow Leopard spawn weight, groups of one to two.")
+    @Config.DefaultInt(18)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int snowLeopardSpawnWeight = 18;
+    @Config.Comment("Extra 1-in-N Snow Leopard spawn roll; 0/1 always pass.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int snowLeopardSpawnRolls = 0;
+
+    @Config.Comment("Enable Soul Vultures in exact supplied Nether Fossils or configured Soul Valley habitats.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSoulVultureSpawning = true;
+    @Config.Comment("Restrict Soul Vulture natural spawning to exact Nether Fossil providers (none in vanilla 1.7).")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean soulVultureSpawnOnFossil = true;
+    @Config.Comment("Soul Vulture spawn weight; no generic Nether replacement.")
+    @Config.DefaultInt(30)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int soulVultureSpawnWeight = 30;
+    @Config.Comment("Extra 1-in-N Soul Vulture natural spawn roll; 0/1 always pass.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int soulVultureSpawnRolls = 0;
+    @Config.Comment("Unoccupied legacy numeric Soulsteal potion ID.")
+    @Config.DefaultInt(33)
+    @Config.RangeInt(min = 0, max = 255)
+    @Config.RequiresMcRestart
+    public static int soulstealPotionId = 33;
+
+    @Config.Comment("Chance for an exact Wandering Trader provider to spawn with an Elephant.")
+    @Config.DefaultDouble(.6)
+    @Config.RangeDouble(min = 0, max = 1)
+    public static double elephantTraderSpawnChance = .6;
+    @Config.Comment("Limit trader Elephants to biomes with base temperature at least 1.")
+    @Config.DefaultBoolean(true)
+    public static boolean limitElephantTraderBiomes = true;
+
+    @Config.Comment("Enable Elephants in Overworld savannas.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableElephantSpawning = true;
+    @Config.Comment("Elephant spawn weight, groups of three to five.")
+    @Config.DefaultInt(30)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int elephantSpawnWeight = 30;
+    @Config.Comment("Additional 1-in-N Elephant spawn roll; 0/1 always pass.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int elephantSpawnRolls = 0;
+    @Config.Comment("Allow acacia leaves to drop Acacia Blossoms without shears or silk touch.")
+    @Config.DefaultBoolean(true)
+    public static boolean acaciaBlossomsDropFromLeaves = true;
+    @Config.Comment("Acacia Blossom one-in-N chance before Fortune.")
+    @Config.DefaultInt(130)
+    @Config.RangeInt(min = 1, max = 100000)
+    public static int acaciaBlossomDropChance = 130;
+
+    @Config.Comment("Enable Shoebills in non-mangrove Overworld swamps.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableShoebillSpawning = true;
+    @Config.Comment("Shoebill spawn weight, groups of one or two.")
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int shoebillSpawnWeight = 10;
+    @Config.Comment("Additional 1-in-N Shoebill spawn roll; 0/1 always pass.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int shoebillSpawnRolls = 0;
+    @Config.Comment("Trace Shoebill state and flight/fishing transitions in debug mode.")
+    @Config.DefaultBoolean(false)
+    public static boolean debugShoebill = false;
+
+    @Config.Comment("Enable ambient Cockroaches in covered Overworld caves.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCockroachSpawning = true;
+    @Config.Comment("Cockroach ambient spawn weight, groups of five.")
+    @Config.DefaultInt(4)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int cockroachSpawnWeight = 4;
+    @Config.Comment("Additional 1-in-N natural Cockroach spawn roll; 0/1 always pass.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int cockroachSpawnRolls = 0;
+    @Config.Comment("Unoccupied legacy numeric Bug Pheromones potion ID.")
+    @Config.DefaultInt(32)
+    @Config.RangeInt(min = 0, max = 255)
+    @Config.RequiresMcRestart
+    public static int bugPheromonesPotionId = 32;
+    @Config.Comment("Log named CockroachTrace fixtures for behavior comparisons.")
+    @Config.DefaultBoolean(false)
+    public static boolean debugCockroach = false;
+
+    @Config.Comment("Enable Seals in beaches and cold Overworld oceans.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSealSpawning = true;
+    @Config.Comment("Seal natural spawn weight.")
+    @Config.DefaultInt(20)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int sealSpawnWeight = 20;
+    @Config.Comment("Seal minimum natural group size.")
+    @Config.DefaultInt(3)
+    @Config.RangeInt(min = 1, max = 32)
+    @Config.RequiresMcRestart
+    public static int sealSpawnMinGroup = 3;
+    @Config.Comment("Seal maximum natural group size.")
+    @Config.DefaultInt(8)
+    @Config.RangeInt(min = 1, max = 32)
+    @Config.RequiresMcRestart
+    public static int sealSpawnMaxGroup = 8;
+    @Config.Comment("Additional seal natural spawn roll; 0 matches upstream, where this config is unused.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0)
+    public static int sealSpawnRolls = 0;
+
+    @Config.Comment("Enable Blobfish in deep oceans and exact addon habitats.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableBlobfishSpawning = true;
+    @Config.Comment("Blobfish natural spawn weight.")
+    @Config.DefaultInt(30)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int blobfishSpawnWeight = 30;
+    @Config.Comment("Blobfish minimum natural group size.")
+    @Config.DefaultInt(2)
+    @Config.RangeInt(min = 1, max = 32)
+    @Config.RequiresMcRestart
+    public static int blobfishSpawnMinGroup = 2;
+    @Config.Comment("Blobfish maximum natural group size, at least the minimum.")
+    @Config.DefaultInt(2)
+    @Config.RangeInt(min = 1, max = 32)
+    @Config.RequiresMcRestart
+    public static int blobfishSpawnMaxGroup = 2;
+    @Config.Comment("Extra 1-in-N natural spawn roll; 0/1 always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int blobfishSpawnRolls = 0;
+    @Config.Comment("Maximum natural Blobfish spawn height.")
+    @Config.DefaultInt(25)
+    @Config.RangeInt(min = 1, max = 254)
+    public static int blobfishSpawnHeight = 25;
+    @Config.Comment("Drinking Fish Oil grants Oiled for 1200 ticks, lifting wet entities.")
+    @Config.DefaultBoolean(true)
+    public static boolean fishOilMeme = true;
+    @Config.Comment("Unoccupied legacy numeric Oiled potion ID; must differ from other configured effects.")
+    @Config.DefaultInt(26)
+    @Config.RangeInt(min = 0, max = 255)
+    @Config.RequiresMcRestart
+    public static int oiledPotionId = 26;
+
+    @Config.Comment("Enable Raccoons in Overworld forests, taigas and non-savanna plains.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableRaccoonSpawning = true;
+    @Config.Comment("Raccoon spawn weight, groups2-4.")
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int raccoonSpawnWeight = 10;
+    @Config.Comment("Extra1-in-N natural spawn roll;0/1 always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int raccoonSpawnRolls = 0;
+    @Config.Comment("Allow wild Raccoons to take food from inventories, respecting mobGriefing and protection events.")
+    @Config.DefaultBoolean(true)
+    public static boolean raccoonsStealFromChests = true;
+    @Config.Comment("Allow Raccoons to steal one item from an available villager trade, subject to protection events.")
+    @Config.DefaultBoolean(true)
+    public static boolean raccoonsStealFromVillagers = true;
+    @Config.Comment("Allow wild Raccoons to raid exact addon-provided turtle eggs, respecting mobGriefing/protection.")
+    @Config.DefaultBoolean(true)
+    public static boolean raccoonsRaidTurtleEggs = true;
+
+    @Config.Comment("Enable Mimicube natural spawning when an exact End City or outer-End provider is installed.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableMimicubeSpawning = true;
+    @Config.Comment("Mimicube spawn weight, groups 1-3.")
+    @Config.DefaultInt(40)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int mimicubeSpawnWeight = 40;
+    @Config.Comment("Extra 1-in-N roll, 0/1 always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int mimicubeSpawnRolls = 0;
+    @Config.Comment("Restrict Mimicubes to exact End City structure spawn tables. No generic-End fallback.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean mimicubeSpawnInEndCity = true;
+    @Config.Comment("Allow eight Mimicream to copy a damageable tool, retaining the original.")
+    @Config.DefaultBoolean(true)
+    public static boolean mimicreamRepair = true;
+    @Config.Comment("Exact registry names that Mimicream must not copy.")
+    @Config.DefaultStringList({ "mobrewind:blood_sprayer", "mobrewind:hemolymph_blaster", "alexsmobs:blood_sprayer",
+        "alexsmobs:hemolymph_blaster" })
+    public static String[] mimicreamBlacklist = { "mobrewind:blood_sprayer", "mobrewind:hemolymph_blaster",
+        "alexsmobs:blood_sprayer", "alexsmobs:hemolymph_blaster" };
+
+    @Config.Comment("Enable Moose in snowy taiga/wasteland and exact addon source habitats.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableMooseSpawning = true;
+    @Config.Comment("Moose spawn weight, groups 3-4.")
+    @Config.DefaultInt(9)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int mooseSpawnWeight = 9;
+    @Config.Comment("Extra 1-in-N spawn roll; 0/1 always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int mooseSpawnRolls = 0;
+    @Config.Comment("Allow untamed wolves to hunt Moose, as in Alex's Mobs.")
+    @Config.DefaultBoolean(true)
+    public static boolean wolvesAttackMoose = true;
+
+    @Config.Comment("Enable Warped Toads in exact warped forest/addon source habitats. No generic Nether substitution.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableWarpedToadSpawning = true;
+    @Config.Comment("Warped Toad spawn weight, groups5.")
+    @Config.DefaultInt(30)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int warpedToadSpawnWeight = 30;
+    @Config.Comment("Extra1-in-N spawn roll;0/1 alwayspasses.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int warpedToadSpawnRolls = 0;
+
+    @Config.Comment("Enable Cave Centipedes in non-ocean Overworld caves. Height remains the source default until configured for a legacy world.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCaveCentipedeSpawning = true;
+    @Config.Comment("Cave Centipede spawn weight, solitary groups.")
+    @Config.DefaultInt(8)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int caveCentipedeSpawnWeight = 8;
+    @Config.Comment("Extra 1-in-N spawn roll; 0/1 always passes.")
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int caveCentipedeSpawnRolls = 1;
+    @Config.Comment("Maximum Cave Centipede spawn Y. OG is 0; set a suitable positive depth for legacy Overworld caves. Eggs and commands bypass this.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 255)
+    public static int caveCentipedeSpawnHeight = 0;
+    @Config.Comment("Legacy numeric Potion ID for Poison Resistance. Must be unused and distinct from other Mob Rewind effects.")
+    @Config.DefaultInt(28)
+    @Config.RangeInt(min = 1, max = 255)
+    @Config.RequiresMcRestart
+    public static int poisonResistancePotionId = 28;
+
+    @Config.Comment("Enable Capuchin Monkeys in jungles except bamboo jungles, plus mangroves.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCapuchinMonkeySpawning = true;
+    @Config.Comment("Capuchin Monkey spawn weight; groups 9-16.")
+    @Config.DefaultInt(28)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int capuchinMonkeySpawnWeight = 28;
+    @Config.Comment("Extra 1-in-N spawn roll; 0 or 1 always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int capuchinMonkeySpawnRolls = 0;
+    @Config.Comment("Add one Ancient Dart to newly generated jungle temple chests and dispensers.")
+    @Config.DefaultBoolean(true)
+    public static boolean addAncientDartsToTempleLoot = true;
+
+    @Config.Comment("Enable Komodo Dragons in sparse jungle biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableKomodoDragonSpawning = true;
+    @Config.Comment("Komodo Dragon spawn weight; groups 1-2.")
+    @Config.DefaultInt(16)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int komodoDragonSpawnWeight = 16;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int komodoDragonSpawnRolls = 1;
+
+    @Config.Comment("Enable Lobsters in beach and stony shore biomes; legacy aquatic category.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableLobsterSpawning = true;
+    @Config.Comment("Lobster natural spawn weight; groups 3-5.")
+    @Config.DefaultInt(7)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int lobsterSpawnWeight = 7;
+    @Config.Comment("Extra 1-in-N spawn roll; zero disables the roll.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int lobsterSpawnRolls = 0;
+
+    @Config.Comment("Enable Hammerhead Sharks in hot ocean biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableHammerheadSharkSpawning = true;
+    @Config.Comment("Hammerhead Shark natural spawn weight; groups 2-3.")
+    @Config.DefaultInt(8)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int hammerheadSharkSpawnWeight = 8;
+    @Config.Comment("Extra 1-in-N natural spawn roll; 0 or 1 always passes.")
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int hammerheadSharkSpawnRolls = 1;
+
+    @Config.Comment("Enable Endergrade spawning in addon End biomes; the main End biome is excluded like upstream.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableEndergradeSpawning = true;
+    @Config.Comment("Endergrade natural spawn weight, group 2-6.")
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int endergradeSpawnWeight = 10;
+    @Config.Comment("Extra Endergrade natural spawn roll; zero disables the roll.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int endergradeSpawnRolls = 0;
+
+    @Config.Comment("Allow built-in Rattlesnake spawning in desert and badlands biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableRattlesnakeSpawning = true;
+
+    @Config.Comment("Rattlesnake natural spawn weight. Zero disables the built-in entries; groups contain 1-2 snakes.")
+    @Config.DefaultInt(12)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int rattlesnakeSpawnWeight = 12;
+
+    @Config.Comment("Extra 1-in-N natural Rattlesnake spawn roll. Zero disables the extra roll, matching upstream.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int rattlesnakeSpawnRolls = 0;
+
+    @Config.Comment("Allow Mob Rewind to add Grizzly Bears to its built-in natural spawn biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableGrizzlyBearSpawning = true;
+
+    @Config.Comment("Allow Mob Rewind to add Roadrunners to its built-in natural spawn biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableRoadrunnerSpawning = true;
+
+    @Config.Comment("Allow Mob Rewind to add Gazelles to its built-in savanna spawns.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableGazelleSpawning = true;
+
+    @Config.Comment("Allow Mob Rewind to add Crocodiles to its built-in swamp and warm-river spawns.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCrocodileSpawning = true;
+
+    @Config.Comment("Allow Mob Rewind to add Flies to built-in ambient spawns throughout the Overworld.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableFlySpawning = true;
+
+    @Config.Comment("Allow Mob Rewind to add Hummingbirds to built-in flower-forest, sunflower-plains, and jungle spawns.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableHummingbirdSpawning = true;
+
+    @Config.Comment("Allow Mob Rewind to add Orcas to built-in cold-ocean water spawns.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableOrcaSpawning = true;
+
+    @Config.Comment("Numeric potion ID used by Orca's Might. Change this if another legacy mod occupies the ID.")
+    @Config.DefaultInt(31)
+    @Config.RangeInt(min = 0, max = 31)
+    @Config.RequiresMcRestart
+    public static int orcasMightPotionId = 31;
+
+    @Config.Comment("Numeric potion ID used by Sunbird's Blessing. Change this if another legacy mod occupies the ID.")
+    @Config.DefaultInt(29)
+    @Config.RangeInt(min = 0, max = 31)
+    @Config.RequiresMcRestart
+    public static int sunbirdBlessingPotionId = 29;
+
+    @Config.Comment("Numeric potion ID used by Sunbird's Curse. Change this if another legacy mod occupies the ID.")
+    @Config.DefaultInt(30)
+    @Config.RangeInt(min = 0, max = 31)
+    @Config.RequiresMcRestart
+    public static int sunbirdCursePotionId = 30;
+
+    @Config.Comment("Allow Mob Rewind to add Sunbirds to built-in mountain spawns.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSunbirdSpawning = true;
+
+    @Config.Comment("Allow Mob Rewind to add Gorillas to built-in jungle spawns.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableGorillaSpawning = true;
+
+    @Config.Comment("Allow Mob Rewind to add Crimson Mosquitoes to backported Crimson Forest biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCrimsonMosquitoSpawning = true;
+
+    @Config.Comment("Allow jungle leaves to occasionally drop Bananas when broken without Silk Touch or shears.")
+    @Config.DefaultBoolean(true)
+    public static boolean bananasDropFromLeaves = true;
+
+    @Config.Comment("Base 1-in-N chance for jungle leaves to drop a Banana. Each Fortune level removes 10% of N.")
+    @Config.DefaultInt(200)
+    @Config.RangeInt(min = 0, max = Integer.MAX_VALUE)
+    public static int bananaDropChance = 200;
+
+    @Config.Comment("Allow Mob Rewind to add Bone Serpents to its built-in Nether lava spawns.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableBoneSerpentSpawning = true;
+
+    @Config.Comment("Prevent Bone Serpents from proactively hunting players and villagers. They still retaliate when attacked.")
+    @Config.DefaultBoolean(false)
+    public static boolean neutralBoneSerpents = false;
+
+    @Config.Comment("Horizontal knockback strength used by Bone Serpent bites. Vanilla hostile-mob knockback is 0.4.")
+    @Config.DefaultDouble(1.2D)
+    @Config.RangeDouble(min = 0, max = 4)
+    public static double boneSerpentAttackKnockback = 1.2D;
+
+    @Config.Comment("Allow vanilla Spiders to target Flies, matching Alex's Mobs' default ecosystem behavior.")
+    @Config.DefaultBoolean(true)
+    public static boolean spidersAttackFlies = true;
+
+    @Config.Comment("Allow Bone Serpents to occasionally hold a bitten player and carry them back into liquid.")
+    @Config.DefaultBoolean(true)
+    public static boolean enableBoneSerpentDragging = true;
+
+    @Config.Comment("Chance that a successful Bone Serpent bite grabs an eligible player instead of knocking them away.")
+    @Config.DefaultDouble(0.25D)
+    @Config.RangeDouble(min = 0, max = 1)
+    public static double boneSerpentDragChance = 0.25D;
+
+    @Config.Comment("Chance for each left-click struggle attempt to escape a Bone Serpent's jaws.")
+    @Config.DefaultDouble(0.2D)
+    @Config.RangeDouble(min = 0, max = 1)
+    public static double boneSerpentStruggleEscapeChance = 0.2D;
+
+    @Config.Comment("Maximum number of ticks a Bone Serpent may hold a player.")
+    @Config.DefaultInt(100)
+    @Config.RangeInt(min = 20, max = 1200)
+    public static int boneSerpentMaximumDragTicks = 100;
+
+    @Config.Comment("Allow Grizzly Bears to drop the rare Bear Dust item on death.")
+    @Config.DefaultBoolean(true)
+    public static boolean enableBearDustDrops = true;
+
+    @Config.Comment("Allow Roadrunner Boots to prevent Soul Sand's movement slowdown.")
+    @Config.DefaultBoolean(true)
+    public static boolean roadrunnerBootsIgnoreSoulSandSlowdown = true;
+
+    private MobConfig() {}
+}

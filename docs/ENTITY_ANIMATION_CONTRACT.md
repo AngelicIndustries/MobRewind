@@ -26,7 +26,7 @@ Hammerhead Shark and Colossoteus, but let each new mob reintroduce the same fail
 ## Shared protection
 
 `MobLocomotion.damageLimbAmount` preserves the existing locomotion amount for all classes
-in `org.fentanylsolutions.mobrewind.common.entity` and subclasses of those classes.
+in `industries.angelic.mobrewind.common.entity` and subclasses of those classes.
 A cached `ClassValue` ancestry check requires neither Forge registration nor eagerly
 loading individual mob classes from an early mixin. Vanilla entities, players and unrelated
 mods retain the incoming vanilla value. Keep new port entities in this namespace; the

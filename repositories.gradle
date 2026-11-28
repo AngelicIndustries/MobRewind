@@ -2,8 +2,11 @@
 
 repositories {
     maven {
-        name = "Fent Maven"
+        name = "Angelic Maven"
         url "https://maven.angelic.industries/releases"
+    }
+    maven {
+        url = uri("https://maven.angelic.industries/github/")
     }
     maven {
         name = "FalsePattern Releases"

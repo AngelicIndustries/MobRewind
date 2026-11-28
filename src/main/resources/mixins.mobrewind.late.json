@@ -1,7 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8.7-GTNH",
-  "package": "org.fentanylsolutions.mobrewind.mixins.late",
+  "package": "industries.angelic.mobrewind.mixins.late",
   "refmap": "mixins.mobrewind.refmap.json",
   "target": "@env(DEFAULT)",
   "compatibilityLevel": "JAVA_8",

@@ -1,0 +1,40 @@
+package industries.angelic.mobrewind.common.entity;
+
+import net.minecraft.entity.EntityLivingBase;
+
+/** Shared modern locomotion contract. Damage is not walking; custom client travel still owns gait upkeep. */
+public final class MobLocomotion {
+
+    // Class-based and cached: safe before Forge entity registration, without loading any concrete mob from
+    // an early vanilla mixin. Walking the ancestry also protects other mods' subclasses of our entities.
+    private static final ClassValue<Boolean> OWNED = new ClassValue<Boolean>() {
+
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+                if (current.getName()
+                    .startsWith("industries.angelic.mobrewind.common.entity.")) return true;
+            }
+            return false;
+        }
+    };
+
+    private MobLocomotion() {}
+
+    /** Applied at both vanilla hurt writes, without canceling damage, recoil, sounds, timers or status events. */
+    public static float damageLimbAmount(Class<?> type, float current, float incoming) {
+        return OWNED.get(type) ? current : incoming;
+    }
+
+    /** Same horizontal gait envelope as vanilla, but usable by tracker-only client travel and custom physics. */
+    public static void updateHorizontalGait(EntityLivingBase mob) {
+        mob.prevLimbSwingAmount = mob.limbSwingAmount;
+        mob.limbSwingAmount = nextLimbAmount(mob.limbSwingAmount, mob.posX - mob.prevPosX, mob.posZ - mob.prevPosZ);
+        mob.limbSwing += mob.limbSwingAmount;
+    }
+
+    public static float nextLimbAmount(float current, double dx, double dz) {
+        float target = (float) Math.min(1, Math.sqrt(dx * dx + dz * dz) * 4);
+        return current + (target - current) * .4F;
+    }
+}
