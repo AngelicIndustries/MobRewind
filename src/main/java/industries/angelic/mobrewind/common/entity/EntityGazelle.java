@@ -7,18 +7,9 @@ package industries.angelic.mobrewind.common.entity;
 
 import java.util.List;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.material.Material;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIFollowParent;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
-import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -28,20 +19,54 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
-import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.alexsmobs.HerdPanic;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIHerdPanic;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIWanderRanged;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.FollowParentGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.TemptGoal;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.gazelle.GazelleFoodRegistry;
-import industries.angelic.mobrewind.common.entity.ai.ModernLandRandomStrollGoal;
 import industries.angelic.mobrewind.common.item.GazelleLoot;
 import industries.angelic.mobrewind.common.item.ModItems;
 
-public final class EntityGazelle extends EntityAnimal implements IAnimatedEntity, IModernBabyGrowthAnimal {
+public final class EntityGazelle extends EntityAnimal implements IAnimatedEntity, IModernBabyGrowthAnimal, HerdPanic {
+
+    private static final NavProfile NAV = NavProfile.WALKER;
+
+    /** Alex's Mobs' {@code registerGoals}, line for line on Behavioral. */
+    public static final Behavior<EntityGazelle> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityGazelle>targetSelector()
+                    .build(),
+                ModernGoals.<EntityGazelle>goalSelector()
+                    .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(1, "herdPanic", p -> new AnimalAIHerdPanic<>(p, NAV, 1.1D))
+                    .add(2, "breed", p -> new BreedGoal<>(p, NAV, 1.0D))
+                    .add(4, "followParent", p -> new FollowParentGoal<>(p, NAV, 1.1D))
+                    .add(4, "tempt", p -> new TemptGoal<>(p, NAV, 1.1D, GazelleFoodRegistry::isBreedingFood, false))
+                    .add(5, "wander", p -> new AnimalAIWanderRanged<>(p, NAV, 100, 1.0D, 25, 7))
+                    .add(6, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 15.0F))
+                    .add(7, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                ModernGoals.controls()))
+        .walk(WalkProfile.VANILLA)
+        .build();
 
     public static final Animation ANIMATION_FLICK_EARS = Animation.create(20);
     public static final Animation ANIMATION_FLICK_TAIL = Animation.create(14);
@@ -62,8 +87,6 @@ public final class EntityGazelle extends EntityAnimal implements IAnimatedEntity
     public EntityGazelle(World world) {
         super(world);
         setSize(0.85F, 1.25F);
-        getNavigator().setAvoidsWater(true);
-        configureTasks();
     }
 
     @Override
@@ -80,17 +103,6 @@ public final class EntityGazelle extends EntityAnimal implements IAnimatedEntity
         getEntityAttribute(SharedMonsterAttributes.attackDamage).setBaseValue(2);
         getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(WALK_SPEED);
         getEntityAttribute(SharedMonsterAttributes.followRange).setBaseValue(16);
-    }
-
-    private void configureTasks() {
-        tasks.addTask(0, new EntityAISwimming(this));
-        tasks.addTask(1, new HerdPanicGoal());
-        tasks.addTask(2, new EntityAIMate(this, 1));
-        tasks.addTask(4, new EntityAIFollowParent(this, 1.1D));
-        tasks.addTask(4, new TemptGoal());
-        tasks.addTask(5, new ModernLandRandomStrollGoal(this, 1, 100, 25, 7));
-        tasks.addTask(6, new EntityAIWatchClosest(this, EntityPlayer.class, 15));
-        tasks.addTask(7, new EntityAILookIdle(this));
     }
 
     @Override
@@ -279,117 +291,11 @@ public final class EntityGazelle extends EntityAnimal implements IAnimatedEntity
         return ANIMATIONS;
     }
 
-    private final class TemptGoal extends EntityAIBase {
+    @Override
+    public void onPanic() {}
 
-        private EntityPlayer player;
-
-        TemptGoal() {
-            setMutexBits(3);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            player = worldObj.getClosestPlayerToEntity(EntityGazelle.this, 10);
-            return player != null && GazelleFoodRegistry.isBreedingFood(player.getHeldItem());
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return player != null && player.isEntityAlive()
-                && getDistanceSqToEntity(player) <= 100
-                && GazelleFoodRegistry.isBreedingFood(player.getHeldItem());
-        }
-
-        @Override
-        public void resetTask() {
-            player = null;
-            getNavigator().clearPathEntity();
-        }
-
-        @Override
-        public void updateTask() {
-            getLookHelper().setLookPositionWithEntity(player, 30, getVerticalFaceSpeed());
-            if (getDistanceSqToEntity(player) < 6.25D) getNavigator().clearPathEntity();
-            else getNavigator().tryMoveToEntityLiving(player, 1.1D);
-        }
-    }
-
-    private final class HerdPanicGoal extends EntityAIBase {
-
-        private double targetX;
-        private double targetY;
-        private double targetZ;
-        private boolean targetIsWater;
-        private boolean changedWaterPreference;
-        private boolean previousAvoidsWater;
-
-        HerdPanicGoal() {
-            setMutexBits(1);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            EntityLivingBase attacker = getPanicSource();
-            if (panicTicks <= 0 || attacker == null) return false;
-
-            Vec3 target = isBurning() ? findNearbyWater() : null;
-            targetIsWater = target != null;
-            if (target == null) {
-                target = RandomPositionGenerator.findRandomTargetBlockAwayFrom(
-                    EntityGazelle.this,
-                    16,
-                    7,
-                    Vec3.createVectorHelper(attacker.posX, attacker.posY, attacker.posZ));
-            }
-            if (target == null) return false;
-            targetX = target.xCoord;
-            targetY = target.yCoord;
-            targetZ = target.zCoord;
-            return true;
-        }
-
-        @Override
-        public void startExecuting() {
-            if (targetIsWater) {
-                previousAvoidsWater = getNavigator().getAvoidsWater();
-                getNavigator().setAvoidsWater(false);
-                changedWaterPreference = true;
-            }
-            getNavigator().tryMoveToXYZ(targetX, targetY, targetZ, 1.1D);
-        }
-
-        @Override
-        public void resetTask() {
-            if (changedWaterPreference) getNavigator().setAvoidsWater(previousAvoidsWater);
-            changedWaterPreference = false;
-            targetIsWater = false;
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return panicTicks > 0 && !getNavigator().noPath();
-        }
-
-        private Vec3 findNearbyWater() {
-            int centerX = MathHelper.floor_double(posX);
-            int centerY = MathHelper.floor_double(boundingBox.minY);
-            int centerZ = MathHelper.floor_double(posZ);
-            double closestDistance = Double.MAX_VALUE;
-            Vec3 closest = null;
-            for (int x = centerX - 5; x <= centerX + 5; ++x) {
-                for (int y = centerY - 4; y <= centerY + 4; ++y) {
-                    for (int z = centerZ - 5; z <= centerZ + 5; ++z) {
-                        Block block = worldObj.getBlock(x, y, z);
-                        if (block.getMaterial() != Material.water) continue;
-                        double distance = getDistanceSq(x + 0.5D, y, z + 0.5D);
-                        if (distance < closestDistance) {
-                            closestDistance = distance;
-                            closest = Vec3.createVectorHelper(x + 0.5D, y, z + 0.5D);
-                        }
-                    }
-                }
-            }
-            return closest;
-        }
+    @Override
+    public boolean canPanic() {
+        return true;
     }
 }

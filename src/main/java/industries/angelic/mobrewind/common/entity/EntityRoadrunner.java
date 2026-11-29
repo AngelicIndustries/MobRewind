@@ -11,21 +11,10 @@ import java.util.Locale;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockAnvil;
 import net.minecraft.block.material.Material;
-import net.minecraft.command.IEntitySelector;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAttackOnCollide;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIFollowParent;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
-import net.minecraft.entity.ai.EntityAIPanic;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityFallingBlock;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
@@ -38,13 +27,73 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIWanderRanged;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.FollowParentGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MeleeAttackGoal;
+import industries.angelic.behavioral.compat.modern.goal.PanicGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.compat.modern.goal.TemptGoal;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.roadrunner.RoadrunnerFoodRegistry;
 import industries.angelic.mobrewind.api.roadrunner.RoadrunnerPreyRegistry;
-import industries.angelic.mobrewind.common.entity.ai.ModernLandRandomStrollGoal;
 import industries.angelic.mobrewind.common.item.ModItems;
 
 public class EntityRoadrunner extends EntityAnimal implements IModernBabyGrowthAnimal {
+
+    private static final NavProfile NAV = NavProfile.WALKER;
+
+    /**
+     * Alex's Mobs' {@code registerGoals}, line for line on Behavioral; its prey and the attackers it ignores come from
+     * {@link RoadrunnerPreyRegistry}, as before.
+     */
+    public static final Behavior<EntityRoadrunner> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityRoadrunner>targetSelector()
+                    .add(
+                        1,
+                        "prey",
+                        p -> ModernGoals.onlyWhen(
+                            mob -> !RoadrunnerPreyRegistry.getPreyClasses()
+                                .isEmpty(),
+                            new TargetGoals.NearestAttackable<>(
+                                p,
+                                NAV,
+                                EntityLivingBase.class,
+                                55,
+                                true,
+                                true,
+                                RoadrunnerPreyRegistry::isPrey)))
+                    .add(
+                        2,
+                        "hurtBy",
+                        p -> ModernGoals.onlyWhen(
+                            mob -> mob.getAITarget() == null || !RoadrunnerPreyRegistry.isPrey(mob.getAITarget()),
+                            new TargetGoals.HurtBy<>(p, NAV, true, EntityPlayer.class)))
+                    .build(),
+                ModernGoals.<EntityRoadrunner>goalSelector()
+                    .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(1, "panic", p -> new PanicGoal<>(p, NAV, 1.1D))
+                    .add(1, "melee", p -> new MeleeAttackGoal<>(p, NAV, 1.0D, false))
+                    .add(2, "breed", p -> new BreedGoal<>(p, NAV, 1.0D))
+                    .add(4, "followParent", p -> new FollowParentGoal<>(p, NAV, 1.1D))
+                    .add(4, "tempt", p -> new TemptGoal<>(p, NAV, 1.1D, RoadrunnerFoodRegistry::isBreedingFood, false))
+                    .add(5, "wander", p -> new AnimalAIWanderRanged<>(p, NAV, 50, 1.0D, 25, 7))
+                    .add(6, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                    .add(7, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                ModernGoals.controls()))
+        .walk(WalkProfile.VANILLA)
+        .build();
 
     private static final int ATTACK_TICK_WATCHER = 20;
     private static final int MEEP_WATCHER = 21;
@@ -65,9 +114,7 @@ public class EntityRoadrunner extends EntityAnimal implements IModernBabyGrowthA
     public EntityRoadrunner(World world) {
         super(world);
         setSize(0.45F, 0.75F);
-        getNavigator().setAvoidsWater(true);
         experienceValue = 1;
-        configureTasks();
     }
 
     @Override
@@ -85,21 +132,6 @@ public class EntityRoadrunner extends EntityAnimal implements IModernBabyGrowthA
         getEntityAttribute(SharedMonsterAttributes.attackDamage).setBaseValue(1);
         getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(0.45D);
         getEntityAttribute(SharedMonsterAttributes.followRange).setBaseValue(10);
-    }
-
-    private void configureTasks() {
-        tasks.addTask(0, new EntityAISwimming(this));
-        tasks.addTask(1, new EntityAIPanic(this, 1.1D));
-        tasks.addTask(1, new EntityAIAttackOnCollide(this, 1, false));
-        tasks.addTask(2, new EntityAIMate(this, 1));
-        tasks.addTask(4, new EntityAIFollowParent(this, 1.1D));
-        tasks.addTask(4, new TemptGoal());
-        tasks.addTask(5, new ModernLandRandomStrollGoal(this, 1, 50, 25, 7));
-        tasks.addTask(6, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-        tasks.addTask(7, new EntityAILookIdle(this));
-
-        targetTasks.addTask(1, new PreyTargetGoal());
-        targetTasks.addTask(2, new RetaliateGoal());
     }
 
     @Override
@@ -375,74 +407,5 @@ public class EntityRoadrunner extends EntityAnimal implements IModernBabyGrowthA
         if (value < target) return Math.min(target, value + 1);
         if (value > target) return Math.max(target, value - 1);
         return value;
-    }
-
-    private final class TemptGoal extends EntityAIBase {
-
-        private EntityPlayer player;
-
-        TemptGoal() {
-            setMutexBits(3);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            player = worldObj.getClosestPlayerToEntity(EntityRoadrunner.this, 10);
-            return player != null && RoadrunnerFoodRegistry.isBreedingFood(player.getHeldItem());
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return player != null && player.isEntityAlive()
-                && getDistanceSqToEntity(player) <= 100
-                && RoadrunnerFoodRegistry.isBreedingFood(player.getHeldItem());
-        }
-
-        @Override
-        public void resetTask() {
-            player = null;
-            getNavigator().clearPathEntity();
-        }
-
-        @Override
-        public void updateTask() {
-            getLookHelper().setLookPositionWithEntity(player, 30, getVerticalFaceSpeed());
-            if (getDistanceSqToEntity(player) < 6.25D) getNavigator().clearPathEntity();
-            else getNavigator().tryMoveToEntityLiving(player, 1.1D);
-        }
-    }
-
-    private final class PreyTargetGoal extends EntityAINearestAttackableTarget {
-
-        PreyTargetGoal() {
-            super(EntityRoadrunner.this, EntityLivingBase.class, 55, true, true, new IEntitySelector() {
-
-                @Override
-                public boolean isEntityApplicable(Entity entity) {
-                    return RoadrunnerPreyRegistry.isPrey(entity);
-                }
-            });
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            return !RoadrunnerPreyRegistry.getPreyClasses()
-                .isEmpty() && super.shouldExecute();
-        }
-    }
-
-    private final class RetaliateGoal extends EntityAIHurtByTarget {
-
-        RetaliateGoal() {
-            super(EntityRoadrunner.this, true);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            EntityLivingBase attacker = getAITarget();
-            return attacker != null && !(attacker instanceof EntityPlayer)
-                && !RoadrunnerPreyRegistry.isPrey(attacker)
-                && super.shouldExecute();
-        }
     }
 }

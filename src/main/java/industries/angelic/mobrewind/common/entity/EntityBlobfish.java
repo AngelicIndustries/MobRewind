@@ -4,9 +4,6 @@ package industries.angelic.mobrewind.common.entity;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIPanic;
-import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.passive.EntityWaterMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
@@ -15,22 +12,47 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
-import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAISwimBottom;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.PanicGoal;
+import industries.angelic.behavioral.compat.modern.goal.TryFindWaterGoal;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.SteerMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.blobfish.BlobfishInteractEvent;
 import industries.angelic.mobrewind.api.blobfish.BlobfishRegistry;
-import industries.angelic.mobrewind.common.entity.ai.AquaticMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.ModernRandomStrollGoal;
-import industries.angelic.mobrewind.common.entity.ai.WaterPathNavigator;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Watchers20bucket byte,21scale float,22pressure byte,23slime byte,24modern default flags byte. */
 public final class EntityBlobfish extends EntityWaterMob {
+
+    private static final NavProfile NAV = NavProfile.of(Free.swimmer());
+
+    /** Alex's Mobs' {@code registerGoals}, line for line on Behavioral. */
+    public static final Behavior<EntityBlobfish> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityBlobfish>targetSelector()
+                    .build(),
+                ModernGoals.<EntityBlobfish>goalSelector()
+                    .add(1, "tryFindWater", p -> new TryFindWaterGoal<>(p, NAV))
+                    .add(2, "panic", p -> new PanicGoal<>(p, NAV, 1.0D))
+                    .add(3, "swimBottom", p -> new AnimalAISwimBottom<>(p, NAV, 1.0D, 7))
+                    .build(),
+                ModernGoals.controls()))
+        .motor(SteerMotor.of(SteerMotor.Profile.SWIMMER))
+        // Its head follows its body and pitches to its swim, as in Alex's Mobs.
+        .headOwnedByMob()
+        .build();
 
     public float squishFactor, prevSquishFactor, squishAmount;
     private boolean wasOnGround;
@@ -39,11 +61,6 @@ public final class EntityBlobfish extends EntityWaterMob {
     public EntityBlobfish(World world) {
         super(world);
         setSize(.7F, .45F);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new WaterPathNavigator(this, world));
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(new AquaticMoveHelper(this));
-        tasks.addTask(1, new FindWater());
-        tasks.addTask(2, new EntityAIPanic(this, 1));
-        tasks.addTask(3, new BottomSwim());
     }
 
     @Override
@@ -66,15 +83,6 @@ public final class EntityBlobfish extends EntityWaterMob {
     @Override
     public boolean isAIEnabled() {
         return true;
-    }
-
-    @Override
-    protected void updateAITasks() {
-        if (flag(1)) {
-            getNavigator().clearPathEntity();
-            setAIMoveSpeed(0);
-            setMoveForward(0);
-        } else super.updateAITasks();
     }
 
     public boolean isFromBucket() {
@@ -215,6 +223,8 @@ public final class EntityBlobfish extends EntityWaterMob {
         resize();
         super.onLivingUpdate();
         if (!worldObj.isRemote) {
+            // The modern NoAI flag stops the brain.
+            Hosts.setNoAI(this, flag(1));
             int bits = dataWatcher.getWatchableObjectByte(24) & ~32;
             dataWatcher.updateObject(24, Byte.valueOf((byte) (bits | (onGround ? 32 : 0))));
         }
@@ -423,109 +433,5 @@ public final class EntityBlobfish extends EntityWaterMob {
                 getBlobfishScale(),
                 rotationYaw,
                 rotationPitch);
-    }
-
-    private final class BottomSwim extends ModernRandomStrollGoal {
-
-        BottomSwim() {
-            super(EntityBlobfish.this, 1, 7, 10, 7);
-        }
-
-        @Override
-        protected Vec3 findTarget() {
-            if (!isInWater()) return null;
-            WaterPathNavigator navigator = (WaterPathNavigator) getNavigator();
-            for (int attempt = 0; attempt < 11; attempt++) {
-                Vec3 pos = RandomPositionGenerator.findRandomTarget(EntityBlobfish.this, 10, 7);
-                if (pos == null) return null;
-                int x = MathHelper.floor_double(pos.xCoord), y = MathHelper.floor_double(pos.yCoord),
-                    z = MathHelper.floor_double(pos.zCoord);
-                if (!navigator.clearWater(x, y, z)) continue;
-                while (y > 1 && navigator.clearWater(x, y, z)) y--;
-                y++;
-                int up = 1 + rand.nextInt(3);
-                for (int i = 0; i < up && navigator.clearWater(x, y + 1, z); i++) y++;
-                return Vec3.createVectorHelper(x + .5, y + .5, z + .5);
-            }
-            return null;
-        }
-    }
-
-    private final class FindWater extends EntityAIBase {
-
-        int x, y, z, cooldown, elapsed;
-
-        FindWater() {
-            setMutexBits(1);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (isInWater() || !onGround || --cooldown > 0) return false;
-            cooldown = 7;
-            int bx = MathHelper.floor_double(posX), by = MathHelper.floor_double(posY),
-                bz = MathHelper.floor_double(posZ);
-            double best = 100;
-            for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) for (int dy = -2; dy <= 2; dy++) {
-                double d = dx * dx + dy * dy + dz * dz;
-                if (d < best && worldObj.blockExists(bx + dx, by + dy, bz + dz)
-                    && worldObj.getBlock(bx + dx, by + dy, bz + dz)
-                        .getMaterial() == Material.water) {
-                    x = bx + dx;
-                    y = by + dy;
-                    z = bz + dz;
-                    best = d;
-                }
-            }
-            return best < 100;
-        }
-
-        @Override
-        public void startExecuting() {
-            elapsed = 0;
-            getNavigator().tryMoveToXYZ(x + .5, y, z + .5, 1);
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return !isInWater() && elapsed < 100 && (!getNavigator().noPath() || clearShoreApproach());
-        }
-
-        @Override
-        public void updateTask() {
-            elapsed++;
-            if (clearShoreApproach()) {
-                // Legacy ground A* can start in the water cell under the edge of this tiny body's box.
-                // Finish the short, collision/support-checked approach with the same intent-yaw controller.
-                getNavigator().clearPathEntity();
-                getMoveHelper().setMoveTo(x + .5, y, z + .5, 1);
-                if (elapsed % 20 == 1) trace("DRY_DIRECT");
-            }
-        }
-
-        private boolean clearShoreApproach() {
-            double dx = x + .5 - posX, dz = z + .5 - posZ;
-            if (!onGround || y > posY || posY - y > 1.5 || dx * dx + dz * dz > 16) return false;
-            if (!worldObj.getCollidingBoundingBoxes(EntityBlobfish.this, boundingBox.addCoord(dx, 0, dz))
-                .isEmpty()) return false;
-            int steps = Math.max(1, (int) Math.ceil(Math.sqrt(dx * dx + dz * dz) * 4));
-            int by = MathHelper.floor_double(posY - .05);
-            for (int step = 0; step <= steps; step++) {
-                int bx = MathHelper.floor_double(posX + dx * step / steps),
-                    bz = MathHelper.floor_double(posZ + dz * step / steps);
-                if (!worldObj.blockExists(bx, by, bz)) return false;
-                net.minecraft.block.Block support = worldObj.getBlock(bx, by, bz);
-                if (support.getMaterial() != Material.water
-                    && !support.isSideSolid(worldObj, bx, by, bz, net.minecraftforge.common.util.ForgeDirection.UP))
-                    return false;
-            }
-            return worldObj.getBlock(x, y, z)
-                .getMaterial() == Material.water;
-        }
-
-        @Override
-        public void resetTask() {
-            getNavigator().clearPathEntity();
-        }
     }
 }

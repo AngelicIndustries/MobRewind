@@ -18,7 +18,7 @@ import industries.angelic.mobrewind.config.DebugConfig;
     version = Tags.VERSION,
     name = MobRewind.MODNAME,
     acceptedMinecraftVersions = "[1.7.10]",
-    dependencies = "required-after:gtnhlib@[0.11.30,);required-after:angellib@[1.0.0,);required-after:salamander;"
+    dependencies = "required-after:gtnhlib@[0.11.30,);required-after:angellib@[1.0.0,);required-after:salamander;required-after:behavioral;"
         + "required-after:depensurer@[0.0.1,);after:etfuturum",
     guiFactory = MobRewind.MODGROUP + "." + MobRewind.MODID + ".client.gui.GuiFactory",
     customProperties = { @Mod.CustomProperty(k = "license", v = "GPL-3.0-only"),

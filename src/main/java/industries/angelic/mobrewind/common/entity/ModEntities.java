@@ -13,6 +13,7 @@ import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.BiomeDictionary.Type;
 
 import cpw.mods.fml.common.registry.EntityRegistry;
+import industries.angelic.behavioral.host.Replacements;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.mosquito.CrimsonMosquitoSpawnHabitatRegistry;
 import industries.angelic.mobrewind.api.rattlesnake.RattlesnakeRegistry;
@@ -144,6 +145,7 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntitySeal.class, "seal", 26, MobRewind.MODID, 160, 3, true);
         EntityRegistry.registerModEntity(EntityRaccoon.class, "raccoon", 24, MobRewind.MODID, 128, 3, true);
         EntityRegistry.registerModEntity(EntityBlobfish.class, "blobfish", 25, MobRewind.MODID, 80, 3, true);
+        Replacements.own(MobRewind.MODID + ".blobfish", EntityBlobfish.class, EntityBlobfish.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityMimicube.class, "mimicube", MIMICUBE_ID, MobRewind.MODID, 128, 3, true);
         EntityRegistry.registerModEntity(EntityMoose.class, "moose", MOOSE_ID, MobRewind.MODID, 160, 3, true);
         EntityRegistry
@@ -199,9 +201,11 @@ public final class ModEntities {
             .registerModEntity(EntityGrizzlyBear.class, "grizzly_bear", GRIZZLY_BEAR_ID, MobRewind.MODID, 160, 3, true);
         EntityRegistry
             .registerModEntity(EntityRoadrunner.class, "roadrunner", ROADRUNNER_ID, MobRewind.MODID, 160, 3, true);
+        Replacements.own(MobRewind.MODID + ".roadrunner", EntityRoadrunner.class, EntityRoadrunner.BEHAVIOR);
         EntityRegistry
             .registerModEntity(EntityBoneSerpent.class, "bone_serpent", BONE_SERPENT_ID, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityGazelle.class, "gazelle", GAZELLE_ID, MobRewind.MODID, 160, 3, true);
+        Replacements.own(MobRewind.MODID + ".gazelle", EntityGazelle.class, EntityGazelle.BEHAVIOR);
         EntityRegistry
             .registerModEntity(EntityCrocodile.class, "crocodile", CROCODILE_ID, MobRewind.MODID, 160, 3, true);
         EntityRegistry.registerModEntity(EntityFly.class, "fly", FLY_ID, MobRewind.MODID, 64, 3, true);
