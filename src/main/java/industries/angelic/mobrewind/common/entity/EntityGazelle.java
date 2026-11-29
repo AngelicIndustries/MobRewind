@@ -45,7 +45,7 @@ import industries.angelic.mobrewind.common.item.ModItems;
 
 public final class EntityGazelle extends EntityAnimal implements IAnimatedEntity, IModernBabyGrowthAnimal, HerdPanic {
 
-    private static final NavProfile NAV = NavProfile.WALKER;
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
 
     /** Alex's Mobs' {@code registerGoals}, line for line on Behavioral. */
     public static final Behavior<EntityGazelle> BEHAVIOR = Behavior

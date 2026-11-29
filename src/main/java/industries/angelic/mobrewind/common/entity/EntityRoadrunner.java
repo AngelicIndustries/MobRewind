@@ -48,7 +48,7 @@ import industries.angelic.mobrewind.common.item.ModItems;
 
 public class EntityRoadrunner extends EntityAnimal implements IModernBabyGrowthAnimal {
 
-    private static final NavProfile NAV = NavProfile.WALKER;
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
 
     /**
      * Alex's Mobs' {@code registerGoals}, line for line on Behavioral; its prey and the attackers it ignores come from
