@@ -65,7 +65,7 @@ public final class EntityGazelle extends EntityAnimal implements IAnimatedEntity
                     .add(7, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
                     .build(),
                 ModernGoals.controls()))
-        .walk(WalkProfile.VANILLA)
+        .walk(WalkProfile.NATURAL)
         .build();
 
     public static final Animation ANIMATION_FLICK_EARS = Animation.create(20);

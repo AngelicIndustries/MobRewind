@@ -92,7 +92,7 @@ public class EntityRoadrunner extends EntityAnimal implements IModernBabyGrowthA
                     .add(7, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
                     .build(),
                 ModernGoals.controls()))
-        .walk(WalkProfile.VANILLA)
+        .walk(WalkProfile.NATURAL)
         .build();
 
     private static final int ATTACK_TICK_WATCHER = 20;
