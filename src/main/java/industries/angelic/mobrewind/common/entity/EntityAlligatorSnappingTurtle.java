@@ -524,6 +524,16 @@ public final class EntityAlligatorSnappingTurtle extends EntityAnimal
         return super.onSpawnWithEgg(data);
     }
 
+    /** Its walk target value: the bottom of water first, for its random walks. */
+    @Override
+    public float getBlockPathWeight(int x, int y, int z) {
+        return !worldObj.getBlock(x, y - 1, z)
+            .getMaterial()
+            .isLiquid()
+            && worldObj.getBlock(x, y, z)
+                .getMaterial() == Material.water ? 10.0F : super.getBlockPathWeight(x, y, z);
+    }
+
     @Override
     public boolean getCanSpawnHere() {
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),

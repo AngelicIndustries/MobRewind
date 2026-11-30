@@ -5,15 +5,13 @@
  */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
+
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
@@ -28,43 +26,102 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.world.BlockEvent;
 
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MoveToBlockGoal;
+import industries.angelic.behavioral.compat.modern.goal.TemptGoal;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.FlightMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.endergrade.EndergradeRegistry;
-import industries.angelic.mobrewind.common.entity.ai.DirectFlightNavigator;
-import industries.angelic.mobrewind.common.entity.ai.EndergradeMoveHelper;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Always-flying chorus feeder and saddle mount. Watchers20=byte saddle,21=int bite ticks. */
 public final class EntityEndergrade extends EntityAnimal implements IModernBabyGrowthAnimal {
+
+    /** {@code DirectPathNavigator}: straight to where it is sent. */
+    private static final NavProfile NAV = NavProfile.of(Free.flyer())
+        .direct();
+
+    public static final Behavior<EntityEndergrade> BEHAVIOR = Behavior.builder(
+        Nodes.parallel(
+            "ai",
+            ModernGoals.<EntityEndergrade>targetSelector()
+                .add(1, "targetItems", ItemGoal::new)
+                .build(),
+            ModernGoals.<EntityEndergrade>goalSelector()
+                .add(0, "ridden", RiddenGoal::new)
+                .add(1, "breakFlowers", FlowerGoal::new)
+                .add(2, "breed", p -> new BreedGoal<EntityEndergrade>(p, NAV, 1.2D) {
+
+                    @Override
+                    public void start() {
+                        super.start();
+                        mob.stopWandering = true;
+                    }
+
+                    @Override
+                    public void stop() {
+                        super.stop();
+                        mob.stopWandering = false;
+                    }
+                })
+                .add(
+                    3,
+                    "tempt",
+                    p -> new TemptGoal<EntityEndergrade>(p, NAV, 1.1D, EndergradeRegistry::isBreedingFood, false) {
+
+                        @Override
+                        public void start() {
+                            super.start();
+                            mob.stopWandering = true;
+                        }
+
+                        @Override
+                        public void stop() {
+                            super.stop();
+                            mob.stopWandering = false;
+                        }
+                    })
+                .add(4, "randomFly", WanderGoal::new)
+                .add(5, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 10.0F))
+                .add(5, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                .build(),
+            // A rider with a chorus on a stick flies it, from its travel.
+            ModernGoals.controls(EntityEndergrade::isControlled)))
+        // Its move control: FlightMoveController's push at a tenth, facing where it is sent, so a knock doesn't
+        // turn it round.
+        .motor(
+            FlightMotor.of(
+                FlightMotor.Profile.thrust(0.1F)
+                    .facingCourse()))
+        // A rider turns and pitches it from its travel.
+        .rotationOwnedByMob()
+        .headOwnedByMob()
+        .build();
 
     public static final float MAX_FLIGHT_PITCH = 45;
     public static final float MAX_FLIGHT_PITCH_STEP = 3;
     public float tartigradePitch, prevTartigradePitch, biteProgress, prevBiteProgress;
     private boolean hasItemTarget;
+    private boolean stopWandering;
     private int lastPitchRenderTraceTick = -1;
 
     public EntityEndergrade(World world) {
         super(world);
         setSize(.95F, .85F);
-        AccessorEntityLiving access = (AccessorEntityLiving) (Object) this;
-        access.mobrewind$setMoveHelper(new EndergradeMoveHelper(this));
-        access.mobrewind$setNavigator(new DirectFlightNavigator(this, world));
-        tasks.addTask(0, new RiderGoal());
-        tasks.addTask(1, new FlowerGoal());
-        tasks.addTask(2, new EntityAIMate(this, 1.2) {
+    }
 
-            @Override
-            public boolean shouldExecute() {
-                return getControllingPlayer() == null && super.shouldExecute();
-            }
-        });
-        tasks.addTask(3, new TemptGoal());
-        tasks.addTask(4, new WanderGoal());
-        tasks.addTask(5, new EntityAIWatchClosest(this, EntityPlayer.class, 10));
-        tasks.addTask(5, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new ItemGoal());
+    /** Whether a rider with a chorus on a stick flies it. */
+    public boolean isControlled() {
+        return getControllingPlayer() != null;
     }
 
     @Override
@@ -290,7 +347,6 @@ public final class EntityEndergrade extends EntityAnimal implements IModernBabyG
         // Sample before movement like modern travel: takeoff/landing may change onGround below.
         double dryDrag = rider == null ? .91 : riddenHorizontalDrag(onGround, groundFriction);
         if (rider != null) {
-            getNavigator().clearPathEntity();
             if (rider.moveForward != 0 || rider.moveStrafing != 0) {
                 rotationYaw = rider.rotationYaw;
                 prevRotationYaw = renderYawOffset = rotationYawHead = rotationYaw;
@@ -415,280 +471,253 @@ public final class EntityEndergrade extends EntityAnimal implements IModernBabyG
                 + Math.toDegrees(finalBodyRadians));
     }
 
-    private final class RiderGoal extends EntityAIBase {
+    /** Not a goal of Alex's Mobs': while a rider flies it, its own goals give way. */
+    private static final class RiddenGoal extends ModernGoal<EntityEndergrade> {
 
-        RiderGoal() {
-            setMutexBits(7);
+        RiddenGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
         }
 
         @Override
-        public boolean shouldExecute() {
-            return getControllingPlayer() != null;
-        }
-
-        @Override
-        public void startExecuting() {
-            getNavigator().clearPathEntity();
+        public boolean canUse() {
+            return mob.isControlled();
         }
     }
 
-    private final class TemptGoal extends EntityAIBase {
+    /** Where {@code getGroundPosition} lands: the ground below, or sea level over the void. */
+    private int groundBelow(int x, int y, int z) {
+        while (y > 1 && worldObj.isAirBlock(x, y, z)) --y;
+        return y <= 1 ? worldObj.provider.getAverageGroundLevel() : y;
+    }
 
-        private EntityPlayer player;
+    /**
+     * Alex's Mobs' {@code EndergradeAIBreakFlowers}: a grown endergrade goes to a chorus flower or the like within 32
+     * blocks, hovers within 2 blocks across and 2 up or down of it for a second and bites it off; as before, only where
+     * mobs may grief and no one else stops the break.
+     */
+    private static final class FlowerGoal extends MoveToBlockGoal<EntityEndergrade> {
 
-        TemptGoal() {
-            setMutexBits(3);
+        private int idleAtFlowerTime;
+        private boolean above;
+
+        FlowerGoal(String path) {
+            super(path, NAV, 1.0D, 32, 8);
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (isInLove() || hasItemTarget || getControllingPlayer() != null) return false;
-            player = worldObj.getClosestPlayerToEntity(EntityEndergrade.this, 10);
-            return player != null && isBreedingItem(player.getCurrentEquippedItem());
+        public boolean canUse() {
+            return !mob.isChild() && !mob.hasItemTarget && !mob.isControlled() && super.canUse();
         }
 
         @Override
-        public boolean continueExecuting() {
-            return player != null && player.isEntityAlive()
-                && getDistanceSqToEntity(player) < 100
-                && isBreedingItem(player.getCurrentEquippedItem())
-                && !isInLove()
-                && !hasItemTarget
-                && getControllingPlayer() == null;
+        public boolean canContinueToUse() {
+            return !mob.hasItemTarget && super.canContinueToUse();
         }
 
         @Override
-        public void updateTask() {
-            if (getDistanceSqToEntity(player) > 6.25)
-                getMoveHelper().setMoveTo(player.posX, player.posY, player.posZ, 1.1);
-            else getNavigator().clearPathEntity();
+        public void stop() {
+            idleAtFlowerTime = 0;
+            mob.stopWandering = false;
         }
 
         @Override
-        public void resetTask() {
-            player = null;
-            getNavigator().clearPathEntity();
+        public double acceptedDistance() {
+            return 2.0D;
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            mob.stopWandering = true;
+            double dx = blockX - (int) mob.posX, dz = blockZ - (int) mob.posZ;
+            if (dx * dx + dz * dz >= acceptedDistance() * acceptedDistance()) {
+                above = false;
+                ++tryTicks;
+                moveControl().setWantedPosition(blockX + 0.5D, blockY + 0.5D, blockZ + 0.5D, 1.0D);
+            } else {
+                above = true;
+                --tryTicks;
+            }
+            if (above && Math.abs(mob.posY - blockY) <= 2.0D) {
+                lookControl().setLookAt(blockX + 0.5D, blockY, blockZ + 0.5D, 30, 30);
+                if (idleAtFlowerTime >= 20) {
+                    mob.bite();
+                    breakFlower();
+                    stop();
+                } else++idleAtFlowerTime;
+            }
+        }
+
+        @Override
+        protected boolean isReachedTarget() {
+            return above;
+        }
+
+        private void breakFlower() {
+            World world = mob.worldObj;
+            if (!world.getGameRules()
+                .getGameRuleBooleanValue("mobGriefing")) return;
+            BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(
+                blockX,
+                blockY,
+                blockZ,
+                world,
+                world.getBlock(blockX, blockY, blockZ),
+                world.getBlockMetadata(blockX, blockY, blockZ),
+                FakePlayerFactory.getMinecraft((WorldServer) world));
+            if (MinecraftForge.EVENT_BUS.post(event)) return;
+            world.func_147480_a(blockX, blockY, blockZ, true);
+            mob.trace("FLOWER", "pos=" + blockX + "," + blockY + "," + blockZ);
+        }
+
+        @Override
+        protected boolean isValidTarget(World world, int x, int y, int z) {
+            return EndergradeRegistry.isFlower(world.getBlock(x, y, z));
         }
     }
 
-    private final class WanderGoal extends EntityAIBase {
+    /**
+     * Its {@code RandomFlyGoal}: when nothing else holds it, it floats to a spot it can see 1 to 5 blocks behind its
+     * heading, 1 to 6 above the ground there.
+     */
+    private static final class WanderGoal extends ModernGoal<EntityEndergrade> {
 
-        private Vec3 target;
+        private int[] target;
 
-        WanderGoal() {
-            setMutexBits(1);
+        WanderGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (hasItemTarget || isInLove() || getControllingPlayer() != null) return false;
-            int radius = 1 + rand.nextInt(5);
-            double angle = Math.toRadians(renderYawOffset) + 3.15 + rand.nextFloat() * (rand.nextBoolean() ? 1 : -1);
-            int x = MathHelper.floor_double(posX - radius * Math.sin(angle)),
-                z = MathHelper.floor_double(posZ + radius * Math.cos(angle));
-            int y = MathHelper.floor_double(posY) + 2;
-            while (y > 1 && worldObj.blockExists(x, y, z) && worldObj.isAirBlock(x, y, z)) --y;
-            if (y <= 1) y = worldObj.provider.getAverageGroundLevel();
-            y += 1 + rand.nextInt(6);
-            target = Vec3.createVectorHelper(x + .5, y + .5, z + .5);
-            return getDistanceSq(target.xCoord, target.yCoord, target.zCoord) > 6
-                && routeOpen(target.xCoord, target.yCoord, target.zCoord);
+        public boolean canUse() {
+            if (mob.stopWandering || mob.hasItemTarget || mob.isControlled()) return false;
+            if (moveControl().hasWanted() && target != null) return false;
+            target = pick();
+            if (target != null) want();
+            return true;
         }
 
         @Override
-        public void startExecuting() {
-            getMoveHelper().setMoveTo(target.xCoord, target.yCoord, target.zCoord, 1);
+        public boolean canContinueToUse() {
+            return target != null && !mob.stopWandering
+                && !mob.hasItemTarget
+                && distanceSq() > 2.4D
+                && moveControl().hasWanted()
+                && !mob.isCollidedHorizontally;
         }
 
         @Override
-        public boolean continueExecuting() {
-            return target != null && !hasItemTarget
-                && !isInLove()
-                && getControllingPlayer() == null
-                && getMoveHelper().isUpdating()
-                && !isCollidedHorizontally
-                && getDistanceSq(target.xCoord, target.yCoord, target.zCoord) > 2.4;
-        }
-
-        @Override
-        public void resetTask() {
+        public void stop() {
             target = null;
-            getNavigator().clearPathEntity();
+        }
+
+        @Override
+        public void tick() {
+            if (target == null) target = pick();
+            if (target == null) return;
+            want();
+            if (distanceSq() < 2.5D) target = null;
+        }
+
+        private void want() {
+            moveControl().setWantedPosition(target[0] + 0.5D, target[1] + 0.5D, target[2] + 0.5D, 1.0D);
+        }
+
+        private double distanceSq() {
+            return mob.getDistanceSq(target[0] + 0.5D, target[1] + 0.5D, target[2] + 0.5D);
+        }
+
+        private int[] pick() {
+            float radius = 1 + random().nextInt(5);
+            float neg = random().nextBoolean() ? 1.0F : -1.0F;
+            float angle = (float) Math.PI / 180F * mob.renderYawOffset + 3.15F + random().nextFloat() * neg;
+            int x = MathHelper.floor_double(mob.posX + radius * MathHelper.sin((float) Math.PI + angle));
+            int z = MathHelper.floor_double(mob.posZ + radius * MathHelper.cos(angle));
+            int y = mob.groundBelow(x, MathHelper.floor_double(mob.posY + 2.0D), z) + 1 + random().nextInt(6);
+            return mob.routeOpen(x + 0.5D, y + 0.5D, z + 0.5D) && mob.getDistanceSq(x + 0.5D, y + 0.5D, z + 0.5D) > 6.0D
+                ? new int[] { x, y, z }
+                : null;
         }
     }
 
-    private final class ItemGoal extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code EndergradeAITargetItems}: with nothing in its mouth and no rider on it, it looks with one
+     * chance in ten a check and every half second for its food within 9 blocks, floats to it and eats one, healing 5.
+     */
+    private static final class ItemGoal extends ModernGoal<EntityEndergrade> {
 
         private EntityItem target;
 
-        ItemGoal() {
-            setMutexBits(1);
+        ItemGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (isInLove() || getHeldItem() != null
-                || getControllingPlayer() != null
-                || ridingEntity != null
-                || ticksExisted % 10 != 0 && rand.nextInt(10) != 0) return false;
-            double nearest = Double.MAX_VALUE;
+        public boolean canUse() {
+            if (mob.ridingEntity != null || mob.isControlled() || mob.getHeldItem() != null) return false;
+            if (mob.worldObj.getTotalWorldTime() % 10L != 0L && (mob.getAge() >= 100 || random().nextInt(10) != 0))
+                return false;
+            double x = mob.posX + 0.5D, y = mob.posY + 0.5D, z = mob.posZ + 0.5D, nearest = Double.MAX_VALUE;
             target = null;
-            for (Object entry : worldObj.getEntitiesWithinAABB(EntityItem.class, boundingBox.expand(9, 9, 9))) {
-                EntityItem item = (EntityItem) entry;
-                double distance = getDistanceSqToEntity(item);
-                if (!item.isDead && EndergradeRegistry.isFood(item.getEntityItem())
-                    && distance < nearest
-                    && routeOpen(item.posX, item.posY, item.posZ)) {
+            for (Object o : mob.worldObj.getEntitiesWithinAABB(
+                EntityItem.class,
+                net.minecraft.util.AxisAlignedBB.getBoundingBox(x - 9, y - 9, z - 9, x + 9, y + 9, z + 9))) {
+                EntityItem item = (EntityItem) o;
+                double distance = mob.getDistanceSqToEntity(item);
+                if (!item.isDead && EndergradeRegistry.isFood(item.getEntityItem()) && distance < nearest) {
                     target = item;
                     nearest = distance;
                 }
             }
-            return target != null;
+            if (target == null) return false;
+            mob.stopWandering = true;
+            mob.hasItemTarget = true;
+            return true;
         }
 
         @Override
-        public void startExecuting() {
-            hasItemTarget = true;
-            trace(
-                "ITEM_TARGET",
-                "id=" + target.getEntityId() + " pos=" + target.posX + "," + target.posY + "," + target.posZ);
+        public boolean canContinueToUse() {
+            return moveControl().hasWanted();
         }
 
         @Override
-        public boolean continueExecuting() {
-            return target != null && !target.isDead
-                && !isInLove()
-                && getControllingPlayer() == null
-                && getHeldItem() == null
-                && getDistanceSqToEntity(target) < 256;
+        public void start() {
+            moveControl().setWantedPosition(target.posX, target.posY, target.posZ, 1.0D);
+            mob.trace("ITEM_TARGET", "id=" + target.getEntityId());
         }
 
         @Override
-        public void updateTask() {
-            if (!continueExecuting()) return;
-            if (ticksExisted % 20 == 0) trace(
-                "ITEM_APPROACH",
-                "id=" + target.getEntityId()
-                    + " distance="
-                    + getDistanceSqToEntity(target)
-                    + " visible="
-                    + routeOpen(target.posX, target.posY, target.posZ));
-            getMoveHelper().setMoveTo(target.posX, target.posY, target.posZ, 1);
-            if (getDistanceSqToEntity(target) < 2 && routeOpen(target.posX, target.posY, target.posZ)) {
+        public void tick() {
+            if (target == null || target.isDead) {
+                stop();
+                return;
+            }
+            moveControl().setWantedPosition(target.posX, target.posY, target.posZ, 1.0D);
+            if (mob.getDistanceSqToEntity(target) < 2.0D && mob.getHeldItem() == null) {
                 ItemStack held = target.getEntityItem()
                     .copy();
                 held.stackSize = 1;
-                setCurrentItemOrArmor(0, held);
+                mob.bite();
+                mob.setCurrentItemOrArmor(0, held);
+                mob.heal(5);
+                mob.playSound("mob.cat.eat", 1, 1);
                 ItemStack remaining = target.getEntityItem()
                     .copy();
-                --remaining.stackSize;
-                if (remaining.stackSize <= 0) target.setDead();
+                if (--remaining.stackSize <= 0) target.setDead();
                 else target.setEntityItemStack(remaining);
-                bite();
-                heal(5);
-                playSound("mob.cat.eat", 1, 1);
-                trace("EAT", "health=" + getHealth() + " remaining=" + remaining.stackSize);
-                resetTask();
+                mob.trace("EAT", "health=" + mob.getHealth() + " remaining=" + remaining.stackSize);
+                stop();
             }
         }
 
         @Override
-        public void resetTask() {
+        public void stop() {
             target = null;
-            hasItemTarget = false;
-            getNavigator().clearPathEntity();
-        }
-    }
-
-    private final class FlowerGoal extends EntityAIBase {
-
-        private int x, y, z, scan, waiting, cooldown;
-        private boolean target;
-
-        FlowerGoal() {
-            setMutexBits(1);
-        }
-
-        private boolean allowed() {
-            return !isChild() && !isInLove()
-                && !hasItemTarget
-                && getControllingPlayer() == null
-                && worldObj.getGameRules()
-                    .getGameRuleBooleanValue("mobGriefing");
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (!allowed() || --cooldown > 0) return false;
-            for (int checks = 0; checks < 512; checks++, scan++) {
-                if (scan >= 65 * 65 * 17) {
-                    scan = 0;
-                    cooldown = 200;
-                    return false;
-                }
-                int dx = alternating(scan / 17 % 65), dz = alternating(scan / (17 * 65)), dy = alternating(scan % 17);
-                int bx = MathHelper.floor_double(posX) + dx, by = MathHelper.floor_double(posY) + dy,
-                    bz = MathHelper.floor_double(posZ) + dz;
-                if (worldObj.blockExists(bx, by, bz) && EndergradeRegistry.isFlower(worldObj.getBlock(bx, by, bz))) {
-                    x = bx;
-                    y = by;
-                    z = bz;
-                    target = true;
-                    waiting = 0;
-                    scan++;
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return target && allowed()
-                && worldObj.blockExists(x, y, z)
-                && EndergradeRegistry.isFlower(worldObj.getBlock(x, y, z));
-        }
-
-        @Override
-        public void updateTask() {
-            if (!continueExecuting()) return;
-            double dx = x + .5 - posX, dz = z + .5 - posZ;
-            if (dx * dx + dz * dz >= 4 || Math.abs(posY - y) > 2) {
-                getMoveHelper().setMoveTo(x + .5, y + .5, z + .5, 1);
-                waiting = 0;
-            } else {
-                getNavigator().clearPathEntity();
-                // MoveToBlockGoal requires per-tick updates: OG reached-target fixture breaks on tick21.
-                if (++waiting >= 21) {
-                    Block block = worldObj.getBlock(x, y, z);
-                    BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(
-                        x,
-                        y,
-                        z,
-                        worldObj,
-                        block,
-                        worldObj.getBlockMetadata(x, y, z),
-                        FakePlayerFactory.getMinecraft((WorldServer) worldObj));
-                    if (!MinecraftForge.EVENT_BUS.post(event) && allowed()) {
-                        bite();
-                        worldObj.func_147480_a(x, y, z, true);
-                        trace("FLOWER", "pos=" + x + "," + y + "," + z + " wait=" + waiting);
-                    }
-                    resetTask();
-                    cooldown = 200;
-                }
-            }
-        }
-
-        @Override
-        public void resetTask() {
-            target = false;
-            waiting = 0;
-            getNavigator().clearPathEntity();
-        }
-
-        private int alternating(int n) {
-            return n % 2 == 0 ? n / 2 : -(n + 1) / 2;
+            mob.hasItemTarget = false;
+            mob.stopWandering = false;
         }
     }
 }

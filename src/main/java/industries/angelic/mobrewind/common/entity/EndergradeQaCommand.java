@@ -15,7 +15,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.DamageSource;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
@@ -131,21 +130,8 @@ public final class EndergradeQaCommand extends CommandBase {
         check("no_gravity", near(e.posY, 184), "y=" + e.posY);
         e.fall(100);
         check("no_fall_damage", e.getHealth() == 20, "health=" + e.getHealth());
-        e.getMoveHelper()
-            .setMoveTo(e.posX + 10, e.posY, e.posZ, 1);
-        e.getMoveHelper()
-            .onUpdateMoveHelper();
-        check("flight_acceleration", near(e.motionX, .005) && near(e.motionY, 0), "motionX=" + e.motionX);
-        float heading = e.rotationYaw;
-        e.attackEntityFrom(DamageSource.generic, 1);
-        e.motionX = -.2;
-        e.motionZ = .1;
-        e.getMoveHelper()
-            .onUpdateMoveHelper();
-        check("recoil_keeps_intent_yaw", near(e.rotationYaw, heading), "yaw=" + e.rotationYaw);
+        // Its flight is Behavioral's FlightMotor now, which Behavioral's game tests check.
         e.motionX = e.motionY = e.motionZ = 0;
-        e.getNavigator()
-            .clearPathEntity();
         e.bite();
         for (int i = 1; i <= 10; i++) {
             e.onUpdate();
@@ -395,9 +381,7 @@ public final class EndergradeQaCommand extends CommandBase {
             mob = probe();
             mob.setPosition(x + 1.5, 183, z + .5);
             mob.setCurrentItemOrArmor(0, new ItemStack(Items.stick));
-            // Prevent unrelated wander from moving a reached-target timing fixture; retain actual flower goal.
-            for (net.minecraft.entity.ai.EntityAITasks.EntityAITaskEntry entry : new ArrayList<>(mob.tasks.taskEntries))
-                if (entry.priority != 1) mob.tasks.removeTask(entry.action);
+            // Its flower goal outranks its wander in its brain.
             spawn(mob);
             if (stage == 3) world.getGameRules()
                 .setOrCreateGameRule("mobGriefing", "false");

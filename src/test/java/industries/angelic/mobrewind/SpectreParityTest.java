@@ -11,29 +11,8 @@ import org.junit.Test;
 import industries.angelic.mobrewind.client.model.ModelSpectre;
 import industries.angelic.mobrewind.client.render.RenderSpectre;
 import industries.angelic.mobrewind.common.entity.EntitySpectre;
-import industries.angelic.mobrewind.common.entity.ai.SpectreMoveHelper;
 
 public class SpectreParityTest {
-
-    @Test
-    public void altitudeBrakesBeforeOvershoot() {
-        for (double target : new double[] { 14, 74, 198 }) {
-            double y = 194, v = 0, min = y, max = y;
-            for (int i = 0; i < 600; i++) {
-                double a = SpectreMoveHelper.verticalAcceleration(v, target - y, 1);
-                assertTrue(Math.abs(a) <= .050001);
-                v += a;
-                y += v;
-                v *= .98;
-                assertTrue(Math.abs(v) <= .650001);
-                min = Math.min(min, y);
-                max = Math.max(max, y);
-            }
-            assertEquals(target, y, .001);
-            assertTrue(min >= Math.min(194, target) - .5);
-            assertTrue(max <= Math.max(194, target) + .5);
-        }
-    }
 
     @Test
     public void sourceAssets() throws Exception {
@@ -68,20 +47,6 @@ public class SpectreParityTest {
         int n = 0;
         for (Object p : m.getAllParts()) n++;
         assertEquals(8, n);
-    }
-
-    @Test
-    public void boundedIntent() {
-        assertEquals(37, SpectreMoveHelper.intentYaw(37, 0, 0), 0);
-        for (int deg = -720; deg <= 720; deg++) {
-            float yaw = deg;
-            for (int i = 0; i < 40; i++) {
-                float next = SpectreMoveHelper.intentYaw(yaw, 1, 0);
-                assertTrue(Math.abs(next - yaw) <= 10.001);
-                yaw = next;
-            }
-            assertEquals(0, net.minecraft.util.MathHelper.wrapAngleTo180_float(yaw + 90), .001);
-        }
     }
 
     @Test

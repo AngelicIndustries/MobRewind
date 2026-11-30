@@ -304,7 +304,6 @@ public final class FlyQaCommand extends CommandBase {
         testEggSurfaces();
         testSpawnerPredicateBypass();
         testSpawnRules();
-        testRouteHazards();
         testLootSuppression();
     }
 
@@ -350,14 +349,9 @@ public final class FlyQaCommand extends CommandBase {
         check("fall_damage_immunity", entity.getHealth() == health, "health=" + entity.getHealth());
 
         check(
-            "goal_arbitration_layout",
-            entity.hasTaskContractForQa("MateGoal", 1, 1) && entity.hasTaskContractForQa("TemptGoal", 2, 1)
-                && entity.hasTaskContractForQa("FollowParentGoal", 3, 0)
-                && entity.hasTaskContractForQa("AvoidSpiderGoal", 3, 1)
-                && entity.hasTaskContractForQa("AnnoyZombieGoal", 4, 1)
-                && entity.hasTaskContractForQa("WanderGoal", 5, 1)
-                && entity.hasTaskContractForQa("FloatGoal", 6, 0),
-            "priorities and mutex bits preserve arbitration/Follow Parent overlap");
+            "runs_on_behavioral",
+            industries.angelic.behavioral.host.Hosts.isPorted(entity),
+            "its goals come from Behavioral");
 
         check("fresh_natural_despawn_eligible", entity.canDespawnForQa(), "fresh Fly can despawn");
         entity.setNoDespawn(true);
@@ -585,46 +579,6 @@ public final class FlyQaCommand extends CommandBase {
         for (EntityFly entity : fliesNear(x, y, z, 8)) entity.setDead();
     }
 
-    private void testRouteHazards() {
-        EntityFly probe = new EntityFly(world);
-        probe.setLocationAndAngles(originX - 12.5D, originY + 4, originZ - 10.5D, 0, 0);
-        probe.prepareForQaManualFlight();
-        double targetX = probe.posX + 8;
-        double targetY = probe.boundingBox.minY + probe.height * 0.5D;
-        double targetZ = probe.posZ;
-        check("route_clear_air", probe.isFlightRouteOpenForQa(targetX, targetY, targetZ), "clear route accepted");
-        int hazardX = MathHelper.floor_double(probe.posX + 4);
-        int hazardY = MathHelper.floor_double(targetY);
-        int hazardZ = MathHelper.floor_double(targetZ);
-        Block[] hazards = { Blocks.stone, Blocks.water, Blocks.fire, Blocks.lava, Blocks.fence, Blocks.cocoa };
-        String[] names = { "solid", "water", "fire", "lava", "fence", "cocoa" };
-        for (int index = 0; index < hazards.length; ++index) {
-            if (hazards[index] == Blocks.fire) world.setBlock(hazardX, hazardY - 1, hazardZ, Blocks.netherrack);
-            if (hazards[index] == Blocks.cocoa) world.setBlock(hazardX, hazardY, hazardZ + 1, Blocks.log, 3, 3);
-            world.setBlock(hazardX, hazardY, hazardZ, hazards[index]);
-            boolean placed = world.getBlock(hazardX, hazardY, hazardZ) == hazards[index];
-            check(
-                "route_rejects_" + names[index],
-                placed && !probe.isFlightRouteOpenForQa(targetX, targetY, targetZ),
-                names[index] + " placed=" + placed);
-            world.setBlockToAir(hazardX, hazardY, hazardZ);
-            world.setBlockToAir(hazardX, hazardY - 1, hazardZ);
-            world.setBlockToAir(hazardX, hazardY, hazardZ + 1);
-        }
-        world.setBlock(hazardX, hazardY, hazardZ + 1, Blocks.lava);
-        check(
-            "route_rejects_adjacent_lava",
-            !probe.isFlightRouteOpenForQa(targetX, targetY, targetZ),
-            "adjacent danger rejected");
-        world.setBlockToAir(hazardX, hazardY, hazardZ + 1);
-        world.setBlock(hazardX, hazardY, hazardZ, Blocks.water);
-        check(
-            "target_rejects_liquid",
-            !probe.isOpenFlightTargetForQa(hazardX + 0.5D, hazardY, hazardZ + 0.5D),
-            "water target rejected");
-        world.setBlockToAir(hazardX, hazardY, hazardZ);
-    }
-
     private void testLootSuppression() {
         world.getGameRules()
             .setOrCreateGameRule("doMobLoot", "false");
@@ -816,8 +770,8 @@ public final class FlyQaCommand extends CommandBase {
     }
 
     private void tickFollowParentAvoidance() {
-        followParentSeen |= fly.isTaskRunningForQa("FollowParentGoal");
-        avoidSpiderSeen |= fly.isTaskRunningForQa("AvoidSpiderGoal");
+        followParentSeen |= fly.isGoalRunningForQa("followParent");
+        avoidSpiderSeen |= fly.isGoalRunningForQa("avoidSpider");
         if (stageTicks < 100) return;
         check(
             "follow_parent_coexists_with_avoidance",

@@ -34,11 +34,10 @@ import com.mojang.authlib.GameProfile;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.spectre.SpectreRegistry;
-import industries.angelic.mobrewind.common.entity.ai.SpectreGoals;
 import industries.angelic.mobrewind.common.item.ModItems;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
 
 /** Native server evidence for phasing flight, long-lead restoration and exclusive heart temptation. */
 public final class SpectreQaCommand extends CommandBase {
@@ -207,31 +206,12 @@ public final class SpectreQaCommand extends CommandBase {
         copy.readEntityFromNBT(n);
         check(
             "direction_reload",
-            copy.getCardinalInt() == 5 && !copy.isLured()
-                && !copy.getMoveHelper()
-                    .isUpdating(),
-            "persistent cardinal, transient intent clear");
+            copy.getCardinalInt() == 5 && !copy.isLured(),
+            "persistent cardinal, transient lure clear");
         copy.setDead();
         c.setPosition(x + .5, 188, z + .5);
         reset(c);
-        c.getMoveHelper()
-            .setMoveTo(x + 10.5, 188, z + .5, 1);
-        c.getMoveHelper()
-            .onUpdateMoveHelper();
-        check("acceleration", Math.abs(c.motionX - .05) < 1E-9 && c.motionY == 0, ".05");
-        c.motionX = .4;
-        c.motionY = .2;
-        c.motionZ = -.1;
-        c.getMoveHelper()
-            .setMoveTo(c.posX + .1, c.posY, c.posZ, 1);
-        c.getMoveHelper()
-            .onUpdateMoveHelper();
-        check(
-            "arrival_damping",
-            Math.abs(c.motionX - .2) < 1E-9 && Math.abs(c.motionY - .1) < 1E-9
-                && !c.getMoveHelper()
-                    .isUpdating(),
-            ".5 within.3");
+        // Its flight is Behavioral's FlightMotor now, which Behavioral's game tests check.
         c.motionX = .2;
         c.motionY = .1;
         c.motionZ = .3;
@@ -293,39 +273,7 @@ public final class SpectreQaCommand extends CommandBase {
         c.setPosition(x + .5, 188, z + .5);
         player.setPosition(x + 8.5, 188, z + .5);
         player.inventory.setInventorySlotContents(0, new ItemStack(ModItems.SOUL_HEART));
-        FakePlayer near = player("ab708b94-1b06-481e-9868-707b12b3af94", "SpectreQaNear", 3.5, 188, .5);
-        SpectreGoals.Heart heart = new SpectreGoals.Heart(c);
-        check("nearest_valid_heart", heart.shouldExecute(), "empty handed nearer player does not mask heart");
-        heart.startExecuting();
-        heart.updateTask();
-        check(
-            "lure_owns_move",
-            heart.getMutexBits() == 3 && c.isLured()
-                && c.getMoveHelper()
-                    .isUpdating(),
-            "exclusive MOVE+LOOK");
-        player.setPosition(x + 1.5, 188, z + .5);
-        heart.updateTask();
-        heart.updateTask();
-        check(
-            "near_heart_stops",
-            !c.getMoveHelper()
-                .isUpdating(),
-            "within2.5 stops direct controller");
-        player.inventory.setInventorySlotContents(0, null);
-        check("hand_change_revalidates", !heart.continueExecuting(), "fresh item");
-        heart.resetTask();
-        check(
-            "lure_clears",
-            !c.isLured() && !c.getMoveHelper()
-                .isUpdating(),
-            "all intent cleared");
-        player.inventory.setInventorySlotContents(0, new ItemStack(ModItems.SOUL_HEART));
-        c.setLeashedToEntity(player, false);
-        check("holder_not_lure", !new SpectreGoals.Heart(c).shouldExecute(), "holder excluded");
-        c.clearLeashed(false, false);
-        world.playerEntities.remove(near);
-        players.remove(near);
+        // The lure is a Behavioral goal now, run by the brain rather than called here.
         check(
             "central_end_excluded",
             !SpectreRegistry.isHabitat(BiomeGenBase.sky) && !SpectreRegistry.isHabitat(BiomeGenBase.plains),
@@ -343,7 +291,8 @@ public final class SpectreQaCommand extends CommandBase {
         maxY = maxCargoDistance = 0;
         maxYaw = maxPitch = maxPitchStep = 0;
         cruise = bird(.5, 194, -20, true);
-        cruise.tasks.addTask(2, new SpectreGoals.Fly(cruise));
+        // Its own brain, with nothing to lure or hold it: it only flies.
+        Hosts.setNoAI(cruise, false);
         cruise.getRNG()
             .setSeed(42);
         startX = cruise.posX;
@@ -354,8 +303,7 @@ public final class SpectreQaCommand extends CommandBase {
         player.inventory.setInventorySlotContents(0, new ItemStack(ModItems.SOUL_HEART));
         lured = bird(2, 190, 15, false);
         wallFlier = bird(-20, 190, -4, true);
-        wallFlier.getMoveHelper()
-            .setMoveTo(x - 6, 190, z - 4, 1);
+        // Pushed east through the wall each tick: it passes through blocks.
         for (int by = 187; by <= 193; by++)
             for (int dz = -7; dz <= -1; dz++) world.setBlock(x - 14, by, z + dz, Blocks.stone, 0, 2);
         tow = bird(-15, 194, 20, true);
@@ -374,9 +322,8 @@ public final class SpectreQaCommand extends CommandBase {
         try {
             ticks++;
             heartSeen |= lured.isLured();
-            if (ticks < 160) heartStopped |= lured.isLured() && lured.getDistanceSqToEntity(player) < 6.25
-                && !lured.getMoveHelper()
-                    .isUpdating();
+            if (wallFlier.posX < x - 6) wallFlier.motionX = .25;
+            if (ticks < 160) heartStopped |= lured.isLured() && lured.getDistanceSqToEntity(player) < 6.25;
             if (ticks == 160) {
                 player.inventory.setInventorySlotContents(0, null);
                 check("live_lure_arrival", heartSeen && heartStopped, "actual goal reached heart");
@@ -394,10 +341,6 @@ public final class SpectreQaCommand extends CommandBase {
             maxPitchStep = Math.max(maxPitchStep, Math.abs(cruise.birdPitch - lastPitch));
             lastPitch = cruise.birdPitch;
             maxCargoDistance = Math.max(maxCargoDistance, cargo.posX - (x - 30));
-            int moving = 0;
-            for (net.minecraft.entity.ai.EntityAITasks.EntityAITaskEntry entry : ((AccessorEntityAITasks) (Object) lured.tasks)
-                .mobrewind$getExecutingTaskEntries()) if ((entry.action.getMutexBits() & 1) != 0) moving++;
-            if (moving > 1) check("exclusive_move", false, "multiple MOVE goals");
             if (ticks % 50 == 0) MobRewind.LOG.info(
                 "[SpectreQA] LIVE tick={} cruise={},{},{} yaw={} pitch={} lure={} distance={} cargo={},{},{}",
                 ticks,

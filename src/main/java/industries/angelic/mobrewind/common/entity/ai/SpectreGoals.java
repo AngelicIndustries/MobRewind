@@ -1,80 +1,89 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity.ai;
 
+import java.util.EnumSet;
+
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.api.spectre.SpectreRegistry;
 import industries.angelic.mobrewind.common.entity.EntitySpectre;
 
+/** The spectre's goals on Behavioral. */
 public final class SpectreGoals {
 
-    public static final class Tether extends EntityAIBase {
+    /**
+     * Not in Alex's Mobs: on a lead tied to a fence or held by a rider, it flies to within 4 blocks of the holder and
+     * waits there, rather than wandering off on its long lead.
+     */
+    public static final class Tether extends ModernGoal<EntitySpectre> {
 
-        private final EntitySpectre bird;
-
-        public Tether(EntitySpectre b) {
-            bird = b;
-            setMutexBits(3);
+        public Tether(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public boolean shouldExecute() {
-            return bird.hasNormalTether();
+        public boolean canUse() {
+            return mob.hasNormalTether();
         }
 
         @Override
-        public boolean continueExecuting() {
-            return shouldExecute();
+        public void stop() {
+            moveControl().stop();
         }
 
         @Override
-        public void resetTask() {
-            bird.stopFlight(false);
-        }
-
-        @Override
-        public void updateTask() {
-            Entity h = bird.getLeashedToEntity();
-            if (h != null && bird.getDistanceSqToEntity(h) > 16) bird.getMoveHelper()
-                .setMoveTo(h.posX, h.posY + h.getEyeHeight(), h.posZ, 1);
-            else bird.stopFlight(true);
+        public void tick() {
+            Entity holder = mob.getLeashedToEntity();
+            if (holder != null && mob.getDistanceSqToEntity(holder) > 16)
+                moveControl().setWantedPosition(holder.posX, holder.posY + holder.getEyeHeight(), holder.posZ, 1.0D);
+            else {
+                moveControl().stop();
+                mob.dampFlight();
+            }
         }
     }
 
-    public static final class Heart extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code TemptHeartGoal}: it flies to the nearest player within 64 blocks holding a soul heart who
+     * doesn't hold its lead, looking at them and stopping within 2.5 blocks; after one it leaves hearts alone for 100
+     * of its ticks.
+     */
+    public static final class Heart extends ModernGoal<EntitySpectre> {
 
-        private final EntitySpectre bird;
         private EntityPlayer player;
-        private int delay, cadence;
+        private int delay;
 
-        public Heart(EntitySpectre b) {
-            bird = b;
-            setMutexBits(3);
+        public Heart(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         private boolean valid(EntityPlayer p) {
             return p != null && p.isEntityAlive()
-                && p.worldObj == bird.worldObj
-                && p != bird.getLeashedToEntity()
-                && bird.getDistanceSqToEntity(p) <= 4096
+                && p.worldObj == mob.worldObj
+                && p != mob.getLeashedToEntity()
+                && mob.getDistanceSqToEntity(p) <= 4096
                 && SpectreRegistry.holdsHeart(p);
         }
 
         @Override
-        public boolean shouldExecute() {
+        public boolean canUse() {
             if (delay > 0) {
                 delay--;
                 return false;
             }
             player = null;
             double best = 4096;
-            for (Object o : bird.worldObj.playerEntities) {
+            for (Object o : mob.worldObj.playerEntities) {
                 EntityPlayer p = (EntityPlayer) o;
-                double d = bird.getDistanceSqToEntity(p);
+                double d = mob.getDistanceSqToEntity(p);
                 if (valid(p) && d <= best) {
                     best = d;
                     player = p;
@@ -84,131 +93,115 @@ public final class SpectreGoals {
         }
 
         @Override
-        public boolean continueExecuting() {
-            return valid(player) && !bird.hasNormalTether();
+        public boolean canContinueToUse() {
+            return valid(player) && !mob.hasNormalTether();
         }
 
         @Override
-        public void startExecuting() {
-            cadence = 0;
-            bird.setLured(true);
-            bird.stopFlight(false);
-            bird.trace("LURE_START");
+        public void start() {
+            mob.setLured(true);
+            moveControl().stop();
+            mob.trace("LURE_START");
         }
 
         @Override
-        public void resetTask() {
+        public void stop() {
             player = null;
             delay = 100;
-            bird.setLured(false);
-            bird.stopFlight(false);
-            bird.trace("LURE_STOP");
+            mob.setLured(false);
+            moveControl().stop();
+            mob.trace("LURE_STOP");
         }
 
         @Override
-        public void updateTask() {
-            if (cadence++ % 2 != 0 || !valid(player)) return;
-            bird.getLookHelper()
-                .setLookPositionWithEntity(player, 30, 30);
-            if (bird.getDistanceSqToEntity(player) < 6.25) bird.stopFlight(true);
-            else bird.getMoveHelper()
-                .setMoveTo(player.posX, player.posY + player.getEyeHeight(), player.posZ, 1);
+        public void tick() {
+            if (!valid(player)) return;
+            lookControl().setLookAt(player, 30, 30);
+            if (mob.getDistanceSqToEntity(player) < 6.25) {
+                moveControl().stop();
+                mob.dampFlight();
+            } else moveControl().setWantedPosition(player.posX, player.posY + player.getEyeHeight(), player.posZ, 1.0D);
         }
     }
 
-    public static final class Fly extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code FlyGoal}: it flies its compass heading 15 blocks at a time, at 70 over the void or 10 to 19
+     * above the ground; over an island it circles 5 to 14 blocks out for up to 100 of its ticks, then goes on and
+     * doesn't look for islands for 1200.
+     */
+    public static final class Fly extends ModernGoal<EntitySpectre> {
 
-        private final EntitySpectre bird;
         private boolean island, clockwise;
-        private int circleTime, radius = 14, islandCheck = 20, cadence;
+        private int circleTime, radius = 14, islandCheck = 20;
         private Vec3 target;
 
-        public Fly(EntitySpectre b) {
-            bird = b;
-            setMutexBits(1);
+        public Fly(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
-        public boolean shouldExecute() {
-            return !bird.isLured() && !bird.hasNormalTether();
+        public boolean canUse() {
+            return !mob.isLured() && !mob.hasNormalTether();
         }
 
         @Override
-        public boolean continueExecuting() {
-            return shouldExecute();
-        }
-
-        @Override
-        public void startExecuting() {
-            clockwise = bird.getRNG()
-                .nextBoolean();
-            radius = 5 + bird.getRNG()
-                .nextInt(10);
-            cadence = 0;
+        public void start() {
+            clockwise = random().nextBoolean();
+            radius = 5 + random().nextInt(10);
             target = null;
         }
 
         @Override
-        public void resetTask() {
+        public void stop() {
             island = false;
             islandCheck = 0;
             circleTime = 0;
             target = null;
-            bird.stopFlight(false);
+            moveControl().stop();
         }
 
         @Override
-        public void updateTask() {
-            if (cadence++ % 2 != 0) return;
+        public void tick() {
             if (islandCheck-- <= 0) {
                 islandCheck = 20;
                 if (circleTime == 0) {
-                    island = height(MathHelper.floor_double(bird.posX), MathHelper.floor_double(bird.posZ)) > 2;
-                    if (island) bird.randomizeDirection();
+                    island = mob.surfaceHeight(MathHelper.floor_double(mob.posX), MathHelper.floor_double(mob.posZ))
+                        > 2;
+                    if (island) mob.randomizeDirection();
                 }
             }
             if (island) {
                 if (++circleTime > 100) {
                     island = false;
                     islandCheck = 1200;
-                    bird.trace("ISLAND_EXIT");
+                    mob.trace("ISLAND_EXIT");
                 }
             } else if (circleTime > 0) circleTime--;
             if (target == null) target = island ? islandTarget() : forwardTarget();
-            bird.getMoveHelper()
-                .setMoveTo(target.xCoord, target.yCoord, target.zCoord, 1);
-            if (bird.getDistanceSq(target.xCoord, target.yCoord, target.zCoord) < 5.5) target = null;
-        }
-
-        private int height(int x, int z) {
-            return bird.surfaceHeight(x, z);
+            moveControl().setWantedPosition(target.xCoord, target.yCoord, target.zCoord, 1.0D);
+            if (mob.getDistanceSq(target.xCoord, target.yCoord, target.zCoord) < 5.5) target = null;
         }
 
         private Vec3 forwardTarget() {
-            int dir = bird.getCardinalInt(),
-                x = MathHelper.floor_double(bird.posX) + (dir == 4 ? -15 : dir == 5 ? 15 : 0),
-                z = MathHelper.floor_double(bird.posZ) + (dir == 2 ? -15 : dir == 3 ? 15 : 0);
-            int surface = height(x, z), y = surface < 15 ? 70 + bird.getRNG()
-                .nextInt(2)
-                : surface + 10
-                    + bird.getRNG()
-                        .nextInt(10);
+            int dir = mob.getCardinalInt(),
+                x = MathHelper.floor_double(mob.posX) + (dir == 4 ? -15 : dir == 5 ? 15 : 0),
+                z = MathHelper.floor_double(mob.posZ) + (dir == 2 ? -15 : dir == 3 ? 15 : 0);
+            int surface = mob.surfaceHeight(x, z),
+                y = surface < 15 ? 70 + random().nextInt(2) : surface + 10 + random().nextInt(10);
             return Vec3.createVectorHelper(x + .5, Math.min(250, y) + .5, z + .5);
         }
 
         private Vec3 islandTarget() {
-            int bx = MathHelper.floor_double(bird.posX), bz = MathHelper.floor_double(bird.posZ),
-                surface = height(bx, bz);
+            int bx = MathHelper.floor_double(mob.posX), bz = MathHelper.floor_double(mob.posZ),
+                surface = mob.surfaceHeight(bx, bz);
             if (surface < 3) {
                 island = false;
                 return forwardTarget();
             }
             float angle = 0.0174532925F * 3F * (clockwise ? -circleTime : circleTime);
             int x = (int) (bx + radius * MathHelper.sin(angle)), z = (int) (bz + radius * MathHelper.cos(angle)),
-                y = Math.min(
-                    surface + 10,
-                    MathHelper.floor_double(bird.posY) + bird.getRNG()
-                        .nextInt(3));
+                y = Math.min(surface + 10, MathHelper.floor_double(mob.posY) + random().nextInt(3));
             return Vec3.createVectorHelper(x + .5, Math.min(250, y) + .5, z + .5);
         }
     }

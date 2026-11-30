@@ -6,6 +6,7 @@
 package industries.angelic.mobrewind.common.entity;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 
 import net.minecraft.block.Block;
@@ -13,9 +14,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -34,16 +32,41 @@ import net.minecraft.world.chunk.Chunk;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.FlightMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.sunbird.SunbirdScorchTargetRegistry;
 import industries.angelic.mobrewind.common.effect.ModEffects;
-import industries.angelic.mobrewind.common.entity.ai.SunbirdMoveHelper;
 import industries.angelic.mobrewind.common.item.ModItems;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
-/** Faithful 1.7.10 adaptation of Alex's Mobs' Sunbird. */
+/** Alex's Mobs' sunbird, on Behavioral. */
 public final class EntitySunbird extends EntityAnimal {
+
+    /** It flies by its move control alone. */
+    private static final NavProfile NAV = NavProfile.of(Free.flyer())
+        .direct();
+
+    public static final Behavior<EntitySunbird> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntitySunbird>goalSelector()
+                    .add(0, "qaSent", SentGoal::new)
+                    .add(3, "randomFly", RandomFlyGoal::new)
+                    .add(4, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 32.0F))
+                    .add(5, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                ModernGoals.controls()))
+        // Its MoveHelperController: FlightMoveController's push, facing its target if it has one.
+        .motor(FlightMotor.of(FlightMotor.Profile.thrust(1.0F)))
+        .build();
 
     public static final int BLESSING_DURATION = 600;
     public static final int CURSE_DURATION = 600;
@@ -62,7 +85,11 @@ public final class EntitySunbird extends EntityAnimal {
     private static final double[][] COLLISION_RECOVERY_DIRECTIONS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 },
         { 0.7071067811865476D, 0.7071067811865476D }, { 0.7071067811865476D, -0.7071067811865476D },
         { -0.7071067811865476D, 0.7071067811865476D }, { -0.7071067811865476D, -0.7071067811865476D } };
-    private final SunbirdMoveHelper sunbirdMoveHelper;
+    /** Where its goals last sent it, and whether they still are, for traces and QA. */
+    private double flightX, flightY, flightZ;
+    private boolean flightUpdating;
+    private boolean qaStop;
+    private double qaX, qaY, qaZ, qaSpeed;
 
     public float birdPitch;
     public float prevBirdPitch;
@@ -83,12 +110,6 @@ public final class EntitySunbird extends EntityAnimal {
         setSize(2.75F, 1.5F);
         isImmuneToFire = true;
         orbitClockwise = rand.nextBoolean();
-        sunbirdMoveHelper = new SunbirdMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(sunbirdMoveHelper);
-        ((AccessorEntityAITasks) (Object) tasks).mobrewind$setTickRate(2);
-        tasks.addTask(3, new RandomFlyGoal());
-        tasks.addTask(4, new EntityAIWatchClosest(this, EntityPlayer.class, 32));
-        tasks.addTask(5, new EntityAILookIdle(this));
     }
 
     @Override
@@ -179,10 +200,10 @@ public final class EntitySunbird extends EntityAnimal {
             onGround,
             isCollidedHorizontally,
             isCollidedVertically,
-            sunbirdMoveHelper.isUpdating(),
-            sunbirdMoveHelper.getTargetX(),
-            sunbirdMoveHelper.getTargetY(),
-            sunbirdMoveHelper.getTargetZ(),
+            flightUpdating,
+            flightX,
+            flightY,
+            flightZ,
             beaconPos,
             beaconSearchCooldown,
             orbitClockwise,
@@ -578,10 +599,10 @@ public final class EntitySunbird extends EntityAnimal {
             newPosZ,
             newRotationYaw,
             newRotationPitch,
-            sunbirdMoveHelper.isUpdating(),
-            sunbirdMoveHelper.getTargetX(),
-            sunbirdMoveHelper.getTargetY(),
-            sunbirdMoveHelper.getTargetZ(),
+            flightUpdating,
+            flightX,
+            flightY,
+            flightZ,
             target == null ? -1 : target.getEntityId());
     }
 
@@ -622,10 +643,10 @@ public final class EntitySunbird extends EntityAnimal {
             isCollidedVertically,
             worldObj.getCollidingBoundingBoxes(this, boundingBox)
                 .size(),
-            sunbirdMoveHelper.isUpdating(),
-            sunbirdMoveHelper.getTargetX(),
-            sunbirdMoveHelper.getTargetY(),
-            sunbirdMoveHelper.getTargetZ());
+            flightUpdating,
+            flightX,
+            flightY,
+            flightZ);
     }
 
     private void trace(String event, String detail) {
@@ -665,14 +686,17 @@ public final class EntitySunbird extends EntityAnimal {
     }
 
     void setFlightTargetForQa(double x, double y, double z, double speed) {
-        requireQaMode();
-        sunbirdMoveHelper.setMoveTo(x, y, z, speed);
+        enableMoveOverrideForQa(x, y, z, speed);
     }
 
+    /** For QA: its goals give way to flying to this point until {@link #disableMoveOverrideForQa}. */
     void enableMoveOverrideForQa(double x, double y, double z, double speed) {
         requireQaMode();
         qaMoveOverride = true;
-        sunbirdMoveHelper.setMoveTo(x, y, z, speed);
+        qaX = x;
+        qaY = y;
+        qaZ = z;
+        qaSpeed = speed;
     }
 
     void disableMoveOverrideForQa() {
@@ -682,18 +706,17 @@ public final class EntitySunbird extends EntityAnimal {
 
     void stopFlightForQa() {
         requireQaMode();
-        sunbirdMoveHelper.stop();
+        qaStop = true;
     }
 
     double[] getFlightTargetForQa() {
         requireQaMode();
-        return new double[] { sunbirdMoveHelper.getTargetX(), sunbirdMoveHelper.getTargetY(),
-            sunbirdMoveHelper.getTargetZ() };
+        return new double[] { flightX, flightY, flightZ };
     }
 
     boolean isFlightUpdatingForQa() {
         requireQaMode();
-        return sunbirdMoveHelper.isUpdating();
+        return flightUpdating;
     }
 
     boolean blessPlayerForQa(EntityPlayer player) {
@@ -728,100 +751,126 @@ public final class EntitySunbird extends EntityAnimal {
         return Math.min(maximum, Math.max(groundY, target));
     }
 
-    private boolean isModernGoalTick() {
-        return (ticksExisted & 1) != 0;
+    /** Notes where its goals send it, for traces and QA. */
+    private void noteFlight(double x, double y, double z) {
+        flightX = x;
+        flightY = y;
+        flightZ = z;
+        flightUpdating = true;
     }
 
-    private final class RandomFlyGoal extends EntityAIBase {
+    /**
+     * Its {@code RandomFlyGoal}: whenever it has nowhere to go it picks a spot ahead, 9 to 33 blocks off, climbing by
+     * up
+     * to 16 blocks at a time until it is over 16 up and then to between 230 and 269 (below the world's top here), and
+     * flies there; near a beacon it circles 5 blocks out, 2 or 3 above it, at four fifths the speed.
+     */
+    private static final class RandomFlyGoal extends ModernGoal<EntitySunbird> {
 
         private ChunkCoordinates target;
 
-        RandomFlyGoal() {
-            setMutexBits(1);
+        RandomFlyGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (qaMoveOverride) return false;
-            if (sunbirdMoveHelper.isUpdating() && target != null) return false;
-            target = beaconPos == null ? getBlockInViewSunbird() : getBlockInViewBeacon(beaconPos);
-            if (target != null) setMoveTarget(target);
-            trace("FLY_ACQUIRE", "target=" + target + " beacon=" + beaconPos);
+        public boolean canUse() {
+            if (mob.qaMoveOverride || moveControl().hasWanted() && target != null) return false;
+            target = pick();
+            if (target != null) want();
             return true;
         }
 
         @Override
-        public boolean continueExecuting() {
-            if (qaMoveOverride) return false;
-            if (!isModernGoalTick()) return true;
-            return target != null && distanceSqToCenter(target) > 2.4D
-                && sunbirdMoveHelper.isUpdating()
-                && !isCollidedHorizontally;
+        public boolean canContinueToUse() {
+            mob.flightUpdating = moveControl().hasWanted();
+            return !mob.qaMoveOverride && target != null
+                && distanceSq(target) > 2.4D
+                && moveControl().hasWanted()
+                && !mob.isCollidedHorizontally;
         }
 
         @Override
-        public void startExecuting() {
-            trace("FLY_START", "target=" + target + " beacon=" + beaconPos);
-        }
-
-        @Override
-        public void resetTask() {
-            trace(
-                "FLY_STOP",
-                "target=" + target
-                    + " distance="
-                    + (target == null ? "null" : distanceSqToCenter(target))
-                    + " moving="
-                    + sunbirdMoveHelper.isUpdating()
-                    + " hcol="
-                    + isCollidedHorizontally);
+        public void stop() {
             target = null;
         }
 
         @Override
-        public void updateTask() {
-            if (!isModernGoalTick()) return;
-            if (target == null) target = beaconPos == null ? getBlockInViewSunbird() : getBlockInViewBeacon(beaconPos);
-            if (beaconPos != null && rand.nextInt(100) == 0) {
-                orbitClockwise = rand.nextBoolean();
-                trace("ORBIT_DIRECTION", "clockwise=" + orbitClockwise);
+        public void tick() {
+            if (mob.qaStop) {
+                mob.qaStop = false;
+                moveControl().stop();
             }
+            if (target == null) target = pick();
+            if (mob.beaconPos != null && random().nextInt(100) == 0) mob.orbitClockwise = random().nextBoolean();
             if (target == null) return;
-            setMoveTarget(target);
-            trace("FLY_TICK", "target=" + target + " distance=" + distanceSqToCenter(target) + " beacon=" + beaconPos);
-            if (distanceSqToCenter(target) < 2.5D) target = null;
+            want();
+            if (distanceSq(target) < 2.5D) target = null;
         }
 
-        private void setMoveTarget(ChunkCoordinates pos) {
-            sunbirdMoveHelper
-                .setMoveTo(pos.posX + 0.5D, pos.posY + 0.5D, pos.posZ + 0.5D, beaconPos == null ? 1 : 0.8D);
+        private void want() {
+            double x = target.posX + 0.5D, y = target.posY + 0.5D, z = target.posZ + 0.5D;
+            moveControl().setWantedPosition(x, y, z, mob.beaconPos == null ? 1.0D : 0.8D);
+            mob.noteFlight(x, y, z);
         }
 
-        private ChunkCoordinates getBlockInViewBeacon(ChunkCoordinates orbit) {
-            float angle = DEG_TO_RAD * 9 * (orbitClockwise ? -ticksExisted : ticksExisted);
+        private double distanceSq(ChunkCoordinates pos) {
+            return mob.getDistanceSq(pos.posX + 0.5D, pos.posY + 0.5D, pos.posZ + 0.5D);
+        }
+
+        private ChunkCoordinates pick() {
+            return mob.beaconPos == null ? inView() : aroundBeacon(mob.beaconPos);
+        }
+
+        private ChunkCoordinates aroundBeacon(ChunkCoordinates orbit) {
+            float angle = DEG_TO_RAD * 9 * (mob.orbitClockwise ? -mob.ticksExisted : mob.ticksExisted);
             int x = MathHelper.floor_double(orbit.posX + 5 * MathHelper.sin(angle));
-            int y = orbit.posY + rand.nextInt(2) + 2;
+            int y = orbit.posY + random().nextInt(2) + 2;
             int z = MathHelper.floor_double(orbit.posZ + 5 * MathHelper.cos(angle));
-            return worldObj.isAirBlock(x, y, z) ? new ChunkCoordinates(x, y, z) : null;
+            return mob.worldObj.isAirBlock(x, y, z) ? new ChunkCoordinates(x, y, z) : null;
         }
 
-        private ChunkCoordinates getBlockInViewSunbird() {
-            float radius = 0.75F * (0.7F * 6) * -3 - rand.nextInt(24);
-            float direction = rand.nextBoolean() ? 1 : -1;
-            float angle = DEG_TO_RAD * renderYawOffset + 3.15F + rand.nextFloat() * direction;
-            int x = MathHelper.floor_double(posX + radius * MathHelper.sin((float) Math.PI + angle));
-            int z = MathHelper.floor_double(posZ + radius * MathHelper.cos(angle));
-            int groundY = worldObj.getHeightValue(x, z);
-            int distanceFromGround = (int) posY - groundY;
+        private ChunkCoordinates inView() {
+            float radius = -9.45F - random().nextInt(24);
+            float direction = random().nextBoolean() ? 1 : -1;
+            float angle = DEG_TO_RAD * mob.renderYawOffset + 3.15F + random().nextFloat() * direction;
+            int x = MathHelper.floor_double(mob.posX + radius * MathHelper.sin((float) Math.PI + angle));
+            int z = MathHelper.floor_double(mob.posZ + radius * MathHelper.cos(angle));
+            int groundY = mob.worldObj.getHeightValue(x, z);
+            int distanceFromGround = (int) mob.posY - groundY;
             int targetY = distanceFromGround > 16
-                ? highFlightTargetY(groundY, worldObj.getActualHeight(), rand.nextInt(40))
-                : Math.min(worldObj.getActualHeight() - 3, (int) posY + rand.nextInt(16) + 1);
-            if (!canBlockBeSeen(x, targetY, z) || getDistanceSq(x + 0.5D, targetY + 0.5D, z + 0.5D) <= 6) return null;
+                ? highFlightTargetY(groundY, mob.worldObj.getActualHeight(), random().nextInt(40))
+                : Math.min(mob.worldObj.getActualHeight() - 3, (int) mob.posY + random().nextInt(16) + 1);
+            if (!mob.canBlockBeSeen(x, targetY, z) || mob.getDistanceSq(x + 0.5D, targetY + 0.5D, z + 0.5D) <= 6)
+                return null;
             return new ChunkCoordinates(x, targetY, z);
         }
+    }
 
-        private double distanceSqToCenter(ChunkCoordinates pos) {
-            return getDistanceSq(pos.posX + 0.5D, pos.posY + 0.5D, pos.posZ + 0.5D);
+    /** For QA: flies to where it is sent while QA overrides its goals. */
+    private static final class SentGoal extends ModernGoal<EntitySunbird> {
+
+        SentGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return mob.qaMoveOverride;
+        }
+
+        @Override
+        public void tick() {
+            if (mob.qaStop) {
+                mob.qaStop = false;
+                moveControl().stop();
+                mob.flightUpdating = false;
+                return;
+            }
+            moveControl().setWantedPosition(mob.qaX, mob.qaY, mob.qaZ, mob.qaSpeed);
+            mob.noteFlight(mob.qaX, mob.qaY, mob.qaZ);
         }
     }
 }

@@ -19,18 +19,47 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.FlightMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.spectre.SpectreRegistry;
 import industries.angelic.mobrewind.common.entity.ai.SpectreGoals;
-import industries.angelic.mobrewind.common.entity.ai.SpectreMoveHelper;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Passive, intangible End guide. Server alone owns flight and both ends of its unusually long lead. */
 public final class EntitySpectre extends EntityAnimal {
 
-    private final SpectreMoveHelper controller;
+    /** It flies by its move control alone. */
+    private static final NavProfile NAV = NavProfile.of(Free.flyer())
+        .direct();
+
+    public static final Behavior<EntitySpectre> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntitySpectre>goalSelector()
+                    .add(0, "tether", p -> new SpectreGoals.Tether(p, NAV))
+                    .add(1, "temptHeart", p -> new SpectreGoals.Heart(p, NAV))
+                    .add(2, "fly", p -> new SpectreGoals.Fly(p, NAV))
+                    .build(),
+                // Its move control arrives within 0.3 blocks.
+                ModernGoals.controls(mob -> false, 0.3D)))
+        // Its move control pushes as FlightMoveController does; it faces where it is sent, so its lead and knocks
+        // don't turn it, and brakes before heights, as it carries others through terrain.
+        .motor(
+            FlightMotor.of(
+                FlightMotor.Profile.thrust(1.0F)
+                    .facingTarget(false)
+                    .facingCourse()
+                    .brakingVertically()))
+        // It pitches along its flight.
+        .headOwnedByMob()
+        .build();
+
     private boolean lured;
     private NBTTagCompound pendingLeash;
     private int leashRestoreTicks;
@@ -42,13 +71,6 @@ public final class EntitySpectre extends EntityAnimal {
         setScale(1);
         isImmuneToFire = true;
         noClip = true;
-        controller = new SpectreMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(controller);
-        ((AccessorEntityAITasks) (Object) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) (Object) targetTasks).mobrewind$setTickRate(2);
-        tasks.addTask(0, new SpectreGoals.Tether(this));
-        tasks.addTask(1, new SpectreGoals.Heart(this));
-        tasks.addTask(2, new SpectreGoals.Fly(this));
     }
 
     @Override
@@ -127,9 +149,11 @@ public final class EntitySpectre extends EntityAnimal {
         lured = value;
     }
 
-    public void stopFlight(boolean damp) {
-        if (controller != null) controller.stop(damp);
-        getNavigator().clearPathEntity();
+    /** Halves its speed, as its move control does when it gets where it was going. */
+    public void dampFlight() {
+        motionX *= .5;
+        motionY *= .5;
+        motionZ *= .5;
     }
 
     public boolean hasNormalTether() {
@@ -347,7 +371,6 @@ public final class EntitySpectre extends EntityAnimal {
         leashRestoreTicks = 0;
         birdPitch = prevBirdPitch = rotationPitch = 0;
         noClip = true;
-        stopFlight(false);
     }
 
     @Override
