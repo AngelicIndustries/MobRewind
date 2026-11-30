@@ -32,6 +32,7 @@ import com.mojang.authlib.GameProfile;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.shoebill.ShoebillFishingEvent;
 import industries.angelic.mobrewind.api.shoebill.ShoebillOfferingEvent;
@@ -112,7 +113,8 @@ public final class ShoebillQaCommand extends CommandBase {
                     for (int dz = -2; dz <= 2; dz++) world.setBlock(x + dx, 180, z + dz, Blocks.water, 0, 2);
                 fisher = bird(.5, .5, true);
                 fisher.fishingCooldown = 0;
-                fisher.tasks.addTask(1, fisher.fishingGoal);
+                // Its own brain, standing in water with nothing else to do: it fishes.
+                Hosts.setNoAI(fisher, false);
                 approach = bird(-10.5, .5, false);
                 approach.getRNG()
                     .setSeed(17);
@@ -410,7 +412,7 @@ public final class ShoebillQaCommand extends CommandBase {
         try {
             ticks++;
             if (ticks <= 750) {
-                if (fisher.fishingGoal.idleUpdates > 0 && firstIdle < 0) firstIdle = ticks;
+                if (fisher.fishIdle > 0 && firstIdle < 0) firstIdle = ticks;
                 if (fisher.getAnimation() == fisher.ANIMATION_FISH && animationStart < 0) animationStart = ticks;
                 if (!caught && fisher.fishingCooldown > 0) {
                     caught = true;
@@ -424,7 +426,7 @@ public final class ShoebillQaCommand extends CommandBase {
                 if (ticks % 40 == 0) MobRewind.LOG.info(
                     "[ShoebillQA] FISH tick={} idle={} caught={} approach={} approachPos={},{},{} meal={}",
                     ticks,
-                    fisher.fishingGoal.idleUpdates,
+                    fisher.fishIdle,
                     caught,
                     approached,
                     approach.posX,

@@ -77,11 +77,18 @@ public final class CrowMoveHelper extends EntityMoveHelper {
         bird.motionX += dx * accel;
         bird.motionZ += dz * accel;
         bird.motionY += verticalAcceleration(dy, bird.motionY, speed);
-        bird.rotationYaw = SoulVultureMoveHelper.intentYaw(bird.rotationYaw, dx, dz);
+        bird.rotationYaw = intentYaw(bird.rotationYaw, dx, dz);
         bird.renderYawOffset = bird.rotationYaw;
     }
 
     public String debugState() {
         return moving + " target=" + x + "," + y + "," + z + " speed=" + speed;
+    }
+
+    /** Turns at most 10 degrees a tick toward where it is going. */
+    private static float intentYaw(float yaw, double dx, double dz) {
+        if (dx * dx + dz * dz < 1E-8) return yaw;
+        float d = MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(dz, dx)) - 90 - yaw);
+        return yaw + MathHelper.clamp_float(d, -10, 10);
     }
 }

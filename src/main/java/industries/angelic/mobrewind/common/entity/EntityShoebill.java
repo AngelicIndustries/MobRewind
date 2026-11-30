@@ -6,10 +6,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
@@ -17,7 +13,6 @@ import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
@@ -28,82 +23,131 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.alexsmobs.TargetsDroppedItems;
+import industries.angelic.behavioral.compat.alexsmobs.goal.CreatureAITargetItems;
+import industries.angelic.behavioral.compat.alexsmobs.goal.EntityAINearestTarget3D;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MeleeAttackGoal;
+import industries.angelic.behavioral.compat.modern.goal.RandomStrollGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.compat.modern.goal.TemptGoal;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.FlightMotor;
+import industries.angelic.behavioral.entity.SwitchMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.shoebill.ShoebillFishingEvent;
 import industries.angelic.mobrewind.api.shoebill.ShoebillOfferingEvent;
 import industries.angelic.mobrewind.api.shoebill.ShoebillRegistry;
-import industries.angelic.mobrewind.common.entity.ai.DirectFlightNavigator;
-import industries.angelic.mobrewind.common.entity.ai.ModernRandomStrollGoal;
 import industries.angelic.mobrewind.common.entity.ai.ShoebillGoals;
-import industries.angelic.mobrewind.common.entity.ai.ShoebillMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.ShoebillPathNavigator;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
-public class EntityShoebill extends EntityAnimal implements IAnimatedEntity {
+public class EntityShoebill extends EntityAnimal implements IAnimatedEntity, TargetsDroppedItems {
+
+    /** {@code GroundPathNavigatorWide} on foot, {@code DirectPathNavigator} in the air. */
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER.whenever(
+        EntityShoebill::isFlying,
+        NavProfile.of(Free.flyer())
+            .direct());
+
+    public static final Behavior<EntityShoebill> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityShoebill>targetSelector()
+                    .add(
+                        1,
+                        "fish",
+                        p -> ModernGoals.onlyWhen(
+                            EntityShoebill::calm,
+                            new EntityAINearestTarget3D<>(
+                                p,
+                                NAV,
+                                EntityLivingBase.class,
+                                30,
+                                false,
+                                true,
+                                e -> ShoebillRegistry.preyRank(e) == 1)))
+                    .add(2, "targetItems", p -> new CreatureAITargetItems<>(p, NAV, false, 10))
+                    .add(
+                        3,
+                        "hurtBy",
+                        p -> ModernGoals.onlyWhen(
+                            mob -> mob.revengeCooldown == 0,
+                            new TargetGoals.HurtBy<>(p, NAV, false, EntityPlayer.class)))
+                    // Baby snapping turtles, crocodiles, caimans and the like, which Alex's Mobs lists one by one.
+                    .add(
+                        4,
+                        "babyReptiles",
+                        p -> ModernGoals.onlyWhen(
+                            EntityShoebill::calm,
+                            new TargetGoals.NearestAttackable<>(
+                                p,
+                                NAV,
+                                EntityLivingBase.class,
+                                40,
+                                false,
+                                e -> ShoebillRegistry.preyRank(e) == 2)))
+                    .add(
+                        8,
+                        "terrapins",
+                        p -> ModernGoals.onlyWhen(
+                            EntityShoebill::calm,
+                            new EntityAINearestTarget3D<>(
+                                p,
+                                NAV,
+                                EntityLivingBase.class,
+                                100,
+                                false,
+                                true,
+                                e -> ShoebillRegistry.preyRank(e) == 3)))
+                    .build(),
+                ModernGoals.<EntityShoebill>goalSelector()
+                    .add(0, "wade", p -> new ShoebillGoals.Wade(p, NAV))
+                    .add(1, "fish", p -> new ShoebillGoals.Fish(p, NAV))
+                    .add(
+                        3,
+                        "melee",
+                        p -> ModernGoals.onlyWhile(
+                            mob -> !mob.isFlying() && mob.revengeCooldown == 0,
+                            new MeleeAttackGoal<>(p, NAV, 1.2D, true)))
+                    .add(4, "flightFlee", p -> new ShoebillGoals.FlightFlee(p, NAV))
+                    .add(5, "tempt", p -> new TemptGoal<>(p, NAV, 1.1D, ShoebillRegistry::isFood, false))
+                    .add(6, "stroll", p -> new RandomStrollGoal<>(p, NAV, 1.0D, 1400))
+                    .add(7, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .add(7, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                    .build(),
+                ModernGoals.controls()))
+        .walk(WalkProfile.NATURAL)
+        // FlightMoveController(this, 0.7F, false) in the air, walking on foot.
+        .motor(
+            SwitchMotor.flying(
+                EntityShoebill::isFlying,
+                FlightMotor.Profile.thrust(0.7F)
+                    .facingTarget(false)))
+        .build();
 
     public static final Animation ANIMATION_FISH = Animation.create(40), ANIMATION_BEAKSHAKE = Animation.create(20),
         ANIMATION_ATTACK = Animation.create(20);
     private static final Animation[] ANIMATIONS = { ANIMATION_FISH, ANIMATION_BEAKSHAKE, ANIMATION_ATTACK };
     private Animation animation = NO_ANIMATION;
     private int animationTick;
-    private final ShoebillMoveHelper move;
-    private final PathNavigate groundNavigation, flightNavigation;
-    private boolean flightNavigationActive;
     private EntityLivingBase strikeTarget;
     private ItemStack pendingCatch;
     public int fishingCooldown = 1200 + rand.nextInt(1200), revengeCooldown, luckLevel, lureLevel;
     public float prevFlyProgress, flyProgress;
-    public final ShoebillGoals.Fish fishingGoal;
+    private boolean fishing;
+    /** Ticks it has stood fishing, for QA. */
+    public int fishIdle;
 
     public EntityShoebill(World world) {
         super(world);
         setSize(.8F, 1.5F);
         setScale(isChild() ? .5F : 1);
-        move = new ShoebillMoveHelper(this);
-        groundNavigation = new ShoebillPathNavigator(this, world);
-        flightNavigation = new DirectFlightNavigator(this, world);
-        ((AccessorEntityLiving) this).mobrewind$setMoveHelper(move);
-        ((AccessorEntityLiving) this).mobrewind$setNavigator(groundNavigation);
-        tasks.addTask(0, new EntityAIBase() {
-
-            {
-                setMutexBits(4);
-            }
-
-            public boolean shouldExecute() {
-                return isInWater() && waterDepth() > 1 || handleLavaMovement();
-            }
-
-            public void updateTask() {
-                if (rand.nextFloat() < .8F) getJumpHelper().setJumping();
-            }
-        });
-        fishingGoal = new ShoebillGoals.Fish(this);
-        tasks.addTask(1, fishingGoal);
-        tasks.addTask(3, new ShoebillGoals.Melee(this));
-        tasks.addTask(4, new ShoebillGoals.Flee(this));
-        tasks.addTask(5, new ShoebillGoals.Tempt(this));
-        tasks.addTask(6, new ShoebillGoals.Food(this));
-        tasks.addTask(7, new ModernRandomStrollGoal(this, 1, 1400, 10, 7) {
-
-            public boolean shouldExecute() {
-                return calm() && super.shouldExecute();
-            }
-
-            public boolean continueExecuting() {
-                return calm() && super.continueExecuting();
-            }
-        });
-        tasks.addTask(8, new EntityAILookIdle(this));
-        tasks.addTask(8, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-        targetTasks.addTask(1, new ShoebillGoals.Prey(this));
-        targetTasks.addTask(3, new EntityAIHurtByTarget(this, true) {
-
-            public boolean shouldExecute() {
-                return !(getAITarget() instanceof EntityPlayer) && revengeCooldown == 0 && super.shouldExecute();
-            }
-        });
     }
 
     @Override
@@ -149,14 +193,12 @@ public class EntityShoebill extends EntityAnimal implements IAnimatedEntity {
     }
 
     public void setFlying(boolean value) {
+        if (!worldObj.isRemote && value != isFlying()) trace(value ? "FLIGHT_START" : "FLIGHT_STOP");
         dataWatcher.updateObject(20, (byte) (value ? 1 : 0));
-        if (!worldObj.isRemote && move != null && value != flightNavigationActive) {
-            getNavigator().clearPathEntity();
-            move.stop();
-            ((AccessorEntityLiving) this).mobrewind$setNavigator(value ? flightNavigation : groundNavigation);
-            flightNavigationActive = value;
-            trace(value ? "FLIGHT_START" : "FLIGHT_STOP");
-        }
+    }
+
+    public void setFishing(boolean value) {
+        fishing = value;
     }
 
     public boolean calm() {
@@ -164,7 +206,7 @@ public class EntityShoebill extends EntityAnimal implements IAnimatedEntity {
     }
 
     public boolean wantsFood() {
-        return calm() && pendingCatch == null && !fishingGoal.active();
+        return calm() && pendingCatch == null && !fishing;
     }
 
     public boolean canTargetItem(ItemStack s) {
@@ -172,25 +214,45 @@ public class EntityShoebill extends EntityAnimal implements IAnimatedEntity {
             || lureLevel < 10 && ShoebillRegistry.isLure(s);
     }
 
+    /** Eats one of a dropped item within reach, as its item goal does, if it may. */
     public boolean consumeOffering(EntityItem item) {
-        if (worldObj.isRemote || item == null || item.isDead || !wantsFood() || getDistanceSqToEntity(item) >= 2)
-            return false;
+        if (worldObj.isRemote || item == null
+            || item.isDead
+            || getDistanceSqToEntity(item) >= 2
+            || !canTargetItem(item.getEntityItem())
+            || !mayTakeItem(item)) return false;
+        onGetItem(item);
+        if (--item.getEntityItem().stackSize <= 0) item.setDead();
+        return true;
+    }
+
+    /** An offering is refused while it can't eat, or by {@link ShoebillOfferingEvent}. */
+    @Override
+    public boolean mayTakeItem(EntityItem item) {
+        return !worldObj.isRemote && wantsFood()
+            && !MinecraftForge.EVENT_BUS.post(new ShoebillOfferingEvent(this, item))
+            && wantsFood()
+            && !item.isDead;
+    }
+
+    @Override
+    public void onGetItem(EntityItem item) {
         ItemStack s = item.getEntityItem();
-        if (!canTargetItem(s)) return false;
-        if (MinecraftForge.EVENT_BUS.post(new ShoebillOfferingEvent(this, item))) return false;
-        if (!wantsFood() || item.isDead
-            || item.getEntityItem() != s
-            || !canTargetItem(s)
-            || getDistanceSqToEntity(item) >= 2) return false;
         ItemStack eaten = s.copy();
         eaten.stackSize = 1;
         if (ShoebillRegistry.isLuck(s)) luckLevel = Math.min(10, luckLevel + 1);
         else if (ShoebillRegistry.isLure(s)) lureLevel = Math.min(10, lureLevel + 1);
-        if (--s.stackSize <= 0) item.setDead();
         heal(5);
         eating(eaten);
         trace("OFFERING");
-        return true;
+    }
+
+    /** {@code isTargetBlocked}: whether a block is in the way from its eyes to the point. */
+    public boolean isTargetBlocked(double x, double y, double z) {
+        return worldObj.rayTraceBlocks(
+            net.minecraft.util.Vec3.createVectorHelper(posX, posY + getEyeHeight(), posZ),
+            net.minecraft.util.Vec3.createVectorHelper(x, y, z),
+            false) != null;
     }
 
     @Override
@@ -498,7 +560,7 @@ public class EntityShoebill extends EntityAnimal implements IAnimatedEntity {
                 animation == ANIMATION_FISH ? "FISH"
                     : animation == ANIMATION_ATTACK ? "ATTACK" : animation == ANIMATION_BEAKSHAKE ? "SHAKE" : "NONE",
                 animationTick,
-                fishingGoal == null ? 0 : fishingGoal.idleUpdates,
-                move == null ? "new" : move.debugState());
+                fishIdle,
+                fishing ? "fishing" : "-");
     }
 }

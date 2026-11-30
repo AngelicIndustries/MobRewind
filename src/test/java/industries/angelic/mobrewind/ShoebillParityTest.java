@@ -10,7 +10,6 @@ import org.junit.Test;
 
 import industries.angelic.mobrewind.client.model.ModelShoebill;
 import industries.angelic.mobrewind.common.entity.ShoebillFishingLoot;
-import industries.angelic.mobrewind.common.entity.ai.ShoebillMoveHelper;
 
 public class ShoebillParityTest {
 
@@ -60,17 +59,4 @@ public class ShoebillParityTest {
         assertEquals(80, ShoebillFishingLoot.fishWeight(10));
     }
 
-    @Test
-    public void intentFacing() {
-        assertEquals(10, ShoebillMoveHelper.intentYaw(0, -1, 0), 0);
-        assertEquals(-10, ShoebillMoveHelper.intentYaw(0, 1, 0), 0);
-        assertEquals(37, ShoebillMoveHelper.intentYaw(37, 0, 0), 0);
-        float yaw = 0;
-        for (int i = 0; i < 30; i++) {
-            float next = ShoebillMoveHelper.intentYaw(yaw, 1, 0);
-            assertTrue(Math.abs(next - yaw) <= 10);
-            yaw = next;
-        }
-        assertEquals(-90, yaw, 1E-4);
-    }
 }

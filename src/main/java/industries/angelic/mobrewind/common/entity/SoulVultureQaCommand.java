@@ -41,10 +41,10 @@ import com.mojang.authlib.GameProfile;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.soulvulture.SoulVultureRegistry;
 import industries.angelic.mobrewind.common.effect.ModEffects;
-import industries.angelic.mobrewind.common.entity.ai.SoulVultureGoals;
 import industries.angelic.mobrewind.common.event.SoulVultureSpawnHandler;
 import industries.angelic.mobrewind.common.item.CockroachBrewing;
 import industries.angelic.mobrewind.common.item.ModItems;
@@ -61,7 +61,6 @@ public final class SoulVultureQaCommand extends CommandBase {
     private boolean active, cancelHurt, fakeFossil, selected, stolen;
     private EntitySoulVulture circle, flier, hunter;
     private EntityVillager villager;
-    private SoulVultureGoals.Circle circleGoal;
     private float lastYaw, maxYaw;
     private double maxSpeed, minY, maxY;
     private TileEntityBrewingStand stand;
@@ -130,12 +129,12 @@ public final class SoulVultureQaCommand extends CommandBase {
                 circle.setPerchPos(new ChunkCoordinates(x - 17, 184, z));
                 circle.getRNG()
                     .setSeed(17);
-                circleGoal = new SoulVultureGoals.Circle(circle);
-                circle.tasks.addTask(1, circleGoal);
+                // Its own brain: flying with a perch, it circles it.
+                Hosts.setNoAI(circle, false);
                 flier = bird(17.5, 15.5, true);
                 flier.setPosition(x + 17.5, 188, z + 15.5);
                 flier.setFlying(true);
-                flier.tasks.addTask(1, new SoulVultureGoals.RandomFlight(flier));
+                Hosts.setNoAI(flier, false);
                 lastYaw = flier.rotationYaw;
                 world.setBlock(x + 25, 180, z + 25, Blocks.brewing_stand, 0, 2);
                 stand = (TileEntityBrewingStand) world.getTileEntity(x + 25, 180, z + 25);
@@ -453,7 +452,7 @@ public final class SoulVultureQaCommand extends CommandBase {
                 }
             }
             if (ticks <= 1200) {
-                int c = circleGoal.debugCircleTicks();
+                int c = circle.circleTicks;
                 if (c > 0 && circleFirst < 0) circleFirst = ticks;
                 if (c == 100 && circle100 < 0) {
                     circle100 = ticks;

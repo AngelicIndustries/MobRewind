@@ -10,7 +10,6 @@ import org.junit.Test;
 
 import industries.angelic.mobrewind.client.model.ModelSoulVulture;
 import industries.angelic.mobrewind.common.effect.PotionSoulsteal;
-import industries.angelic.mobrewind.common.entity.ai.SoulVultureMoveHelper;
 
 public class SoulVultureParityTest {
 
@@ -57,20 +56,6 @@ public class SoulVultureParityTest {
         assertEquals(-1.3265F, m.leftWing.rotateAngleY, 0);
         assertEquals(.48F, m.neck.rotateAngleX, 0);
         assertEquals(-.1745F, m.head.rotateAngleX, 0);
-    }
-
-    @Test
-    public void boundedIntent() {
-        assertEquals(37, SoulVultureMoveHelper.intentYaw(37, 0, 0), 0);
-        for (int deg = -720; deg <= 720; deg++) {
-            float yaw = deg;
-            for (int i = 0; i < 40; i++) {
-                float next = SoulVultureMoveHelper.intentYaw(yaw, 1, 0);
-                assertTrue(Math.abs(next - yaw) <= 10.001);
-                yaw = next;
-            }
-            assertEquals(0, net.minecraft.util.MathHelper.wrapAngleTo180_float(yaw + 90), .001);
-        }
     }
 
     @Test

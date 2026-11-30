@@ -1,216 +1,193 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity.ai;
 
+import java.util.EnumSet;
+
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.MathHelper;
 
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.common.entity.EntitySoulVulture;
 
-/** Mutually exclusive MOVE/LOOK goals with the measured ordinary modern two-tick update cadence. */
+/** The soul vulture's goals on Behavioral. */
 public final class SoulVultureGoals {
 
-    public abstract static class FlightGoal extends EntityAIBase {
+    /** Its flight goals: they claim its moving and looking, and drop where they sent it when they stop. */
+    public abstract static class FlightGoal extends ModernGoal<EntitySoulVulture> {
 
-        protected final EntitySoulVulture bird;
-        private int cadence;
-
-        protected FlightGoal(EntitySoulVulture b) {
-            bird = b;
-            setMutexBits(3);
+        protected FlightGoal(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public void startExecuting() {
-            cadence = 0;
+        public void stop() {
+            moveControl().stop();
         }
-
-        @Override
-        public void resetTask() {
-            bird.stopFlightIntent();
-        }
-
-        @Override
-        public final void updateTask() {
-            if (cadence++ % 2 == 0) tickGoal();
-        }
-
-        protected abstract void tickGoal();
     }
 
+    /**
+     * Alex's Mobs' {@code AICirclePerch}: flying with a perch, it circles 5 to 10 blocks out and 1 to 3 above it,
+     * faster with a target, and after 360 of its ticks without one lands on it, staying 400 to 1599. As before, it
+     * gives a perch up that stops being one or that it can't land on in time.
+     */
     public static final class Circle extends FlightGoal {
 
         private int circleTicks, yLevel;
         private float speed, radius;
         private boolean clockwise;
 
-        public Circle(EntitySoulVulture b) {
-            super(b);
+        public Circle(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         @Override
-        public boolean shouldExecute() {
-            return bird.isFlying() && bird.getPerchPos() != null && !bird.shouldSwoop();
+        public boolean canUse() {
+            return mob.isFlying() && mob.getPerchPos() != null && !mob.shouldSwoop();
         }
 
         @Override
-        public boolean continueExecuting() {
-            return shouldExecute();
-        }
-
-        @Override
-        public void startExecuting() {
-            super.startExecuting();
+        public void start() {
             circleTicks = 0;
-            speed = .8F + bird.getRNG()
-                .nextFloat() * .4F;
-            yLevel = bird.getRNG()
-                .nextInt(3);
-            radius = 5 + bird.getRNG()
-                .nextFloat() * 5;
-            clockwise = bird.getRNG()
-                .nextBoolean();
+            speed = .8F + random().nextFloat() * .4F;
+            yLevel = random().nextInt(3);
+            radius = 5 + random().nextFloat() * 5;
+            clockwise = random().nextBoolean();
         }
 
         @Override
-        public void resetTask() {
-            super.resetTask();
-            circleTicks = 0;
+        public void stop() {
+            super.stop();
+            circleTicks = mob.circleTicks = 0;
+            mob.resetTackleCooldown();
         }
 
         @Override
-        protected void tickGoal() {
-            ChunkCoordinates p = bird.getPerchPos();
+        public void tick() {
+            ChunkCoordinates p = mob.getPerchPos();
             if (p == null) return;
-            ++circleTicks;
-            double velocity = bird.getAttackTarget() != null ? speed * 1.55 : speed;
-            if (circleTicks > 360 && bird.getAttackTarget() == null) {
-                if (!bird.isPerchBlock(p) || circleTicks > 520) {
-                    bird.setPerchPos(null);
-                    bird.stopFlightIntent();
+            mob.circleTicks = ++circleTicks;
+            double velocity = mob.getAttackTarget() != null ? speed * 1.55 : speed;
+            if (circleTicks > 360 && mob.getAttackTarget() == null) {
+                if (!mob.isPerchBlock(p) || circleTicks > 520) {
+                    mob.setPerchPos(null);
+                    moveControl().stop();
                     return;
                 }
-                bird.moveTo(p.posX + .5, p.posY + 1.1, p.posZ + .5, velocity);
-                bird.landOnPerch();
+                moveControl().setWantedPosition(p.posX + .5, p.posY + 1.1, p.posZ + .5, velocity);
+                mob.landOnPerch();
             } else {
                 double angle = Math.toRadians(3 * (clockwise ? -circleTicks : circleTicks));
-                // Source integer block waypoints, but floor negative coordinates symmetrically.
                 int x = MathHelper.floor_double(p.posX + radius * Math.sin(angle)),
                     z = MathHelper.floor_double(p.posZ + radius * Math.cos(angle)), y = p.posY + 1 + yLevel;
-                if (bird.clearTarget(x + .5, y + .5, z + .5)) bird.moveTo(x + .5, y + .5, z + .5, velocity);
+                if (mob.clearTarget(x + .5, y + .5, z + .5))
+                    moveControl().setWantedPosition(x + .5, y + .5, z + .5, velocity);
             }
-        }
-
-        public int debugCircleTicks() {
-            return circleTicks;
         }
     }
 
+    /**
+     * Alex's Mobs' {@code AIFlyRandom}: flying without a perch or prey, it flies to a spot it can see 9 to 19 blocks
+     * off, 5 to 9 over the ground, or 4 once over 16; as before, it gives one up after 100 of its ticks.
+     */
     public static final class RandomFlight extends FlightGoal {
 
         private ChunkCoordinates target;
         private int age;
 
-        public RandomFlight(EntitySoulVulture b) {
-            super(b);
+        public RandomFlight(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (!bird.isFlying() || bird.getPerchPos() != null || bird.shouldSwoop()) return false;
+        public boolean canUse() {
+            if (!mob.isFlying() || mob.getPerchPos() != null || mob.shouldSwoop()) return false;
             target = findTarget();
             return target != null;
         }
 
         @Override
-        public boolean continueExecuting() {
-            return bird.isFlying() && bird.getPerchPos() == null
-                && !bird.shouldSwoop()
+        public boolean canContinueToUse() {
+            return mob.isFlying() && mob.getPerchPos() == null
+                && !mob.shouldSwoop()
                 && target != null
                 && age < 100
-                && bird.getDistanceSq(target.posX + .5, target.posY + .5, target.posZ + .5) > 2.4
-                && !bird.isCollidedHorizontally;
+                && mob.getDistanceSq(target.posX + .5, target.posY + .5, target.posZ + .5) > 2.4
+                && !mob.isCollidedHorizontally;
         }
 
         @Override
-        public void startExecuting() {
-            super.startExecuting();
+        public void start() {
             age = 0;
         }
 
         @Override
-        public void resetTask() {
-            super.resetTask();
+        public void stop() {
+            super.stop();
             target = null;
         }
 
         @Override
-        protected void tickGoal() {
+        public void tick() {
             age++;
-            if (target != null) bird.moveTo(target.posX + .5, target.posY + .5, target.posZ + .5, 1);
+            if (target != null)
+                moveControl().setWantedPosition(target.posX + .5, target.posY + .5, target.posZ + .5, 1.0D);
         }
 
         private ChunkCoordinates findTarget() {
             for (int i = 0; i < 8; i++) {
-                double r = -9.45 - bird.getRNG()
-                    .nextInt(10), a = Math.toRadians(bird.renderYawOffset) + 3.15
-                        + bird.getRNG()
-                            .nextFloat()
-                            * (bird.getRNG()
-                                .nextBoolean() ? 1 : -1);
-                int x = MathHelper.floor_double(bird.posX + r * Math.sin(Math.PI + a)),
-                    z = MathHelper.floor_double(bird.posZ + r * Math.cos(a)),
-                    y = Math.min(253, MathHelper.floor_double(bird.posY));
-                if (!bird.worldObj.blockExists(x, y, z)) continue;
-                while (y > 2 && bird.worldObj.isAirBlock(x, y, z)) --y;
-                y += bird.posY - y > 16 ? 4
-                    : 5 + bird.getRNG()
-                        .nextInt(5);
-                if (bird.getDistanceSq(x + .5, y + .5, z + .5) > 6 && bird.clearTarget(x + .5, y + .5, z + .5))
+                double r = -9.45 - random().nextInt(10), a = Math.toRadians(mob.renderYawOffset) + 3.15
+                    + random().nextFloat() * (random().nextBoolean() ? 1 : -1);
+                int x = MathHelper.floor_double(mob.posX + r * Math.sin(Math.PI + a)),
+                    z = MathHelper.floor_double(mob.posZ + r * Math.cos(a)),
+                    y = Math.min(253, MathHelper.floor_double(mob.posY));
+                if (!mob.worldObj.blockExists(x, y, z)) continue;
+                while (y > 2 && mob.worldObj.isAirBlock(x, y, z)) --y;
+                y += mob.posY - y > 16 ? 4 : 5 + random().nextInt(5);
+                if (mob.getDistanceSq(x + .5, y + .5, z + .5) > 6 && mob.clearTarget(x + .5, y + .5, z + .5))
                     return new ChunkCoordinates(x, y, z);
             }
             return null;
         }
     }
 
+    /**
+     * Alex's Mobs' {@code AITackleMelee}: off its cooldown, it takes off and dives at its prey's eyes at twice the
+     * speed, and a hit steals health, up to five souls' worth.
+     */
     public static final class Tackle extends FlightGoal {
 
-        public Tackle(EntitySoulVulture b) {
-            super(b);
+        public Tackle(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         @Override
-        public boolean shouldExecute() {
-            return bird.shouldSwoop();
+        public boolean canUse() {
+            return mob.shouldSwoop();
         }
 
         @Override
-        public boolean continueExecuting() {
-            return bird.shouldSwoop();
+        public void start() {
+            mob.setFlying(true);
         }
 
         @Override
-        public void startExecuting() {
-            super.startExecuting();
-            bird.setFlying(true);
+        public void stop() {
+            super.stop();
+            mob.setTackling(false);
         }
 
         @Override
-        public void resetTask() {
-            super.resetTask();
-            bird.setTackling(false);
-        }
-
-        @Override
-        protected void tickGoal() {
-            EntityLivingBase target = bird.getAttackTarget();
-            if (!bird.validVictim(target)) return;
-            bird.setTackling(bird.isFlying());
-            bird.moveTo(target.posX, target.posY + target.getEyeHeight(), target.posZ, 2);
-            bird.getLookHelper()
-                .setLookPositionWithEntity(target, 30, 30);
-            bird.tackle(target);
+        public void tick() {
+            EntityLivingBase target = mob.getAttackTarget();
+            if (!mob.validVictim(target)) return;
+            mob.setTackling(mob.isFlying());
+            moveControl().setWantedPosition(target.posX, target.posY + target.getEyeHeight(), target.posZ, 2.0D);
+            lookControl().setLookAt(target, 30, 30);
+            if (mob.tackle(target)) moveControl().stop();
         }
     }
 

@@ -5,9 +5,6 @@ import net.minecraft.block.Block;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
@@ -20,54 +17,92 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.EntityAINearestTarget3D;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.FlightMotor;
+import industries.angelic.behavioral.entity.SwitchMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.soulvulture.SoulVultureRegistry;
-import industries.angelic.mobrewind.common.entity.ai.EntityAINearestTarget3D;
 import industries.angelic.mobrewind.common.entity.ai.SoulVultureGoals;
-import industries.angelic.mobrewind.common.entity.ai.SoulVultureMoveHelper;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Undead, fireproof perch hunter. All flight and hit transactions are server authoritative. */
 public final class EntitySoulVulture extends EntityMob {
+
+    /** {@code GroundPathNavigatorWide} on foot, {@code DirectPathNavigator} in the air. */
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER.whenever(
+        EntitySoulVulture::isFlying,
+        NavProfile.of(Free.flyer())
+            .direct());
+
+    public static final Behavior<EntitySoulVulture> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntitySoulVulture>targetSelector()
+                    .add(1, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, false, EntitySoulVulture.class))
+                    .add(2, "players", p -> new EntityAINearestTarget3D<>(p, NAV, EntityPlayer.class, true))
+                    .add(
+                        2,
+                        "piglins",
+                        p -> new EntityAINearestTarget3D<>(
+                            p,
+                            NAV,
+                            EntityLivingBase.class,
+                            10,
+                            true,
+                            false,
+                            SoulVultureRegistry::isPiglin))
+                    .add(
+                        3,
+                        "villagers",
+                        p -> new EntityAINearestTarget3D<>(
+                            p,
+                            NAV,
+                            EntityLivingBase.class,
+                            10,
+                            true,
+                            false,
+                            SoulVultureRegistry::isVillager))
+                    .build(),
+                ModernGoals.<EntitySoulVulture>goalSelector()
+                    .add(1, "circlePerch", p -> new SoulVultureGoals.Circle(p, NAV))
+                    .add(2, "flyRandom", p -> new SoulVultureGoals.RandomFlight(p, NAV))
+                    .add(3, "tackle", p -> new SoulVultureGoals.Tackle(p, NAV))
+                    .add(4, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 20.0F))
+                    .add(5, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                // Its flight control arrives within 0.3 blocks.
+                ModernGoals.controls(mob -> false, 0.3D)))
+        .walk(WalkProfile.NATURAL)
+        // FlightMoveController's push in the air, facing where it is sent, walking on foot.
+        .motor(
+            SwitchMotor.flying(
+                EntitySoulVulture::isFlying,
+                FlightMotor.Profile.thrust(1.0F)
+                    .facingCourse()))
+        .build();
 
     private static final int FLY = 20, TACKLE = 21, SOUL = 22;
     private ChunkCoordinates perch;
     private int perchSearchCooldown, landingCooldown, tackleCooldown;
     public float prevFlyProgress, flyProgress, prevTackleProgress, tackleProgress;
-    private final SoulVultureMoveHelper controller;
-    private int ticksSinceGoal;
+    /** How long its circling goal has circled its perch, for QA. */
+    public int circleTicks;
 
     public EntitySoulVulture(World world) {
         super(world);
         setSize(.9F, 1.3F);
         isImmuneToFire = true;
         experienceValue = 5;
-        controller = new SoulVultureMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(controller);
-        ((AccessorEntityAITasks) (Object) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) (Object) targetTasks).mobrewind$setTickRate(2);
-        tasks.addTask(1, new SoulVultureGoals.Circle(this));
-        tasks.addTask(2, new SoulVultureGoals.RandomFlight(this));
-        tasks.addTask(3, new SoulVultureGoals.Tackle(this));
-        tasks.addTask(4, new EntityAIWatchClosest(this, EntityPlayer.class, 20));
-        tasks.addTask(5, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, false) {
-
-            @Override
-            public boolean shouldExecute() {
-                return !(getAITarget() instanceof EntitySoulVulture) && super.shouldExecute();
-            }
-        });
-        targetTasks.addTask(2, new EntityAINearestTarget3D(this, EntityPlayer.class, 5, true, false, null));
-        targetTasks.addTask(
-            2,
-            new EntityAINearestTarget3D(this, EntityLivingBase.class, 5, true, false, SoulVultureRegistry::isPiglin));
-        targetTasks.addTask(
-            3,
-            new EntityAINearestTarget3D(this, EntityLivingBase.class, 5, true, false, SoulVultureRegistry::isVillager));
     }
 
     @Override
@@ -104,10 +139,6 @@ public final class EntitySoulVulture extends EntityMob {
     public void setFlying(boolean value) {
         if (value == isFlying()) return;
         dataWatcher.updateObject(FLY, (byte) (value ? 1 : 0));
-        if (controller != null) {
-            controller.stop();
-            getNavigator().clearPathEntity();
-        }
         fallDistance = 0;
     }
 
@@ -151,14 +182,9 @@ public final class EntitySoulVulture extends EntityMob {
         landingCooldown = MathHelper.clamp_int(value, 0, 1600);
     }
 
-    public void stopFlightIntent() {
-        controller.stop();
-        getNavigator().clearPathEntity();
-    }
-
-    public void moveTo(double x, double y, double z, double speed) {
-        controller.setMoveTo(x, y, z, speed);
-        ticksSinceGoal = 0;
+    /** As its perch circling ends: free to dive at once. */
+    public void resetTackleCooldown() {
+        tackleCooldown = 0;
     }
 
     public boolean shouldSwoop() {
@@ -189,7 +215,6 @@ public final class EntitySoulVulture extends EntityMob {
             setAttackTarget(null);
             victim = null;
             setTackling(false);
-            stopFlightIntent();
         }
         if (victim != null) perch = new ChunkCoordinates(
             MathHelper.floor_double(victim.posX),
@@ -204,7 +229,6 @@ public final class EntitySoulVulture extends EntityMob {
         if (landingCooldown > 0 && isFlying() && onGround && victim == null) setFlying(false);
         if (landingCooldown > 0) --landingCooldown;
         if (tackleCooldown > 0) --tackleCooldown;
-        if (++ticksSinceGoal > 40 && isFlying()) controller.stop();
         if (MobRewind.isDebugMode() && hasCustomNameTag()
             && getCustomNameTag().startsWith("SoulVultureTrace")
             && ticksExisted <= 2400
@@ -299,7 +323,6 @@ public final class EntitySoulVulture extends EntityMob {
             worldObj.setEntityState(this, (byte) 68);
         }
         setTackling(false);
-        stopFlightIntent();
         trace(accepted ? "STEAL_HIT" : "HIT_REJECTED");
         return accepted;
     }
@@ -424,7 +447,6 @@ public final class EntitySoulVulture extends EntityMob {
                 : null;
         setTackling(false);
         tackleCooldown = perchSearchCooldown = 0;
-        stopFlightIntent();
     }
 
     @Override
@@ -477,6 +499,6 @@ public final class EntitySoulVulture extends EntityMob {
             perch,
             landingCooldown,
             tackleCooldown,
-            controller.debugState());
+            "-");
     }
 }
