@@ -13,7 +13,6 @@ import org.junit.Test;
 import industries.angelic.mobrewind.api.emu.EmuRegistry;
 import industries.angelic.mobrewind.client.model.ModelEmu;
 import industries.angelic.mobrewind.common.entity.EntityEmu;
-import industries.angelic.mobrewind.common.entity.ai.EmuGoals;
 
 public final class EmuParityTest {
 
@@ -64,11 +63,6 @@ public final class EmuParityTest {
         assertEquals(25, EntityEmu.ANIMATION_PECK_GROUND.getDuration());
         assertEquals(20, EntityEmu.ANIMATION_SCRATCH.getDuration());
         assertEquals(30, EntityEmu.ANIMATION_PUZZLED.getDuration());
-    }
-
-    @Test
-    public void sourceReach() {
-        assertEquals(7.94, EmuGoals.Melee.reach(1.1F, .6F), .00001);
     }
 
     @Test

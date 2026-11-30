@@ -11,12 +11,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
-import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.item.EntityItem;
@@ -42,18 +36,79 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIWanderRanged;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.compat.modern.goal.TemptGoal;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.HopMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.kangaroo.KangarooActionEvent;
 import industries.angelic.mobrewind.api.kangaroo.KangarooActionEvent.Kind;
 import industries.angelic.mobrewind.api.kangaroo.KangarooRegistry;
 import industries.angelic.mobrewind.common.entity.ai.KangarooGoals;
-import industries.angelic.mobrewind.common.entity.ai.SteppingGroundNavigator;
 import industries.angelic.mobrewind.mixins.early.minecraft.AccessorAnimalLove;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Hopping tameable with one durable pouch; equipped stacks are views, never a second inventory. */
 public final class EntityKangaroo extends EntityTameable implements IAnimatedEntity {
+
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    /**
+     * Alex's Mobs' {@code registerGoals} on Behavioral, with its foods from {@link KangarooRegistry} and its sit,
+     * follow and wander commands, breeding, following and joey goals as before. It bounds as its move control has it,
+     * turning on the ground and taking off once it faces where it is going, and holds still while it sits, grazes or
+     * rides.
+     */
+    public static final Behavior<EntityKangaroo> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityKangaroo>targetSelector()
+                    .add(
+                        1,
+                        "ownerHurtBy",
+                        p -> ModernGoals.onlyWhen(EntityKangaroo::canDefend, new TargetGoals.OwnerHurtBy<>(p, NAV)))
+                    .add(
+                        2,
+                        "ownerHurt",
+                        p -> ModernGoals.onlyWhen(EntityKangaroo::canDefend, new TargetGoals.OwnerHurt<>(p, NAV)))
+                    .add(
+                        3,
+                        "hurtBy",
+                        p -> ModernGoals.onlyWhen(EntityKangaroo::canDefend, new TargetGoals.HurtBy<>(p, NAV, true)))
+                    .build(),
+                ModernGoals.<EntityKangaroo>goalSelector()
+                    .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(1, "melee", p -> new KangarooGoals.Melee(p, NAV))
+                    .add(2, "breed", p -> new KangarooGoals.Breed(p, NAV))
+                    .add(3, "followOwner", p -> new KangarooGoals.Follow(p, NAV))
+                    .add(4, "rideParent", p -> new KangarooGoals.RideParent(p, NAV))
+                    .add(
+                        5,
+                        "tempt",
+                        p -> ModernGoals.onlyWhile(
+                            EntityKangaroo::canIdle,
+                            new TemptGoal<>(p, NAV, 1.2D, KangarooRegistry::tameFood, false)))
+                    .add(
+                        6,
+                        "wander",
+                        p -> ModernGoals.onlyWhile(
+                            mob -> mob.canIdle() && mob.shouldMove(),
+                            new AnimalAIWanderRanged<>(p, NAV, 110, 1.2D, 10, 7)))
+                    .add(7, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 10.0F))
+                    .add(8, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                ModernGoals.controls(mob -> !mob.shouldMove())))
+        .walk(WalkProfile.NATURAL)
+        .motor(HopMotor.bounding(EntityKangaroo::mayHop, 15.0F, mob -> {}))
+        .build();
 
     public static final Animation ANIMATION_EAT_GRASS = Animation.create(30), ANIMATION_KICK = Animation.create(15),
         ANIMATION_PUNCH_R = Animation.create(13), ANIMATION_PUNCH_L = Animation.create(13);
@@ -71,7 +126,6 @@ public final class EntityKangaroo extends EntityTameable implements IAnimatedEnt
     public final KangarooPouch kangarooInventory;
     private final List<ItemStack> pendingReturns = new ArrayList<>();
     private final List<EntityPlayerMP> viewers = new ArrayList<>();
-    private final KangarooGoals.Move movement;
 
     public EntityKangaroo(World world) {
         super(world);
@@ -79,41 +133,6 @@ public final class EntityKangaroo extends EntityTameable implements IAnimatedEnt
         setScale(1);
         stepHeight = .6F;
         kangarooInventory = new KangarooPouch(this);
-        movement = new KangarooGoals.Move(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(movement);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new SteppingGroundNavigator(this, world, 1));
-        ((AccessorEntityAITasks) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) targetTasks).mobrewind$setTickRate(2);
-        tasks.addTask(0, new EntityAISwimming(this));
-        tasks.addTask(1, new KangarooGoals.Melee(this));
-        tasks.addTask(2, new KangarooGoals.Breed(this));
-        tasks.addTask(3, new KangarooGoals.Follow(this));
-        tasks.addTask(4, new KangarooGoals.RideParent(this));
-        tasks.addTask(5, new KangarooGoals.Tempt(this));
-        tasks.addTask(6, new KangarooGoals.Wander(this));
-        tasks.addTask(7, new EntityAIWatchClosest(this, EntityPlayer.class, 10));
-        tasks.addTask(8, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new EntityAIOwnerHurtByTarget(this) {
-
-            @Override
-            public boolean shouldExecute() {
-                return canDefend() && super.shouldExecute();
-            }
-        });
-        targetTasks.addTask(2, new EntityAIOwnerHurtTarget(this) {
-
-            @Override
-            public boolean shouldExecute() {
-                return canDefend() && super.shouldExecute();
-            }
-        });
-        targetTasks.addTask(3, new EntityAIHurtByTarget(this, true) {
-
-            @Override
-            public boolean shouldExecute() {
-                return canDefend() && super.shouldExecute();
-            }
-        });
     }
 
     @Override
@@ -201,7 +220,6 @@ public final class EntityKangaroo extends EntityTameable implements IAnimatedEnt
         bit(2, command == 2);
         setSitting(command == 2);
         sitTime = 0;
-        if (command == 2) stopInput();
     }
 
     public void wake() {
@@ -266,17 +284,11 @@ public final class EntityKangaroo extends EntityTameable implements IAnimatedEnt
         if (target == null || !isChild() && !isOnSameTeam(target)) super.setAttackTarget(target);
     }
 
-    private void stopInput() {
-        getNavigator().clearPathEntity();
-        if (movement != null) movement.stop();
-        getJumpHelper().doJump();
-        setJumping(false);
-    }
-
     public void setNoAI(boolean on) {
         noAI = on;
+        // The brain rests while NoAI holds.
+        Hosts.setNoAI(this, on);
         if (on) {
-            stopInput();
             setAttackTarget(null);
             setRevengeTarget(null);
             setAnimation(NO_ANIMATION);
@@ -387,7 +399,6 @@ public final class EntityKangaroo extends EntityTameable implements IAnimatedEnt
         animationVictim = null;
         if (a == ANIMATION_KICK) standFor(30);
         else if (a == ANIMATION_PUNCH_L || a == ANIMATION_PUNCH_R) standFor(15);
-        else if (a == ANIMATION_EAT_GRASS) stopInput();
     }
 
     public boolean canUsePouch(EntityPlayer p) {
@@ -595,7 +606,6 @@ public final class EntityKangaroo extends EntityTameable implements IAnimatedEnt
                     || !Double.isFinite(event.targetZ)
                     || owner.getDistanceSq(event.targetX, event.targetY, event.targetZ) > 36
                     || !safeFollowDestination(event.targetX, event.targetY, event.targetZ)) return false;
-                stopInput();
                 setPositionAndUpdate(event.targetX, event.targetY, event.targetZ);
                 trace("FOLLOW_TELEPORT");
                 return true;
@@ -898,7 +908,6 @@ public final class EntityKangaroo extends EntityTameable implements IAnimatedEnt
                 || !parent.canCarryBaby(this)
                 || getDistanceSqToEntity(parent) >= 4
                 || !canEntityBeSeen(parent)) return false;
-            stopInput();
             setAnimation(NO_ANIMATION);
             mountEntity(parent);
             return ridingEntity == parent;
@@ -924,11 +933,6 @@ public final class EntityKangaroo extends EntityTameable implements IAnimatedEnt
             && !(v instanceof EntityPlayer && ((EntityPlayer) v).capabilities.disableDamage)
             && getDistanceToEntity(v) < width + v.width + 1
             && canEntityBeSeen(v);
-    }
-
-    public void faceForCombat(EntityLivingBase target) {
-        getNavigator().clearPathEntity();
-        movement.face(target);
     }
 
     @Override
@@ -1126,11 +1130,10 @@ public final class EntityKangaroo extends EntityTameable implements IAnimatedEnt
         if (!worldObj.isRemote) {
             if (landingDelay > 0) landingDelay--;
             if (onGround && !previousGround) {
-                landingDelay = movement.getSpeed() < 2 ? 2 : 1;
+                landingDelay = 2;
                 setJumping(false);
             }
             previousGround = onGround;
-            if (!shouldMove()) stopInput();
         }
         super.onLivingUpdate();
         prevSitProgress = sitProgress;
@@ -1160,7 +1163,7 @@ public final class EntityKangaroo extends EntityTameable implements IAnimatedEnt
                     sitTime = 0;
                     maxSitTime = 75 + rand.nextInt(50);
                 }
-                if (canIdle() && !isSitting() && !isStanding() && getNavigator().noPath()) {
+                if (canIdle() && !isSitting() && !isStanding() && moveForward == 0) {
                     if (getCommand() != 1 && rand.nextInt(1500) == 0) {
                         setSitting(true);
                         sitTime = 0;

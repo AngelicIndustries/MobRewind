@@ -7,20 +7,10 @@ package industries.angelic.mobrewind.common.entity;
 
 import java.util.List;
 
-import net.minecraft.command.IEntitySelector;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAttackOnCollide;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIFollowParent;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -36,14 +26,65 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIWanderRanged;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.FollowParentGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MeleeAttackGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.rattlesnake.RattlesnakeRegistry;
-import industries.angelic.mobrewind.common.entity.ai.ModernLandRandomStrollGoal;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
 /** Neutral, warning-coiling snake with source-timed poisonous bites. */
 public class EntityRattlesnake extends EntityAnimal implements IAnimatedEntity, IModernBabyGrowthAnimal {
+
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    /**
+     * Alex's Mobs' {@code registerGoals}, line for line on Behavioral, with its prey from {@link RattlesnakeRegistry}.
+     * It holds still while coiled on the ground, as before.
+     */
+    public static final Behavior<EntityRattlesnake> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityRattlesnake>targetSelector()
+                    .add(
+                        1,
+                        "prey",
+                        p -> new TargetGoals.NearestAttackable<>(
+                            p,
+                            NAV,
+                            EntityLivingBase.class,
+                            15,
+                            true,
+                            true,
+                            RattlesnakeRegistry::isPrey))
+                    .add(3, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, false))
+                    .add(4, "strikeClose", ShortDistanceTarget::new)
+                    .build(),
+                ModernGoals.<EntityRattlesnake>goalSelector()
+                    .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(1, "melee", p -> new MeleeAttackGoal<>(p, NAV, 1.2D, true))
+                    .add(2, "warnPredators", WarnPredatorsGoal::new)
+                    .add(2, "breed", p -> new BreedGoal<>(p, NAV, 1.0D))
+                    .add(4, "followParent", p -> new FollowParentGoal<>(p, NAV, 1.1D))
+                    .add(5, "wander", p -> new AnimalAIWanderRanged<>(p, NAV, 60, 1.0D, 7, 7))
+                    .add(6, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 15.0F))
+                    .add(7, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                ModernGoals.controls(mob -> mob.onGround && mob.isCurled())))
+        .walk(WalkProfile.NATURAL)
+        .build();
 
     public static final Animation ANIMATION_BITE = Animation.create(20);
     private static final Animation[] ANIMATIONS = { ANIMATION_BITE };
@@ -64,28 +105,6 @@ public class EntityRattlesnake extends EntityAnimal implements IAnimatedEntity, 
     public EntityRattlesnake(World world) {
         super(world);
         setSize(0.95F, 0.35F);
-        getNavigator().setAvoidsWater(true);
-        tasks.addTask(0, new EntityAISwimming(this));
-        tasks.addTask(1, new EntityAIAttackOnCollide(this, 1.2D, true));
-        tasks.addTask(2, new EntityAIMate(this, 1));
-        tasks.addTask(2, new WarnPredatorsGoal());
-        tasks.addTask(4, new EntityAIFollowParent(this, 1.1D));
-        tasks.addTask(5, new ModernLandRandomStrollGoal(this, 1, 60, 7, 7));
-        tasks.addTask(6, new EntityAIWatchClosest(this, EntityPlayer.class, 15));
-        tasks.addTask(7, new EntityAILookIdle(this));
-        // Modern adjusted target chance 15 means about 16 wall ticks, or five legacy selector polls.
-        targetTasks.addTask(
-            1,
-            new EntityAINearestAttackableTarget(this, EntityLivingBase.class, 5, true, false, new IEntitySelector() {
-
-                @Override
-                public boolean isEntityApplicable(Entity entity) {
-                    return entity instanceof EntityLivingBase && getDistanceSqToEntity(entity) <= 256
-                        && RattlesnakeRegistry.isPrey((EntityLivingBase) entity);
-                }
-            }));
-        targetTasks.addTask(3, new EntityAIHurtByTarget(this, false));
-        targetTasks.addTask(4, new ShortDistanceTarget());
     }
 
     @Override
@@ -223,10 +242,7 @@ public class EntityRattlesnake extends EntityAnimal implements IAnimatedEntity, 
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
-        if (onGround && isCurled()) {
-            getNavigator().clearPathEntity();
-            strafe = forward = 0;
-        }
+        if (onGround && isCurled()) strafe = forward = 0;
         super.moveEntityWithHeading(strafe, forward);
     }
 
@@ -350,21 +366,29 @@ public class EntityRattlesnake extends EntityAnimal implements IAnimatedEntity, 
                 || entity instanceof EntityPlayer && !((EntityPlayer) entity).capabilities.disableDamage);
     }
 
-    private final class WarnPredatorsGoal extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code WarnPredatorsGoal}: a player or roadrunner within 5 blocks, looked for one tick in forty,
+     * gets rattled at from a coil while it stays that close and the snake has nothing to attack. As before, not while
+     * in love.
+     */
+    private static final class WarnPredatorsGoal extends ModernGoal<EntityRattlesnake> {
 
         private EntityLivingBase predator;
 
+        WarnPredatorsGoal(String path) {
+            super(path, NAV);
+        }
+
         @Override
-        public boolean shouldExecute() {
-            // Raw modern 1/20 poll at two-tick cadence, translated to the legacy three-tick selector.
-            if (isInLove() || getAttackTarget() != null || rand.nextInt(13) != 0) return false;
+        public boolean canUse() {
+            if (mob.isInLove() || mob.getAttackTarget() != null || random().nextInt(40) != 0) return false;
             @SuppressWarnings("unchecked")
-            List<EntityLivingBase> nearby = worldObj
-                .getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(5, 5, 5));
+            List<EntityLivingBase> nearby = mob.worldObj
+                .getEntitiesWithinAABB(EntityLivingBase.class, mob.boundingBox.expand(5, 5, 5));
             double closest = Double.MAX_VALUE;
             predator = null;
             for (EntityLivingBase entity : nearby) {
-                double distance = getDistanceSqToEntity(entity);
+                double distance = mob.getDistanceSqToEntity(entity);
                 if (isWarnable(entity) && distance < closest) {
                     predator = entity;
                     closest = distance;
@@ -374,64 +398,56 @@ public class EntityRattlesnake extends EntityAnimal implements IAnimatedEntity, 
         }
 
         @Override
-        public boolean continueExecuting() {
-            return !isInLove() && getAttackTarget() == null
+        public boolean canContinueToUse() {
+            return !mob.isInLove() && mob.getAttackTarget() == null
                 && isWarnable(predator)
-                && getDistanceSqToEntity(predator) < 25;
+                && mob.getDistanceSqToEntity(predator) < 25;
         }
 
         @Override
-        public void updateTask() {
-            setRattling(true);
-            setCurled(true);
-            curlTime = 0;
-            getLookHelper().setLookPositionWithEntity(predator, 30, 30);
+        public void tick() {
+            mob.setRattling(true);
+            mob.setCurled(true);
+            mob.curlTime = 0;
+            lookControl().setLookAt(predator, 30, 30);
         }
 
         @Override
-        public void resetTask() {
+        public void stop() {
             predator = null;
-            setRattling(false);
+            mob.setRattling(false);
         }
     }
 
-    private final class ShortDistanceTarget extends EntityAINearestAttackableTarget {
+    /** Alex's Mobs' {@code ShortDistanceTarget}: strikes at a player who comes within 2 blocks, uncoiling to rattle. */
+    private static final class ShortDistanceTarget
+        extends TargetGoals.NearestAttackable<EntityRattlesnake, EntityPlayer> {
 
-        ShortDistanceTarget() {
-            // Modern NearestAttackableTargetGoal.findTarget uses TargetingConditions, not TargetGoal.canAttack;
-            // its nearbyOnly constructor flag does not impose the legacy precomputed-path requirement.
-            super(EntityRattlesnake.this, EntityPlayer.class, 1, true, false, new IEntitySelector() {
-
-                @Override
-                public boolean isEntityApplicable(Entity entity) {
-                    // Legacy target selection tests an inflated AABB, whereas modern player TargetingConditions
-                    // apply the exact two-block radial range as well.
-                    return getDistanceSqToEntity(entity) <= 4;
-                }
-            });
+        ShortDistanceTarget(String path) {
+            super(path, NAV, EntityPlayer.class, 3, true, true, EntityRattlesnake::isWarnable);
         }
 
         @Override
-        public boolean shouldExecute() {
-            return !isChild() && super.shouldExecute();
+        public boolean canUse() {
+            return !mob.isChild() && super.canUse();
         }
 
         @Override
-        protected double getTargetDistance() {
+        protected double getFollowDistance() {
             return 2;
         }
 
         @Override
-        public void startExecuting() {
-            super.startExecuting();
-            setCurled(false);
-            setRattling(true);
+        public void start() {
+            super.start();
+            mob.setCurled(false);
+            mob.setRattling(true);
         }
 
         @Override
-        public void resetTask() {
-            super.resetTask();
-            setRattling(false);
+        public void stop() {
+            super.stop();
+            mob.setRattling(false);
         }
     }
 }

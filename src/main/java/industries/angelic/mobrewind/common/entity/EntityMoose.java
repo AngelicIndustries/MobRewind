@@ -1,18 +1,12 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIFollowParent;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAIPanic;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.player.EntityPlayer;
@@ -31,17 +25,72 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIHurtByTargetNotBaby;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIPanicBaby;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIWanderRanged;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.FollowParentGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MeleeAttackGoal;
+import industries.angelic.behavioral.compat.modern.goal.TemptGoal;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.moose.MooseRegistry;
-import industries.angelic.mobrewind.common.entity.ai.ModernGroundMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.ModernRandomStrollGoal;
-import industries.angelic.mobrewind.common.entity.ai.SteppingGroundNavigator;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 public class EntityMoose extends EntityAnimal
     implements IAnimatedEntity, IModernBabyGrowthAnimal, IModernKnockbackEntity {
+
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    /**
+     * Alex's Mobs' {@code registerGoals}, line for line on Behavioral, with its foods from {@link MooseRegistry}. As
+     * before, it neither breeds nor follows a tempter while it has a target, and doesn't wander off in love, after a
+     * target, with a jostling partner or while grazing.
+     */
+    public static final Behavior<EntityMoose> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityMoose>targetSelector()
+                    .add(1, "hurtBy", p -> new AnimalAIHurtByTargetNotBaby<>(p, NAV, false))
+                    .build(),
+                ModernGoals.<EntityMoose>goalSelector()
+                    .add(1, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(2, "jostle", JostleGoal::new)
+                    .add(3, "panicBaby", p -> new AnimalAIPanicBaby<>(p, NAV, 1.25D))
+                    .add(4, "melee", p -> new MeleeAttackGoal<>(p, NAV, 1.1D, true))
+                    .add(
+                        5,
+                        "breed",
+                        p -> ModernGoals.onlyWhen(mob -> mob.getAttackTarget() == null, new BreedGoal<>(p, NAV, 1.0D)))
+                    .add(6, "followParent", p -> new FollowParentGoal<>(p, NAV, 1.1D))
+                    .add(
+                        7,
+                        "tempt",
+                        p -> ModernGoals.onlyWhile(
+                            mob -> mob.free() && mob.partner == null,
+                            new TemptGoal<>(p, NAV, 1.1D, MooseRegistry::isFood, false)))
+                    .add(
+                        7,
+                        "wander",
+                        p -> ModernGoals.onlyWhile(
+                            mob -> mob.free() && mob.partner == null && mob.getAnimation() == NO_ANIMATION,
+                            new AnimalAIWanderRanged<>(p, NAV, 120, 1.0D, 14, 7)))
+                    .add(8, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 15.0F))
+                    .add(8, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                ModernGoals.controls()))
+        .walk(WalkProfile.NATURAL)
+        .build();
 
     @Override
     public void knockBack(Entity attacker, float damage, double dx, double dz) {
@@ -68,57 +117,11 @@ public class EntityMoose extends EntityAnimal
     public float jostleProgress, prevJostleProgress, prevJostleAngle;
     private EntityMoose partner;
     private boolean permanentSnow, jostleDirection, forceJostle;
-    private final ModernGroundMoveHelper move;
 
     public EntityMoose(World world) {
         super(world);
         setSize(1.7F, 2.4F);
         stepHeight = 1.1F;
-        move = new ModernGroundMoveHelper(this);
-        ((AccessorEntityLiving) this).mobrewind$setMoveHelper(move);
-        ((AccessorEntityLiving) this).mobrewind$setNavigator(new SteppingGroundNavigator(this, world));
-        tasks.addTask(1, new EntityAISwimming(this));
-        tasks.addTask(2, new JostleGoal());
-        tasks.addTask(3, new EntityAIPanic(this, 1.25) {
-
-            @Override
-            public boolean shouldExecute() {
-                return isChild() && super.shouldExecute();
-            }
-        });
-        tasks.addTask(4, new MeleeGoal());
-        tasks.addTask(5, new EntityAIMate(this, 1) {
-
-            @Override
-            public boolean shouldExecute() {
-                return getAttackTarget() == null && super.shouldExecute();
-            }
-        });
-        EntityAIFollowParent follow = new EntityAIFollowParent(this, 1.1);
-        follow.setMutexBits(1);
-        tasks.addTask(6, follow);
-        tasks.addTask(7, new TemptGoal());
-        tasks.addTask(7, new ModernRandomStrollGoal(this, 1, 120, 14, 7) {
-
-            @Override
-            public boolean shouldExecute() {
-                return free() && partner == null && getAnimation() == NO_ANIMATION && super.shouldExecute();
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return free() && partner == null && getAnimation() == NO_ANIMATION && super.continueExecuting();
-            }
-        });
-        tasks.addTask(8, new EntityAIWatchClosest(this, EntityPlayer.class, 15));
-        tasks.addTask(8, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, false) {
-
-            @Override
-            public boolean shouldExecute() {
-                return !isChild() && super.shouldExecute();
-            }
-        });
     }
 
     @Override
@@ -505,7 +508,6 @@ public class EntityMoose extends EntityAnimal
         forceJostle = false;
         setJostling(false);
         setJostleAngle(0);
-        if (move != null) move.stop();
         if (cooldown) jostleCooldown = 500 + rand.nextInt(2000);
         if (other != null && other.partner == this) {
             other.partner = null;
@@ -513,9 +515,6 @@ public class EntityMoose extends EntityAnimal
             other.forceJostle = false;
             other.setJostling(false);
             other.setJostleAngle(0);
-            other.move.stop();
-            other.getNavigator()
-                .clearPathEntity();
             if (cooldown) other.jostleCooldown = 500 + other.rand.nextInt(2000);
         }
     }
@@ -568,170 +567,111 @@ public class EntityMoose extends EntityAnimal
         return ANIMATIONS;
     }
 
-    private final class MeleeGoal extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code MooseAIJostle}: an antlered adult with nothing else to do and no cooldown left picks the
+     * nearest other within 16 blocks that can jostle, which takes it as its partner too. The two close to 4 to 4.5
+     * blocks apart and, facing each other, circle side to side with antlers locked, shoving now and then, until a
+     * thousand of its ticks pass or one ends up 2 blocks above the other; then they push apart and leave it for 25 to
+     * 125 seconds. It runs every other tick, as modern goals tick.
+     */
+    private static final class JostleGoal extends ModernGoal<EntityMoose> {
 
-        int cooldown, repath;
+        private float angle;
+        private boolean odd;
+        private float strafeForward;
+        private float strafeRight;
+        private boolean strafing;
 
-        MeleeGoal() {
-            setMutexBits(3);
+        JostleGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.TARGET));
         }
 
-        public boolean shouldExecute() {
-            EntityLivingBase t = getAttackTarget();
-            return !isChild() && t != null && t.isEntityAlive();
-        }
-
-        public boolean continueExecuting() {
-            return shouldExecute();
-        }
-
-        public void resetTask() {
-            getNavigator().clearPathEntity();
-        }
-
-        public void updateTask() {
-            EntityLivingBase t = getAttackTarget();
-            getLookHelper().setLookPositionWithEntity(t, 30, getVerticalFaceSpeed());
-            if (--repath <= 0) {
-                getNavigator().tryMoveToEntityLiving(t, 1.1);
-                repath = 4 + rand.nextInt(7);
-            }
-            if (cooldown > 0) cooldown--;
-            if (cooldown == 0 && getDistanceSqToEntity(t) <= width * 2 * width * 2 + t.width && canEntityBeSeen(t)) {
-                attackEntityAsMob(t);
-                cooldown = 20;
-            }
-        }
-    }
-
-    private final class TemptGoal extends EntityAIBase {
-
-        EntityPlayer p;
-        int cooldown;
-
-        TemptGoal() {
-            setMutexBits(3);
-        }
-
-        public boolean shouldExecute() {
-            if (cooldown > 0) {
-                cooldown--;
-                return false;
-            }
-            if (!free() || partner != null) return false;
-            p = worldObj.getClosestPlayerToEntity(EntityMoose.this, 10);
-            return p != null && MooseRegistry.isFood(p.getHeldItem());
-        }
-
-        public boolean continueExecuting() {
-            return p != null && p.isEntityAlive()
-                && free()
-                && partner == null
-                && getDistanceSqToEntity(p) < 100
-                && MooseRegistry.isFood(p.getHeldItem());
-        }
-
-        public void resetTask() {
-            p = null;
-            cooldown = 34;
-            getNavigator().clearPathEntity();
-        }
-
-        public void updateTask() {
-            getLookHelper().setLookPositionWithEntity(p, 30, getVerticalFaceSpeed());
-            if (getDistanceSqToEntity(p) < 6.25) getNavigator().clearPathEntity();
-            else getNavigator().tryMoveToEntityLiving(p, 1.1);
-        }
-    }
-
-    private final class JostleGoal extends EntityAIBase {
-
-        float angle;
-
-        JostleGoal() {
-            setMutexBits(3);
-        }
-
-        public boolean shouldExecute() {
-            if (!canJostle()) return false;
-            if (partner != null) return true;
-            if (!forceJostle && rand.nextInt(30) != 0) return false;
+        @Override
+        public boolean canUse() {
+            if (!mob.canJostle()) return false;
+            if (mob.partner != null) return true;
+            if (!mob.forceJostle && random().nextInt(30) != 0) return false;
             EntityMoose nearest = null;
             double best = 256;
-            for (Object o : worldObj.getEntitiesWithinAABB(EntityMoose.class, boundingBox.expand(16, 16, 16))) {
+            for (Object o : mob.worldObj.getEntitiesWithinAABB(EntityMoose.class, mob.boundingBox.expand(16, 16, 16))) {
                 EntityMoose m = (EntityMoose) o;
-                double d = getDistanceSqToEntity(m);
-                if (m != EntityMoose.this && m.canJostle() && m.partner == null && d < best) {
+                double d = mob.getDistanceSqToEntity(m);
+                if (m != mob && m.canJostle() && m.partner == null && d < best) {
                     nearest = m;
                     best = d;
                 }
             }
-            if (nearest != null) forceJostleWith(nearest);
-            return partner != null;
+            if (nearest != null) mob.forceJostleWith(nearest);
+            return mob.partner != null;
         }
 
-        public boolean continueExecuting() {
-            return canJostle() && partner != null && partner.canJostle() && getDistanceSqToEntity(partner) < 1024;
+        @Override
+        public boolean canContinueToUse() {
+            return mob.canJostle() && mob.partner != null
+                && mob.partner.canJostle()
+                && mob.getDistanceSqToEntity(mob.partner) < 1024;
         }
 
-        public void startExecuting() {
-            jostleTimer = 0;
+        @Override
+        public void start() {
+            mob.jostleTimer = 0;
             angle = 0;
-            forceJostle = false;
-            jostleDirection = rand.nextBoolean();
-            if (partner != null) partner.jostleDirection = jostleDirection;
+            strafing = false;
+            mob.forceJostle = false;
+            mob.jostleDirection = random().nextBoolean();
+            if (mob.partner != null) mob.partner.jostleDirection = mob.jostleDirection;
         }
 
-        public void resetTask() {
-            endJostle(false);
-            getNavigator().clearPathEntity();
+        @Override
+        public void stop() {
+            mob.endJostle(false);
+            navigation().stop();
         }
 
-        public void updateTask() {
-            if ((ticksExisted & 1) == 0) return;
-            EntityMoose other = partner;
+        @Override
+        public void tick() {
+            EntityMoose other = mob.partner;
             if (other == null) return;
-            double dx = posX - other.posX, dz = posZ - other.posZ, d = Math.sqrt(dx * dx + dz * dz);
-            if (d <= 4.5) {
-                faceEntity(other, 30, 30);
-                renderYawOffset = rotationYawHead = rotationYaw;
-            }
-            setJostling(d <= 4.5);
+            odd = !odd;
+            if (!odd) return;
+            count(other);
+            // A modern strafe lasts a tick and modern goals tick every other one, so it strafes every other tick.
+            if (strafing) moveControl().strafe(strafeForward, strafeRight, other);
+        }
+
+        private void count(EntityMoose other) {
+            double dx = mob.posX - other.posX, dz = mob.posZ - other.posZ, d = Math.sqrt(dx * dx + dz * dz);
+            mob.setJostling(d <= 4.5);
+            strafing = d <= 4.5;
             if (d < 4) {
-                getNavigator().clearPathEntity();
-                move.strafe(-.5F, 0);
+                navigation().stop();
+                strafeForward = -.5F;
+                strafeRight = 0;
             } else if (d > 4.5) {
-                // Avoid selecting a sideways grid node each time a small shove crosses the contact band.
-                if (d < 6 && canEntityBeSeen(other)
-                    && worldObj
-                        .getCollidingBoundingBoxes(
-                            EntityMoose.this,
-                            boundingBox.addCoord(-dx / d * (d - 4.25), 0, -dz / d * (d - 4.25)))
-                        .isEmpty()) {
-                    getNavigator().clearPathEntity();
-                    move.setMoveTo(posX - dx / d * (d - 4.25), posY, posZ - dz / d * (d - 4.25), 1);
-                } else getNavigator().tryMoveToEntityLiving(other, 1);
+                navigation().moveTo(other, 1.0D);
             } else {
-                getNavigator().clearPathEntity();
-                if (jostleDirection) {
+                navigation().stop();
+                strafeForward = 0;
+                if (mob.jostleDirection) {
                     angle = Math.min(30, angle + 1);
-                    move.strafe(0, -.2F);
+                    strafeRight = -.2F;
                 } else {
                     angle = Math.max(-30, angle - 1);
-                    move.strafe(0, .2F);
+                    strafeRight = .2F;
                 }
-                if (rand.nextInt(55) == 0 && onGround) pushFrom(other, .2F);
-                if (rand.nextInt(25) == 0 && onGround)
-                    playSound("mobrewind:moose_jostle", getSoundPitch(), getSoundVolume());
-                setJostleAngle(angle);
-                if (jostleTimer % 60 == 0 || rand.nextInt(80) == 0)
-                    other.jostleDirection = jostleDirection = !jostleDirection;
-                jostleTimer++;
+                if (random().nextInt(55) == 0 && mob.onGround) mob.pushFrom(other, .2F);
+                if (random().nextInt(25) == 0 && mob.onGround)
+                    mob.playSound("mobrewind:moose_jostle", mob.getSoundPitch(), mob.getSoundVolume());
+                mob.setJostleAngle(angle);
+                if (mob.jostleTimer % 60 == 0 || random().nextInt(80) == 0)
+                    other.jostleDirection = mob.jostleDirection = !mob.jostleDirection;
+                mob.jostleTimer++;
                 other.jostleTimer++;
-                if (jostleTimer > 1000 || Math.abs(posY - other.posY) > 2) {
-                    pushFrom(other, .9F);
-                    other.pushFrom(EntityMoose.this, .9F);
-                    endJostle(true);
+                if (mob.jostleTimer > 1000 || Math.abs(mob.posY - other.posY) > 2) {
+                    mob.pushFrom(other, .9F);
+                    other.pushFrom(mob, .9F);
+                    mob.endJostle(true);
                 }
             }
         }

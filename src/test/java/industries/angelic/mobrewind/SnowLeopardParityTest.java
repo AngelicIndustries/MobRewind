@@ -9,7 +9,6 @@ import java.security.MessageDigest;
 import org.junit.Test;
 
 import industries.angelic.mobrewind.client.model.ModelSnowLeopard;
-import industries.angelic.mobrewind.common.entity.ai.SnowLeopardMoveHelper;
 
 public class SnowLeopardParityTest {
 
@@ -43,19 +42,5 @@ public class SnowLeopardParityTest {
         int count = 0;
         for (Object part : m.getAllParts()) count++;
         assertEquals(13, count);
-    }
-
-    @Test
-    public void boundedIntent() {
-        assertEquals(37, SnowLeopardMoveHelper.intentYaw(37, 0, 0), 0);
-        for (int deg = -720; deg <= 720; deg++) {
-            float yaw = deg;
-            for (int i = 0; i < 40; i++) {
-                float next = SnowLeopardMoveHelper.intentYaw(yaw, 1, 0);
-                assertTrue(Math.abs(next - yaw) <= 12.001);
-                yaw = next;
-            }
-            assertEquals(0, net.minecraft.util.MathHelper.wrapAngleTo180_float(yaw + 90), .001);
-        }
     }
 }

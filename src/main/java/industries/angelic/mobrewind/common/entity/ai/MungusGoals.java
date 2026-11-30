@@ -1,98 +1,39 @@
 /* Derived from Alex's Mobs. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity.ai;
 
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.RandomPositionGenerator;
+import java.util.EnumSet;
+
 import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.common.entity.EntityMungus;
 
-/** One movement selector prevents feeding, courting and beam goals from writing competing paths. */
+/** The mungus's own goals on Behavioral: taking mushrooms off the ground and beaming them into the soil. */
 public final class MungusGoals {
 
-    private abstract static class Move extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code CreatureAITargetItems} for the mungus: a mushroom it can carry, within 10 blocks, looked for
+     * every half second, which it walks to and takes. Taking it is one transaction with its event, so the goal leaves
+     * it to the mungus rather than taking from the stack itself.
+     */
+    public static final class Food extends ModernGoal<EntityMungus> {
 
-        final EntityMungus mob;
+        private EntityItem item;
+        private int search;
 
-        Move(EntityMungus mob) {
-            this.mob = mob;
-            setMutexBits(3);
+        public Food(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public void resetTask() {
-            mob.stopMoving();
-        }
-
-        @Override
-        public void startExecuting() {
-            mob.setBeamTarget(null);
-        }
-    }
-
-    public static final class Tempt extends Move {
-
-        EntityPlayer player;
-        int delay;
-
-        public Tempt(EntityMungus mob) {
-            super(mob);
-        }
-
-        private boolean valid(EntityPlayer p) {
-            return p != null && p.isEntityAlive()
-                && (mob.isBreedingItem(p.getHeldItem()) || mob.accepts(p.getHeldItem()));
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (delay > 0) {
-                delay--;
-                return false;
-            }
-            if (!mob.available()) return false;
-            player = mob.worldObj.getClosestPlayerToEntity(mob, 10);
-            return valid(player);
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return mob.available() && valid(player) && mob.getDistanceSqToEntity(player) < 100;
-        }
-
-        @Override
-        public void updateTask() {
-            mob.getLookHelper()
-                .setLookPositionWithEntity(player, 30, 30);
-            if (mob.getDistanceSqToEntity(player) < 6.25) mob.stopMoving();
-            else mob.getNavigator()
-                .tryMoveToEntityLiving(player, 1);
-        }
-
-        @Override
-        public void resetTask() {
-            super.resetTask();
-            player = null;
-            delay = 0;
-        }
-    }
-
-    public static final class Food extends Move {
-
-        EntityItem item;
-        int search, repath;
-
-        public Food(EntityMungus mob) {
-            super(mob);
-        }
-
-        @Override
-        public boolean shouldExecute() {
+        public boolean canUse() {
             if (!mob.available() || mob.getMushroomCount() >= 5 || ++search % 10 != 0) return false;
             item = null;
             double best = 100;
@@ -108,7 +49,7 @@ public final class MungusGoals {
         }
 
         @Override
-        public boolean continueExecuting() {
+        public boolean canContinueToUse() {
             return mob.available() && item != null
                 && !item.isDead
                 && mob.accepts(item.getEntityItem())
@@ -116,38 +57,45 @@ public final class MungusGoals {
         }
 
         @Override
-        public void updateTask() {
-            mob.getLookHelper()
-                .setLookPositionWithEntity(item, 30, 30);
-            if (repath++ % 10 == 0) mob.getNavigator()
-                .tryMoveToXYZ(item.posX, item.posY, item.posZ, 1);
+        public void start() {
+            mob.setBeamTarget(null);
+        }
+
+        @Override
+        public void tick() {
+            lookControl().setLookAt(item, 30, 30);
+            navigation().moveTo(item.posX, item.posY, item.posZ, 1.0D);
             mob.takeFood(item);
         }
 
         @Override
-        public void resetTask() {
-            super.resetTask();
+        public void stop() {
+            navigation().stop();
             item = null;
         }
     }
 
-    public static final class Grow extends Move {
+    /**
+     * Alex's Mobs' {@code AITargetMushrooms}: with mushrooms to spare, every 3.5 to 11 seconds it looks for a block of
+     * its kind of mushroom up to 20 blocks across and goes to where it can see it, then holds still and beams at it.
+     */
+    public static final class Grow extends ModernGoal<EntityMungus> {
 
-        private int delay = 70, repath;
+        private int delay = 70;
         private ChunkCoordinates target;
 
-        public Grow(EntityMungus mob) {
-            super(mob);
+        public Grow(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public boolean shouldExecute() {
+        public boolean canUse() {
             if (!mob.available() || mob.getBeamCounter() < 0
                 || mob.getMushroomCount() == 0
                 || mob.getMushroom() == null) return false;
             if (--delay > 0) return false;
-            delay = 70 + mob.getRNG()
-                .nextInt(150);
+            delay = 70 + random().nextInt(150);
             int x = MathHelper.floor_double(mob.posX), y = MathHelper.floor_double(mob.posY),
                 z = MathHelper.floor_double(mob.posZ);
             for (int dy = -6; dy <= 4; dy++)
@@ -164,7 +112,7 @@ public final class MungusGoals {
         }
 
         @Override
-        public boolean continueExecuting() {
+        public boolean canContinueToUse() {
             return mob.available() && mob.getBeamCounter() >= 0
                 && target != null
                 && mob.getMushroomCount() > 0
@@ -176,52 +124,27 @@ public final class MungusGoals {
         }
 
         @Override
-        public void updateTask() {
+        public void start() {
+            mob.setBeamTarget(null);
+        }
+
+        @Override
+        public void tick() {
             if (visible(mob, target)) {
-                mob.stopMoving();
+                navigation().stop();
                 mob.setBeamTarget(target);
+                lookControl().setLookAt(target.posX + .5, target.posY + .15, target.posZ + .5, 90, 90);
             } else {
                 mob.setBeamTarget(null);
-                if (repath++ % 10 == 0) mob.getNavigator()
-                    .tryMoveToXYZ(target.posX, target.posY, target.posZ, 1);
+                navigation().moveTo(target.posX, target.posY, target.posZ, 1.0D);
             }
         }
 
         @Override
-        public void resetTask() {
-            super.resetTask();
+        public void stop() {
+            navigation().stop();
             target = null;
             mob.setBeamTarget(null);
-        }
-    }
-
-    public static final class Wander extends Move {
-
-        Vec3 target;
-
-        public Wander(EntityMungus mob) {
-            super(mob);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (!mob.available() || mob.getRNG()
-                .nextInt(60) != 0) return false;
-            target = RandomPositionGenerator.findRandomTarget(mob, 14, 7);
-            return target != null;
-        }
-
-        @Override
-        public void startExecuting() {
-            super.startExecuting();
-            mob.getNavigator()
-                .tryMoveToXYZ(target.xCoord, target.yCoord, target.zCoord, 1);
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return mob.available() && !mob.getNavigator()
-                .noPath();
         }
     }
 

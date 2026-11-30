@@ -8,12 +8,6 @@ import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIFollowParent;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAIPanic;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
@@ -27,23 +21,78 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.IShearable;
 import net.minecraftforge.common.MinecraftForge;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIWanderRanged;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.FollowParentGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.PanicGoal;
+import industries.angelic.behavioral.compat.modern.goal.TemptGoal;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.mungus.MungusChangeEvent;
 import industries.angelic.mobrewind.api.mungus.MungusRegistry;
-import industries.angelic.mobrewind.common.entity.ai.ModernGroundMoveHelper;
 import industries.angelic.mobrewind.common.entity.ai.MungusGoals;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Passive mushroom carrier. Inventory and terrain changes run only on the authoritative server. */
 public final class EntityMungus extends EntityAnimal
     implements IShearable, IModernBabyGrowthAnimal, IModernKnockbackEntity {
 
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    /**
+     * Alex's Mobs' {@code registerGoals}, line for line on Behavioral, with its mushrooms from {@link MungusRegistry}.
+     * As before, it tempts, forages, beams and wanders only while it isn't in love, reverting or under attack, and it
+     * holds still while it reverts. It has no bunfungus to alert.
+     */
+    public static final Behavior<EntityMungus> BEHAVIOR = Behavior.builder(
+        Nodes.parallel(
+            "ai",
+            ModernGoals.<EntityMungus>targetSelector()
+                .add(1, "targetItems", p -> new MungusGoals.Food(p, NAV))
+                .build(),
+            ModernGoals.<EntityMungus>goalSelector()
+                .add(0, "breed", p -> new BreedGoal<>(p, NAV, 1.0D))
+                .add(1, "float", p -> new FloatGoal<>(p, NAV))
+                .add(2, "panic", p -> new PanicGoal<>(p, NAV, 1.25D))
+                .add(
+                    3,
+                    "tempt",
+                    p -> ModernGoals.onlyWhile(
+                        EntityMungus::available,
+                        new TemptGoal<EntityMungus>(p, NAV, 1.0D, item -> false, false) {
+
+                            /**
+                             * Alex's Mobs' {@code MungusAITemptMushroom}: its breeding food or a mushroom it can carry.
+                             */
+                            @Override
+                            protected boolean shouldFollow(EntityPlayer candidate) {
+                                ItemStack held = candidate.getHeldItem();
+                                return held != null && (mob.isBreedingItem(held) || mob.accepts(held));
+                            }
+                        }))
+                .add(5, "growMushrooms", p -> new MungusGoals.Grow(p, NAV))
+                .add(6, "followParent", p -> new FollowParentGoal<>(p, NAV, 1.1D))
+                .add(
+                    7,
+                    "wander",
+                    p -> ModernGoals
+                        .onlyWhile(EntityMungus::available, new AnimalAIWanderRanged<>(p, NAV, 60, 1.0D, 14, 7)))
+                .add(8, "lookAt", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityLivingBase.class, 15.0F))
+                .add(8, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                .build(),
+            ModernGoals.controls(EntityMungus::isReverting)))
+        .walk(WalkProfile.NATURAL)
+        .build();
+
     private static final int COUNT = 20, BLOCK = 21, META = 22, FLAGS = 23, BEAM_X = 24, BEAM_Y = 25, BEAM_Z = 26,
         SWELL = 27;
-    private final ModernGroundMoveHelper controller;
     public float swellProgress, prevSwellProgress;
     private int beamCounter, eggTime, suppression;
     private boolean transaction, exploded, potatoEscrow;
@@ -52,20 +101,6 @@ public final class EntityMungus extends EntityAnimal
         super(world);
         setSize(.75F, 1.45F);
         eggTime = 24000 + rand.nextInt(24000);
-        controller = new ModernGroundMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(controller);
-        ((AccessorEntityAITasks) (Object) tasks).mobrewind$setTickRate(2);
-        getNavigator().setAvoidsWater(true);
-        tasks.addTask(0, new EntityAIMate(this, 1));
-        tasks.addTask(1, new EntityAISwimming(this));
-        tasks.addTask(2, new EntityAIPanic(this, 1.25));
-        tasks.addTask(3, new MungusGoals.Tempt(this));
-        tasks.addTask(4, new MungusGoals.Food(this));
-        tasks.addTask(5, new MungusGoals.Grow(this));
-        tasks.addTask(6, new EntityAIFollowParent(this, 1.1));
-        tasks.addTask(7, new MungusGoals.Wander(this));
-        tasks.addTask(8, new EntityAIWatchClosest(this, EntityLivingBase.class, 15));
-        tasks.addTask(8, new EntityAILookIdle(this));
     }
 
     @Override
@@ -217,11 +252,6 @@ public final class EntityMungus extends EntityAnimal
 
     public boolean fullyWarped() {
         return getMushroomCount() == 5 && getMushroom() != null && getMushroom().warped;
-    }
-
-    public void stopMoving() {
-        getNavigator().clearPathEntity();
-        controller.stop();
     }
 
     public boolean available() {
@@ -390,7 +420,6 @@ public final class EntityMungus extends EntityAnimal
         }
         if (suppression > 0) suppression--;
         if (isReverting()) {
-            stopMoving();
             setBeamTarget(null);
             if (MobConfig.mungusBiomeTransformationType != 2) {
                 setReverting(false);
@@ -413,7 +442,6 @@ public final class EntityMungus extends EntityAnimal
                 || !m.matches(worldObj, p.posX, p.posY, p.posZ)) {
                 setBeamTarget(null);
             } else {
-                getLookHelper().setLookPosition(p.posX + .5, p.posY + .15, p.posZ + .5, 90, 90);
                 if (beamCounter % 20 == 0) playSound("mobrewind:mungus_laser_loop", 1, 1);
                 if (++beamCounter > 200) {
                     if (!transaction) {

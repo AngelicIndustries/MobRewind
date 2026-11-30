@@ -36,10 +36,17 @@ import com.mojang.authlib.GameProfile;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import industries.angelic.behavioral.compat.alexsmobs.goal.CreatureAITargetItems;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.snowleopard.SnowLeopardOfferingEvent;
 import industries.angelic.mobrewind.api.snowleopard.SnowLeopardRegistry;
-import industries.angelic.mobrewind.common.entity.ai.SnowLeopardGoals;
+import industries.angelic.mobrewind.common.entity.ai.SnowLeopardAIMelee;
 import industries.angelic.mobrewind.common.item.ModItems;
 
 /** Production-method checks followed by actual ticking AI in a leased, isolated arena. */
@@ -434,7 +441,19 @@ public final class SnowLeopardQaCommand extends CommandBase {
         stepper.getNavigator()
             .tryMoveToXYZ(x - 5.5, 182, z + 25.5, 1);
         hunter = cat(-17, -12, true);
-        hunter.tasks.addTask(3, new SnowLeopardGoals.Melee(hunter));
+        // Only its melee, on Behavioral as its own brain runs it.
+        Hosts.setNoAI(hunter, false);
+        Hosts.drive(
+            hunter,
+            Behavior.builder(
+                Nodes.parallel(
+                    "ai",
+                    ModernGoals.<EntitySnowLeopard>goalSelector()
+                        .add(3, "melee", p -> new SnowLeopardAIMelee(p, NavProfile.MODERN_WALKER))
+                        .build(),
+                    ModernGoals.controls(EntitySnowLeopard::isResting)))
+                .walk(WalkProfile.NATURAL)
+                .build());
         prey = cow(-5, -12);
         prey.getEntityAttribute(SharedMonsterAttributes.maxHealth)
             .setBaseValue(200);
@@ -444,7 +463,24 @@ public final class SnowLeopardQaCommand extends CommandBase {
             .setSeed(23);
         lastYaw = hunter.rotationYaw;
         food = cat(-18, 15, true);
-        food.tasks.addTask(7, new SnowLeopardGoals.Food(food));
+        // Only its going for meat.
+        Hosts.setNoAI(food, false);
+        Hosts.drive(
+            food,
+            Behavior.builder(
+                Nodes.parallel(
+                    "ai",
+                    ModernGoals.<EntitySnowLeopard>targetSelector()
+                        .add(
+                            3,
+                            "targetItems",
+                            p -> ModernGoals.onlyWhen(
+                                EntitySnowLeopard::wantsFood,
+                                new CreatureAITargetItems<>(p, NavProfile.MODERN_WALKER, false, 30)))
+                        .build(),
+                    ModernGoals.controls(EntitySnowLeopard::isResting)))
+                .walk(WalkProfile.NATURAL)
+                .build());
         food.setHealth(1);
         meal = item(new ItemStack(Items.beef, 2), -12, 15);
         meal.ticksExisted = 40;

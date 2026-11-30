@@ -5,14 +5,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIFollowParent;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
-import net.minecraft.entity.ai.EntityAIPanic;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
@@ -28,19 +20,82 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.alexsmobs.TargetsDroppedItems;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIHurtByTargetNotBaby;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIPanicBaby;
+import industries.angelic.behavioral.compat.alexsmobs.goal.CreatureAITargetItems;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.FollowParentGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.RandomStrollGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.snowleopard.SnowLeopardOfferingEvent;
 import industries.angelic.mobrewind.api.snowleopard.SnowLeopardRegistry;
-import industries.angelic.mobrewind.common.entity.ai.ModernRandomStrollGoal;
-import industries.angelic.mobrewind.common.entity.ai.SnowLeopardGoals;
-import industries.angelic.mobrewind.common.entity.ai.SnowLeopardMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.SteppingGroundNavigator;
+import industries.angelic.mobrewind.common.entity.ai.SnowLeopardAIMelee;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Wild cold-climate predator with protected claw/pounce transactions and exclusive movement ownership. */
-public final class EntitySnowLeopard extends EntityAnimal implements IAnimatedEntity, IModernBabyGrowthAnimal {
+public final class EntitySnowLeopard extends EntityAnimal
+    implements IAnimatedEntity, IModernBabyGrowthAnimal, TargetsDroppedItems {
+
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    /**
+     * Alex's Mobs' {@code registerGoals}, line for line on Behavioral, with its prey and meat from
+     * {@link SnowLeopardRegistry}. As before, it hunts neither as a cub nor in love, goes for meat only when it has
+     * nothing else on its mind and doesn't wander off while resting, in love or after a target. It holds still while
+     * it sits or sleeps, as its original's {@code travel} has it.
+     */
+    public static final Behavior<EntitySnowLeopard> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntitySnowLeopard>targetSelector()
+                    .add(1, "hurtBy", p -> new AnimalAIHurtByTargetNotBaby<>(p, NAV, false))
+                    .add(
+                        2,
+                        "prey",
+                        p -> ModernGoals.onlyWhen(
+                            mob -> !mob.isChild() && !mob.isInLove(),
+                            new TargetGoals.NearestAttackable<>(
+                                p,
+                                NAV,
+                                EntityLivingBase.class,
+                                10,
+                                false,
+                                true,
+                                SnowLeopardRegistry::isPrey)))
+                    .add(
+                        3,
+                        "targetItems",
+                        p -> ModernGoals
+                            .onlyWhen(EntitySnowLeopard::wantsFood, new CreatureAITargetItems<>(p, NAV, false, 30)))
+                    .build(),
+                ModernGoals.<EntitySnowLeopard>goalSelector()
+                    .add(1, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(2, "panicBaby", p -> new AnimalAIPanicBaby<>(p, NAV, 1.25D))
+                    .add(3, "melee", p -> new SnowLeopardAIMelee(p, NAV))
+                    .add(5, "breed", p -> new BreedGoal<>(p, NAV, 1.0D))
+                    .add(6, "followParent", p -> new FollowParentGoal<>(p, NAV, 1.1D))
+                    .add(
+                        7,
+                        "stroll",
+                        p -> ModernGoals.onlyWhile(
+                            mob -> !mob.isResting() && !mob.isInLove() && mob.getAttackTarget() == null,
+                            new RandomStrollGoal<>(p, NAV, 1.0D, 70)))
+                    .add(8, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 15.0F))
+                    .add(8, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                ModernGoals.controls(EntitySnowLeopard::isResting)))
+        .walk(WalkProfile.NATURAL)
+        .build();
 
     public static final Animation ANIMATION_ATTACK_R = Animation.create(13), ANIMATION_ATTACK_L = Animation.create(13);
     private Animation animation = NO_ANIMATION;
@@ -49,66 +104,14 @@ public final class EntitySnowLeopard extends EntityAnimal implements IAnimatedEn
     private static final int SIT = 20, SLEEP = 21, SNEAK = 22, TACKLE = 23;
     public float prevSitProgress, sitProgress, prevSleepProgress, sleepProgress, prevSneakProgress, sneakProgress,
         prevTackleProgress, tackleProgress;
-    private int sittingTime, maxSitTime = 75, leapTicks;
-    private boolean slowed, foodGoalActive;
-    private EntityLivingBase leapVictim;
-    private boolean leapHit;
-    private final SnowLeopardMoveHelper controller;
+    private int sittingTime, maxSitTime = 75;
+    private boolean slowed;
 
     public EntitySnowLeopard(World w) {
         super(w);
         setSize(1.2F, 1.3F);
         setScale(1);
         stepHeight = 2;
-        controller = new SnowLeopardMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(controller);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new SteppingGroundNavigator(this, w));
-        ((AccessorEntityAITasks) (Object) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) (Object) targetTasks).mobrewind$setTickRate(2);
-        tasks.addTask(1, new EntityAISwimming(this));
-        tasks.addTask(2, new EntityAIPanic(this, 1.25) {
-
-            @Override
-            public boolean shouldExecute() {
-                return isChild() && super.shouldExecute();
-            }
-        });
-        tasks.addTask(3, new SnowLeopardGoals.Melee(this));
-        tasks.addTask(5, new EntityAIMate(this, 1));
-        tasks.addTask(6, new EntityAIFollowParent(this, 1.1));
-        tasks.addTask(7, new SnowLeopardGoals.Food(this));
-        tasks.addTask(8, new ModernRandomStrollGoal(this, 1, 70, 10, 7) {
-
-            @Override
-            public boolean shouldExecute() {
-                return !isResting() && !isInLove() && getAttackTarget() == null && super.shouldExecute();
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return !isResting() && !isInLove() && getAttackTarget() == null && super.continueExecuting();
-            }
-        });
-        tasks.addTask(9, new EntityAIWatchClosest(this, EntityPlayer.class, 15));
-        tasks.addTask(9, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, false) {
-
-            @Override
-            public boolean shouldExecute() {
-                return !isChild() && super.shouldExecute();
-            }
-        });
-        targetTasks.addTask(
-            2,
-            new EntityAINearestAttackableTarget(
-                this,
-                EntityLivingBase.class,
-                5,
-                false,
-                true,
-                e -> !isChild() && !isInLove()
-                    && e instanceof EntityLivingBase
-                    && SnowLeopardRegistry.isPrey((EntityLivingBase) e)));
     }
 
     @Override
@@ -148,7 +151,6 @@ public final class EntitySnowLeopard extends EntityAnimal implements IAnimatedEn
 
     public void setSitting(boolean v) {
         dataWatcher.updateObject(SIT, (byte) (v ? 1 : 0));
-        if (v) stopMoving();
     }
 
     public boolean isSleeping() {
@@ -157,7 +159,6 @@ public final class EntitySnowLeopard extends EntityAnimal implements IAnimatedEn
 
     public void setSleeping(boolean v) {
         dataWatcher.updateObject(SLEEP, (byte) (v ? 1 : 0));
-        if (v) stopMoving();
     }
 
     public boolean isSLSneaking() {
@@ -180,13 +181,9 @@ public final class EntitySnowLeopard extends EntityAnimal implements IAnimatedEn
         return isSitting() || isSleeping();
     }
 
+    /** Whether it is in the air on a leap at its prey. */
     public boolean isLeaping() {
-        return leapTicks > 0;
-    }
-
-    public void setFoodGoalActive(boolean v) {
-        foodGoalActive = v;
-        if (v) wake();
+        return isTackling();
     }
 
     public boolean wantsFood() {
@@ -201,11 +198,6 @@ public final class EntitySnowLeopard extends EntityAnimal implements IAnimatedEn
         setSitting(false);
         setSleeping(false);
         sittingTime = 0;
-    }
-
-    public void stopMoving() {
-        if (controller != null) controller.stop();
-        getNavigator().clearPathEntity();
     }
 
     @Override
@@ -229,18 +221,13 @@ public final class EntitySnowLeopard extends EntityAnimal implements IAnimatedEn
                 setAttackTarget(null);
                 endLeap();
                 setSlSneaking(false);
-                stopMoving();
             }
-            if (isResting() && (++sittingTime > maxSitTime || getAttackTarget() != null
-                || isInLove()
-                || isInWater()
-                || foodGoalActive)) {
+            if (isResting() && (++sittingTime > maxSitTime || getAttackTarget() != null || isInLove() || isInWater())) {
                 wake();
                 maxSitTime = 100 + rand.nextInt(50);
             }
             if (getAttackTarget() == null && !isInLove()
-                && !foodGoalActive
-                && getNavigator().noPath()
+                && moveForward == 0
                 && motionX * motionX + motionY * motionY + motionZ * motionZ < .03
                 && animation == NO_ANIMATION
                 && !isResting()
@@ -259,19 +246,6 @@ public final class EntitySnowLeopard extends EntityAnimal implements IAnimatedEn
                 EntityLivingBase victim = clawVictim;
                 clawVictim = null;
                 strike(victim, false);
-            }
-            if (leapTicks > 0) {
-                leapTicks--;
-                if (leapVictim == null || !leapVictim.isEntityAlive() || getAttackTarget() != leapVictim) {
-                    endLeap();
-                } else {
-                    rotationYaw = SnowLeopardMoveHelper
-                        .intentYaw(rotationYaw, leapVictim.posX - posX, leapVictim.posZ - posZ);
-                    renderYawOffset = rotationYaw;
-                    setTackling(!onGround);
-                    if (!leapHit && getDistanceSqToEntity(leapVictim) < 9 && strike(leapVictim, true)) leapHit = true;
-                    if (leapTicks == 0 || onGround && leapTicks <= 37) endLeap();
-                }
             }
             if (MobRewind.isDebugMode() && hasCustomNameTag()
                 && getCustomNameTag().startsWith("SnowLeopardTrace")
@@ -360,40 +334,61 @@ public final class EntitySnowLeopard extends EntityAnimal implements IAnimatedEn
             .isEmpty();
     }
 
-    public boolean beginLeap(EntityLivingBase v) {
+    /**
+     * The motion of a leap at {@code v}, as Alex's Mobs works it out: 0.9 toward it, plus four fifths of the motion it
+     * has, and 0.6 up; null when it can't leap at it.
+     */
+    public double[] leapToward(EntityLivingBase v) {
         if (worldObj.isRemote || !onGround
             || isChild()
             || isResting()
             || v == null
             || !v.isEntityAlive()
             || getAttackTarget() != v
-            || !canEntityBeSeen(v)) return false;
+            || !canEntityBeSeen(v)) return null;
         double dx = v.posX - posX, dz = v.posZ - posZ, d = Math.sqrt(dx * dx + dz * dz);
-        if (d < 1E-4) return false;
-        stopMoving();
+        if (d < 1E-4) return null;
+        trace("LEAP");
+        return new double[] { dx / d * .9 + motionX * .8, motionY * .8 + .6, dz / d * .9 + motionZ * .8 };
+    }
+
+    /** Leaps at {@code v} at once, for checks; its melee goal leaps through its motor. */
+    public boolean beginLeap(EntityLivingBase v) {
+        double[] leap = leapToward(v);
+        if (leap == null) return false;
         setSlSneaking(false);
-        motionX = dx / d * .9 + motionX * .8;
-        motionZ = dz / d * .9 + motionZ * .8;
-        motionY = .6F;
-        leapTicks = 40;
-        leapVictim = v;
-        leapHit = false;
+        motionX = leap[0];
+        motionY = leap[1];
+        motionZ = leap[2];
         setTackling(true);
         isAirBorne = true;
         velocityChanged = true;
-        trace("LEAP");
         return true;
     }
 
+    /** Whether a claw at {@code v} would land now. */
+    public boolean inClawReach(EntityLivingBase v) {
+        return validContact(v, false);
+    }
+
+    /** The landing blow of a leap: two and a half times its damage. */
+    public boolean pounce(EntityLivingBase v) {
+        return strike(v, true);
+    }
+
     public void endLeap() {
-        leapTicks = 0;
-        leapVictim = null;
-        leapHit = false;
         setTackling(false);
     }
 
+    @Override
     public boolean canTargetItem(ItemStack s) {
         return SnowLeopardRegistry.isMeat(s);
+    }
+
+    /** Spotting meat gets it up from a rest, as before. */
+    @Override
+    public void onFindTarget(EntityItem item) {
+        wake();
     }
 
     private boolean validMeal(EntityItem e) {
@@ -408,7 +403,12 @@ public final class EntitySnowLeopard extends EntityAnimal implements IAnimatedEn
                 Vec3.createVectorHelper(e.posX, e.posY + .1, e.posZ)) == null;
     }
 
-    public boolean consumeOffering(EntityItem e) {
+    /**
+     * The meal can still be refused by its event or changed by it; the goal then leaves it where it lies. A container
+     * the meal leaves is dropped here, before the goal takes the meal, and taken back if the drop changed it.
+     */
+    @Override
+    public boolean mayTakeItem(EntityItem e) {
         if (worldObj.isRemote || !validMeal(e)) return false;
         ItemStack original = e.getEntityItem(), snapshot = original.copy();
         if (MinecraftForge.EVENT_BUS.post(new SnowLeopardOfferingEvent(this, e)) || !validMeal(e)
@@ -431,11 +431,24 @@ public final class EntitySnowLeopard extends EntityAnimal implements IAnimatedEn
             if (container != null) container.setDead();
             return false;
         }
-        if (--original.stackSize <= 0) e.setDead();
-        else e.setEntityItemStack(original);
+        return true;
+    }
+
+    /** Eats one of the meal, which the goal then takes from the stack on the ground. */
+    @Override
+    public void onGetItem(EntityItem e) {
         heal(5);
         wake();
         trace("EAT");
+    }
+
+    /** Eats one of a meal at once, as the goal does once it reaches it. */
+    public boolean consumeOffering(EntityItem e) {
+        if (!mayTakeItem(e)) return false;
+        onGetItem(e);
+        ItemStack original = e.getEntityItem();
+        if (--original.stackSize <= 0) e.setDead();
+        else e.setEntityItemStack(original);
         return true;
     }
 
@@ -450,7 +463,7 @@ public final class EntitySnowLeopard extends EntityAnimal implements IAnimatedEn
             limbSwing += limbSwingAmount;
             return;
         }
-        if (isResting() || isLeaping()) {
+        if (isResting()) {
             strafe = forward = 0;
         }
         super.moveEntityWithHeading(strafe, forward);
@@ -523,7 +536,6 @@ public final class EntitySnowLeopard extends EntityAnimal implements IAnimatedEn
         setSlSneaking(false);
         slowed = false;
         getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(.35F);
-        stopMoving();
     }
 
     @Override
@@ -569,7 +581,7 @@ public final class EntitySnowLeopard extends EntityAnimal implements IAnimatedEn
             renderYawOffset,
             getHealth(),
             isSLSneaking(),
-            leapTicks,
+            isLeaping(),
             isTackling(),
             sittingTime,
             maxSitTime,

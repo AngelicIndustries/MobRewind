@@ -6,13 +6,6 @@ import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIFollowParent;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
@@ -29,19 +22,110 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.alexsmobs.HerdPanic;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIHerdPanic;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIWanderRanged;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.FollowParentGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MeleeAttackGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.compat.modern.goal.TemptGoal;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.emu.EmuActionEvent;
 import industries.angelic.mobrewind.api.emu.EmuRegistry;
-import industries.angelic.mobrewind.common.entity.ai.EmuGoals;
-import industries.angelic.mobrewind.common.entity.ai.ModernRandomStrollGoal;
-import industries.angelic.mobrewind.common.entity.ai.SteppingGroundNavigator;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Server-authoritative emu with bounded intent yaw and protected scratch/egg/dodge transactions. */
-public final class EntityEmu extends EntityAnimal implements IAnimatedEntity, IModernBabyGrowthAnimal {
+public final class EntityEmu extends EntityAnimal implements IAnimatedEntity, IModernBabyGrowthAnimal, HerdPanic {
+
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    /**
+     * Alex's Mobs' {@code registerGoals}, line for line on Behavioral, with its foods and enemies from
+     * {@link EmuRegistry}. A hurt emu and its flock panic together for about five seconds; one hit by an attacker it
+     * can see turns on it after a second or two instead, and adults near it join in unless they are panicking. As
+     * before, it doesn't wander off in love or after a target.
+     */
+    public static final Behavior<EntityEmu> BEHAVIOR = Behavior.builder(
+        Nodes.parallel(
+            "ai",
+            ModernGoals.<EntityEmu>targetSelector()
+                .add(1, "hurtBy", p -> new TargetGoals.HurtBy<EntityEmu>(p, NAV, false) {
+
+                    @Override
+                    public void start() {
+                        if (!mob.isChild() && mob.directlyAttacked) super.start();
+                        else alertOthers();
+                    }
+
+                    @Override
+                    protected void alertOther(net.minecraft.entity.EntityCreature other, EntityLivingBase target) {
+                        if (other instanceof EntityEmu && !other.isChild()
+                            && !mob.directlyAttacked
+                            && ((EntityEmu) other).revengeCooldown <= 0) super.alertOther(other, target);
+                    }
+                })
+                .add(
+                    2,
+                    "skeletons",
+                    p -> ModernGoals.onlyWhen(
+                        mob -> MobConfig.emuTargetSkeletons && !mob.isChild(),
+                        new TargetGoals.NearestAttackable<>(
+                            p,
+                            NAV,
+                            EntityLivingBase.class,
+                            10,
+                            false,
+                            false,
+                            EmuRegistry::isSkeleton)))
+                .add(
+                    3,
+                    "pillagers",
+                    p -> ModernGoals.onlyWhen(
+                        mob -> MobConfig.emuTargetSkeletons && !mob.isChild(),
+                        new TargetGoals.NearestAttackable<>(
+                            p,
+                            NAV,
+                            EntityLivingBase.class,
+                            10,
+                            false,
+                            false,
+                            EmuRegistry::isPillager)))
+                .build(),
+            ModernGoals.<EntityEmu>goalSelector()
+                .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                .add(1, "melee", p -> new MeleeAttackGoal<EntityEmu>(p, NAV, 1.3D, true) {
+
+                    @Override
+                    protected double getAttackReachSqr(EntityLivingBase target) {
+                        return super.getAttackReachSqr(target) + 2.5D;
+                    }
+                }.onlyWhile(mob -> mob.revengeCooldown <= 0))
+                .add(2, "herdPanic", p -> new AnimalAIHerdPanic<>(p, NAV, 1.5D))
+                .add(3, "breed", p -> new BreedGoal<>(p, NAV, 1.0D))
+                .add(4, "followParent", p -> new FollowParentGoal<>(p, NAV, 1.1D))
+                .add(4, "tempt", p -> new TemptGoal<>(p, NAV, 1.1D, EmuRegistry::isFood, false))
+                .add(
+                    5,
+                    "wander",
+                    p -> ModernGoals.onlyWhen(
+                        mob -> !mob.isInLove() && mob.getAttackTarget() == null,
+                        new AnimalAIWanderRanged<>(p, NAV, 110, 1.0D, 10, 7)))
+                .add(6, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 15.0F))
+                .add(7, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                .build(),
+            ModernGoals.controls()))
+        .walk(WalkProfile.NATURAL)
+        .build();
 
     public static final Animation ANIMATION_DODGE_LEFT = Animation.create(10),
         ANIMATION_DODGE_RIGHT = Animation.create(10), ANIMATION_PECK_GROUND = Animation.create(25),
@@ -51,7 +135,6 @@ public final class EntityEmu extends EntityAnimal implements IAnimatedEntity, IM
     private boolean directlyAttacked, noAI, laying, dodging;
     public int timeUntilNextEgg;
     private EntityLivingBase scratchVictim;
-    private final EmuGoals.Move movement;
 
     public EntityEmu(World w) {
         super(w);
@@ -59,62 +142,6 @@ public final class EntityEmu extends EntityAnimal implements IAnimatedEntity, IM
         setScale(1);
         stepHeight = 1;
         timeUntilNextEgg = 6000 + rand.nextInt(6000);
-        movement = new EmuGoals.Move(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(movement);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new SteppingGroundNavigator(this, w));
-        ((AccessorEntityAITasks) (Object) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) (Object) targetTasks).mobrewind$setTickRate(2);
-        tasks.addTask(0, new EntityAISwimming(this));
-        tasks.addTask(1, new EmuGoals.Melee(this));
-        tasks.addTask(2, new EmuGoals.Panic(this));
-        tasks.addTask(3, new EntityAIMate(this, 1));
-        tasks.addTask(4, new EntityAIFollowParent(this, 1.1));
-        tasks.addTask(4, new EmuGoals.Tempt(this));
-        tasks.addTask(5, new ModernRandomStrollGoal(this, 1, 110, 10, 7) {
-
-            @Override
-            protected int getExecutionChance() {
-                return 55;
-            }
-
-            @Override
-            public boolean shouldExecute() {
-                return !isNoAI() && !isInLove() && getAttackTarget() == null && super.shouldExecute();
-            }
-        });
-        tasks.addTask(6, new EntityAIWatchClosest(this, EntityPlayer.class, 15));
-        tasks.addTask(7, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, false) {
-
-            @Override
-            public boolean shouldExecute() {
-                return !isChild() && directlyAttacked && !noAI && super.shouldExecute();
-            }
-        });
-        if (MobConfig.emuTargetSkeletons) {
-            targetTasks.addTask(
-                2,
-                new EntityAINearestAttackableTarget(
-                    this,
-                    EntityLivingBase.class,
-                    5,
-                    false,
-                    false,
-                    e -> !isChild() && !noAI
-                        && e instanceof EntityLivingBase
-                        && EmuRegistry.isSkeleton((EntityLivingBase) e)));
-            targetTasks.addTask(
-                3,
-                new EntityAINearestAttackableTarget(
-                    this,
-                    EntityLivingBase.class,
-                    5,
-                    false,
-                    false,
-                    e -> !isChild() && !noAI
-                        && e instanceof EntityLivingBase
-                        && EmuRegistry.isPillager((EntityLivingBase) e)));
-        }
     }
 
     @Override
@@ -137,22 +164,15 @@ public final class EntityEmu extends EntityAnimal implements IAnimatedEntity, IM
         return true;
     }
 
-    @Override
-    protected void updateAITasks() {
-        if (!noAI) super.updateAITasks();
-    }
-
     public boolean isNoAI() {
         return noAI;
     }
 
     public void setNoAI(boolean value) {
         noAI = value;
+        // The brain rests while NoAI holds.
+        Hosts.setNoAI(this, value);
         if (value) {
-            getJumpHelper().doJump();
-            setJumping(false);
-            getNavigator().clearPathEntity();
-            if (movement != null) movement.stop();
             setAttackTarget(null);
             setRevengeTarget(null);
         }
@@ -198,10 +218,6 @@ public final class EntityEmu extends EntityAnimal implements IAnimatedEntity, IM
 
     @Override
     public void onLivingUpdate() {
-        if (!worldObj.isRemote && noAI) {
-            getNavigator().clearPathEntity();
-            movement.stop();
-        }
         super.onLivingUpdate();
         if (!worldObj.isRemote) {
             if (revengeCooldown > 0) revengeCooldown--;
@@ -228,22 +244,24 @@ public final class EntityEmu extends EntityAnimal implements IAnimatedEntity, IM
         AnimationHandler.INSTANCE.updateAnimations(this);
     }
 
+    /** It all but stops while it pecks at the ground or stands puzzled, and wades through lava. */
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
         if (!worldObj.isRemote) {
-            float inputForward = moveForward, inputStrafe = moveStrafing;
-            setAIMoveSpeed(
-                (float) getEntityAttribute(SharedMonsterAttributes.movementSpeed).getAttributeValue()
-                    * (animation == ANIMATION_PECK_GROUND || animation == ANIMATION_PUZZLED ? .15F : 1)
-                    * (handleLavaMovement() ? .2F : 1));
-            moveForward = noAI ? 0 : inputForward;
-            moveStrafing = noAI ? 0 : inputStrafe;
-            if (noAI) {
-                strafe = 0;
-                forward = 0;
-            }
+            float slow = (animation == ANIMATION_PECK_GROUND || animation == ANIMATION_PUZZLED ? .15F : 1)
+                * (handleLavaMovement() ? .2F : 1);
+            strafe *= slow;
+            forward *= slow;
         }
         super.moveEntityWithHeading(strafe, forward);
+    }
+
+    @Override
+    public void onPanic() {}
+
+    @Override
+    public boolean canPanic() {
+        return true;
     }
 
     @Override
@@ -364,7 +382,6 @@ public final class EntityEmu extends EntityAnimal implements IAnimatedEntity, IM
                 dz = 0;
             }
             setAnimation(toLeft ? ANIMATION_DODGE_LEFT : ANIMATION_DODGE_RIGHT);
-            movement.stop();
             AxisAlignedBB sweep = boundingBox.addCoord(dx * .25, .1, dz * .25);
             if (!isCollidedHorizontally && loaded(worldObj, sweep)) moveEntity(dx * .25, .1, dz * .25);
             motionX += dx * .5;

@@ -382,7 +382,8 @@ public final class SealQaCommand extends CommandBase {
             seal.pendingRewardKey()
                 .equals("test:unavailable"),
             "repeat threshold safe");
-        SealPathNavigator nav = (SealPathNavigator) seal.getNavigator();
+        // The seal paths on Behavioral now; the navigator it had stays the platypus's.
+        SealPathNavigator nav = new SealPathNavigator(seal, world);
         check("no_ocean_air_nodes", !nav.clearWater(x, 171, z), "not a leaping Toad");
         check("shore_air_node", nav.clearWater(x + 13, 171, z), "adjacent bank permits exit");
         world.setBlock(x + 22, 171, z, Blocks.lava, 0, 2);

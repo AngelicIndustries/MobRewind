@@ -1,6 +1,7 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -23,18 +24,110 @@ import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraftforge.common.MinecraftForge;
 
+import industries.angelic.behavioral.compat.alexsmobs.HerdPanic;
+import industries.angelic.behavioral.compat.alexsmobs.SemiAquatic;
+import industries.angelic.behavioral.compat.alexsmobs.TargetsDroppedItems;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIFindWater;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIHerdPanic;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAILeaveWater;
+import industries.angelic.behavioral.compat.alexsmobs.goal.CreatureAITargetItems;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.AvoidEntityGoal;
+import industries.angelic.behavioral.compat.modern.goal.BreathAirGoal;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MeleeAttackGoal;
+import industries.angelic.behavioral.compat.modern.goal.RandomSwimmingGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.compat.modern.goal.TemptGoal;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.nav.Either;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.nav.Ground;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.SteerMotor;
+import industries.angelic.behavioral.entity.SwitchMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.seal.SealOfferingEvent;
 import industries.angelic.mobrewind.api.seal.SealRegistry;
-import industries.angelic.mobrewind.common.entity.ai.SealGoals;
-import industries.angelic.mobrewind.common.entity.ai.SealMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.SealPathNavigator;
 import industries.angelic.mobrewind.common.item.SealRewards;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Watchers:20 roll float,21 bask/dig/arctic flags byte,22 variant byte,23 bob int,24 body pitch float. */
-public class EntitySeal extends EntityAnimal implements IModernBabyGrowthAnimal {
+public class EntitySeal extends EntityAnimal
+    implements IModernBabyGrowthAnimal, SemiAquatic, HerdPanic, TargetsDroppedItems {
+
+    /** It walks on land and swims under water, as Alex's Mobs switches between its two navigators. */
+    private static final NavProfile NAV = NavProfile.of(Either.of(Ground.walker(), Free.swimmer()));
+
+    /**
+     * Alex's Mobs' {@code registerGoals}, line for line on Behavioral, with its prey, foods and offerings from
+     * {@link SealRegistry} and its dive for a reward kept as it was. As before, it neither goes after prey, food nor a
+     * tempter, nor swims about, while it panics, is in love, has a target or owes a reward.
+     */
+    public static final Behavior<EntitySeal> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntitySeal>targetSelector()
+                    .add(
+                        1,
+                        "prey",
+                        p -> ModernGoals.onlyWhen(
+                            mob -> mob.available() && !mob.hasPendingReward(),
+                            new TargetGoals.NearestAttackable<>(
+                                p,
+                                NAV,
+                                EntityLivingBase.class,
+                                55,
+                                true,
+                                true,
+                                SealRegistry::isPrey)))
+                    .add(
+                        2,
+                        "targetItems",
+                        p -> ModernGoals.onlyWhen(
+                            mob -> mob.available() && !mob.hasPendingReward(),
+                            new CreatureAITargetItems<>(p, NAV, false)))
+                    .build(),
+                ModernGoals.<EntitySeal>goalSelector()
+                    .add(0, "bask", BaskGoal::new)
+                    .add(1, "breathAir", p -> new BreathAirGoal<>(p, NAV))
+                    .add(2, "breed", p -> new BreedGoal<>(p, NAV, 1.0D))
+                    .add(3, "findWater", p -> new AnimalAIFindWater<>(p, NAV))
+                    .add(3, "leaveWater", p -> new AnimalAILeaveWater<>(p, NAV))
+                    .add(4, "herdPanic", p -> new AnimalAIHerdPanic<>(p, NAV, 1.6D))
+                    .add(5, "melee", p -> new MeleeAttackGoal<>(p, NAV, 1.0D, true))
+                    .add(6, "diveForItems", DiveGoal::new)
+                    .add(
+                        7,
+                        "swim",
+                        p -> ModernGoals.onlyWhile(
+                            mob -> !mob.isBasking() && mob.available() && !mob.hasPendingReward(),
+                            new RandomSwimmingGoal<>(p, NAV, 1.0D, 7)))
+                    .add(8, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .add(8, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                    .add(9, "avoidOrcas", p -> new AvoidEntityGoal<>(p, NAV, EntityOrca.class, 20.0F, 1.3D, 1.0D))
+                    .add(
+                        10,
+                        "tempt",
+                        p -> ModernGoals.onlyWhile(
+                            mob -> mob.available() && !mob.hasPendingReward(),
+                            new TemptGoal<>(
+                                p,
+                                NAV,
+                                1.1D,
+                                item -> SealRegistry.isOffering(item) || SealRegistry.isBreedable(item),
+                                false)))
+                    .build(),
+                ModernGoals.controls()))
+        .walk(WalkProfile.NATURAL)
+        .motor(SwitchMotor.amphibious(SteerMotor.Profile.SWIMMER))
+        .build();
 
     private static final java.util.regex.Pattern FORMATTING = java.util.regex.Pattern
         .compile("\u00a7[0-9A-FK-OR]", java.util.regex.Pattern.CASE_INSENSITIVE);
@@ -51,9 +144,6 @@ public class EntitySeal extends EntityAnimal implements IModernBabyGrowthAnimal 
         super(world);
         setSize(1.45F, .9F);
         stepHeight = 1;
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new SealPathNavigator(this, world));
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(new SealMoveHelper(this));
-        SealGoals.install(this);
         equipmentDropChances[0] = 2; // A committed gift is real loot, copied equipment is not used here.
     }
 
@@ -167,10 +257,35 @@ public class EntitySeal extends EntityAnimal implements IModernBabyGrowthAnimal 
         return isTearsEasterEgg() || super.getAlwaysRenderNameTagForRender();
     }
 
+    /** Free of everything that keeps it from resting, hunting, eating or wandering. */
+    public boolean available() {
+        return revengeCooldown == 0 && !isInLove() && getAttackTarget() == null;
+    }
+
+    @Override
     public boolean shouldEnterWater() {
         return !shouldLeaveWater() && swimTimer <= -1000;
     }
 
+    @Override
+    public boolean shouldStopMoving() {
+        return isBasking();
+    }
+
+    @Override
+    public int getWaterSearchRange() {
+        return 32;
+    }
+
+    @Override
+    public void onPanic() {}
+
+    @Override
+    public boolean canPanic() {
+        return !isBasking();
+    }
+
+    @Override
     public boolean shouldLeaveWater() {
         return riddenByEntity == null
             && (swimTimer > 600 || getAttackTarget() != null && !getAttackTarget().isInWater());
@@ -250,7 +365,7 @@ public class EntitySeal extends EntityAnimal implements IModernBabyGrowthAnimal 
             || getAITarget() != null
             || revengeCooldown > 0
             || hasPendingReward()
-            || getMoveHelper().isUpdating();
+            || moveForward != 0;
         if (isBasking() && (interrupted || baskingTimer > 1000 && rand.nextInt(100) == 0)) setBasking(false);
         else if (!isBasking() && !interrupted && baskingTimer == 0 && rand.nextInt(15) == 0) setBasking(true);
         baskingTimer = isBasking() ? Math.min(1000000, baskingTimer + 1) : 0;
@@ -345,23 +460,35 @@ public class EntitySeal extends EntityAnimal implements IModernBabyGrowthAnimal 
             && (SealRegistry.isOffering(item) || SealRegistry.isBreedable(item));
     }
 
-    public boolean consumeOffering(EntityItem dropped) {
+    @Override
+    public boolean canTargetItem(ItemStack stack) {
+        return wantsFood(stack);
+    }
+
+    /** The offering can still be refused by its event; the goal then leaves it where it lies. */
+    @Override
+    public boolean mayTakeItem(EntityItem dropped) {
         if (worldObj.isRemote || !isEntityAlive()
             || dropped == null
             || dropped.isDead
             || getDistanceSqToEntity(dropped) >= 2
             || !wantsFood(dropped.getEntityItem())) return false;
         ItemStack item = dropped.getEntityItem();
-        if (MinecraftForge.EVENT_BUS.post(new SealOfferingEvent(this, dropped)) || !isEntityAlive()
+        return !(MinecraftForge.EVENT_BUS.post(new SealOfferingEvent(this, dropped)) || !isEntityAlive()
             || dropped.isDead
             || dropped.getEntityItem() != item
-            || !wantsFood(item)) return false;
+            || !wantsFood(item));
+    }
+
+    /**
+     * Eats one of the offering, which the goal then takes from the stack on the ground. A third fish in a row from
+     * one thrower makes them its feeder, whom it dives for a reward for.
+     */
+    @Override
+    public void onGetItem(EntityItem dropped) {
+        ItemStack item = dropped.getEntityItem();
         EntityPlayer thrower = resolveThrower(dropped);
-        boolean fish = SealRegistry.isOffering(item);
-        item.stackSize--;
-        if (item.stackSize <= 0) dropped.setDead();
-        else dropped.setEntityItemStack(item);
-        if (fish) {
+        if (SealRegistry.isOffering(item)) {
             fishFeedings++;
             String sound = SealRegistry.eatingSound();
             if (sound != null) playSound(sound, getSoundVolume(), getSoundPitch());
@@ -373,6 +500,16 @@ public class EntitySeal extends EntityAnimal implements IModernBabyGrowthAnimal 
         heal(10);
         setBasking(false);
         trace("OFFERING");
+    }
+
+    /** Eats one of an offering at once, as the goal does once it reaches it. */
+    public boolean consumeOffering(EntityItem dropped) {
+        if (!mayTakeItem(dropped)) return false;
+        onGetItem(dropped);
+        ItemStack item = dropped.getEntityItem();
+        item.stackSize--;
+        if (item.stackSize <= 0) dropped.setDead();
+        else dropped.setEntityItemStack(item);
         return true;
     }
 
@@ -570,17 +707,158 @@ public class EntitySeal extends EntityAnimal implements IModernBabyGrowthAnimal 
             fishFeedings,
             feederUUID,
             pendingRewardKey());
-        net.minecraft.pathfinding.PathEntity path = getNavigator().getPath();
         MobRewind.LOG.info(
-            "[SealPath] id={} tick={} motion={},{},{} collision={} path={} control={}",
+            "[SealPath] id={} tick={} motion={},{},{} collision={}",
             getEntityId(),
             ticksExisted,
             motionX,
             motionY,
             motionZ,
-            isCollidedHorizontally,
-            path == null ? "none"
-                : path.getCurrentPathIndex() + "/" + path.getCurrentPathLength() + " next=" + path.getPosition(this),
-            ((SealMoveHelper) getMoveHelper()).debugState());
+            isCollidedHorizontally);
+    }
+
+    private static boolean water(World world, int x, int y, int z) {
+        return world.blockExists(x, y, z) && world.getBlock(x, y, z)
+            .getMaterial() == Material.water;
+    }
+
+    /**
+     * Alex's Mobs' {@code SealAIBask}: holds still while it basks on land, until it is hurt or given a target. As
+     * before, food on the ground nearby gets it up, rather than leaving it to fight its resting.
+     */
+    private static final class BaskGoal extends ModernGoal<EntitySeal> {
+
+        BaskGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.JUMP, Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!mob.isBasking() || mob.isInWater() || !mob.available() || mob.hasPendingReward()) return false;
+            // Its resting stops the path the food goal walks, so it gives way at once.
+            for (Object o : mob.worldObj.getEntitiesWithinAABB(EntityItem.class, mob.boundingBox.expand(8, 3, 8))) {
+                EntityItem item = (EntityItem) o;
+                if (!item.isDead && mob.wantsFood(item.getEntityItem())) {
+                    mob.setBasking(false);
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            navigation().stop();
+        }
+
+        @Override
+        public void stop() {
+            mob.setBasking(false);
+        }
+    }
+
+    /**
+     * Alex's Mobs' {@code SealAIDiveForItems}: for a player who fed it three fish it dives to diggable ground under
+     * water within 7 blocks, digs there for 100 of its ticks and brings the player what it found. The reward is chosen
+     * once, when the digging is done, and kept through any interruption until it is handed over.
+     */
+    private static final class DiveGoal extends ModernGoal<EntitySeal> {
+
+        private int[] dig;
+        private int digTicks, elapsed, nextSearch;
+
+        DiveGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!mob.available() || mob.feeder() == null || mob.ticksExisted < nextSearch) return false;
+            if (mob.getHeldItem() != null || !mob.pendingRewardKey()
+                .isEmpty()) return true;
+            nextSearch = mob.ticksExisted + 20;
+            dig = null;
+            World world = mob.worldObj;
+            int bx = MathHelper.floor_double(mob.posX), by = MathHelper.floor_double(mob.posY),
+                bz = MathHelper.floor_double(mob.posZ);
+            for (int i = 0; i < 15; i++) {
+                int px = bx + random().nextInt(15) - 7, pz = bz + random().nextInt(15) - 7,
+                    py = by + (mob.isInWater() ? 0 : 3);
+                if (!world.blockExists(px, py, pz)) continue;
+                while (py > 1 && world.isAirBlock(px, py, pz)) py--;
+                if (!water(world, px, py, pz)) continue;
+                while (py > 1 && water(world, px, py, pz)) py--;
+                if (SealRegistry.isDiggable(world.getBlock(px, py, pz), world.getBlockMetadata(px, py, pz))
+                    && water(world, px, py + 1, pz)) {
+                    dig = new int[] { px, py, pz };
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public void start() {
+            digTicks = elapsed = 0;
+            mob.setBasking(false);
+            mob.trace("DIVE_START");
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return mob.available() && mob.feeder() != null
+                && elapsed < 1200
+                && (mob.getHeldItem() != null || !mob.pendingRewardKey()
+                    .isEmpty() || dig != null && water(mob.worldObj, dig[0], dig[1] + 1, dig[2]));
+        }
+
+        @Override
+        public void tick() {
+            elapsed++;
+            mob.setBasking(false);
+            if (mob.getHeldItem() != null) {
+                mob.setDigging(false);
+                EntityPlayer player = mob.feeder();
+                if (mob.deliverReward(player)) {
+                    navigation().stop();
+                    return;
+                }
+                navigation().moveTo(player, 1.0D);
+            } else if (!mob.pendingRewardKey()
+                .isEmpty()) {
+                    mob.setDigging(false);
+                    navigation().stop();
+                } else if (dig != null) {
+                    if (mob.getDistanceSq(dig[0] + .5, dig[1] + 1.5, dig[2] + .5) < 2) {
+                        navigation().stop();
+                        mob.setDigging(true);
+                        // Its digging counts every other tick, as modern goals tick.
+                        if (elapsed % 2 == 0) {
+                            digTicks++;
+                            if (digTicks % 5 == 0) mob.playSound(
+                                mob.worldObj.getBlock(dig[0], dig[1], dig[2]).stepSound.getStepResourcePath(),
+                                1,
+                                .5F + random().nextFloat() * .5F);
+                            if (digTicks >= 100) {
+                                mob.commitReward();
+                                digTicks = 0;
+                            }
+                        }
+                    } else {
+                        mob.setDigging(false);
+                        navigation().moveTo(dig[0] + .5, dig[1] + 1, dig[2] + .5, 1.0D);
+                    }
+                }
+        }
+
+        @Override
+        public void stop() {
+            navigation().stop();
+            mob.setDigging(false);
+            dig = null;
+            digTicks = elapsed = 0;
+        }
     }
 }
