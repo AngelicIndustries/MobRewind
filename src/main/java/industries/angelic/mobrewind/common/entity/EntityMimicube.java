@@ -64,7 +64,8 @@ public class EntityMimicube extends EntityMob implements IModernKnockbackEntity 
 
     /**
      * Alex's Mobs' {@code registerGoals}, with the melee or the ranged attack its {@code setCombatTask} picks by the
-     * held item and its move control's hops. It doesn't wander off in the middle of a fight, as it could there.
+     * held item and its move control's hops. It neither wanders off nor stops to look about in the middle of a fight,
+     * as its look goals, ranked above its attacks there, had it.
      */
     public static final Behavior<EntityMimicube> BEHAVIOR = Behavior
         .builder(
@@ -83,8 +84,17 @@ public class EntityMimicube extends EntityMob implements IModernKnockbackEntity 
                         p -> ModernGoals.onlyWhile(
                             mob -> mob.getAttackTarget() == null,
                             new AnimalAIWanderRanged<>(p, NAV, 60, 1.0D, 10, 7)))
-                    .add(2, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 8.0F))
-                    .add(2, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .add(
+                        2,
+                        "lookAtPlayer",
+                        p -> ModernGoals.onlyWhen(
+                            mob -> mob.getAttackTarget() == null,
+                            new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 8.0F)))
+                    .add(
+                        2,
+                        "lookAround",
+                        p -> ModernGoals
+                            .onlyWhen(mob -> mob.getAttackTarget() == null, new LookGoals.RandomLookAround<>(p, NAV)))
                     .add(
                         4,
                         "melee",

@@ -14,8 +14,8 @@ import industries.angelic.mobrewind.common.entity.EntityMimicube;
 
 /**
  * Alex's Mobs' {@code MimiCubeAIRangedAttack}: with a bow or crossbow copied from its attacker, the mimicube walks
- * into range of its target, strafes about it facing it and draws and shoots. Its counters run every other tick, as
- * modern goals tick; its steps every tick. A mob can't use an item in 1.7.10, so it counts its own draw.
+ * into range of its target, strafes about it facing it and draws and shoots. It runs every other tick, as modern goals
+ * tick, but for its draw, which counts every tick. A mob can't use an item in 1.7.10, so it counts its own draw.
  */
 public final class MimicubeRangedAttack extends ModernGoal<EntityMimicube> {
 
@@ -70,13 +70,15 @@ public final class MimicubeRangedAttack extends ModernGoal<EntityMimicube> {
         double distance = mob.getDistanceSqToEntity(target);
         boolean visible = mob.getEntitySenses()
             .canSee(target);
-        if (odd) {
-            count(target, distance, visible);
+        lookControl().setLookAt(target, 30.0F, 30.0F);
+        if (!odd) {
+            return;
         }
+        count(target, distance, visible);
+        // A modern strafe lasts a tick and modern goals tick every other one, so it strafes every other tick.
         if (strafingTime > -1) {
             moveControl().strafe(strafingBackwards ? -0.5F : 0.5F, strafingClockwise ? 0.5F : -0.5F, target);
         }
-        lookControl().setLookAt(target, 30.0F, 30.0F);
     }
 
     private void count(EntityLivingBase target, double distance, boolean visible) {
