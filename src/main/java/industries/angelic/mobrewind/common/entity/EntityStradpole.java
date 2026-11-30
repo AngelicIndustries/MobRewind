@@ -1,15 +1,13 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
 import java.util.UUID;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.passive.EntityWaterMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
@@ -21,43 +19,57 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.core.nav.Cell;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.AquaticMotor;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.straddler.StraddlerEvent;
 import industries.angelic.mobrewind.api.straddler.StraddlerRegistry;
-import industries.angelic.mobrewind.common.entity.ai.AmphibiousPathNavigator;
-import industries.angelic.mobrewind.common.entity.ai.StradpoleMoveHelper;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Bucketable larva and live projectile. Flags20=from bucket,21=temporary,22=launched. */
 public final class EntityStradpole extends EntityWaterMob {
+
+    /** It swims through lava and water. */
+    private static final NavProfile NAV = NavProfile.of(
+        Free.swimmer()
+            .alsoThrough(Cell.LAVA));
+
+    public static final Behavior<EntityStradpole> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityStradpole>goalSelector()
+                    .add(1, "swim", Swim::new)
+                    .add(4, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .add(5, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                    .build(),
+                // Thrown by a straddler, it flies as a projectile.
+                ModernGoals.controls(mob -> mob.noAI || mob.isLaunched())))
+        // AquaticMoveController(this, 1.4F).
+        .motor(AquaticMotor.of(1.4F))
+        .headOwnedByMob()
+        .build();
 
     private UUID parentId;
     private EntityLivingBase parent;
     private int despawnTimer, ricochets, hopCooldown;
     private boolean noAI, transaction, impacting;
-    private final StradpoleMoveHelper movement;
     public float swimPitch, prevSwimPitch;
 
     public EntityStradpole(World world) {
         super(world);
         setSize(.5F, .5F);
         isImmuneToFire = true;
-        movement = new StradpoleMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(movement);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new AmphibiousPathNavigator(this, world) {
-
-            @Override
-            public boolean clearWater(int x, int y, int z) {
-                return StraddlerLiquids.liquid(world, x, y, z) && super.clearWater(x, y, z);
-            }
-        });
-        ((AccessorEntityAITasks) tasks).mobrewind$setTickRate(2);
-        tasks.addTask(1, new Swim());
-        tasks.addTask(4, new EntityAILookIdle(this));
-        tasks.addTask(5, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
     }
 
     @Override
@@ -91,9 +103,8 @@ public final class EntityStradpole extends EntityWaterMob {
 
     public void setNoAI(boolean value) {
         noAI = value;
+        Hosts.setNoAI(this, value);
         if (value) {
-            getNavigator().clearPathEntity();
-            movement.stop();
             setAttackTarget(null);
         }
     }
@@ -122,10 +133,7 @@ public final class EntityStradpole extends EntityWaterMob {
 
     public void setLaunched(boolean v) {
         dataWatcher.updateObject(22, (byte) (v ? 1 : 0));
-        if (v) {
-            getNavigator().clearPathEntity();
-            movement.stop();
-        }
+
     }
 
     public UUID getParentId() {
@@ -526,28 +534,38 @@ public final class EntityStradpole extends EntityWaterMob {
             MobRewind.LOG.info("[STRADPOLETRACE17] {} id={} tick={} {}", event, getEntityId(), ticksExisted, detail);
     }
 
-    private final class Swim extends EntityAIBase {
+    /** Room for it at a block of the liquid it swims in. */
+    private boolean clearLiquid(int x, int y, int z) {
+        return StraddlerLiquids.liquid(worldObj, x, y, z);
+    }
+
+    /**
+     * Alex's Mobs' {@code StradpoleAISwim}: in lava or water, one check in ten, it swims to a spot of it up to 10
+     * blocks off, or one time in three to the surface above it.
+     */
+    private static final class Swim extends ModernGoal<EntityStradpole> {
 
         private int x, y, z;
 
-        Swim() {
-            setMutexBits(1);
+        Swim(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (noAI || isLaunched()
-                || ridingEntity != null
-                || !isInLiquid()
-                || getAttackTarget() != null
-                || rand.nextInt(10) != 0) return false;
-            int bx = MathHelper.floor_double(posX), by = MathHelper.floor_double(posY),
-                bz = MathHelper.floor_double(posZ);
-            if (rand.nextFloat() < .3F) {
+        public boolean canUse() {
+            if (mob.noAI || mob.isLaunched()
+                || mob.ridingEntity != null
+                || !mob.isInLiquid()
+                || mob.getAttackTarget() != null
+                || random().nextInt(10) != 0) return false;
+            int bx = MathHelper.floor_double(mob.posX), by = MathHelper.floor_double(mob.posY),
+                bz = MathHelper.floor_double(mob.posZ);
+            if (random().nextFloat() < .3F) {
                 int surface = by;
-                while (surface < 254 && StraddlerLiquids.liquid(worldObj, bx, surface + 1, bz)) surface++;
-                if (worldObj.isAirBlock(bx, surface + 1, bz) && worldObj.isAirBlock(bx, surface + 2, bz)
-                    && ((AmphibiousPathNavigator) getNavigator()).clearWater(bx, surface, bz)) {
+                while (surface < 254 && StraddlerLiquids.liquid(mob.worldObj, bx, surface + 1, bz)) surface++;
+                if (mob.worldObj.isAirBlock(bx, surface + 1, bz) && mob.worldObj.isAirBlock(bx, surface + 2, bz)
+                    && mob.clearLiquid(bx, surface, bz)) {
                     x = bx;
                     y = surface;
                     z = bz;
@@ -556,28 +574,27 @@ public final class EntityStradpole extends EntityWaterMob {
             }
             for (int i = 0; i < 16; i++) {
                 int range = i == 0 ? 7 : 10, height = i == 0 ? 3 : 7;
-                x = bx + rand.nextInt(range * 2 + 1) - range;
-                y = by + rand.nextInt(height * 2 + 1) - height;
-                z = bz + rand.nextInt(range * 2 + 1) - range;
-                if (((AmphibiousPathNavigator) getNavigator()).clearWater(x, y, z)) return true;
+                x = bx + random().nextInt(range * 2 + 1) - range;
+                y = by + random().nextInt(height * 2 + 1) - height;
+                z = bz + random().nextInt(range * 2 + 1) - range;
+                if (mob.clearLiquid(x, y, z)) return true;
             }
             return false;
         }
 
         @Override
-        public void startExecuting() {
-            getNavigator().tryMoveToXYZ(x + .5, y, z + .5, 1);
+        public void start() {
+            navigation().moveTo(x + .5, y, z + .5, 1.0D);
         }
 
         @Override
-        public boolean continueExecuting() {
-            return !noAI && !isLaunched() && !getNavigator().noPath();
+        public boolean canContinueToUse() {
+            return !mob.noAI && !mob.isLaunched() && !navigation().isDone();
         }
 
         @Override
-        public void resetTask() {
-            getNavigator().clearPathEntity();
-            movement.stop();
+        public void stop() {
+            navigation().stop();
         }
     }
 }
