@@ -69,6 +69,7 @@ public final class ModEntities {
     public static void register() {
         // Keep third-party IDs separate from the sequential Alex's Mobs ports, and stable without imported assets.
         EntityRegistry.registerModEntity(EntityColossoteus.class, "colossoteus", 1000, MobRewind.MODID, 320, 1, true);
+        Replacements.own(MobRewind.MODID + ".colossoteus", EntityColossoteus.class, EntityColossoteus.BEHAVIOR);
         EntityRegistry
             .registerModEntity(EntityColossoteusSonar.class, "colossoteus_sonar", 1001, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(

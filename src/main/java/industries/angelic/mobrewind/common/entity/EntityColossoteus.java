@@ -7,8 +7,6 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.IEntityMultiPart;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityLookHelper;
 import net.minecraft.entity.boss.EntityDragonPart;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.passive.EntityWaterMob;
@@ -17,6 +15,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 import com.geckolib.animatable.GeoEntity;
@@ -25,13 +24,19 @@ import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.util.GeckoLibUtil;
 
 import cpw.mods.fml.common.registry.IEntityAdditionalSpawnData;
-import industries.angelic.mobrewind.common.entity.ai.ColossoteusBrain;
-import industries.angelic.mobrewind.common.entity.ai.ColossoteusMover;
-import industries.angelic.mobrewind.common.entity.ai.EntityAINearestTarget3D;
-import industries.angelic.mobrewind.common.entity.ai.WaterPathNavigator;
+import industries.angelic.behavioral.compat.alexsmobs.goal.EntityAINearestTarget3D;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.behavioral.host.Hosts;
+import industries.angelic.mobrewind.common.entity.ai.ColossoteusCombatRules;
+import industries.angelic.mobrewind.common.entity.ai.ColossoteusGoals;
+import industries.angelic.mobrewind.common.entity.ai.ColossoteusMotor;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 import industries.angelic.mobrewind.thirdparty.ThirdPartyAssets;
 import io.netty.buffer.ByteBuf;
 
@@ -40,9 +45,91 @@ public final class EntityColossoteus extends EntityMob
     implements GeoEntity, IEntityMultiPart, IEntityAdditionalSpawnData {
 
     public static final int ROAR = 1, BITE = 2, SONAR = 3;
+
+    /**
+     * It swims through water its whole body fits in. Paths across open water are short searches; a smaller budget
+     * keeps one it can't finish from costing a tick, as each step of its body checks a hundred and forty blocks.
+     */
+    private static final NavProfile NAV = NavProfile.of(Free.swimmer())
+        .withBudget(400, 400);
+
+    public static final Behavior<EntityColossoteus> BEHAVIOR = Behavior.builder(
+        Nodes.parallel(
+            "ai",
+            ModernGoals.<EntityColossoteus>targetSelector()
+                .add(0, "reengage", p -> new ColossoteusGoals.Reengage(p, NAV))
+                .add(1, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, false))
+                .add(
+                    2,
+                    "players",
+                    p -> new EntityAINearestTarget3D<EntityColossoteus, EntityPlayer>(
+                        p,
+                        NAV,
+                        EntityPlayer.class,
+                        10,
+                        false,
+                        false,
+                        target -> true) {
+
+                        private boolean retaining;
+
+                        @Override
+                        public boolean canContinueToUse() {
+                            retaining = true;
+                            try {
+                                return super.canContinueToUse();
+                            } finally {
+                                retaining = false;
+                            }
+                        }
+
+                        @Override
+                        protected double getFollowDistance() {
+                            // It finds prey as far as it follows, but keeps it through a wide turn of its long body.
+                            return retaining ? Math.max(64, super.getFollowDistance()) : super.getFollowDistance();
+                        }
+                    })
+                .add(
+                    3,
+                    "swimmers",
+                    p -> new EntityAINearestTarget3D<EntityColossoteus, EntityLivingBase>(
+                        p,
+                        NAV,
+                        EntityLivingBase.class,
+                        20,
+                        false,
+                        false,
+                        e -> e instanceof EntityWaterMob || e instanceof EntityCachalotWhale
+                            || e instanceof EntityOrca))
+                .build(),
+            ModernGoals.<EntityColossoteus>goalSelector()
+                .add(0, "escapeShallows", p -> new ColossoteusGoals.EscapeShallows(p, NAV))
+                .add(1, "retreat", p -> new ColossoteusGoals.Retreat(p, NAV))
+                .add(2, "leap", p -> new ColossoteusGoals.Leap(p, NAV))
+                .add(3, "sonar", p -> new ColossoteusGoals.Sonar(p, NAV))
+                .add(4, "hunt", p -> new ColossoteusGoals.Hunt(p, NAV))
+                .add(5, "wander", p -> new ColossoteusGoals.Wander(p, NAV))
+                .build(),
+            // Its motor stops within 0.6 blocks of where it is sent, not within its size as modern's would.
+            ModernGoals.controls(EntityColossoteus::isNoAI, 0.6)))
+        .motor((body, behavior) -> new ColossoteusMotor(body))
+        .headAlongBody()
+        .rotationOwnedByMob()
+        .build();
+
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
-    private final ColossoteusMover movement;
-    private final ColossoteusBrain brain;
+    /** What its goals ask of its motor, and what the motor asks of its travel. */
+    private ColossoteusMotor.Depth swimDepth = ColossoteusMotor.Depth.DEEP;
+    private Float aimPitch;
+    public float swimVertical, swimThrust;
+    public double waterCeiling = Double.POSITIVE_INFINITY, waterFloor = Double.NEGATIVE_INFINITY;
+    private int biteCooldown, sonarCooldown, leapCooldown;
+    /** Its answer to being shot from where it can't reach: see {@link ColossoteusGoals.Retreat}. */
+    private final ColossoteusCombatRules.RangedPressure pressure = new ColossoteusCombatRules.RangedPressure();
+    private EntityLivingBase shooter;
+    private Vec3 threat;
+    private boolean retreating, hitWhileRetreating;
+    private int reengageTicks, quietTicks = ColossoteusCombatRules.RETREAT_TIME;
     private final EntityColossoteusPart[] bodyParts = new EntityColossoteusPart[ColossoteusRig.PARTS.length];
     public final ColossoteusTrace diagnostics = new ColossoteusTrace(this);
     private int animationTicks;
@@ -59,51 +146,6 @@ public final class EntityColossoteus extends EntityMob
         experienceValue = 60;
         ignoreFrustumCheck = true; // The authored tail extends well outside its 6x4 gameplay collider.
         renderDistanceWeight = 8;
-        movement = new ColossoteusMover(this);
-        AccessorEntityLiving access = (AccessorEntityLiving) (Object) this;
-        access.mobrewind$setMoveHelper(movement);
-        access.mobrewind$setNavigator(
-            new WaterPathNavigator(this, world, 7.5, 4, p -> movement.preferredDepth(p.xCoord, p.yCoord, p.zCoord)));
-        access.mobrewind$setLookHelper(new EntityLookHelper(this) {
-
-            @Override
-            public void onUpdateLook() {
-                rotationYawHead = renderYawOffset = rotationYaw;
-            }
-        });
-        brain = new ColossoteusBrain(this);
-        tasks.addTask(0, brain);
-        targetTasks.addTask(0, new EntityAIHurtByTarget(this, false));
-        targetTasks.addTask(1, new EntityAINearestTarget3D(this, EntityPlayer.class, 10, false, false, null) {
-
-            private boolean retaining;
-
-            @Override
-            public boolean continueExecuting() {
-                retaining = true;
-                try {
-                    return super.continueExecuting();
-                } finally {
-                    retaining = false;
-                }
-            }
-
-            @Override
-            protected double getTargetDistance() {
-                // Keep acquisition unchanged, but retain an opponent while making room for a wide turn.
-                // Dropping it at the 40-block sonar limit aborted clearance and sank the body into a shelf.
-                return retaining ? Math.max(64, super.getTargetDistance()) : super.getTargetDistance();
-            }
-        });
-        targetTasks.addTask(
-            2,
-            new EntityAINearestTarget3D(
-                this,
-                EntityLivingBase.class,
-                20,
-                false,
-                false,
-                e -> e instanceof EntityWaterMob || e instanceof EntityCachalotWhale || e instanceof EntityOrca));
     }
 
     @Override
@@ -243,7 +285,7 @@ public final class EntityColossoteus extends EntityMob
             dataWatcher.updateObject(26, (byte) (diagnostics.enabled() ? 1 : 0));
         }
         updateBodyParts();
-        if (diagnostics.enabled()) diagnostics.tick(brain.diagnosticState());
+        if (diagnostics.enabled()) diagnostics.tick(diagnosticState());
     }
 
     @Override
@@ -293,16 +335,8 @@ public final class EntityColossoteus extends EntityMob
             .animationTime(animationServerAnchor, animationClientAnchor, ticksExisted, partial);
     }
 
-    public ColossoteusBrain brain() {
-        return brain;
-    }
-
-    public ColossoteusMover mover() {
-        return movement;
-    }
-
     public boolean isLunging() {
-        return brain != null && brain.lunging();
+        return swimDepth == ColossoteusMotor.Depth.BREACH;
     }
 
     public void traceCombat(String event, String detail) {
@@ -354,24 +388,18 @@ public final class EntityColossoteus extends EntityMob
             return;
         }
         if (animationTicks > 0 && --animationTicks == 0) playAction(0, 0);
+        if (biteCooldown > 0) biteCooldown--;
+        if (sonarCooldown > 0) sonarCooldown--;
+        if (leapCooldown > 0) leapCooldown--;
+        if (reengageTicks > 0) reengageTicks--;
+        if (quietTicks < ColossoteusCombatRules.RETREAT_TIME) quietTicks++;
         if (!announced && ticksExisted > 1) {
             announced = true;
             if (!noAI && isInWater() && getActionAnimation() == 0) roar(false);
         }
     }
 
-    /** Retreat/approach fallback when a target is beyond the navigator's bounded water search. */
-    public boolean approachWater(double x, double y, double z) {
-        double dx = x - posX, dy = y - posY, dz = z - posZ;
-        double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        double scale = Math.min(1, 24 / Math.max(1, distance));
-        for (int down : new int[] { 0, 2, 4 })
-            if (getNavigator().tryMoveToXYZ(posX + dx * scale, posY + dy * scale - down, posZ + dz * scale, 1))
-                return true;
-        return false;
-    }
-
-    /** Bite whatever the brain lined up. Boats lose their hull and hand their riders half a bite. */
+    /** Bite whatever its goals lined up. Boats lose their hull and hand their riders half a bite. */
     public boolean bite(EntityLivingBase target, double reachSq) {
         if (worldObj.isRemote || target == null
             || target.worldObj != worldObj
@@ -415,16 +443,16 @@ public final class EntityColossoteus extends EntityMob
             updateGait();
             return;
         }
-        if (isInWater() || movement.breaching()) {
+        if (isInWater() || isLunging()) {
             // 1.7 zeros sub-.005 residual motion before travel. Restore neutral buoyancy instead of adding
             // .005 anew every idle tick (which would turn that legacy cutoff into a permanent upward drift).
             if (!noAI) motionY = Math.abs(motionY) < .005 ? 0 : motionY + .005;
-            float up = noAI ? 0 : movement.verticalInput() * .98F;
+            float up = noAI ? 0 : swimVertical * .98F;
             if (noAI) strafe = forward = 0;
             double norm = Math.max(1, Math.sqrt(strafe * strafe + up * up + forward * forward));
-            double burst = movement.breaching() ? 1.8 : 1;
+            double burst = isLunging() ? 1.8 : 1;
             double acceleration = industries.angelic.mobrewind.common.entity.ai.ColossoteusCombatRules.SWIM_ACCEL
-                * movement.thrustScale()
+                * swimThrust
                 * burst
                 / norm;
             double yaw = Math.toRadians(rotationYaw);
@@ -436,8 +464,8 @@ public final class EntityColossoteus extends EntityMob
             motionX += (strafe * Math.cos(yaw) - forward * Math.sin(yaw)) * acceleration;
             motionZ += (forward * Math.cos(yaw) + strafe * Math.sin(yaw)) * acceleration;
             motionY += up * acceleration;
-            if (!noAI && motionY > 0) motionY = Math.min(motionY, Math.max(0, movement.waterCeiling() - posY));
-            if (!noAI && motionY < 0) motionY = Math.max(motionY, Math.min(0, movement.waterFloor() - posY));
+            if (!noAI && motionY > 0) motionY = Math.min(motionY, Math.max(0, waterCeiling - posY));
+            if (!noAI && motionY < 0) motionY = Math.max(motionY, Math.min(0, waterFloor - posY));
             moveEntity(motionX, motionY, motionZ);
             // A bank may cancel only one world axis. Do not retain the other axis as a sideways wall-slide.
             if (isCollidedHorizontally) motionX = motionZ = 0;
@@ -487,7 +515,7 @@ public final class EntityColossoteus extends EntityMob
                 + " hurtResistant="
                 + hurtResistantTime
                 + " "
-                + brain.diagnosticState());
+                + diagnosticState());
         if (source == DamageSource.drown || source == DamageSource.fall) {
             trace("DAMAGE_IGNORED", source.getDamageType());
             return false;
@@ -499,7 +527,7 @@ public final class EntityColossoteus extends EntityMob
             && isEntityAlive()
             && getHealth() < before
             && source.isProjectile()
-            && source.getEntity() instanceof EntityLivingBase) brain.rangedHit((EntityLivingBase) source.getEntity());
+            && source.getEntity() instanceof EntityLivingBase) rangedHit((EntityLivingBase) source.getEntity());
         if (diagnostics.enabled()) trace(
             "DAMAGE_RESULT",
             "accepted=" + accepted
@@ -508,7 +536,7 @@ public final class EntityColossoteus extends EntityMob
                 + " hp="
                 + getHealth()
                 + " "
-                + brain.diagnosticState());
+                + diagnosticState());
         return accepted;
     }
 
@@ -582,7 +610,7 @@ public final class EntityColossoteus extends EntityMob
         super.writeEntityToNBT(tag);
         tag.setBoolean("NoAI", noAI);
         tag.setBoolean("Announced", announced);
-        tag.setInteger("ColossoteusSonarCooldown", brain.sonarCooldown());
+        tag.setInteger("ColossoteusSonarCooldown", sonarCooldown);
         tag.setBoolean("TraceColossoteus", diagnostics.enabled());
     }
 
@@ -590,10 +618,169 @@ public final class EntityColossoteus extends EntityMob
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         noAI = tag.getBoolean("NoAI");
+        Hosts.setNoAI(this, noAI);
         announced = tag.getBoolean("Announced");
-        brain.setSonarCooldown(tag.getInteger("ColossoteusSonarCooldown"));
+        setSonarCooldown(tag.getInteger("ColossoteusSonarCooldown"));
         animationTicks = 0;
         dataWatcher.updateObject(20, (byte) 0);
+    }
+
+    // ---- what its goals and motor share --------------------------------
+
+    public ColossoteusMotor.Depth swimDepth() {
+        return swimDepth;
+    }
+
+    public void setSwimDepth(ColossoteusMotor.Depth depth) {
+        swimDepth = depth;
+    }
+
+    /** The pitch its nose aims at while it swims, as for a sonar charge, or null for where it swims. */
+    public Float aimPitch() {
+        return aimPitch;
+    }
+
+    public void aim(Float pitch) {
+        aimPitch = pitch;
+    }
+
+    public int biteCooldown() {
+        return biteCooldown;
+    }
+
+    public void setBiteCooldown(int ticks) {
+        biteCooldown = ticks;
+    }
+
+    public int leapCooldown() {
+        return leapCooldown;
+    }
+
+    public void setLeapCooldown(int ticks) {
+        leapCooldown = ticks;
+    }
+
+    public int sonarCooldown() {
+        return sonarCooldown;
+    }
+
+    public void setSonarCooldown(int ticks) {
+        sonarCooldown = MathHelper.clamp_int(ticks, 0, ColossoteusCombatRules.SONAR_COOLDOWN);
+    }
+
+    /** A sonar charge broken off: it waits at least two seconds for the next. */
+    public void cancelSonar() {
+        sonarCooldown = Math.max(40, sonarCooldown);
+    }
+
+    /** True when the root sits too near the surface to submerge the body, in shallows or beached on a shelf. */
+    public boolean isBeachedShallow() {
+        double surface = ColossoteusMotor.surface(this, posX, posZ);
+        if (Double.isFinite(surface) && posY > surface - 5) return true;
+        // Resting on a shelf well above the depth it wants: it can't sink through rock and would lie with its head
+        // out.
+        return isCollidedVertically && posY > waterCeiling + 2;
+    }
+
+    /** Every damaging arrow or other projectile that lands. */
+    private void rangedHit(EntityLivingBase attacker) {
+        if (noAI || attacker == this || !eligible(attacker)) return;
+        shooter = attacker;
+        threat = Vec3.createVectorHelper(attacker.posX, attacker.posY, attacker.posZ);
+        quietTicks = 0;
+        // A foe who comes into the water gets a fight, not another flight.
+        if (ColossoteusCombatRules
+            .swimmerEndsRetreat(true, ColossoteusBoatCombat.aquatic(attacker), getDistanceSqToEntity(attacker))) {
+            pressure.reset();
+            if (retreating) retreating = false;
+            else {
+                reengageTicks = ColossoteusCombatRules.REENGAGE_TIME;
+                setAttackTarget(attacker);
+            }
+            return;
+        }
+        if (retreating) {
+            hitWhileRetreating = true;
+            return;
+        }
+        if (pressure.record(worldObj.getTotalWorldTime())) {
+            retreating = true;
+            reengageTicks = 0;
+        }
+    }
+
+    public boolean retreatRequested() {
+        return retreating;
+    }
+
+    /** Whether it was shot again since last asked, while fleeing. */
+    public boolean consumeRangedHitDuringRetreat() {
+        boolean hit = hitWhileRetreating;
+        hitWhileRetreating = false;
+        return hit;
+    }
+
+    /** The flight is over: it comes back for the shooter for the next thirty seconds. */
+    public void finishRetreat() {
+        pressure.reset();
+        retreating = hitWhileRetreating = false;
+        reengageTicks = ColossoteusCombatRules.REENGAGE_TIME;
+        if (eligible(shooter)) setAttackTarget(shooter);
+        traceCombat("RETREAT_END", "shooter=" + (shooter == null ? -1 : shooter.getEntityId()));
+    }
+
+    /** The shooter it is coming back for, while it still is and they are within 256 blocks. */
+    public EntityLivingBase reengageTarget() {
+        return reengageTicks > 0 && !retreating && eligible(shooter) && getDistanceSqToEntity(shooter) <= 256 * 256
+            ? shooter
+            : null;
+    }
+
+    public EntityLivingBase shooter() {
+        return eligible(shooter) ? shooter : null;
+    }
+
+    public Vec3 threat() {
+        if (eligible(shooter)) threat = Vec3.createVectorHelper(shooter.posX, shooter.posY, shooter.posZ);
+        return threat;
+    }
+
+    public int quietTicks() {
+        return quietTicks;
+    }
+
+    private boolean eligible(EntityLivingBase target) {
+        return target != null && target.worldObj == worldObj
+            && target.isEntityAlive()
+            && (!(target instanceof EntityPlayer) || !((EntityPlayer) target).capabilities.isCreativeMode);
+    }
+
+    public String diagnosticState() {
+        return "depth=" + swimDepth
+            + " aim="
+            + aimPitch
+            + " forward="
+            + moveForward
+            + " vertical="
+            + swimVertical
+            + " thrust="
+            + swimThrust
+            + " ceiling="
+            + waterCeiling
+            + " floor="
+            + waterFloor
+            + " sonarCooldown="
+            + sonarCooldown
+            + " biteCooldown="
+            + biteCooldown
+            + " leapCooldown="
+            + leapCooldown
+            + " retreating="
+            + retreating
+            + " reengage="
+            + reengageTicks
+            + " shooter="
+            + diagnostics.subject(shooter);
     }
 
     private void trace(String event, String detail) {

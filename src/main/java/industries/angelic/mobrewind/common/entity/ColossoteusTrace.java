@@ -127,12 +127,7 @@ public final class ColossoteusTrace {
                 + " "
                 + combat);
         if (!mob.worldObj.isRemote) {
-            event(
-                "CONTROL",
-                mob.mover()
-                    .diagnosticState() + " "
-                    + mob.brain()
-                        .diagnosticState());
+            event("CONTROL", mob.diagnosticState());
             if (mob.ticksExisted % 5 == 0) {
                 EntityLivingBase target = mob.getAttackTarget();
                 event("TARGET", subject(target) + " sight=" + (target != null && mob.canEntityBeSeen(target)));
