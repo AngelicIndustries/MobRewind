@@ -10,12 +10,6 @@ import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAvoidEntity;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAIPanic;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
@@ -31,17 +25,73 @@ import net.minecraftforge.common.MinecraftForge;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import industries.angelic.behavioral.compat.alexsmobs.TargetsDroppedItems;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIFleeLight;
+import industries.angelic.behavioral.compat.alexsmobs.goal.CreatureAITargetItems;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.AvoidEntityGoal;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.PanicGoal;
+import industries.angelic.behavioral.compat.modern.goal.RandomStrollGoal;
+import industries.angelic.behavioral.compat.modern.goal.TemptGoal;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.cockroach.CockroachOfferingEvent;
 import industries.angelic.mobrewind.api.cockroach.CockroachRegistry;
-import industries.angelic.mobrewind.common.entity.ai.CockroachGoals;
-import industries.angelic.mobrewind.common.entity.ai.ModernGroundMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.ModernRandomStrollGoal;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
-public class EntityCockroach extends EntityAnimal implements IShearable, IModernBabyGrowthAnimal {
+public class EntityCockroach extends EntityAnimal implements IShearable, IModernBabyGrowthAnimal, TargetsDroppedItems {
+
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    /**
+     * Alex's Mobs' {@code registerGoals}, line for line on Behavioral, with its foods from {@link CockroachRegistry}
+     * and its cave centipede for Alex's Mobs' centipede. It goes for food only while it wants food, so not while it
+     * dances, is in love or was just hurt, and it holds still while it dances, as its original's {@code travel} has it.
+     */
+    public static final Behavior<EntityCockroach> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityCockroach>targetSelector()
+                    .add(
+                        1,
+                        "targetItems",
+                        p -> ModernGoals
+                            .onlyWhen(EntityCockroach::wantsFood, new CreatureAITargetItems<>(p, NAV, false)))
+                    .build(),
+                ModernGoals.<EntityCockroach>goalSelector()
+                    .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(1, "panic", p -> new PanicGoal<>(p, NAV, 1.1D))
+                    .add(2, "breed", p -> new BreedGoal<>(p, NAV, 1.0D))
+                    .add(3, "tempt", p -> new TemptGoal<>(p, NAV, 1.0D, CockroachRegistry::isFoodstuff, false))
+                    .add(
+                        4,
+                        "avoidCentipede",
+                        p -> new AvoidEntityGoal<>(p, NAV, EntityCaveCentipede.class, 16.0F, 1.3D, 1.0D))
+                    .add(
+                        4,
+                        "avoidPlayer",
+                        p -> ModernGoals.onlyWhen(
+                            mob -> !mob.isBreaded(),
+                            new AvoidEntityGoal<>(p, NAV, EntityPlayer.class, 8.0F, 1.3D, 1.0D)))
+                    .add(
+                        5,
+                        "fleeLight",
+                        p -> ModernGoals.onlyWhen(mob -> !mob.isBreaded(), new AnimalAIFleeLight<>(p, NAV, 1.0D)))
+                    .add(6, "stroll", p -> new RandomStrollGoal<>(p, NAV, 1.0D, 80))
+                    .add(7, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                    .add(8, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                ModernGoals.controls(mob -> mob.isDancing() || mob.danceProgress > 0)))
+        .walk(WalkProfile.NATURAL)
+        .build();
 
     private static final int FLAGS = 20, WINGS = 21;
     public float prevDanceProgress, danceProgress;
@@ -50,38 +100,12 @@ public class EntityCockroach extends EntityAnimal implements IShearable, IModern
     private int musicTicks;
     private boolean recordPlaying;
     private int recordX, recordY, recordZ;
-    private ModernGroundMoveHelper groundMove;
 
     public EntityCockroach(World world) {
         super(world);
         setSize(.7F, .3F);
         stepHeight = .6F;
         timeUntilNextEgg = 24000 + rand.nextInt(24000);
-        groundMove = new ModernGroundMoveHelper(this);
-        ((AccessorEntityLiving) this).mobrewind$setMoveHelper(groundMove);
-        getNavigator().setAvoidsWater(false);
-        tasks.addTask(0, new EntityAISwimming(this));
-        tasks.addTask(1, new EntityAIPanic(this, 1.1));
-        tasks.addTask(2, new EntityAIMate(this, 1));
-        tasks.addTask(3, new CockroachGoals.Tempt(this));
-        tasks.addTask(4, new EntityAIAvoidEntity(this, EntityCaveCentipede.class, 16, 1.3, 1));
-        tasks.addTask(4, new EntityAIAvoidEntity(this, EntityPlayer.class, 8, 1.3, 1) {
-
-            @Override
-            public boolean shouldExecute() {
-                return !isBreaded() && super.shouldExecute();
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return !isBreaded() && super.continueExecuting();
-            }
-        });
-        tasks.addTask(5, new CockroachGoals.FleeLight(this));
-        tasks.addTask(6, new CockroachGoals.Food(this));
-        tasks.addTask(7, new ModernRandomStrollGoal(this, 1, 80, 10, 7));
-        tasks.addTask(8, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-        tasks.addTask(9, new EntityAILookIdle(this));
     }
 
     @Override
@@ -237,6 +261,7 @@ public class EntityCockroach extends EntityAnimal implements IShearable, IModern
         return !hasCustomNameTag() && !isBreaded() && !isHeadless() && !isDancing() && !hasMaracas();
     }
 
+    @Override
     public boolean canTargetItem(ItemStack s) {
         return CockroachRegistry.isDroppedFood(s);
     }
@@ -245,7 +270,13 @@ public class EntityCockroach extends EntityAnimal implements IShearable, IModern
         return isEntityAlive() && !isDancing() && !isInLove() && getAITarget() == null;
     }
 
-    public boolean consumeOffering(EntityItem item) {
+    /**
+     * The offering can still be refused by its event; the goal then leaves it where it lies. A container the food
+     * leaves, a bowl say, is dropped here, before the goal takes the food, and taken back if the drop changed the
+     * offering.
+     */
+    @Override
+    public boolean mayTakeItem(EntityItem item) {
         if (worldObj.isRemote || item == null || item.isDead || !wantsFood() || getDistanceSqToEntity(item) >= 2)
             return false;
         ItemStack original = item.getEntityItem();
@@ -270,10 +301,23 @@ public class EntityCockroach extends EntityAnimal implements IShearable, IModern
                 return false;
             }
         }
-        if (--original.stackSize <= 0) item.setDead();
+        return true;
+    }
+
+    /** Eats one of the offering, which the goal then takes from the stack on the ground. */
+    @Override
+    public void onGetItem(EntityItem item) {
         heal(5);
-        if (CockroachRegistry.isFoodstuff(one)) setBreaded(true);
+        if (CockroachRegistry.isFoodstuff(item.getEntityItem())) setBreaded(true);
         trace("FOOD");
+    }
+
+    /** Takes one of an offering at once, as the goal does once it reaches it. */
+    public boolean consumeOffering(EntityItem item) {
+        if (!mayTakeItem(item)) return false;
+        onGetItem(item);
+        ItemStack original = item.getEntityItem();
+        if (--original.stackSize <= 0) item.setDead();
         return true;
     }
 
@@ -402,11 +446,7 @@ public class EntityCockroach extends EntityAnimal implements IShearable, IModern
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
-        if (isDancing() || danceProgress > 0) {
-            getNavigator().clearPathEntity();
-            if (groundMove != null) groundMove.stop();
-            strafe = forward = 0;
-        }
+        if (isDancing() || danceProgress > 0) strafe = forward = 0;
         super.moveEntityWithHeading(strafe, forward);
     }
 

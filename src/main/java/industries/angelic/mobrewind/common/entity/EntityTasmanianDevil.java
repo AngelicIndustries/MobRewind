@@ -5,10 +5,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.passive.EntityAnimal;
@@ -26,17 +22,86 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.alexsmobs.TargetsDroppedItems;
+import industries.angelic.behavioral.compat.alexsmobs.goal.CreatureAITargetItems;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MeleeAttackGoal;
+import industries.angelic.behavioral.compat.modern.goal.RandomStrollGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.compat.modern.goal.TemptGoal;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.tasmanian.TasmanianActionEvent;
 import industries.angelic.mobrewind.api.tasmanian.TasmanianActionEvent.Kind;
 import industries.angelic.mobrewind.api.tasmanian.TasmanianRegistry;
-import industries.angelic.mobrewind.common.entity.ai.SteppingGroundNavigator;
-import industries.angelic.mobrewind.common.entity.ai.TasmanianGoals;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
-/** Small untameable predator; one movement owner and protected food/fear/delayed-hit transactions. */
-public final class EntityTasmanianDevil extends EntityAnimal implements IAnimatedEntity {
+/** Small untameable predator with protected food/fear/delayed-hit transactions. */
+public final class EntityTasmanianDevil extends EntityAnimal implements IAnimatedEntity, TargetsDroppedItems {
+
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    /**
+     * Alex's Mobs' {@code registerGoals}, line for line on Behavioral; its prey and foods come from
+     * {@link TasmanianRegistry}, as before. It goes for food only while it can forage, so it doesn't leave a fight or a
+     * mate for a bone, and it holds still while it sits or basks, as its original's {@code travel} has it.
+     */
+    public static final Behavior<EntityTasmanianDevil> BEHAVIOR = Behavior.builder(
+        Nodes.parallel(
+            "ai",
+            ModernGoals.<EntityTasmanianDevil>targetSelector()
+                .add(1, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, true, EntityTasmanianDevil.class))
+                .add(
+                    2,
+                    "prey",
+                    p -> new TargetGoals.NearestAttackable<>(
+                        p,
+                        NAV,
+                        EntityLivingBase.class,
+                        120,
+                        false,
+                        false,
+                        TasmanianRegistry::prey))
+                .add(
+                    3,
+                    "targetItems",
+                    p -> ModernGoals
+                        .onlyWhen(EntityTasmanianDevil::canForage, new CreatureAITargetItems<>(p, NAV, false, 30)))
+                .build(),
+            ModernGoals.<EntityTasmanianDevil>goalSelector()
+                .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                .add(1, "melee", p -> new MeleeAttackGoal<>(p, NAV, 1.5D, true))
+                .add(
+                    2,
+                    "tempt",
+                    p -> new TemptGoal<EntityTasmanianDevil>(p, NAV, 1.1D, TasmanianRegistry::howl, false) {
+
+                        @Override
+                        public void tick() {
+                            super.tick();
+                            if (mob.getAnimation() == NO_ANIMATION) mob.wake();
+                        }
+                    })
+                .add(3, "stroll", p -> new RandomStrollGoal<>(p, NAV, 1.0D, 60))
+                .add(4, "breed", p -> new BreedGoal<EntityTasmanianDevil>(p, NAV, 1.0D) {
+
+                    @Override
+                    protected void breed() {
+                        mob.breedWith((EntityTasmanianDevil) partner);
+                    }
+                })
+                .add(5, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                .add(6, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                .build(),
+            ModernGoals.controls(mob -> !mob.shouldMove())))
+        .walk(WalkProfile.NATURAL)
+        .build();
 
     public static final Animation ANIMATION_HOWL = Animation.create(40), ANIMATION_ATTACK = Animation.create(8);
     public float prevBaskProgress, baskProgress, prevSitProgress, sitProgress;
@@ -46,34 +111,12 @@ public final class EntityTasmanianDevil extends EntityAnimal implements IAnimate
     private int pendingBonemeal;
     private ItemStack pendingRemainder;
     private EntityLivingBase animationVictim;
-    private final TasmanianGoals.Move movement;
 
     public EntityTasmanianDevil(World world) {
         super(world);
         setSize(.7F, .8F);
         setScale(1);
         stepHeight = 1;
-        movement = new TasmanianGoals.Move(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(movement);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new SteppingGroundNavigator(this, world));
-        ((AccessorEntityAITasks) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) targetTasks).mobrewind$setTickRate(2);
-        tasks.addTask(0, new EntityAISwimming(this));
-        tasks.addTask(1, new TasmanianGoals.Melee(this));
-        tasks.addTask(2, new TasmanianGoals.Breed(this));
-        tasks.addTask(3, new TasmanianGoals.Tempt(this));
-        tasks.addTask(4, new TasmanianGoals.Food(this));
-        tasks.addTask(5, new TasmanianGoals.Wander(this));
-        tasks.addTask(6, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-        tasks.addTask(7, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, true) {
-
-            @Override
-            public boolean shouldExecute() {
-                return !isNoAI() && !(getAITarget() instanceof EntityTasmanianDevil) && super.shouldExecute();
-            }
-        });
-        targetTasks.addTask(2, new TasmanianGoals.Prey(this));
     }
 
     @Override
@@ -95,11 +138,6 @@ public final class EntityTasmanianDevil extends EntityAnimal implements IAnimate
     @Override
     public boolean isAIEnabled() {
         return true;
-    }
-
-    @Override
-    protected void updateAITasks() {
-        if (!noAI) super.updateAITasks();
     }
 
     public boolean isNoAI() {
@@ -156,17 +194,11 @@ public final class EntityTasmanianDevil extends EntityAnimal implements IAnimate
         sittingTime = 0;
     }
 
-    private void stopInput() {
-        getNavigator().clearPathEntity();
-        if (movement != null) movement.stop();
-        getJumpHelper().doJump();
-        setJumping(false);
-    }
-
     public void setNoAI(boolean value) {
         noAI = value;
+        // The brain rests while NoAI holds.
+        Hosts.setNoAI(this, value);
         if (value) {
-            stopInput();
             setAttackTarget(null);
             setRevengeTarget(null);
             setAnimation(NO_ANIMATION);
@@ -240,7 +272,6 @@ public final class EntityTasmanianDevil extends EntityAnimal implements IAnimate
             setSitting(true);
             sittingTime = 0;
             maxSitTime = Math.max(40, maxSitTime);
-            stopInput();
         }
     }
 
@@ -513,32 +544,52 @@ public final class EntityTasmanianDevil extends EntityAnimal implements IAnimate
             && !hasPendingFood();
     }
 
-    public boolean acceptDroppedFood(EntityItem item) {
+    @Override
+    public boolean canTargetItem(ItemStack stack) {
+        return TasmanianRegistry.dropped(stack);
+    }
+
+    /** The food can still be refused by its event; the goal then leaves it where it lies. */
+    @Override
+    public boolean mayTakeItem(EntityItem item) {
         if (worldObj.isRemote || !canForage() || item == null || item.getEntityItem() == null) return false;
         ItemStack stack = item.getEntityItem(), before = stack.copy();
         if (!validDropped(item, stack, before)) return false;
         acting = true;
         try {
             boolean bone = stack.getItem() == Items.bone;
-            if (MinecraftForge.EVENT_BUS
+            return !MinecraftForge.EVENT_BUS
                 .post(new TasmanianActionEvent(bone ? Kind.BONE_MEAL : Kind.FEED, this, item, before))
-                || !validDropped(item, stack, before)) return false;
-            ItemStack container = remainder(before);
-            if (!validDropped(item, stack, before)) return false;
-            pendingRemainder = container == null || container.stackSize < 1 ? null : container.copy();
-            if (bone) pendingBonemeal = 3;
-            ItemStack left = stack.copy();
-            left.stackSize--;
-            if (left.stackSize <= 0) item.setDead();
-            else item.setEntityItemStack(left);
-            if (!bone) heal(5);
-            playSound(bone ? "mob.skeleton.step" : "random.eat", 1, 1);
-            wake();
-            trace(bone ? "BONE_PAID" : "MEAT_PAID");
-            return true;
+                && validDropped(item, stack, before);
         } finally {
             acting = false;
         }
+    }
+
+    /** Eats one of the item, which the goal then takes from the stack on the ground. */
+    @Override
+    public void onGetItem(EntityItem item) {
+        ItemStack stack = item.getEntityItem();
+        boolean bone = stack.getItem() == Items.bone;
+        ItemStack container = remainder(stack);
+        pendingRemainder = container == null || container.stackSize < 1 ? null : container.copy();
+        if (bone) pendingBonemeal = 3;
+        else heal(5);
+        playSound(bone ? "mob.skeleton.step" : "random.eat", 1, 1);
+        wake();
+        trace(bone ? "BONE_PAID" : "MEAT_PAID");
+    }
+
+    /** Takes one of a dropped food at once, as the goal does once it reaches it. */
+    public boolean acceptDroppedFood(EntityItem item) {
+        if (!mayTakeItem(item)) return false;
+        onGetItem(item);
+        ItemStack left = item.getEntityItem()
+            .copy();
+        left.stackSize--;
+        if (left.stackSize <= 0) item.setDead();
+        else item.setEntityItemStack(left);
+        return true;
     }
 
     /** Keep paid outputs until the real EntityJoinWorld delivery succeeds, including reloads/reentrant hooks. */
@@ -571,7 +622,6 @@ public final class EntityTasmanianDevil extends EntityAnimal implements IAnimate
 
     @Override
     public void onLivingUpdate() {
-        if (!worldObj.isRemote && !shouldMove()) stopInput();
         super.onLivingUpdate();
         prevSitProgress = sitProgress;
         prevBaskProgress = baskProgress;
@@ -581,16 +631,19 @@ public final class EntityTasmanianDevil extends EntityAnimal implements IAnimate
             deliverFood();
             if (!noAI) {
                 if (animation == ANIMATION_ATTACK && animationTick == 5) strike();
-                if ((isSitting() || isBasking()) && ++sittingTime > maxSitTime) {
+                // Alex's Mobs lets it sit and bask afloat, stuck where it is; it gets up in water instead.
+                if ((isSitting() || isBasking())
+                    && (++sittingTime > maxSitTime || isInWater() && animation != ANIMATION_HOWL)) {
                     wake();
                     maxSitTime = 75 + rand.nextInt(50);
                 }
                 if (motionX * motionX + motionY * motionY + motionZ * motionZ < .03 && animation == NO_ANIMATION
+                    && !isInWater()
                     && !isSitting()
                     && !isBasking()
                     && !isInLove()
                     && getAttackTarget() == null
-                    && getNavigator().noPath()
+                    && moveForward == 0
                     && rand.nextInt(100) == 0) {
                     sittingTime = 0;
                     maxSitTime = 100 + rand.nextInt(550);

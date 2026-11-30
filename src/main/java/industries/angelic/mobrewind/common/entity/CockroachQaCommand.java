@@ -36,6 +36,13 @@ import com.mojang.authlib.GameProfile;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIFleeLight;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.centipede.CentipedeRegistry;
 import industries.angelic.mobrewind.api.cockroach.CockroachOfferingEvent;
@@ -133,9 +140,18 @@ public final class CockroachQaCommand extends CommandBase {
                     world.checkChunksExist(x - 32, 148, z - 32, x + 32, 212, z + 32),
                     "full follow16+16 search area");
                 fleer = roach(14, 14, false);
-                RattlesnakeQaCommand.freeze(fleer);
-                fleer.tasks
-                    .addTask(5, new industries.angelic.mobrewind.common.entity.ai.CockroachGoals.FleeLight(fleer));
+                // Only its flight from light, on Behavioral as its own brain runs it.
+                Hosts.drive(
+                    fleer,
+                    Behavior.builder(
+                        Nodes.parallel(
+                            "ai",
+                            ModernGoals.<EntityCockroach>goalSelector()
+                                .add(5, "fleeLight", p -> new AnimalAIFleeLight<>(p, NavProfile.MODERN_WALKER, 1.0D))
+                                .build(),
+                            ModernGoals.controls()))
+                        .walk(WalkProfile.NATURAL)
+                        .build());
                 world.setBlock(x + 14, 179, z + 14, Blocks.glowstone, 0, 3);
                 MobRewind.LOG.info("[CockroachQA] LIVE_START");
             } catch (Throwable e) {

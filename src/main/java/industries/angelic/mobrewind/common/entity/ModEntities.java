@@ -102,6 +102,8 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntityKangaroo.class, "kangaroo", 51, MobRewind.MODID, 160, 1, true);
         EntityRegistry
             .registerModEntity(EntityTasmanianDevil.class, "tasmanian_devil", 50, MobRewind.MODID, 160, 1, true);
+        Replacements
+            .own(MobRewind.MODID + ".tasmanian_devil", EntityTasmanianDevil.class, EntityTasmanianDevil.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityPlatypus.class, "platypus", 48, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityDropBear.class, "dropbear", 49, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityEmu.class, "emu", 46, MobRewind.MODID, 160, 1, true);
@@ -125,6 +127,10 @@ public final class ModEntities {
             160,
             1,
             true);
+        Replacements.own(
+            MobRewind.MODID + ".alligator_snapping_turtle",
+            EntityAlligatorSnappingTurtle.class,
+            EntityAlligatorSnappingTurtle.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityCrow.class, "crow", 34, MobRewind.MODID, 160, 1, true);
         industries.angelic.mobrewind.api.snowleopard.SnowLeopardRegistry.registerPrey(e -> e instanceof EntityCrow);
         industries.angelic.mobrewind.api.crow.CrowRegistry.registerFearedAnimal(
@@ -138,6 +144,7 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntitySpectre.class, "spectre", 33, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntitySnowLeopard.class, "snow_leopard", 32, MobRewind.MODID, 160, 3, true);
         EntityRegistry.registerModEntity(EntityCockroach.class, "cockroach", 27, MobRewind.MODID, 80, 3, true);
+        Replacements.own(MobRewind.MODID + ".cockroach", EntityCockroach.class, EntityCockroach.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityCockroachEgg.class, "cockroach_egg", 28, MobRewind.MODID, 64, 1, true);
         EntityRegistry.registerModEntity(EntityShoebill.class, "shoebill", 29, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityElephant.class, "elephant", 30, MobRewind.MODID, 160, 1, true);
@@ -147,6 +154,7 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntityBlobfish.class, "blobfish", 25, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".blobfish", EntityBlobfish.class, EntityBlobfish.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityMimicube.class, "mimicube", MIMICUBE_ID, MobRewind.MODID, 128, 3, true);
+        Replacements.own(MobRewind.MODID + ".mimicube", EntityMimicube.class, EntityMimicube.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityMoose.class, "moose", MOOSE_ID, MobRewind.MODID, 160, 3, true);
         EntityRegistry
             .registerModEntity(EntityWarpedToad.class, "warped_toad", WARPED_TOAD_ID, MobRewind.MODID, 160, 1, true);
@@ -177,6 +185,7 @@ public final class ModEntities {
             3,
             true);
         EntityRegistry.registerModEntity(EntityLobster.class, "lobster", LOBSTER_ID, MobRewind.MODID, 80, 3, true);
+        Replacements.own(MobRewind.MODID + ".lobster", EntityLobster.class, EntityLobster.BEHAVIOR);
         EntityRegistry.registerModEntity(
             EntitySharkToothArrow.class,
             "shark_tooth_arrow",

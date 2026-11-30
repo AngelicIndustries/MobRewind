@@ -35,6 +35,7 @@ import com.mojang.authlib.GameProfile;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.common.item.MimicreamRecipe;
 import industries.angelic.mobrewind.common.item.ModItems;
@@ -410,8 +411,8 @@ public final class MimicubeQaCommand extends CommandBase {
                 : net.minecraft.world.EnumDifficulty.NORMAL;
             for (int dx = -6; dx <= 6; dx++)
                 for (int y = 181; y <= 187; y++) world.setBlock(x + dx, y, z + 5, Blocks.air, 0, 2);
-            RattlesnakeQaCommand.freeze(cube);
-            cube.setCombatTask();
+            // Only its attacks
+            Hosts.drive(cube, EntityMimicube.COMBAT);
         }
         if (stage == 3) {
             cube.setCurrentItemOrArmor(0, new ItemStack(Items.bow));

@@ -7,10 +7,6 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.passive.EntityWaterMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
@@ -20,15 +16,49 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
+import industries.angelic.behavioral.compat.alexsmobs.SemiAquatic;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIFindWater;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAILeaveWater;
+import industries.angelic.behavioral.compat.alexsmobs.goal.BottomFeederAIWander;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.nav.Ground;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.lobster.LobsterRegistry;
-import industries.angelic.mobrewind.common.entity.ai.WaterPathNavigator;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Bottom-walking, bucketable arthropod. Watchers20=int variant,21=int attack ticks,22=byte from bucket. */
-public final class EntityLobster extends EntityWaterMob {
+public final class EntityLobster extends EntityWaterMob implements SemiAquatic {
+
+    /** It sinks and walks the bottom, on land as in water, as Alex's Mobs' semi-aquatic navigator has it. */
+    private static final NavProfile NAV = NavProfile.of(
+        Ground.walker()
+            .sinking(true));
+
+    /** Alex's Mobs' {@code registerGoals}, line for line on Behavioral. */
+    public static final Behavior<EntityLobster> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityLobster>targetSelector()
+                    .add(1, "hurtByTarget", p -> new TargetGoals.HurtBy<>(p, NAV, false))
+                    .build(),
+                ModernGoals.<EntityLobster>goalSelector()
+                    .add(1, "findWater", p -> new AnimalAIFindWater<>(p, NAV))
+                    .add(1, "leaveWater", p -> new AnimalAILeaveWater<>(p, NAV))
+                    .add(3, "bottomFeederWander", p -> new BottomFeederAIWander<>(p, NAV, 1.0D, 10, 50))
+                    .add(4, "randomLookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .add(5, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                    .build(),
+                ModernGoals.controls()))
+        .walk(WalkProfile.NATURAL.sinking())
+        .build();
 
     public float attackProgress, prevAttackProgress;
     private int attackCooldown;
@@ -37,12 +67,26 @@ public final class EntityLobster extends EntityWaterMob {
         super(world);
         setSize(.7F, .4F);
         stepHeight = .6F;
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new WaterPathNavigator(this, world));
-        tasks.addTask(1, new FindWaterGoal());
-        tasks.addTask(3, new BottomWanderGoal());
-        tasks.addTask(4, new EntityAILookIdle(this));
-        tasks.addTask(5, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, false));
+    }
+
+    @Override
+    public boolean shouldEnterWater() {
+        return true;
+    }
+
+    @Override
+    public boolean shouldLeaveWater() {
+        return false;
+    }
+
+    @Override
+    public boolean shouldStopMoving() {
+        return false;
+    }
+
+    @Override
+    public int getWaterSearchRange() {
+        return 5;
     }
 
     @Override
@@ -331,108 +375,5 @@ public final class EntityLobster extends EntityWaterMob {
             && hasCustomNameTag()
             && getCustomNameTag().startsWith("LobsterTrace"))
             MobRewind.LOG.info("[LOBSTER17] {} id={} tick={} {}", event, getEntityId(), ticksExisted, detail);
-    }
-
-    private final class BottomWanderGoal extends EntityAIBase {
-
-        double x, y, z;
-
-        BottomWanderGoal() {
-            setMutexBits(1);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (rand.nextInt(isInWater() ? 10 : 50) != 0) return false;
-            if (!isInWater()) {
-                net.minecraft.util.Vec3 v = net.minecraft.entity.ai.RandomPositionGenerator
-                    .findRandomTarget(EntityLobster.this, 10, 7);
-                if (v == null) return false;
-                x = v.xCoord;
-                y = v.yCoord;
-                z = v.zCoord;
-                return true;
-            }
-            for (int i = 0; i < 15; i++) {
-                int bx = MathHelper.floor_double(posX) + rand.nextInt(5) - 2,
-                    bz = MathHelper.floor_double(posZ) + rand.nextInt(5) - 2, by = MathHelper.floor_double(posY) + 3;
-                while (by > 1 && worldObj.blockExists(bx, by, bz)
-                    && (worldObj.isAirBlock(bx, by, bz) || worldObj.getBlock(bx, by, bz)
-                        .getMaterial() == Material.water))
-                    --by;
-                if (worldObj.getBlock(bx, by, bz)
-                    .isNormalCube()
-                    && worldObj.getBlock(bx, by + 1, bz)
-                        .getMaterial() == Material.water) {
-                    x = bx + .5;
-                    y = by + 1;
-                    z = bz + .5;
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        @Override
-        public void startExecuting() {
-            getNavigator().tryMoveToXYZ(x, y, z, 1);
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return !getNavigator().noPath();
-        }
-
-        @Override
-        public void resetTask() {
-            getNavigator().clearPathEntity();
-        }
-    }
-
-    private final class FindWaterGoal extends EntityAIBase {
-
-        int x, y, z;
-
-        FindWaterGoal() {
-            setMutexBits(1);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (isInWater()) return false;
-            double best = Double.MAX_VALUE;
-            boolean found = false;
-            int ox = MathHelper.floor_double(posX), oy = MathHelper.floor_double(posY),
-                oz = MathHelper.floor_double(posZ);
-            for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) for (int dy = -3; dy <= 1; dy++) {
-                int bx = ox + dx, by = oy + dy, bz = oz + dz;
-                double distance = dx * dx + dy * dy + dz * dz;
-                if (distance < best && worldObj.blockExists(bx, by, bz)
-                    && worldObj.getBlock(bx, by, bz)
-                        .getMaterial() == Material.water) {
-                    best = distance;
-                    found = true;
-                    x = bx;
-                    y = by;
-                    z = bz;
-                }
-            }
-            return found;
-        }
-
-        @Override
-        public void startExecuting() {
-            getNavigator().tryMoveToXYZ(x + .5, y, z + .5, 1);
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return !isInWater() && !getNavigator().noPath();
-        }
-
-        @Override
-        public void resetTask() {
-            getNavigator().clearPathEntity();
-        }
     }
 }

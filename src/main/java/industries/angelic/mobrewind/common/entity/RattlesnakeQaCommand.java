@@ -30,6 +30,7 @@ import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.rattlesnake.RattlesnakeRegistry;
 import industries.angelic.mobrewind.api.roadrunner.RoadrunnerPreyRegistry;
@@ -125,6 +126,8 @@ public final class RattlesnakeQaCommand extends CommandBase {
     }
 
     static void freeze(EntityLiving entity) {
+        // A mob run by Behavioral has no tasks to clear: rest its brain.
+        if (Hosts.isPorted(entity)) Hosts.setNoAI(entity, true);
         for (EntityAITasks.EntityAITaskEntry entry : new ArrayList<>(entity.tasks.taskEntries))
             entity.tasks.removeTask(entry.action);
         for (EntityAITasks.EntityAITaskEntry entry : new ArrayList<>(entity.targetTasks.taskEntries))

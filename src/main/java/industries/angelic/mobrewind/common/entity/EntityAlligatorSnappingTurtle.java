@@ -9,10 +9,6 @@ import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
@@ -27,25 +23,101 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.IShearable;
 import net.minecraftforge.common.MinecraftForge;
 
+import industries.angelic.behavioral.compat.alexsmobs.SemiAquatic;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIFindWater;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAILeaveWater;
+import industries.angelic.behavioral.compat.alexsmobs.goal.BottomFeederAIWander;
+import industries.angelic.behavioral.compat.alexsmobs.goal.EntityAINearestTarget3D;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MeleeAttackGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.nav.Ground;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.snappingturtle.SnappingTurtleRegistry;
 import industries.angelic.mobrewind.api.snappingturtle.SnappingTurtleShearEvent;
-import industries.angelic.mobrewind.common.entity.ai.BottomWalkingNavigator;
-import industries.angelic.mobrewind.common.entity.ai.EntityAINearestTarget3D;
-import industries.angelic.mobrewind.common.entity.ai.SnappingTurtleGoals;
-import industries.angelic.mobrewind.common.entity.ai.SnappingTurtleMoveHelper;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Bottom-walking ambush predator; damage and moss payout are server-authoritative transactions. */
 public final class EntityAlligatorSnappingTurtle extends EntityAnimal
-    implements IShearable, IModernBabyGrowthAnimal, IModernKnockbackEntity {
+    implements IShearable, IModernBabyGrowthAnimal, IModernKnockbackEntity, SemiAquatic {
+
+    /** It sinks and walks the bottom, on land as in water, as Alex's Mobs' semi-aquatic navigator has it. */
+    private static final NavProfile NAV = NavProfile.of(
+        Ground.walker()
+            .sinking(true));
+
+    /**
+     * Alex's Mobs' {@code registerGoals}, line for line on Behavioral. It gives up a chase for a while once a target
+     * gets away ({@code chaseTime} below 0) and leaves targets alone while in love, as before. It holds still while it
+     * waits with its mouth open.
+     */
+    public static final Behavior<EntityAlligatorSnappingTurtle> BEHAVIOR = Behavior.builder(
+        Nodes.parallel(
+            "ai",
+            ModernGoals.<EntityAlligatorSnappingTurtle>targetSelector()
+                .add(1, "hurtBy", p -> new TargetGoals.HurtBy<EntityAlligatorSnappingTurtle>(p, NAV, false) {
+
+                    @Override
+                    public boolean canContinueToUse() {
+                        return mob.chaseTime >= 0 && !mob.isInLove() && super.canContinueToUse();
+                    }
+                }.onlyWhen(mob -> mob.chaseTime >= 0 && !mob.isInLove() && mob.validVictim(mob.getAITarget())))
+                .add(
+                    2,
+                    "snapAtNearby",
+                    p -> new EntityAINearestTarget3D<EntityAlligatorSnappingTurtle, EntityLivingBase>(
+                        p,
+                        NAV,
+                        EntityLivingBase.class,
+                        2,
+                        false,
+                        true,
+                        target -> target instanceof EntityLivingBase && validTarget(target)) {
+
+                        @Override
+                        protected AxisAlignedBB getTargetSearchArea(double range) {
+                            return mob.boundingBox.expand(0.5D, 2.0D, 0.5D);
+                        }
+                    }.onlyWhile(mob -> mob.chaseTime >= 0 && !mob.isInLove()))
+                .build(),
+            ModernGoals.<EntityAlligatorSnappingTurtle>goalSelector()
+                .add(1, "melee", p -> new MeleeAttackGoal<>(p, NAV, 1.3D, false))
+                .add(2, "findWater", p -> new AnimalAIFindWater<>(p, NAV))
+                .add(2, "leaveWater", p -> new AnimalAILeaveWater<>(p, NAV))
+                .add(3, "bottomFeederWander", p -> new BottomFeederAIWander<>(p, NAV, 1.0D, 120, 150, 10))
+                .add(3, "breed", p -> new BreedGoal<EntityAlligatorSnappingTurtle>(p, NAV, 1.0D) {
+
+                    @Override
+                    public void start() {
+                        super.start();
+                        mob.setWaiting(false);
+                        mob.setAttackTarget(null);
+                    }
+                })
+                .add(5, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                .add(6, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                .build(),
+            ModernGoals.controls(EntityAlligatorSnappingTurtle::isWaiting)))
+        .walk(WalkProfile.NATURAL.sinking())
+        .build();
+
+    private static boolean validTarget(EntityLivingBase target) {
+        return !(target instanceof EntityAlligatorSnappingTurtle) && target.isEntityAlive()
+            && !(target instanceof EntityPlayer && ((EntityPlayer) target).capabilities.disableDamage)
+            && !target.getClass()
+                .getName()
+                .equals("ganymedes01.etfuturum.entities.EntityArmorStand");
+    }
 
     private static final int FLAGS = 20, MOSS = 21, SCALE = 22;
     private static final int WAITING = 1, LUNGE = 2, TARGET = 4, CLIMB = 8;
-    private final SnappingTurtleMoveHelper controller;
     public float openMouthProgress, prevOpenMouthProgress, attackProgress, prevAttackProgress;
     public int chaseTime;
     private int biteTick, waitTime, timeUntilWait, mossTime, jumpCooldown;
@@ -57,62 +129,26 @@ public final class EntityAlligatorSnappingTurtle extends EntityAnimal
         super(world);
         setSize(1.25F, .65F);
         stepHeight = 1;
-        controller = new SnappingTurtleMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(controller);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new BottomWalkingNavigator(this, world));
-        ((AccessorEntityAITasks) (Object) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) (Object) targetTasks).mobrewind$setTickRate(2);
-        tasks.addTask(0, new EntityAIMate(this, 1) {
+    }
 
-            @Override
-            public void startExecuting() {
-                setWaiting(false);
-                setAttackTarget(null);
-                super.startExecuting();
-            }
-        });
-        tasks.addTask(1, new SnappingTurtleGoals.Melee(this));
-        tasks.addTask(2, new SnappingTurtleGoals.FindWater(this));
-        tasks.addTask(3, new SnappingTurtleGoals.Wander(this));
-        tasks.addTask(5, new EntityAILookIdle(this));
-        tasks.addTask(6, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, false) {
+    @Override
+    public boolean shouldEnterWater() {
+        return true;
+    }
 
-            @Override
-            public boolean shouldExecute() {
-                return chaseTime >= 0 && !isInLove() && validVictim(getAITarget()) && super.shouldExecute();
-            }
+    @Override
+    public boolean shouldLeaveWater() {
+        return false;
+    }
 
-            @Override
-            public boolean continueExecuting() {
-                return chaseTime >= 0 && !isInLove() && super.continueExecuting();
-            }
-        });
-        targetTasks.addTask(
-            2,
-            new EntityAINearestTarget3D(
-                this,
-                EntityLivingBase.class,
-                2,
-                false,
-                true,
-                e -> e instanceof EntityLivingBase && validVictim((EntityLivingBase) e)) {
+    @Override
+    public boolean shouldStopMoving() {
+        return isWaiting();
+    }
 
-                @Override
-                protected AxisAlignedBB getTargetableArea(double distance) {
-                    return boundingBox.expand(.5, 2, .5);
-                }
-
-                @Override
-                public boolean shouldExecute() {
-                    return chaseTime >= 0 && !isInLove() && super.shouldExecute();
-                }
-
-                @Override
-                public boolean continueExecuting() {
-                    return chaseTime >= 0 && !isInLove() && super.continueExecuting();
-                }
-            });
+    @Override
+    public int getWaterSearchRange() {
+        return 10;
     }
 
     @Override
@@ -154,7 +190,6 @@ public final class EntityAlligatorSnappingTurtle extends EntityAnimal
 
     public void setWaiting(boolean value) {
         flag(WAITING, value);
-        if (value && controller != null) stopMoving();
     }
 
     public boolean isLunging() {
@@ -193,13 +228,6 @@ public final class EntityAlligatorSnappingTurtle extends EntityAnimal
 
     public int getBiteTick() {
         return biteTick;
-    }
-
-    public void stopMoving() {
-        if (controller != null) controller.stop();
-        getNavigator().clearPathEntity();
-        setMoveForward(0);
-        moveStrafing = 0;
     }
 
     @Override
@@ -313,7 +341,6 @@ public final class EntityAlligatorSnappingTurtle extends EntityAnimal
                 setAttackTarget(null);
                 setRevengeTarget(null);
                 setLastAttacker(null);
-                stopMoving();
                 flag(LUNGE, false);
                 flag(TARGET, false);
             }
@@ -428,10 +455,7 @@ public final class EntityAlligatorSnappingTurtle extends EntityAnimal
             gait();
             return;
         }
-        if (isWaiting()) {
-            strafe = forward = 0;
-            stopMoving();
-        }
+        if (isWaiting()) strafe = forward = 0;
         if (isInWater()) {
             moveFlying(strafe, forward, getAIMoveSpeed());
             moveEntity(motionX, motionY, motionZ);
