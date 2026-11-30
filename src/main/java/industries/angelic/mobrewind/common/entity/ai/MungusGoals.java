@@ -19,13 +19,13 @@ public final class MungusGoals {
 
     /**
      * Alex's Mobs' {@code CreatureAITargetItems} for the mungus: a mushroom it can carry, within 10 blocks, looked for
-     * every half second, which it walks to and takes. Taking it is one transaction with its event, so the goal leaves
+     * with one chance in ten a check and every half second, which it walks to and takes. Taking it is one transaction
+     * with its event, so the goal leaves
      * it to the mungus rather than taking from the stack itself.
      */
     public static final class Food extends ModernGoal<EntityMungus> {
 
         private EntityItem item;
-        private int search;
 
         public Food(String path, NavProfile nav) {
             super(path, nav);
@@ -34,7 +34,9 @@ public final class MungusGoals {
 
         @Override
         public boolean canUse() {
-            if (!mob.available() || mob.getMushroomCount() >= 5 || ++search % 10 != 0) return false;
+            if (!mob.available() || mob.getMushroomCount() >= 5) return false;
+            if (mob.worldObj.getTotalWorldTime() % 10L != 0L && (mob.getAge() >= 100 || random().nextInt(10) != 0))
+                return false;
             item = null;
             double best = 100;
             for (Object o : mob.worldObj.getEntitiesWithinAABB(EntityItem.class, mob.boundingBox.expand(10, 4, 10))) {

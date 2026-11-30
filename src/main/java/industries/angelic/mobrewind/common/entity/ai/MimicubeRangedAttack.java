@@ -14,8 +14,8 @@ import industries.angelic.mobrewind.common.entity.EntityMimicube;
 
 /**
  * Alex's Mobs' {@code MimiCubeAIRangedAttack}: with a bow or crossbow copied from its attacker, the mimicube walks
- * into range of its target, strafes about it facing it and draws and shoots. It runs every other tick, as modern goals
- * tick, but for its draw, which counts every tick. A mob can't use an item in 1.7.10, so it counts its own draw.
+ * into range of its target, strafes about it facing it and draws and shoots. A mob can't use an item in 1.7.10, so it
+ * counts its own draw, in world ticks as using an item counts.
  */
 public final class MimicubeRangedAttack extends ModernGoal<EntityMimicube> {
 
@@ -27,9 +27,9 @@ public final class MimicubeRangedAttack extends ModernGoal<EntityMimicube> {
     private int crossbowCooldown;
     private int drawTicks;
     private boolean drawing;
+    private long drawStart;
     private boolean strafingClockwise;
     private boolean strafingBackwards;
-    private boolean odd;
 
     public MimicubeRangedAttack(String path, NavProfile nav, double speed, float maxDistance) {
         super(path, nav);
@@ -63,19 +63,13 @@ public final class MimicubeRangedAttack extends ModernGoal<EntityMimicube> {
         if (target == null) {
             return;
         }
-        if (drawing) {
-            drawTicks++;
-        }
-        odd = !odd;
+        // Using an item counts every tick, though the goal runs every other one.
+        drawTicks = drawing ? (int) (mob.worldObj.getTotalWorldTime() - drawStart) : 0;
         double distance = mob.getDistanceSqToEntity(target);
         boolean visible = mob.getEntitySenses()
             .canSee(target);
         lookControl().setLookAt(target, 30.0F, 30.0F);
-        if (!odd) {
-            return;
-        }
         count(target, distance, visible);
-        // A modern strafe lasts a tick and modern goals tick every other one, so it strafes every other tick.
         if (strafingTime > -1) {
             moveControl().strafe(strafingBackwards ? -0.5F : 0.5F, strafingClockwise ? 0.5F : -0.5F, target);
         }
@@ -120,6 +114,7 @@ public final class MimicubeRangedAttack extends ModernGoal<EntityMimicube> {
         if (!drawing && !crossbow) {
             if (--attackTime <= 0 && seeTime >= -60) {
                 drawing = true;
+                drawStart = mob.worldObj.getTotalWorldTime();
                 drawTicks = 0;
             }
         } else if (!visible && seeTime < -60) {

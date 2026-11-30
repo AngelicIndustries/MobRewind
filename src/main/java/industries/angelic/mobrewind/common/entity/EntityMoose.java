@@ -572,12 +572,11 @@ public class EntityMoose extends EntityAnimal
      * nearest other within 16 blocks that can jostle, which takes it as its partner too. The two close to 4 to 4.5
      * blocks apart and, facing each other, circle side to side with antlers locked, shoving now and then, until a
      * thousand of its ticks pass or one ends up 2 blocks above the other; then they push apart and leave it for 25 to
-     * 125 seconds. It runs every other tick, as modern goals tick.
+     * 125 seconds.
      */
     private static final class JostleGoal extends ModernGoal<EntityMoose> {
 
         private float angle;
-        private boolean odd;
         private float strafeForward;
         private float strafeRight;
         private boolean strafing;
@@ -633,10 +632,7 @@ public class EntityMoose extends EntityAnimal
         public void tick() {
             EntityMoose other = mob.partner;
             if (other == null) return;
-            odd = !odd;
-            if (!odd) return;
             count(other);
-            // A modern strafe lasts a tick and modern goals tick every other one, so it strafes every other tick.
             if (strafing) moveControl().strafe(strafeForward, strafeRight, other);
         }
 

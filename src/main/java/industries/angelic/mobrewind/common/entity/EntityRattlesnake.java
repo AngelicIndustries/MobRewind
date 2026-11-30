@@ -367,7 +367,7 @@ public class EntityRattlesnake extends EntityAnimal implements IAnimatedEntity, 
     }
 
     /**
-     * Alex's Mobs' {@code WarnPredatorsGoal}: a player or roadrunner within 5 blocks, looked for one tick in forty,
+     * Alex's Mobs' {@code WarnPredatorsGoal}: a player or roadrunner within 5 blocks, looked for one check in twenty,
      * gets rattled at from a coil while it stays that close and the snake has nothing to attack. As before, not while
      * in love.
      */
@@ -381,7 +381,7 @@ public class EntityRattlesnake extends EntityAnimal implements IAnimatedEntity, 
 
         @Override
         public boolean canUse() {
-            if (mob.isInLove() || mob.getAttackTarget() != null || random().nextInt(40) != 0) return false;
+            if (mob.isInLove() || mob.getAttackTarget() != null || random().nextInt(20) != 0) return false;
             @SuppressWarnings("unchecked")
             List<EntityLivingBase> nearby = mob.worldObj
                 .getEntitiesWithinAABB(EntityLivingBase.class, mob.boundingBox.expand(5, 5, 5));

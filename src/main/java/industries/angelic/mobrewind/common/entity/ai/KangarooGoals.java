@@ -153,7 +153,7 @@ public final class KangarooGoals {
             if (mate == null) return;
             lookControl().setLookAt(mate, 10, 30);
             navigation().moveTo(mate, 1.0D);
-            if (++time >= 60 && mob.getDistanceSqToEntity(mate) < 9) mob.breedWith(mate);
+            if (++time >= adjustedTickDelay(60) && mob.getDistanceSqToEntity(mate) < 9) mob.breedWith(mate);
         }
 
         @Override
@@ -217,7 +217,7 @@ public final class KangarooGoals {
             if (owner == null) return;
             lookControl().setLookAt(owner, 10, 30);
             if (--delay <= 0) {
-                delay = 10;
+                delay = adjustedTickDelay(10);
                 if (mob.getDistanceSqToEntity(owner) >= 144 && mob.teleportToOwner(owner)) navigation().stop();
             }
             navigation().moveTo(owner, 1.2D);

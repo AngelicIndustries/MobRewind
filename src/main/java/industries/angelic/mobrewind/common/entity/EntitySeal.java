@@ -834,17 +834,14 @@ public class EntitySeal extends EntityAnimal
                     if (mob.getDistanceSq(dig[0] + .5, dig[1] + 1.5, dig[2] + .5) < 2) {
                         navigation().stop();
                         mob.setDigging(true);
-                        // Its digging counts every other tick, as modern goals tick.
-                        if (elapsed % 2 == 0) {
-                            digTicks++;
-                            if (digTicks % 5 == 0) mob.playSound(
-                                mob.worldObj.getBlock(dig[0], dig[1], dig[2]).stepSound.getStepResourcePath(),
-                                1,
-                                .5F + random().nextFloat() * .5F);
-                            if (digTicks >= 100) {
-                                mob.commitReward();
-                                digTicks = 0;
-                            }
+                        digTicks++;
+                        if (digTicks % 5 == 0) mob.playSound(
+                            mob.worldObj.getBlock(dig[0], dig[1], dig[2]).stepSound.getStepResourcePath(),
+                            1,
+                            .5F + random().nextFloat() * .5F);
+                        if (digTicks >= 100) {
+                            mob.commitReward();
+                            digTicks = 0;
                         }
                     } else {
                         mob.setDigging(false);
