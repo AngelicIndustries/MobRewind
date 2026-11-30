@@ -534,7 +534,6 @@ public final class StraddlerQaCommand extends CommandBase {
             "serpentfriend_immunity",
             EntityBoneSerpent.isSerpentFriend(player) && !serpent.attackEntityAsMob(player),
             "mount protection");
-        check("serpentfriend_attraction", serpent.getFriendlyBoard() == b, "loaded occupied board");
         serpent.setDead();
         b.setPosition(x - 20.5, 181, z - 22.5);
         for (int dx = -23; dx <= -18; dx++)

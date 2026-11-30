@@ -7,20 +7,13 @@ package industries.angelic.mobrewind.common.entity;
 
 import java.util.List;
 
-import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
-import net.minecraft.command.IEntitySelector;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.IEntityMultiPart;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
-import net.minecraft.entity.ai.EntityAITasks;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.boss.EntityDragonPart;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.monster.EntitySkeleton;
@@ -41,15 +34,105 @@ import net.minecraft.world.World;
 import cpw.mods.fml.common.registry.IEntityAdditionalSpawnData;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import industries.angelic.behavioral.compat.alexsmobs.goal.EntityAINearestTarget3D;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.nav.Cell;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.nav.Ground;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.DolphinMotor;
+import industries.angelic.behavioral.entity.SwitchMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
-import industries.angelic.mobrewind.common.entity.ai.BoneSerpentLocomotion;
+import industries.angelic.mobrewind.common.entity.ai.BoneSerpentGoals;
 import industries.angelic.mobrewind.common.item.BoneSerpentLoot;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
 import io.netty.buffer.ByteBuf;
 
 public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IEntityAdditionalSpawnData {
+
+    /**
+     * It swims through lava and water; a two-block-tall swimmer's spots keep its whole body under the surface.
+     * Stranded on land it crawls, into liquid too.
+     */
+    private static final NavProfile NAV = NavProfile.of(
+        Free.swimmer()
+            .alsoThrough(Cell.LAVA))
+        .whenever(
+            EntityBoneSerpent::isStranded,
+            NavProfile.of(
+                Ground.walker()
+                    .lavaSafe(true)));
+
+    public static final Behavior<EntityBoneSerpent> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityBoneSerpent>targetSelector()
+                    .add(1, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, true))
+                    .add(
+                        2,
+                        "players",
+                        p -> new EntityAINearestTarget3D<>(
+                            p,
+                            NAV,
+                            EntityPlayer.class,
+                            10,
+                            true,
+                            false,
+                            target -> !MobConfig.neutralBoneSerpents && !isSerpentFriend(target)))
+                    .add(
+                        3,
+                        "villagers",
+                        p -> new EntityAINearestTarget3D<>(
+                            p,
+                            NAV,
+                            EntityVillager.class,
+                            10,
+                            true,
+                            false,
+                            target -> !MobConfig.neutralBoneSerpents))
+                    .add(
+                        4,
+                        "witherSkeletons",
+                        p -> new EntityAINearestTarget3D<>(
+                            p,
+                            NAV,
+                            EntitySkeleton.class,
+                            10,
+                            true,
+                            false,
+                            target -> target.getSkeletonType() == 1))
+                    .add(5, "soulVultures", p -> new EntityAINearestTarget3D<>(p, NAV, EntitySoulVulture.class, true))
+                    .build(),
+                ModernGoals.<EntityBoneSerpent>goalSelector()
+                    .add(0, "escapeLand", p -> new BoneSerpentGoals.EscapeLand(p, NAV))
+                    .add(1, "leap", p -> new BoneSerpentGoals.Leap(p, NAV))
+                    .add(2, "dive", p -> new BoneSerpentGoals.Dive(p, NAV))
+                    .add(3, "lurk", p -> new BoneSerpentGoals.Lurk(p, NAV))
+                    .add(4, "wander", p -> new BoneSerpentGoals.Wander(p, NAV))
+                    .add(5, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .add(6, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                    .build(),
+                ModernGoals.controls()))
+        // Alex's Mobs' bone serpent swims by a copy of the dolphin's move control, and walks on land.
+        .motor(
+            SwitchMotor.steering(
+                serpent -> !serpent.isStranded(),
+                DolphinMotor.of(
+                    DolphinMotor.Profile.dolphin()
+                        .throughLava()
+                        // Alex's Mobs' floats up to the surface while idle; this one stays hidden.
+                        .holdingDepth())))
+        .walk(WalkProfile.NATURAL)
+        // Its leaps pitch it along its flight.
+        .headOwnedByMob()
+        .build();
 
     public static final int MIN_SEGMENTS = 7;
     public static final int MAX_SEGMENTS = 14;
@@ -64,8 +147,6 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     private final EntityBoneSerpentPart[] segments = new EntityBoneSerpentPart[MAX_SEGMENTS];
     private final BoneSerpentTrail segmentTrail = new BoneSerpentTrail();
     private final double[] segmentTrailSample = new double[3];
-    private final double[] directLandVelocity = new double[3];
-    private final BoneSerpentLocomotion locomotion;
 
     public int jumpCooldown;
     public float previousMouthOpenProgress;
@@ -74,12 +155,7 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     private int draggedVictimTicks;
     private int soundMouthOpenTicks;
     private boolean attackLunging;
-    private int mobrewind$debugPursuitPhaseTick = -1;
-    private double mobrewind$debugSampleX = Double.NaN;
-    private double mobrewind$debugSampleY = Double.NaN;
-    private double mobrewind$debugSampleZ = Double.NaN;
-    private String mobrewind$debugPursuitPhase = "never";
-    private int mobrewind$tailRecoveryTraceAge = -1;
+    private int diveTicks;
 
     public EntityBoneSerpent(World world) {
         super(world);
@@ -90,9 +166,7 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         for (int index = 0; index < segments.length; ++index) {
             segments[index] = new EntityBoneSerpentPart(this, index);
         }
-        locomotion = new BoneSerpentLocomotion(this);
         if (!world.isRemote) setSegmentCount(MIN_SEGMENTS + rand.nextInt(8));
-        configureTasks();
     }
 
     @Override
@@ -110,84 +184,16 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(1.45D);
     }
 
-    private void configureTasks() {
-        tasks.addTask(0, new EntityAILookIdle(this));
-        tasks.addTask(1, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, true));
-        targetTasks.addTask(
-            5,
-            new industries.angelic.mobrewind.common.entity.ai.EntityAINearestTarget3D(
-                this,
-                EntitySoulVulture.class,
-                10,
-                true,
-                false,
-                null));
-        IEntitySelector nonNeutralTarget = new IEntitySelector() {
-
-            @Override
-            public boolean isEntityApplicable(Entity entity) {
-                return !MobConfig.neutralBoneSerpents && !isSerpentFriend(entity);
-            }
-        };
-        targetTasks.addTask(
-            2,
-            new EntityAINearestAttackableTarget(this, EntityPlayer.class, 10, true, false, nonNeutralTarget));
-        targetTasks.addTask(
-            3,
-            new EntityAINearestAttackableTarget(this, EntityVillager.class, 10, true, false, nonNeutralTarget));
-        targetTasks.addTask(
-            4,
-            new EntityAINearestAttackableTarget(this, EntitySkeleton.class, 10, true, false, new IEntitySelector() {
-
-                @Override
-                public boolean isEntityApplicable(Entity entity) {
-                    return entity instanceof EntitySkeleton && ((EntitySkeleton) entity).getSkeletonType() == 1;
-                }
-            }));
-    }
-
     @Override
     protected void updateAITasks() {
         super.updateAITasks();
         if (isSerpentFriend(getAttackTarget())) setAttackTarget(null);
-        locomotion.tick();
     }
-
-    private EntityStraddleboard friendlyBoard;
-    private int nextBoardSearch;
 
     public static boolean isSerpentFriend(Entity entity) {
         return entity != null && entity.ridingEntity instanceof EntityStraddleboard
             && !((EntityStraddleboard) entity.ridingEntity).isRemoveLogic()
             && ((EntityStraddleboard) entity.ridingEntity).shouldSerpentFriend();
-    }
-
-    /** Loaded entities only; refresh the source's 100..249 tick search without introducing a second movement writer. */
-    public EntityStraddleboard getFriendlyBoard() {
-        if (friendlyBoard != null && (friendlyBoard.isRemoveLogic() || friendlyBoard.worldObj != worldObj
-            || friendlyBoard.riddenByEntity == null
-            || !friendlyBoard.riddenByEntity.isEntityAlive()
-            || !friendlyBoard.shouldSerpentFriend()
-            || getDistanceSqToEntity(friendlyBoard) > 40000)) friendlyBoard = null;
-        if (--nextBoardSearch <= 0) {
-            nextBoardSearch = 100 + rand.nextInt(150);
-            double nearest = Double.MAX_VALUE;
-            for (Object value : worldObj
-                .getEntitiesWithinAABB(EntityStraddleboard.class, boundingBox.expand(100, 15, 100))) {
-                EntityStraddleboard board = (EntityStraddleboard) value;
-                double distance = getDistanceSqToEntity(board);
-                if (!board.isRemoveLogic() && board.riddenByEntity != null
-                    && board.riddenByEntity.isEntityAlive()
-                    && board.shouldSerpentFriend()
-                    && distance < nearest) {
-                    nearest = distance;
-                    friendlyBoard = board;
-                }
-            }
-        }
-        return friendlyBoard;
     }
 
     @Override
@@ -206,11 +212,11 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         }
         updateSegmentPositions();
         if (!worldObj.isRemote) {
+            if (diveTicks > 0) --diveTicks;
             updateDraggedVictim();
             updateMouthAnimationState();
             pushEntitiesFromSegments();
         }
-        mobrewind$debugPursuitWatchdog();
     }
 
     /**
@@ -224,9 +230,7 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     }
 
     private void updateSegmentPositions() {
-        double headTravel = segmentTrail.update(posX, posY, posZ);
-        boolean traceTailRecovery = mobrewind$shouldTraceTailRecovery();
-        StringBuilder segmentTrace = traceTailRecovery ? new StringBuilder() : null;
+        segmentTrail.update(posX, posY, posZ);
         double yaw = rotationYaw * Math.PI / 180;
         double fallbackX = Math.sin(yaw);
         double fallbackZ = -Math.cos(yaw);
@@ -250,9 +254,6 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
             double targetDeltaX = segmentTrailSample[0] - part.posX;
             double targetDeltaY = segmentTrailSample[1] - part.posY;
             double targetDeltaZ = segmentTrailSample[2] - part.posZ;
-            double oldPartX = part.posX;
-            double oldPartY = part.posY;
-            double oldPartZ = part.posZ;
             double targetDistanceSquared = targetDeltaX * targetDeltaX + targetDeltaY * targetDeltaY
                 + targetDeltaZ * targetDeltaZ;
             boolean reset = part.ticksExisted == 0 || targetDistanceSquared > 64
@@ -290,121 +291,8 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
             double linkHorizontal = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
             part.rotationYaw = (float) (Math.atan2(deltaZ, deltaX) * 180 / Math.PI) - 90;
             part.rotationPitch = (float) (-Math.atan2(deltaY, linkHorizontal) * 180 / Math.PI);
-            if (traceTailRecovery) {
-                mobrewind$appendTailRecoverySegmentTrace(
-                    segmentTrace,
-                    index,
-                    part,
-                    oldPartX,
-                    oldPartY,
-                    oldPartZ,
-                    segmentTrailSample[0],
-                    segmentTrailSample[1],
-                    segmentTrailSample[2],
-                    reset);
-            }
             ++part.ticksExisted;
         }
-        if (mobrewind$tailRecoveryTraceAge >= 0) {
-            if (traceTailRecovery) {
-                mobrewind$logTailRecoveryTrace(headTravel, segmentTrace);
-            } else {
-                mobrewind$advanceTailRecoveryTrace();
-            }
-        }
-    }
-
-    /** Starts a short, debug-only trace spanning a landed serpent's complete return to liquid. */
-    public void mobrewind$beginTailRecoveryTrace() {
-        if (worldObj.isRemote || !MobRewind.isDebugMode()) return;
-        mobrewind$tailRecoveryTraceAge = 0;
-        MobRewind.debug(
-            "bone_serpent_tail_recovery_begin serpent={} segments={} pos=({},{},{})",
-            getEntityId(),
-            getSegmentCount(),
-            mobrewind$rounded(posX),
-            mobrewind$rounded(posY),
-            mobrewind$rounded(posZ));
-    }
-
-    private boolean mobrewind$shouldTraceTailRecovery() {
-        if (worldObj.isRemote || !MobRewind.isDebugMode() || mobrewind$tailRecoveryTraceAge < 0) return false;
-        // The first two seconds are sampled every tick; the rest every other tick to keep long recoveries readable.
-        return mobrewind$tailRecoveryTraceAge < 40 || mobrewind$tailRecoveryTraceAge % 2 == 0;
-    }
-
-    private void mobrewind$appendTailRecoverySegmentTrace(StringBuilder trace, int index, EntityBoneSerpentPart part,
-        double oldX, double oldY, double oldZ, double targetX, double targetY, double targetZ, boolean reset) {
-        if (trace.length() > 0) trace.append(';');
-        double movedX = part.posX - oldX;
-        double movedY = part.posY - oldY;
-        double movedZ = part.posZ - oldZ;
-        double moved = Math.sqrt(movedX * movedX + movedY * movedY + movedZ * movedZ);
-        double errorX = targetX - part.posX;
-        double errorY = targetY - part.posY;
-        double errorZ = targetZ - part.posZ;
-        double targetError = Math.sqrt(errorX * errorX + errorY * errorY + errorZ * errorZ);
-        trace.append(index)
-            .append(":p(")
-            .append(mobrewind$rounded(part.posX))
-            .append(',')
-            .append(mobrewind$rounded(part.posY))
-            .append(',')
-            .append(mobrewind$rounded(part.posZ))
-            .append(")/m")
-            .append(mobrewind$rounded(moved))
-            .append("/t(")
-            .append(mobrewind$rounded(targetX))
-            .append(',')
-            .append(mobrewind$rounded(targetY))
-            .append(',')
-            .append(mobrewind$rounded(targetZ))
-            .append(")/e")
-            .append(mobrewind$rounded(targetError))
-            .append("/liq")
-            .append(mobrewind$isPartInLiquid(part) ? 1 : 0)
-            .append("/col")
-            .append(part.isCollided ? 1 : 0)
-            .append("/terrain")
-            .append(
-                worldObj.func_147461_a(part.boundingBox)
-                    .isEmpty() ? 0 : 1)
-            .append("/reset")
-            .append(reset ? 1 : 0);
-    }
-
-    private void mobrewind$logTailRecoveryTrace(double headTravel, StringBuilder segmentTrace) {
-        MobRewind.debug(
-            "bone_serpent_tail_recovery serpent={} age={} locomotion=({}) head=({},{},{}) headTravel={} headLiquid={} headGround={} headCollided=({},{}) segments=[{}]",
-            getEntityId(),
-            mobrewind$tailRecoveryTraceAge,
-            locomotion.mobrewind$getDebugState(),
-            mobrewind$rounded(posX),
-            mobrewind$rounded(posY),
-            mobrewind$rounded(posZ),
-            mobrewind$rounded(headTravel),
-            isInLiquid(),
-            onGround,
-            isCollidedHorizontally,
-            isCollidedVertically,
-            segmentTrace);
-        mobrewind$advanceTailRecoveryTrace();
-    }
-
-    private void mobrewind$advanceTailRecoveryTrace() {
-        if (++mobrewind$tailRecoveryTraceAge >= 160) {
-            MobRewind.debug("bone_serpent_tail_recovery_end serpent={} reason=timeout", getEntityId());
-            mobrewind$tailRecoveryTraceAge = -1;
-        }
-    }
-
-    private boolean mobrewind$isPartInLiquid(EntityBoneSerpentPart part) {
-        int x = MathHelper.floor_double(part.posX);
-        int y = MathHelper.floor_double(part.boundingBox.minY + 0.05D);
-        int z = MathHelper.floor_double(part.posZ);
-        Material material = worldObj.getBlock(x, y, z)
-            .getMaterial();
-        return material == Material.water || material == Material.lava;
     }
 
     private boolean collapseSegmentToSafePredecessor(EntityBoneSerpentPart part, Entity predecessor) {
@@ -615,214 +503,69 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     }
 
     public boolean isInLiquid() {
-        return isInWater() || handleLavaMovement();
+        return inLiquid(this);
     }
 
-    /**
-     * The encounter state must not treat a head standing on a platform edge as submerged because its wide box grazes
-     * lava.
-     */
-    public boolean isCenteredInLiquid() {
-        Material material = worldObj
-            .getBlock(
-                MathHelper.floor_double(posX),
-                MathHelper.floor_double((boundingBox.minY + boundingBox.maxY) * 0.5D),
-                MathHelper.floor_double(posZ))
-            .getMaterial();
-        return material == Material.water || material == Material.lava;
+    public static boolean inLiquid(Entity entity) {
+        return entity.isInWater() || entity.handleLavaMovement();
     }
 
-    public boolean isInLava() {
-        return handleLavaMovement();
+    /** On land out of any liquid, where it can only crawl. */
+    public boolean isStranded() {
+        return onGround && !isInLiquid();
     }
 
-    /** True when the center is resting exactly above liquid while another part of the hitbox touches an edge. */
-    public boolean isOverLiquidSurface() {
-        int x = MathHelper.floor_double(posX);
-        int z = MathHelper.floor_double(posZ);
-        Material feetMaterial = worldObj.getBlock(x, MathHelper.floor_double(boundingBox.minY + 0.01D), z)
-            .getMaterial();
-        if (feetMaterial == Material.water || feetMaterial == Material.lava) return false;
-        Material belowMaterial = worldObj.getBlock(x, MathHelper.floor_double(boundingBox.minY - 0.01D), z)
-            .getMaterial();
-        return belowMaterial == Material.water || belowMaterial == Material.lava;
+    /** Its whole body is under the surface. */
+    public boolean isSubmerged() {
+        int x = MathHelper.floor_double(posX), z = MathHelper.floor_double(posZ);
+        return worldObj.getBlock(x, MathHelper.floor_double(boundingBox.maxY + 0.1D), z)
+            .getMaterial()
+            .isLiquid()
+            && worldObj.getBlock(x, MathHelper.floor_double(boundingBox.minY + 0.1D), z)
+                .getMaterial()
+                .isLiquid();
     }
 
-    public void mobrewind$recordPursuitDebugState(String phase) {
-        if (!MobRewind.isDebugMode()) return;
-        if (phase.equals(mobrewind$debugPursuitPhase)) return;
-        mobrewind$debugPursuitPhase = phase;
-        mobrewind$debugPursuitPhaseTick = ticksExisted;
+    /** It leaps: mouth open, pitched along its flight. */
+    public void leapt() {
+        jumpCooldown = 40;
+        setAttackLunging(true);
     }
 
-    @SuppressWarnings("unchecked")
-    private void mobrewind$debugPursuitWatchdog() {
-        if (worldObj.isRemote || !MobRewind.isDebugMode() || ticksExisted % 20 != 0) return;
-        EntityLivingBase target = getAttackTarget();
-        if (target == null) {
-            if (ticksExisted % 100 != 0) return;
-            MobRewind.debug(
-                "bone_serpent_idle_watchdog serpent={} locomotion=({}) pos=({},{},{}) bboxY=({},{}) motion=({},{},{}) pitch={} centeredLiquid={} inWater={} inLava={} onGround={} collidedH={} collidedV={} blocks=(feet:{},center:{},head:{},below:{})",
-                getEntityId(),
-                locomotion.mobrewind$getDebugState(),
-                mobrewind$rounded(posX),
-                mobrewind$rounded(posY),
-                mobrewind$rounded(posZ),
-                mobrewind$rounded(boundingBox.minY),
-                mobrewind$rounded(boundingBox.maxY),
-                mobrewind$rounded(motionX),
-                mobrewind$rounded(motionY),
-                mobrewind$rounded(motionZ),
-                mobrewind$rounded(rotationPitch),
-                isCenteredInLiquid(),
-                isInWater(),
-                isInLava(),
-                onGround,
-                isCollidedHorizontally,
-                isCollidedVertically,
-                mobrewind$blockAt(posX, boundingBox.minY + 0.01D, posZ),
-                mobrewind$blockAt(posX, posY, posZ),
-                mobrewind$blockAt(posX, boundingBox.maxY - 0.01D, posZ),
-                mobrewind$blockAt(posX, boundingBox.minY - 0.01D, posZ));
-            return;
-        }
-
-        double moved = Double.isNaN(mobrewind$debugSampleX) ? Double.NaN
-            : Math.sqrt(getDistanceSq(mobrewind$debugSampleX, mobrewind$debugSampleY, mobrewind$debugSampleZ));
-        mobrewind$debugSampleX = posX;
-        mobrewind$debugSampleY = posY;
-        mobrewind$debugSampleZ = posZ;
-
-        double highestBodyY = boundingBox.maxY;
-        double maximumSegmentGap = 0;
-        int collidingSegments = 0;
-        int terrainIntersections = 0;
-        Entity predecessor = this;
-        for (EntityBoneSerpentPart part : segments) {
-            if (!part.isActive()) continue;
-            highestBodyY = Math.max(highestBodyY, part.boundingBox.maxY);
-            maximumSegmentGap = Math.max(maximumSegmentGap, part.getDistanceToEntity(predecessor));
-            if (part.isCollided) ++collidingSegments;
-            if (!worldObj.func_147461_a(part.boundingBox)
-                .isEmpty()) ++terrainIntersections;
-            predecessor = part;
-        }
-        StringBuilder activeTasks = new StringBuilder();
-        List<EntityAITasks.EntityAITaskEntry> executingTasks = ((AccessorEntityAITasks) (Object) tasks)
-            .mobrewind$getExecutingTaskEntries();
-        for (EntityAITasks.EntityAITaskEntry entry : executingTasks) {
-            if (activeTasks.length() > 0) activeTasks.append(',');
-            activeTasks.append(entry.priority)
-                .append(':')
-                .append(
-                    entry.action.getClass()
-                        .getSimpleName());
-        }
-        MobRewind.debug(
-            "bone_serpent_watchdog serpent={} phase={} phaseAge={} locomotion=({}) activeTasks=[{}] pos=({},{},{}) bboxY=({},{}) highestBodyY={} maxSegmentGap={} collidingSegments={} terrainIntersections={} moved1s={} motion=({},{},{}) target={} targetPos=({},{},{}) targetDistance={} canSee={} jumpCooldown={} pitch={} onGround={} collidedH={} collidedV={} inWater={} inLava={} navigatorNoPath={} blocks=(feet:{},center:{},head:{},below:{})",
-            getEntityId(),
-            mobrewind$debugPursuitPhase,
-            mobrewind$debugPursuitPhaseTick < 0 ? -1 : ticksExisted - mobrewind$debugPursuitPhaseTick,
-            locomotion.mobrewind$getDebugState(),
-            activeTasks,
-            mobrewind$rounded(posX),
-            mobrewind$rounded(posY),
-            mobrewind$rounded(posZ),
-            mobrewind$rounded(boundingBox.minY),
-            mobrewind$rounded(boundingBox.maxY),
-            mobrewind$rounded(highestBodyY),
-            mobrewind$rounded(maximumSegmentGap),
-            collidingSegments,
-            terrainIntersections,
-            mobrewind$rounded(moved),
-            mobrewind$rounded(motionX),
-            mobrewind$rounded(motionY),
-            mobrewind$rounded(motionZ),
-            target.getEntityId(),
-            mobrewind$rounded(target.posX),
-            mobrewind$rounded(target.posY),
-            mobrewind$rounded(target.posZ),
-            mobrewind$rounded(getDistanceToEntity(target)),
-            getEntitySenses().canSee(target),
-            jumpCooldown,
-            mobrewind$rounded(rotationPitch),
-            onGround,
-            isCollidedHorizontally,
-            isCollidedVertically,
-            isInWater(),
-            isInLava(),
-            getNavigator().noPath(),
-            mobrewind$blockAt(posX, boundingBox.minY + 0.01D, posZ),
-            mobrewind$blockAt(posX, posY, posZ),
-            mobrewind$blockAt(posX, boundingBox.maxY - 0.01D, posZ),
-            mobrewind$blockAt(posX, boundingBox.minY - 0.01D, posZ));
+    /** Its leap is over: it shuts its mouth and dives out of sight. */
+    public void landed() {
+        jumpCooldown = 0;
+        rotationPitch = 0;
+        setAttackLunging(false);
+        diveTicks = 80;
     }
 
-    private String mobrewind$blockAt(double x, double y, double z) {
-        Block block = worldObj
-            .getBlock(MathHelper.floor_double(x), MathHelper.floor_double(y), MathHelper.floor_double(z));
-        return String.valueOf(Block.blockRegistry.getNameForObject(block));
+    public boolean isDiving() {
+        return diveTicks > 0;
     }
 
-    private static double mobrewind$rounded(double value) {
-        if (Double.isNaN(value) || Double.isInfinite(value)) return value;
-        return Math.round(value * 100) / 100D;
+    public boolean isDraggingVictim() {
+        return draggedVictimTicks > 0 && riddenByEntity != null;
     }
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
-        if (!worldObj.isRemote && locomotion.usesDirectLandMovement()) {
-            moveDirectlyTowardLiquid();
-        } else if (isInLiquid()) {
-            // BoneSerpentLocomotion owns the complete velocity vector. Mixing EntityMoveHelper's strafe input into
-            // it creates a second controller and produces the characteristic start-stop/rubber-band motion.
-            moveEntity(motionX, motionY, motionZ);
-            motionX *= 0.9D;
-            motionY *= 0.9D;
-            motionZ *= 0.9D;
-        } else {
-            super.moveEntityWithHeading(strafe, forward);
+        if (worldObj.isRemote) {
+            // The tracker moves it; physics here would fight the server's positions. Its gait still follows.
+            motionX = motionY = motionZ = 0;
+            double dx = posX - prevPosX, dz = posZ - prevPosZ;
+            prevLimbSwingAmount = limbSwingAmount;
+            limbSwingAmount += (Math.min(1, MathHelper.sqrt_double(dx * dx + dz * dz) * 4) - limbSwingAmount) * 0.4F;
+            limbSwing += limbSwingAmount;
+            return;
         }
+        // Neither floating nor sinking, it holds its depth.
+        if (isInLiquid()) DolphinMotor.travel(this, false);
+        else super.moveEntityWithHeading(strafe, forward);
     }
 
-    /**
-     * Preserve the return controller's world-space velocity while still using Minecraft's swept-AABB collision and
-     * gravity. Feeding that velocity through vanilla ground travel couples it to the idle move-helper inputs and can
-     * leave a landed serpent permanently motionless on an otherwise unobstructed platform.
-     */
-    private void moveDirectlyTowardLiquid() {
-        locomotion.copyDirectLandVelocity(directLandVelocity);
-        double requestedX = directLandVelocity[0];
-        double requestedY = onGround && directLandVelocity[1] >= 0 ? -0.08D : directLandVelocity[1];
-        double requestedZ = directLandVelocity[2];
-        double oldX = posX;
-        double oldY = posY;
-        double oldZ = posZ;
-        moveEntity(requestedX, requestedY, requestedZ);
-
-        double actualX = posX - oldX;
-        double actualY = posY - oldY;
-        double actualZ = posZ - oldZ;
-        float friction = 0.91F;
-        if (onGround) {
-            Block below = worldObj.getBlock(
-                MathHelper.floor_double(posX),
-                MathHelper.floor_double(boundingBox.minY) - 1,
-                MathHelper.floor_double(posZ));
-            friction = below.slipperiness * 0.91F;
-        }
-        motionX = actualX * friction;
-        motionY = (actualY - 0.08D) * 0.9800000190734863D;
-        motionZ = actualZ * friction;
-        updateDirectMovementAnimation(actualX, actualZ);
-    }
-
-    private void updateDirectMovementAnimation(double deltaX, double deltaZ) {
-        prevLimbSwingAmount = limbSwingAmount;
-        float targetAmount = MathHelper.sqrt_double(deltaX * deltaX + deltaZ * deltaZ) * 4;
-        if (targetAmount > 1) targetAmount = 1;
-        limbSwingAmount += (targetAmount - limbSwingAmount) * 0.4F;
-        limbSwing += limbSwingAmount;
+    public boolean isInLava() {
+        return handleLavaMovement();
     }
 
     @Override
