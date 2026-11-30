@@ -115,6 +115,7 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntityStradpole.class, "stradpole", 44, MobRewind.MODID, 96, 1, true);
         EntityRegistry.registerModEntity(EntityStraddleboard.class, "straddleboard", 45, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityGuster.class, "guster", 38, MobRewind.MODID, 128, 1, true);
+        Replacements.own(MobRewind.MODID + ".guster", EntityGuster.class, EntityGuster.BEHAVIOR);
         EntityRegistry.registerModEntity(EntitySandShot.class, "sand_shot", 39, MobRewind.MODID, 64, 1, true);
         EntityRegistry.registerModEntity(EntityGust.class, "gust", 40, MobRewind.MODID, 64, 1, true);
         EntityRegistry.registerModEntity(EntityWarpedMosco.class, "warped_mosco", 41, MobRewind.MODID, 160, 1, true);
@@ -214,6 +215,8 @@ public final class ModEntities {
             160,
             3,
             true);
+        Replacements
+            .own(MobRewind.MODID + ".hammerhead_shark", EntityHammerheadShark.class, EntityHammerheadShark.BEHAVIOR);
         EntityRegistry
             .registerModEntity(EntityEndergrade.class, "endergrade", ENDERGRADE_ID, MobRewind.MODID, 160, 1, true);
         Replacements.own(MobRewind.MODID + ".endergrade", EntityEndergrade.class, EntityEndergrade.BEHAVIOR);

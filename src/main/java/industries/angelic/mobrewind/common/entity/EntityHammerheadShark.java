@@ -1,79 +1,117 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
+
 import net.minecraft.block.material.Material;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
 import net.minecraft.entity.passive.EntitySquid;
 import net.minecraft.entity.passive.EntityWaterMob;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.EntityAINearestTarget3D;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.AvoidEntityGoal;
+import industries.angelic.behavioral.compat.modern.goal.FollowBoatGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.RandomSwimmingGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.compat.modern.goal.TryFindWaterGoal;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.AquaticMotor;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
-import industries.angelic.mobrewind.api.boat.BoatRegistry;
 import industries.angelic.mobrewind.api.hammerhead.HammerheadRegistry;
-import industries.angelic.mobrewind.common.entity.ai.AquaticMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.EntityAINearestTarget3D;
-import industries.angelic.mobrewind.common.entity.ai.WaterPathNavigator;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 public final class EntityHammerheadShark extends EntityWaterMob {
 
-    private final CirclePreyGoal circle = new CirclePreyGoal();
+    /** Its navigator keeps to water. */
+    private static final NavProfile NAV = NavProfile.of(Free.swimmer());
+
+    public static final Behavior<EntityHammerheadShark> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityHammerheadShark>targetSelector()
+                    .add(1, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, false))
+                    .add(
+                        2,
+                        "injured",
+                        p -> new EntityAINearestTarget3D<>(
+                            p,
+                            NAV,
+                            EntityLivingBase.class,
+                            50,
+                            false,
+                            true,
+                            e -> e.getHealth() <= e.getMaxHealth() * .5))
+                    .add(
+                        2,
+                        "squid",
+                        p -> new EntityAINearestTarget3D<>(p, NAV, EntitySquid.class, 50, false, true, e -> true))
+                    .add(
+                        2,
+                        "mimicOctopus",
+                        p -> new EntityAINearestTarget3D<>(
+                            p,
+                            NAV,
+                            EntityLivingBase.class,
+                            80,
+                            false,
+                            true,
+                            HammerheadRegistry::isMimicOctopus))
+                    .add(
+                        3,
+                        "schoolingFish",
+                        p -> new EntityAINearestTarget3D<>(
+                            p,
+                            NAV,
+                            EntityLivingBase.class,
+                            70,
+                            false,
+                            true,
+                            HammerheadRegistry::isSchoolingFish))
+                    .build(),
+                ModernGoals.<EntityHammerheadShark>goalSelector()
+                    .add(1, "findWater", p -> new TryFindWaterGoal<>(p, NAV))
+                    .add(1, "circlePrey", CirclePreyGoal::new)
+                    .add(4, "swim", p -> new RandomSwimmingGoal<>(p, NAV, 0.6D, 7))
+                    .add(4, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .add(8, "followBoat", p -> new FollowBoatGoal<>(p, NAV))
+                    .add(
+                        9,
+                        "avoidGuardians",
+                        p -> new AvoidEntityGoal<>(
+                            p,
+                            NAV,
+                            EntityLivingBase.class,
+                            HammerheadRegistry::isGuardian,
+                            8.0F,
+                            1.0D,
+                            1.0D,
+                            e -> true))
+                    .build(),
+                ModernGoals.controls()))
+        // AquaticMoveController(this, 1.0F): a slow-turning swim along its heading.
+        .motor(AquaticMotor.of(1.0F))
+        .headOwnedByMob()
+        .build();
+
+    private int circleTime, circleLimit;
 
     public EntityHammerheadShark(World world) {
         super(world);
         setSize(2.4F, 1.25F);
         stepHeight = 1;
-        AccessorEntityLiving access = (AccessorEntityLiving) (Object) this;
-        access.mobrewind$setMoveHelper(new AquaticMoveHelper(this));
-        access.mobrewind$setNavigator(new WaterPathNavigator(this, world, 1.5));
-        ((AccessorEntityAITasks) (Object) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) (Object) targetTasks).mobrewind$setTickRate(2);
-        tasks.addTask(1, new ReturnWaterGoal());
-        tasks.addTask(1, circle);
-        tasks.addTask(4, new RandomSwimGoal());
-        tasks.addTask(4, new EntityAILookIdle(this));
-        tasks.addTask(8, new BoatGoal());
-        tasks.addTask(9, new AvoidGuardianGoal());
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, false));
-        targetTasks.addTask(
-            2,
-            new EntityAINearestTarget3D(
-                this,
-                EntityLivingBase.class,
-                50,
-                false,
-                true,
-                e -> ((EntityLivingBase) e).getHealth() <= ((EntityLivingBase) e).getMaxHealth() * .5));
-        targetTasks.addTask(2, new EntityAINearestTarget3D(this, EntitySquid.class, 50, false, true, null));
-        targetTasks.addTask(
-            2,
-            new EntityAINearestTarget3D(
-                this,
-                EntityLivingBase.class,
-                80,
-                false,
-                true,
-                e -> HammerheadRegistry.isMimicOctopus((EntityLivingBase) e)));
-        targetTasks.addTask(
-            3,
-            new EntityAINearestTarget3D(
-                this,
-                EntityLivingBase.class,
-                70,
-                false,
-                true,
-                e -> HammerheadRegistry.isSchoolingFish((EntityLivingBase) e)));
     }
 
     @Override
@@ -106,14 +144,11 @@ public final class EntityHammerheadShark extends EntityWaterMob {
                 + (getAttackTarget() == null ? -1 : getAttackTarget().getEntityId())
                 + " prey="
                 + targetDetails(getAttackTarget())
-                + " navigation="
-                + navigationDetails()
-                + " controller="
-                + ((AquaticMoveHelper) getMoveHelper()).debugState()
+
                 + " circle="
-                + circle.time
+                + circleTime
                 + " limit="
-                + circle.limit
+                + circleLimit
                 + " water="
                 + isInWater()
                 + " air="
@@ -184,11 +219,11 @@ public final class EntityHammerheadShark extends EntityWaterMob {
     }
 
     public int getCirclingTime() {
-        return circle.time;
+        return circleTime;
     }
 
     public int getCirclingLimit() {
-        return circle.limit;
+        return circleLimit;
     }
 
     @Override
@@ -220,12 +255,6 @@ public final class EntityHammerheadShark extends EntityWaterMob {
                 + canEntityBeSeen(target);
     }
 
-    private String navigationDetails() {
-        net.minecraft.pathfinding.PathEntity path = getNavigator().getPath();
-        if (path == null || path.isFinished()) return "none";
-        return path.getCurrentPathIndex() + "/" + path.getCurrentPathLength() + " next=" + path.getPosition(this);
-    }
-
     private boolean isTracing() {
         return MobRewind.isDebugMode() && ticksExisted <= 4800
             && hasCustomNameTag()
@@ -237,244 +266,68 @@ public final class EntityHammerheadShark extends EntityWaterMob {
             MobRewind.LOG.info("[HAMMERHEAD17] {} id={} tick={} {}", event, getEntityId(), ticksExisted, detail);
     }
 
-    private final class CirclePreyGoal extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code CirclePreyGoal}: with prey within 25 blocks it circles it 5 to 10 blocks out for 360 to 439
+     * of its ticks, then charges and bites, sometimes losing a tooth; from further it closes in.
+     */
+    private static final class CirclePreyGoal extends ModernGoal<EntityHammerheadShark> {
 
-        int time, limit;
-        float radius;
-        boolean clockwise;
+        private float radius;
+        private boolean clockwise;
 
-        CirclePreyGoal() {
-            setMutexBits(3);
+        CirclePreyGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public boolean shouldExecute() {
-            return isInWater() && getAttackTarget() != null && getAttackTarget().isEntityAlive();
+        public boolean canUse() {
+            return mob.getAttackTarget() != null && mob.getAttackTarget()
+                .isEntityAlive();
         }
 
         @Override
-        public void startExecuting() {
-            time = 0;
-            limit = 360 + rand.nextInt(80);
-            radius = 5 + rand.nextFloat() * 5;
-            clockwise = rand.nextBoolean();
-            trace("CIRCLE_START", "limit=" + limit + " radius=" + radius);
+        public void start() {
+            restart();
+            mob.trace("CIRCLE_START", "limit=" + mob.circleLimit + " radius=" + radius);
+        }
+
+        private void restart() {
+            mob.circleTime = 0;
+            mob.circleLimit = 360 + random().nextInt(80);
+            radius = 5 + random().nextFloat() * 5;
+            clockwise = random().nextBoolean();
         }
 
         @Override
-        public void resetTask() {
-            if (isTracing()) trace("CIRCLE_STOP", "prey=" + targetDetails(getAttackTarget()) + " time=" + time);
-            getNavigator().clearPathEntity();
+        public void stop() {
+            restart();
+            navigation().stop();
         }
 
         @Override
-        public void updateTask() {
-            if (ticksExisted % 2 == 0 || !shouldExecute()) return;
-            EntityLivingBase target = getAttackTarget();
-            if (time >= limit) {
-                faceEntity(target, 30, 30);
-                boolean route = getNavigator().tryMoveToEntityLiving(target, 1.5);
-                if (isTracing() && ticksExisted % 20 == 1) trace(
-                    "CHASE",
-                    "route=" + route + " prey=" + targetDetails(target) + " path=" + navigationDetails());
-                if (getDistanceToEntity(target) < 2) {
-                    boolean accepted = biteTarget(target);
-                    if (isTracing()) trace("BITE_ATTEMPT", "accepted=" + accepted + " prey=" + targetDetails(target));
-                    startExecuting();
+        public void tick() {
+            EntityLivingBase target = mob.getAttackTarget();
+            if (target == null) return;
+            double dist = mob.getDistanceToEntity(target);
+            if (mob.circleTime >= mob.circleLimit) {
+                lookControl().setLookAt(target, 30, 30);
+                navigation().moveTo(target, 1.5D);
+                if (dist < 2) {
+                    mob.biteTarget(target);
+                    restart();
                 }
-            } else if (getDistanceToEntity(target) <= 25) {
-                time++;
-                double angle = Math.toRadians(clockwise ? -time : time);
+            } else if (dist <= 25) {
+                mob.circleTime++;
+                double angle = Math.toRadians(clockwise ? -mob.circleTime : mob.circleTime);
                 int x = MathHelper.floor_double(target.posX + .5 + radius * Math.sin(angle)),
-                    y = MathHelper.floor_double(posY),
+                    y = MathHelper.floor_double(mob.posY),
                     z = MathHelper.floor_double(target.posZ + .5 + radius * Math.cos(angle));
-                if (isWater(x, y, z)) getNavigator().tryMoveToXYZ(x + .5, y, z + .5, .6);
-                if (time == limit) trace("CHARGE", "elapsed=" + time);
+                if (mob.isWater(x, y, z)) navigation().moveTo(x + .5, y + .5, z + .5, .6D);
             } else {
-                faceEntity(target, 30, 30);
-                getNavigator().tryMoveToEntityLiving(target, .8);
+                lookControl().setLookAt(target, 30, 30);
+                navigation().moveTo(target, .8D);
             }
-        }
-    }
-
-    private final class RandomSwimGoal extends EntityAIBase {
-
-        double x, y, z;
-
-        RandomSwimGoal() {
-            setMutexBits(1);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (!isInWater() || getAttackTarget() != null || rand.nextInt(7) != 0) return false;
-            for (int i = 0; i < 10; i++) {
-                x = MathHelper.floor_double(posX) + rand.nextInt(21) - 10 + .5;
-                y = MathHelper.floor_double(posY) + rand.nextInt(15) - 7;
-                z = MathHelper.floor_double(posZ) + rand.nextInt(21) - 10 + .5;
-                if (((WaterPathNavigator) getNavigator()).clearWater((int) Math.floor(x), (int) y, (int) Math.floor(z)))
-                    return true;
-            }
-            return false;
-        }
-
-        @Override
-        public void startExecuting() {
-            getNavigator().tryMoveToXYZ(x, y, z, .6);
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return isInWater() && getAttackTarget() == null && !getNavigator().noPath();
-        }
-
-        @Override
-        public void resetTask() {
-            getNavigator().clearPathEntity();
-        }
-    }
-
-    private final class ReturnWaterGoal extends EntityAIBase {
-
-        int x, y, z, cooldown;
-        boolean found;
-
-        ReturnWaterGoal() {
-            setMutexBits(3);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (isInWater() || --cooldown > 0) return false;
-            cooldown = 20;
-            found = false;
-            double best = Double.MAX_VALUE;
-            int ox = MathHelper.floor_double(posX), oy = MathHelper.floor_double(posY),
-                oz = MathHelper.floor_double(posZ);
-            for (int dx = -12; dx <= 12; dx++) for (int dz = -12; dz <= 12; dz++) for (int dy = -3; dy <= 1; dy++) {
-                double dist = dx * dx + dz * dz + dy * dy;
-                if (dist >= best) continue;
-                if (((WaterPathNavigator) getNavigator()).clearWater(ox + dx, oy + dy, oz + dz)) {
-                    x = ox + dx;
-                    y = oy + dy;
-                    z = oz + dz;
-                    best = dist;
-                    found = true;
-                }
-            }
-            return found;
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return found && !isInWater() && isWater(x, y, z);
-        }
-
-        @Override
-        public void updateTask() {
-            if (ticksExisted % 10 == 0) getNavigator().tryMoveToXYZ(x + .5, y, z + .5, 1);
-            if (getNavigator().noPath()) getMoveHelper().setMoveTo(x + .5, y, z + .5, 1);
-        }
-
-        @Override
-        public void resetTask() {
-            found = false;
-            getNavigator().clearPathEntity();
-        }
-    }
-
-    private final class BoatGoal extends EntityAIBase {
-
-        Entity boat;
-        EntityPlayer driver;
-
-        // Modern FollowBoatGoal claims no flags. A MOVE mutex lets random swimming evict boat following.
-        BoatGoal() {}
-
-        @Override
-        public boolean shouldExecute() {
-            if (!isInWater() || getAttackTarget() != null) return false;
-            boat = BoatRegistry.findMovingBoat(worldObj, boundingBox.expand(5, 5, 5));
-            driver = BoatRegistry.getPlayerDriver(boat);
-            return driver != null;
-        }
-
-        @Override
-        public void startExecuting() {
-            trace(
-                "BOAT_START",
-                "boat=" + boat.getEntityId()
-                    + " type="
-                    + boat.getClass()
-                        .getName()
-                    + " driver="
-                    + driver.getEntityId());
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return boat != null && !boat.isDead
-                && isInWater()
-                && getAttackTarget() == null
-                && getDistanceSqToEntity(boat) < 256
-                && driver != null
-                && BoatRegistry.getPlayerDriver(boat) == driver;
-        }
-
-        @Override
-        public void updateTask() {
-            if (!continueExecuting()) return;
-            if (ticksExisted % 10 == 0) {
-                // Vanilla boats have a lower collision hull than EFR boats. Keep the full shark below it.
-                double y = Math.min(boat.posY - 1, boat.boundingBox.minY - height - .1);
-                boolean route = getNavigator().tryMoveToXYZ(boat.posX, y, boat.posZ, 1);
-                trace("BOAT_PATH", "boat=" + boat.getEntityId() + " route=" + route + " y=" + y);
-            }
-        }
-
-        @Override
-        public void resetTask() {
-            trace("BOAT_STOP", "boat=" + (boat == null ? -1 : boat.getEntityId()));
-            boat = null;
-            driver = null;
-            getNavigator().clearPathEntity();
-        }
-    }
-
-    private final class AvoidGuardianGoal extends EntityAIBase {
-
-        EntityLivingBase guardian;
-
-        AvoidGuardianGoal() {
-            setMutexBits(1);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (!isInWater()) return false;
-            for (Object e : worldObj.getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(8, 3, 8)))
-                if (HammerheadRegistry.isGuardian((EntityLivingBase) e)) {
-                    guardian = (EntityLivingBase) e;
-                    return true;
-                }
-            return false;
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return guardian != null && guardian.isEntityAlive() && isInWater() && getDistanceSqToEntity(guardian) < 64;
-        }
-
-        @Override
-        public void updateTask() {
-            if (ticksExisted % 10 == 0) getNavigator()
-                .tryMoveToXYZ(posX + (posX - guardian.posX) * 2, posY, posZ + (posZ - guardian.posZ) * 2, 1);
-        }
-
-        @Override
-        public void resetTask() {
-            guardian = null;
-            getNavigator().clearPathEntity();
         }
     }
 }

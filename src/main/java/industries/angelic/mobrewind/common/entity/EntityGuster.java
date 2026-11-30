@@ -1,6 +1,7 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -9,11 +10,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
-import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.passive.EntityVillager;
@@ -23,21 +19,49 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
-import net.minecraft.util.Vec3;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIWanderRanged;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.guster.GusterRegistry;
-import industries.angelic.mobrewind.common.entity.ai.EntityAINearestTarget3D;
-import industries.angelic.mobrewind.common.entity.ai.ModernGroundMoveHelper;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Storm monster. Server owns orbit impulses and combat; client only animates watched state. */
 public final class EntityGuster extends EntityMob implements IModernKnockbackEntity {
+
+    /** {@code GroundPathNavigatorWide}, keeping out of water. */
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER.avoidingWater(true);
+
+    public static final Behavior<EntityGuster> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityGuster>targetSelector()
+                    .add(1, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, false))
+                    .add(2, "players", p -> new TargetGoals.NearestAttackable<>(p, NAV, EntityPlayer.class, true))
+                    .add(3, "villagers", p -> new TargetGoals.NearestAttackable<>(p, NAV, EntityVillager.class, true))
+                    .build(),
+                ModernGoals.<EntityGuster>goalSelector()
+                    .add(0, "melee", MeleeGoal::new)
+                    .add(1, "wander", p -> new AnimalAIWanderRanged<>(p, NAV, 60, 1.0D, 10, 7))
+                    .add(2, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 8.0F))
+                    .add(2, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                ModernGoals.controls(mob -> mob.noAI)))
+        .walk(WalkProfile.NATURAL)
+        .build();
 
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9A-FK-OR]");
 
@@ -45,7 +69,6 @@ public final class EntityGuster extends EntityMob implements IModernKnockbackEnt
     private int liftingTime, maxLiftTime = 40, shootingTicks;
     private boolean noAI;
     private Entity lifted;
-    private final ModernGroundMoveHelper movement;
 
     public EntityGuster(World world) {
         super(world);
@@ -53,18 +76,6 @@ public final class EntityGuster extends EntityMob implements IModernKnockbackEnt
         stepHeight = 1;
         isImmuneToFire = true;
         experienceValue = 5;
-        movement = new ModernGroundMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(movement);
-        ((AccessorEntityAITasks) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) targetTasks).mobrewind$setTickRate(2);
-        getNavigator().setAvoidsWater(true);
-        tasks.addTask(0, new Pursue());
-        tasks.addTask(1, new Wander());
-        tasks.addTask(2, new EntityAIWatchClosest(this, EntityPlayer.class, 8));
-        tasks.addTask(2, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, false));
-        targetTasks.addTask(2, new EntityAINearestTarget3D(this, EntityPlayer.class, 5, true, false, null));
-        targetTasks.addTask(3, new EntityAINearestTarget3D(this, EntityVillager.class, 5, true, false, null));
     }
 
     @Override
@@ -95,9 +106,8 @@ public final class EntityGuster extends EntityMob implements IModernKnockbackEnt
 
     public void setNoAI(boolean value) {
         noAI = value;
+        Hosts.setNoAI(this, value);
         if (value) {
-            getNavigator().clearPathEntity();
-            movement.stop();
             setAttackTarget(null);
             releaseLift();
         }
@@ -427,64 +437,36 @@ public final class EntityGuster extends EntityMob implements IModernKnockbackEnt
             MobRewind.LOG.info("[GusterTrace] {} id={} tick={} {}", event, getEntityId(), ticksExisted, detail);
     }
 
-    private final class Pursue extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code MeleeGoal}: it goes for its target, and holds still while its gust lifts it; the gust does
+     * the harm.
+     */
+    private static final class MeleeGoal extends ModernGoal<EntityGuster> {
 
-        private int repath;
-
-        Pursue() {
-            setMutexBits(3);
+        MeleeGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public boolean shouldExecute() {
-            return !noAI && getAttackTarget() != null && getAttackTarget().isEntityAlive();
+        public boolean canUse() {
+            return !mob.noAI && mob.getAttackTarget() != null
+                && mob.getAttackTarget()
+                    .isEntityAlive();
         }
 
         @Override
-        public void updateTask() {
-            EntityLivingBase target = getAttackTarget();
+        public void stop() {
+            navigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            EntityLivingBase target = mob.getAttackTarget();
             if (target == null) return;
-            if (getLiftedEntity() == target) {
-                getNavigator().clearPathEntity();
-                movement.stop();
-            } else if (--repath <= 0) {
-                repath = 10;
-                getNavigator().tryMoveToEntityLiving(target, 1.25);
-            }
-            getLookHelper().setLookPositionWithEntity(target, 30, 30);
-        }
-
-        @Override
-        public void resetTask() {
-            repath = 0;
-            getNavigator().clearPathEntity();
-            movement.stop();
-        }
-    }
-
-    private final class Wander extends EntityAIBase {
-
-        private Vec3 destination;
-
-        Wander() {
-            setMutexBits(1);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (noAI || getAttackTarget() != null || entityAge >= 100 || rand.nextInt(60) != 0) return false;
-            destination = RandomPositionGenerator.findRandomTarget(EntityGuster.this, 10, 7);
-            return destination != null;
-        }
-
-        @Override
-        public void startExecuting() {
-            getNavigator().tryMoveToXYZ(destination.xCoord, destination.yCoord, destination.zCoord, 1);
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return !noAI && getAttackTarget() == null && !getNavigator().noPath();
+            if (mob.getLiftedEntity() == target) navigation().stop();
+            else navigation().moveTo(target, 1.25D);
+            lookControl().setLookAt(target, 30, 30);
         }
     }
 }
