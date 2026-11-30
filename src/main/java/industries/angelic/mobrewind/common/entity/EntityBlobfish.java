@@ -21,8 +21,8 @@ import industries.angelic.behavioral.compat.modern.goal.PanicGoal;
 import industries.angelic.behavioral.compat.modern.goal.TryFindWaterGoal;
 import industries.angelic.behavioral.core.nav.Free;
 import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.AquaticMotor;
 import industries.angelic.behavioral.entity.Behavior;
-import industries.angelic.behavioral.entity.SteerMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
@@ -49,7 +49,7 @@ public final class EntityBlobfish extends EntityWaterMob {
                     .add(3, "swimBottom", p -> new AnimalAISwimBottom<>(p, NAV, 1.0D, 7))
                     .build(),
                 ModernGoals.controls()))
-        .motor(SteerMotor.of(SteerMotor.Profile.SWIMMER))
+        .motor(AquaticMotor.of(1.0F))
         // Its head follows its body and pitches to its swim, as in Alex's Mobs.
         .headOwnedByMob()
         .build();

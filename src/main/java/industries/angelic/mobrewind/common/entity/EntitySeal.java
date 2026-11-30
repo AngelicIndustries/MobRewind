@@ -47,8 +47,8 @@ import industries.angelic.behavioral.core.nav.Either;
 import industries.angelic.behavioral.core.nav.Free;
 import industries.angelic.behavioral.core.nav.Ground;
 import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.AquaticMotor;
 import industries.angelic.behavioral.entity.Behavior;
-import industries.angelic.behavioral.entity.SteerMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
@@ -126,7 +126,7 @@ public class EntitySeal extends EntityAnimal
                     .build(),
                 ModernGoals.controls()))
         .walk(WalkProfile.NATURAL)
-        .motor(SwitchMotor.amphibious(SteerMotor.Profile.SWIMMER))
+        .motor(SwitchMotor.amphibious(AquaticMotor.of(1.5F)))
         .build();
 
     private static final java.util.regex.Pattern FORMATTING = java.util.regex.Pattern
