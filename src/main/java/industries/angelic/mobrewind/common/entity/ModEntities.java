@@ -136,6 +136,7 @@ public final class ModEntities {
             EntityAlligatorSnappingTurtle.class,
             EntityAlligatorSnappingTurtle.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityCrow.class, "crow", 34, MobRewind.MODID, 160, 1, true);
+        Replacements.own(MobRewind.MODID + ".crow", EntityCrow.class, EntityCrow.BEHAVIOR);
         industries.angelic.mobrewind.api.snowleopard.SnowLeopardRegistry.registerPrey(e -> e instanceof EntityCrow);
         industries.angelic.mobrewind.api.crow.CrowRegistry.registerFearedAnimal(
             e -> e instanceof EntityElephant || e instanceof EntityEndergrade

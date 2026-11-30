@@ -10,13 +10,6 @@ import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
-import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityTameable;
@@ -25,7 +18,6 @@ import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.ChunkCoordinates;
@@ -35,21 +27,103 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.FlightMotor;
+import industries.angelic.behavioral.entity.SwitchMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.crow.CrowRegistry;
 import industries.angelic.mobrewind.api.crow.CrowTransferEvent;
 import industries.angelic.mobrewind.common.entity.ai.CrowGoals;
-import industries.angelic.mobrewind.common.entity.ai.CrowMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.DirectFlightNavigator;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 public final class EntityCrow extends EntityTameable implements IModernBabyGrowthAnimal {
 
+    /** On foot by path, keeping out of water; in the air straight there, as its navigators go. */
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER.avoidingWater(true)
+        .whenever(
+            EntityCrow::isFlying,
+            NavProfile.of(Free.flyer())
+                .direct());
+
+    public static final Behavior<EntityCrow> BEHAVIOR = Behavior.builder(
+        Nodes.parallel(
+            "ai",
+            ModernGoals.<EntityCrow>targetSelector()
+                .add(2, "ownerHurtBy", p -> new TargetGoals.OwnerHurtBy<>(p, NAV))
+                .add(3, "ownerHurt", p -> new TargetGoals.OwnerHurt<>(p, NAV))
+                .add(
+                    4,
+                    "hurtBy",
+                    p -> ModernGoals.onlyWhen(
+                        mob -> !(mob.getAITarget() instanceof EntityPlayer) && mob.validVictim(mob.getAITarget()),
+                        new TargetGoals.HurtBy<>(p, NAV, false)))
+                .build(),
+            ModernGoals.<EntityCrow>goalSelector()
+                .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                .add(1, "sit", p -> new CrowGoals.Sit(p, NAV))
+                .add(2, "melee", p -> new CrowGoals.Melee(p, NAV))
+                // Breeding owns its moving before following, food or gathering.
+                .add(
+                    3,
+                    "breed",
+                    p -> ModernGoals
+                        .onlyWhile(mob -> mob.free() && !mob.isSitting(), new BreedGoal<EntityCrow>(p, NAV, 1.0D) {
+
+                            @Override
+                            public void start() {
+                                mob.setFlying(false);
+                                super.start();
+                            }
+                        }))
+                .add(4, "follow", p -> new CrowGoals.Follow(p, NAV))
+                .add(5, "deposit", p -> new CrowGoals.Deposit(p, NAV))
+                .add(5, "scatter", p -> new CrowGoals.Scatter(p, NAV))
+                .add(6, "pumpkin", p -> new CrowGoals.Pumpkin(p, NAV))
+                .add(7, "food", p -> new CrowGoals.Food(p, NAV))
+                .add(8, "crops", p -> new CrowGoals.Crops(p, NAV))
+                .add(9, "idle", p -> new CrowGoals.Idle(p, NAV))
+                .add(10, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                .add(11, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                .build(),
+            ModernGoals.controls(mob -> mob.isSitting() || !mob.free())))
+        .walk(WalkProfile.NATURAL)
+        // FlightMoveController(this, 0.7F) in the air, facing its target or where it is sent; walking on foot.
+        .motor(
+            SwitchMotor.flying(
+                EntityCrow::isFlying,
+                FlightMotor.Profile.thrust(0.7F)
+                    .facingCourse()))
+        .build();
+
+    /** For QA: a brain with only this one of its goals, moving as its own does. */
+    static Behavior<EntityCrow> onlyGoal(
+        java.util.function.BiFunction<String, NavProfile, ? extends industries.angelic.behavioral.compat.modern.ModernGoal<EntityCrow>> goal) {
+        return Behavior.builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityCrow>goalSelector()
+                    .add(1, "only", p -> goal.apply(p, NAV))
+                    .build(),
+                ModernGoals.controls(mob -> mob.isSitting() || !mob.free())))
+            .walk(WalkProfile.NATURAL)
+            .motor(
+                SwitchMotor.flying(
+                    EntityCrow::isFlying,
+                    FlightMotor.Profile.thrust(0.7F)
+                        .facingCourse()))
+            .build();
+    }
+
     private static final int FLY = 20, PECK = 21, COMMAND = 22, SHOULDER_OWNER = 23, SHOULDER_SLOT = 24;
-    private final CrowMoveHelper controller;
-    private final PathNavigate groundNavigation, flightNavigation;
     private ChunkCoordinates perch;
     private UUID seedThrower;
     private int heldTicks, perchCooldown, boardingCooldown, timeFlying, intentAge;
@@ -61,53 +135,6 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
         super(world);
         setSize(.45F, .45F);
         stepHeight = .6F;
-        groundNavigation = getNavigator();
-        groundNavigation.setAvoidsWater(true);
-        flightNavigation = new DirectFlightNavigator(this, world);
-        controller = new CrowMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(controller);
-        ((AccessorEntityAITasks) (Object) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) (Object) targetTasks).mobrewind$setTickRate(2);
-        tasks.addTask(0, new EntityAISwimming(this));
-        tasks.addTask(1, new CrowGoals.Sit(this));
-        tasks.addTask(2, new CrowGoals.Melee(this));
-        // Breeding owns MOVE before following, food or gathering, including held-banana regressions.
-        tasks.addTask(3, new EntityAIMate(this, 1) {
-
-            @Override
-            public boolean shouldExecute() {
-                return free() && !isSitting() && super.shouldExecute();
-            }
-
-            @Override
-            public void startExecuting() {
-                setFlying(false);
-                super.startExecuting();
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return free() && !isSitting() && super.continueExecuting();
-            }
-        });
-        tasks.addTask(4, new CrowGoals.Follow(this));
-        tasks.addTask(5, new CrowGoals.Deposit(this));
-        tasks.addTask(5, new CrowGoals.Scatter(this));
-        tasks.addTask(6, new CrowGoals.Pumpkin(this));
-        tasks.addTask(7, new CrowGoals.Food(this));
-        tasks.addTask(8, new CrowGoals.Crops(this));
-        tasks.addTask(9, new CrowGoals.Idle(this));
-        tasks.addTask(10, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-        tasks.addTask(11, new EntityAILookIdle(this));
-        targetTasks.addTask(2, new EntityAIOwnerHurtByTarget(this));
-        targetTasks.addTask(3, new EntityAIOwnerHurtTarget(this));
-        targetTasks.addTask(4, new EntityAIHurtByTarget(this, true) {
-
-            @Override
-            public boolean shouldExecute() {
-                return !(getAITarget() instanceof EntityPlayer) && validVictim(getAITarget()) && super.shouldExecute();
-            }
-        });
         setEquipmentDropChance(0, 2);
     }
 
@@ -143,10 +170,8 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
     public void setFlying(boolean flying) {
         flying = flying && !isChild() && !isSitting() && !isOnShoulder() && !isInLove();
         if (flying == isFlying()) return;
-        if (controller != null) stopMoving();
+        stopMoving();
         dataWatcher.updateObject(FLY, (byte) (flying ? 1 : 0));
-        if (groundNavigation != null)
-            ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(flying ? flightNavigation : groundNavigation);
         fallDistance = 0;
     }
 
@@ -186,16 +211,15 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
         return timeFlying;
     }
 
+    /** Zeroes its walking inputs; its goals drop where they sent it. */
     public void stopMoving() {
-        if (controller != null) controller.stop();
-        getNavigator().clearPathEntity();
         setMoveForward(0);
         moveStrafing = 0;
     }
 
-    public void moveTo(double x, double y, double z, double speed) {
+    /** Its goals sent it somewhere this tick. */
+    public void noteIntent() {
         intentAge = 0;
-        getNavigator().tryMoveToXYZ(x, y, z, speed);
     }
 
     public void peck() {
@@ -246,7 +270,7 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
         if (boardingCooldown > 0) --boardingCooldown;
         if (isFlying() && (isChild() || isInLove() || isSitting() || !free())) setFlying(false);
         timeFlying = isFlying() ? timeFlying + 1 : 0;
-        if (++intentAge > 40 && isFlying()) controller.stop();
+        ++intentAge;
         if (getAttackTarget() != null && !validVictim(getAttackTarget())) setAttackTarget(null);
         if (getHeldItem() != null) {
             if (heldTicks < 100000) heldTicks++;
@@ -745,6 +769,6 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
             heldTicks,
             aiItemFlag,
             aiItemFrameFlag,
-            controller.debugState());
+            "intent=" + intentAge);
     }
 }

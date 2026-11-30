@@ -13,30 +13,9 @@ import net.minecraft.nbt.NBTTagCompound;
 import org.junit.Test;
 
 import industries.angelic.mobrewind.client.model.ModelCrow;
-import industries.angelic.mobrewind.common.entity.ai.CrowMoveHelper;
 import industries.angelic.mobrewind.common.entity.ai.CrowTransactions;
 
 public class CrowParityTest {
-
-    @Test
-    public void altitudeApproachIsBounded() {
-        for (double start : new double[] { 14, 184, 220 }) for (double target : new double[] { 14, 180, 200 }) {
-            double y = start, v = 0, min = y, max = y;
-            for (int tick = 0; tick < 1400; tick++) {
-                double a = CrowMoveHelper.verticalAcceleration(target - y, v, 1);
-                assertTrue(Math.abs(a) <= .035001);
-                v += a;
-                y += v;
-                v *= .98;
-                assertTrue(Math.abs(v) <= .450001);
-                min = Math.min(min, y);
-                max = Math.max(max, y);
-            }
-            assertEquals(target, y, .001);
-            assertTrue(min >= Math.min(start, target) - .5);
-            assertTrue(max <= Math.max(start, target) + .5);
-        }
-    }
 
     @Test
     public void itemFrameSides() {

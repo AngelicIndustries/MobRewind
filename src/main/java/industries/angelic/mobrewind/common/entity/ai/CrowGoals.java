@@ -1,8 +1,9 @@
 /* Derived from Alex's Mobs. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity.ai;
 
+import java.util.EnumSet;
+
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityItemFrame;
@@ -13,75 +14,92 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.api.crow.CrowRegistry;
 import industries.angelic.mobrewind.common.entity.EntityCrow;
 import industries.angelic.mobrewind.config.MobConfig;
 
-/** One MOVE selector; ordinary modern goal ticks are explicitly two world ticks. */
+/** The crow's own goals on Behavioral. */
 public final class CrowGoals {
 
-    public abstract static class Move extends EntityAIBase {
+    /** Its moving goals: on foot by path, in the air straight there, as its navigators do. */
+    public abstract static class Move extends ModernGoal<EntityCrow> {
 
-        protected final EntityCrow bird;
-        private int cadence;
-
-        protected Move(EntityCrow b) {
-            bird = b;
-            setMutexBits(3);
+        protected Move(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         protected boolean available() {
-            return bird.free() && !bird.isSitting() && !bird.isInLove();
+            return mob.free() && !mob.isSitting() && !mob.isInLove();
         }
 
         protected boolean peaceful() {
-            return available() && !bird.validVictim(bird.getAttackTarget());
+            return available() && !mob.validVictim(mob.getAttackTarget());
         }
 
         @Override
-        public void startExecuting() {
-            cadence = 0;
-            bird.stopMoving();
+        public void start() {
+            halt();
         }
 
         @Override
-        public void resetTask() {
-            bird.stopMoving();
+        public void stop() {
+            halt();
         }
 
         @Override
-        public final void updateTask() {
-            if (cadence++ % 2 == 0) tickGoal();
+        public final void tick() {
+            tickGoal();
         }
 
         protected abstract void tickGoal();
 
+        /** Goes there: by path on foot, straight there in the air. */
+        protected void go(double x, double y, double z, double speed) {
+            mob.noteIntent();
+            navigation().moveTo(x, y, z, speed);
+        }
+
+        protected void halt() {
+            navigation().stop();
+            moveControl().stop();
+            mob.stopMoving();
+        }
+
+        protected boolean noPath() {
+            return navigation().isDone() && !moveControl().hasWanted();
+        }
+
         protected void fly(Vec3 pos, double speed) {
             if (pos != null) {
-                bird.setFlying(true);
-                bird.moveTo(pos.xCoord, pos.yCoord, pos.zCoord, speed);
+                mob.setFlying(true);
+                go(pos.xCoord, pos.yCoord, pos.zCoord, speed);
             }
         }
     }
 
-    public static final class Sit extends EntityAIBase {
+    /** Sitting, or on a shoulder or riding, it stays put and lands. */
+    public static final class Sit extends ModernGoal<EntityCrow> {
 
-        private final EntityCrow b;
-
-        public Sit(EntityCrow b) {
-            this.b = b;
-            setMutexBits(7);
+        public Sit(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
         }
 
         @Override
-        public boolean shouldExecute() {
-            return b.isSitting() || !b.free();
+        public boolean canUse() {
+            return mob.isSitting() || !mob.free();
         }
 
         @Override
-        public void updateTask() {
-            b.stopMoving();
-            b.setFlying(false);
+        public void tick() {
+            navigation().stop();
+            moveControl().stop();
+            mob.stopMoving();
+            mob.setFlying(false);
         }
     }
 
@@ -91,47 +109,47 @@ public final class CrowGoals {
         private double radius;
         private boolean clockwise;
 
-        public Melee(EntityCrow b) {
-            super(b);
+        public Melee(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         @Override
-        public boolean shouldExecute() {
-            return available() && !bird.isChild() && bird.getCommand() != 3 && bird.validVictim(bird.getAttackTarget());
+        public boolean canUse() {
+            return available() && !mob.isChild() && mob.getCommand() != 3 && mob.validVictim(mob.getAttackTarget());
         }
 
         @Override
-        public boolean continueExecuting() {
-            return shouldExecute();
+        public boolean canContinueToUse() {
+            return canUse();
         }
 
         @Override
-        public void startExecuting() {
-            super.startExecuting();
+        public void start() {
+            super.start();
             restart();
         }
 
         private void restart() {
             circle = 0;
-            max = 20 + bird.getRNG()
+            max = 20 + mob.getRNG()
                 .nextInt(100);
-            y = bird.getRNG()
+            y = mob.getRNG()
                 .nextInt(2);
-            radius = 1 + bird.getRNG()
+            radius = 1 + mob.getRNG()
                 .nextFloat() * 3;
-            clockwise = bird.getRNG()
+            clockwise = mob.getRNG()
                 .nextBoolean();
         }
 
         @Override
         protected void tickGoal() {
-            EntityLivingBase target = bird.getAttackTarget();
-            if (!bird.validVictim(target)) return;
+            EntityLivingBase target = mob.getAttackTarget();
+            if (!mob.validVictim(target)) return;
             if (circle > max) {
-                bird.setFlying(true);
-                bird.moveTo(target.posX, target.posY + target.getEyeHeight() * .5, target.posZ, 1.3);
-                if (bird.getDistanceSqToEntity(target) < 4) {
-                    bird.peckVictim(target);
+                mob.setFlying(true);
+                go(target.posX, target.posY + target.getEyeHeight() * .5, target.posZ, 1.3);
+                if (mob.getDistanceSqToEntity(target) < 4) {
+                    mob.peckVictim(target);
                     restart();
                 }
             } else fly(
@@ -143,7 +161,7 @@ public final class CrowGoals {
                     circle,
                     clockwise),
                 1);
-            if (bird.isFlying()) circle++;
+            if (mob.isFlying()) circle++;
         }
     }
 
@@ -154,81 +172,79 @@ public final class CrowGoals {
         private double radius;
         private boolean clockwise;
 
-        public Follow(EntityCrow b) {
-            super(b);
+        public Follow(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         @Override
-        public boolean shouldExecute() {
-            EntityLivingBase p = bird.getOwner();
+        public boolean canUse() {
+            EntityLivingBase p = mob.getOwner();
             owner = p instanceof EntityPlayer ? (EntityPlayer) p : null;
-            return peaceful() && bird.getCommand() == 1
+            return peaceful() && mob.getCommand() == 1
                 && owner != null
                 && owner.isEntityAlive()
-                && bird.getDistanceSqToEntity(owner) >= 16;
+                && mob.getDistanceSqToEntity(owner) >= 16;
         }
 
         @Override
-        public boolean continueExecuting() {
-            return peaceful() && bird.getCommand() == 1
+        public boolean canContinueToUse() {
+            return peaceful() && mob.getCommand() == 1
                 && owner != null
                 && owner.isEntityAlive()
-                && owner.worldObj == bird.worldObj;
+                && owner.worldObj == mob.worldObj;
         }
 
         @Override
-        public void startExecuting() {
-            super.startExecuting();
+        public void start() {
+            super.start();
             circle = repath = 0;
-            max = 20 + bird.getRNG()
+            max = 20 + mob.getRNG()
                 .nextInt(100);
-            radius = 1 + bird.getRNG()
+            radius = 1 + mob.getRNG()
                 .nextInt(3);
-            clockwise = bird.getRNG()
+            clockwise = mob.getRNG()
                 .nextBoolean();
         }
 
         @Override
         protected void tickGoal() {
-            if (owner == null || bird.getLeashed()) return;
-            if (bird.isChild()) {
-                if (repath++ % 10 == 0) bird.moveTo(owner.posX, owner.posY, owner.posZ, 1);
+            if (owner == null || mob.getLeashed()) return;
+            if (mob.isChild()) {
+                if (repath++ % 10 == 0) go(owner.posX, owner.posY, owner.posZ, 1);
                 return;
             }
-            if (repath++ % 10 == 0 && bird.getDistanceSqToEntity(owner) >= 144) teleportNearOwner();
+            if (repath++ % 10 == 0 && mob.getDistanceSqToEntity(owner) >= 144) teleportNearOwner();
             if (circle > max) {
                 fly(Vec3.createVectorHelper(owner.posX, owner.posY + owner.getEyeHeight() + .2, owner.posZ), .7);
-                if (bird.getDistanceSqToEntity(owner) < 4 && bird.attachShoulder(owner)) return;
+                if (mob.getDistanceSqToEntity(owner) < 4 && mob.attachShoulder(owner)) return;
             } else fly(
                 orbit(owner.posX, owner.posY + owner.getEyeHeight() + .2, owner.posZ, radius, circle, clockwise),
                 .7);
-            if (bird.isFlying()) circle++;
+            if (mob.isFlying()) circle++;
         }
 
         private void teleportNearOwner() {
             for (int i = 0; i < 10; i++) {
-                int dx = bird.getRNG()
+                int dx = mob.getRNG()
                     .nextInt(7) - 3,
-                    dz = bird.getRNG()
+                    dz = mob.getRNG()
                         .nextInt(7) - 3;
                 if (Math.abs(dx) < 2 && Math.abs(dz) < 2) continue;
-                int x = MathHelper.floor_double(owner.posX) + dx,
-                    y = MathHelper.floor_double(owner.posY) + bird.getRNG()
-                        .nextInt(3) - 1,
-                    z = MathHelper.floor_double(owner.posZ) + dz;
-                if (bird.worldObj.blockExists(x, y, z) && World.doesBlockHaveSolidTopSurface(bird.worldObj, x, y - 1, z)
-                    && clearPosition(bird, x + .5, y, z + .5)) {
-                    bird.setPosition(x + .5, y, z + .5);
-                    bird.motionX = bird.motionY = bird.motionZ = 0;
-                    bird.stopMoving();
+                int x = MathHelper.floor_double(owner.posX) + dx, y = MathHelper.floor_double(owner.posY) + mob.getRNG()
+                    .nextInt(3) - 1, z = MathHelper.floor_double(owner.posZ) + dz;
+                if (mob.worldObj.blockExists(x, y, z) && World.doesBlockHaveSolidTopSurface(mob.worldObj, x, y - 1, z)
+                    && clearPosition(mob, x + .5, y, z + .5)) {
+                    mob.setPosition(x + .5, y, z + .5);
+                    mob.motionX = mob.motionY = mob.motionZ = 0;
+                    halt();
                     return;
                 }
             }
         }
 
         @Override
-        public void resetTask() {
-            super.resetTask();
+        public void stop() {
+            super.stop();
             owner = null;
         }
     }
@@ -238,8 +254,8 @@ public final class CrowGoals {
         private EntityItem item;
         private int elapsed, repath;
 
-        public Food(EntityCrow b) {
-            super(b);
+        public Food(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         private boolean valid(EntityItem e) {
@@ -248,19 +264,18 @@ public final class CrowGoals {
                 && e.delayBeforeCanPickup <= 0
                 && e.getEntityItem() != null
                 && e.getEntityItem().stackSize > 0
-                && (bird.isTamed() || CrowRegistry.food(e.getEntityItem()))
-                && e.worldObj == bird.worldObj;
+                && (mob.isTamed() || CrowRegistry.food(e.getEntityItem()))
+                && e.worldObj == mob.worldObj;
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (!bird.canSeekFood()) return false;
+        public boolean canUse() {
+            if (!mob.canSeekFood()) return false;
             item = null;
             double best = Double.MAX_VALUE;
-            for (Object o : bird.worldObj
-                .getEntitiesWithinAABB(EntityItem.class, bird.boundingBox.expand(16, 16, 16))) {
+            for (Object o : mob.worldObj.getEntitiesWithinAABB(EntityItem.class, mob.boundingBox.expand(16, 16, 16))) {
                 EntityItem e = (EntityItem) o;
-                double d = bird.getDistanceSqToEntity(e);
+                double d = mob.getDistanceSqToEntity(e);
                 if (valid(e) && d < best) {
                     item = e;
                     best = d;
@@ -270,38 +285,38 @@ public final class CrowGoals {
         }
 
         @Override
-        public boolean continueExecuting() {
-            return bird.canSeekFood() && valid(item) && elapsed < 200 && bird.getDistanceSqToEntity(item) < 1024;
+        public boolean canContinueToUse() {
+            return mob.canSeekFood() && valid(item) && elapsed < 200 && mob.getDistanceSqToEntity(item) < 1024;
         }
 
         @Override
-        public void startExecuting() {
-            super.startExecuting();
+        public void start() {
+            super.start();
             elapsed = repath = 0;
-            bird.aiItemFlag = true;
+            mob.aiItemFlag = true;
         }
 
         @Override
         protected void tickGoal() {
             elapsed++;
             if (!valid(item)) return;
-            if (bird.takeDroppedItem(item)) {
+            if (mob.takeDroppedItem(item)) {
                 item = null;
                 return;
             }
-            if (bird.getDistanceSqToEntity(item) < 4) bird.peck();
-            if (!bird.isChild() && (bird.getDistanceSqToEntity(item) > 64 || bird.isFlying())) {
-                double dx = bird.posX - item.posX, dz = bird.posZ - item.posZ;
+            if (mob.getDistanceSqToEntity(item) < 4) mob.peck();
+            if (!mob.isChild() && (mob.getDistanceSqToEntity(item) > 64 || mob.isFlying())) {
+                double dx = mob.posX - item.posX, dz = mob.posZ - item.posZ;
                 Vec3 p = Vec3.createVectorHelper(item.posX, item.posY + (dx * dx + dz * dz < 25 ? .1 : 1.8), item.posZ);
-                fly(approach(bird, p), 1);
-            } else if (repath++ % 10 == 0) bird.moveTo(item.posX, item.posY, item.posZ, 1);
+                fly(approach(mob, p), 1);
+            } else if (repath++ % 10 == 0) go(item.posX, item.posY, item.posZ, 1);
         }
 
         @Override
-        public void resetTask() {
-            super.resetTask();
+        public void stop() {
+            super.stop();
             item = null;
-            bird.aiItemFlag = false;
+            mob.aiItemFlag = false;
         }
     }
 
@@ -310,30 +325,30 @@ public final class CrowGoals {
         private EntityItemFrame frame;
         private int delay, elapsed;
 
-        public Deposit(EntityCrow b) {
-            super(b);
+        public Deposit(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         private boolean allowed() {
-            return peaceful() && bird.getCommand() == 3 && bird.getHeldItem() != null;
+            return peaceful() && mob.getCommand() == 3 && mob.getHeldItem() != null;
         }
 
         @Override
-        public boolean shouldExecute() {
+        public boolean canUse() {
             if (delay > 0) {
                 delay--;
                 return false;
             }
             if (!allowed()) return false;
-            if (bird.worldObj.getTotalWorldTime() % 10 != 0 && bird.getRNG()
+            if (mob.worldObj.getTotalWorldTime() % 10 != 0 && mob.getRNG()
                 .nextInt(8) != 0) return false;
             frame = null;
             double best = Double.MAX_VALUE;
-            for (Object o : bird.worldObj
-                .getEntitiesWithinAABB(EntityItemFrame.class, bird.boundingBox.expand(16, 16, 16))) {
+            for (Object o : mob.worldObj
+                .getEntitiesWithinAABB(EntityItemFrame.class, mob.boundingBox.expand(16, 16, 16))) {
                 EntityItemFrame f = (EntityItemFrame) o;
-                double d = bird.getDistanceSqToEntity(f);
-                if (d < best && CrowTransactions.accepts(bird, f)) {
+                double d = mob.getDistanceSqToEntity(f);
+                if (d < best && CrowTransactions.accepts(mob, f)) {
                     frame = f;
                     best = d;
                 }
@@ -342,39 +357,36 @@ public final class CrowGoals {
         }
 
         @Override
-        public boolean continueExecuting() {
-            return allowed() && frame != null
-                && !frame.isDead
-                && elapsed < 200
-                && CrowTransactions.accepts(bird, frame);
+        public boolean canContinueToUse() {
+            return allowed() && frame != null && !frame.isDead && elapsed < 200 && CrowTransactions.accepts(mob, frame);
         }
 
         @Override
-        public void startExecuting() {
-            super.startExecuting();
+        public void start() {
+            super.start();
             elapsed = 0;
-            bird.aiItemFrameFlag = true;
+            mob.aiItemFrameFlag = true;
         }
 
         @Override
         protected void tickGoal() {
             elapsed++;
             if (frame == null) return;
-            if (bird.getDistanceSqToEntity(frame) < 4 && bird.clearLine(frame.posX, frame.posY, frame.posZ)) {
-                CrowTransactions.deposit(bird, frame);
+            if (mob.getDistanceSqToEntity(frame) < 4 && mob.clearLine(frame.posX, frame.posY, frame.posZ)) {
+                CrowTransactions.deposit(mob, frame);
                 frame = null;
                 delay = 20;
                 return;
             }
-            if (bird.isChild()) bird.moveTo(frame.posX, frame.posY, frame.posZ, 1);
-            else fly(approach(bird, Vec3.createVectorHelper(frame.posX, frame.posY, frame.posZ)), 1);
+            if (mob.isChild()) go(frame.posX, frame.posY, frame.posZ, 1);
+            else fly(approach(mob, Vec3.createVectorHelper(frame.posX, frame.posY, frame.posZ)), 1);
         }
 
         @Override
-        public void resetTask() {
-            super.resetTask();
+        public void stop() {
+            super.stop();
             frame = null;
-            bird.aiItemFrameFlag = false;
+            mob.aiItemFrameFlag = false;
             delay = 20;
         }
     }
@@ -385,39 +397,39 @@ public final class CrowGoals {
         private Vec3 target;
         private int repath, elapsed;
 
-        public Scatter(EntityCrow b) {
-            super(b);
+        public Scatter(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (!peaceful() || bird.isTamed() || bird.isChild()) return false;
-            if (bird.worldObj.getTotalWorldTime() % 10 != 0 && bird.getRNG()
+        public boolean canUse() {
+            if (!peaceful() || mob.isTamed() || mob.isChild()) return false;
+            if (mob.worldObj.getTotalWorldTime() % 10 != 0 && mob.getRNG()
                 .nextInt(8) != 0) return false;
             threat = null;
             double best = Double.MAX_VALUE;
-            for (Object o : bird.worldObj
-                .getEntitiesWithinAABB(EntityLivingBase.class, bird.boundingBox.expand(2, 2, 2))) {
+            for (Object o : mob.worldObj
+                .getEntitiesWithinAABB(EntityLivingBase.class, mob.boundingBox.expand(2, 2, 2))) {
                 EntityLivingBase e = (EntityLivingBase) o;
-                if (CrowRegistry.feared(e) && bird.getDistanceSqToEntity(e) < best) {
+                if (CrowRegistry.feared(e) && mob.getDistanceSqToEntity(e) < best) {
                     threat = e;
-                    best = bird.getDistanceSqToEntity(e);
+                    best = mob.getDistanceSqToEntity(e);
                 }
             }
             return threat != null;
         }
 
         @Override
-        public boolean continueExecuting() {
-            return peaceful() && !bird.isTamed()
+        public boolean canContinueToUse() {
+            return peaceful() && !mob.isTamed()
                 && CrowRegistry.feared(threat)
-                && bird.getDistanceSqToEntity(threat) <= 400
+                && mob.getDistanceSqToEntity(threat) <= 400
                 && elapsed < 240;
         }
 
         @Override
-        public void startExecuting() {
-            super.startExecuting();
+        public void start() {
+            super.start();
             target = null;
             repath = elapsed = 0;
         }
@@ -425,8 +437,8 @@ public final class CrowGoals {
         @Override
         protected void tickGoal() {
             elapsed++;
-            if (target == null || distance(bird, target) < 3 || repath++ % 30 == 0)
-                target = escape(bird, threat.posX, threat.posZ, 12);
+            if (target == null || distance(mob, target) < 3 || repath++ % 30 == 0)
+                target = escape(mob, threat.posX, threat.posZ, 12);
             fly(target, 1);
         }
     }
@@ -437,25 +449,25 @@ public final class CrowGoals {
         private Vec3 target;
         private int delay = 70, elapsed;
 
-        public Pumpkin(EntityCrow b) {
-            super(b);
+        public Pumpkin(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (!peaceful() || bird.isTamed() || bird.isChild()) return false;
+        public boolean canUse() {
+            if (!peaceful() || mob.isTamed() || mob.isChild()) return false;
             if (delay-- > 0) return false;
-            delay = 70 + bird.getRNG()
+            delay = 70 + mob.getRNG()
                 .nextInt(150);
-            int x = MathHelper.floor_double(bird.posX), y = MathHelper.floor_double(bird.posY),
-                z = MathHelper.floor_double(bird.posZ);
+            int x = MathHelper.floor_double(mob.posX), y = MathHelper.floor_double(mob.posY),
+                z = MathHelper.floor_double(mob.posZ);
             pumpkin = null;
             double best = Double.MAX_VALUE;
             for (int dx = -20; dx <= 20; dx++) for (int dz = -20; dz <= 20; dz++) for (int dy = -9; dy <= 1; dy++) {
                 double d = dx * dx + dy * dy + dz * dz;
                 if (d < best && y + dy > 0
-                    && bird.worldObj.blockExists(x + dx, y + dy, z + dz)
-                    && CrowRegistry.pumpkin(bird.worldObj, x + dx, y + dy, z + dz)) {
+                    && mob.worldObj.blockExists(x + dx, y + dy, z + dz)
+                    && CrowRegistry.pumpkin(mob.worldObj, x + dx, y + dy, z + dz)) {
                     pumpkin = new ChunkCoordinates(x + dx, y + dy, z + dz);
                     best = d;
                 }
@@ -464,28 +476,28 @@ public final class CrowGoals {
         }
 
         @Override
-        public boolean continueExecuting() {
-            return peaceful() && !bird.isTamed()
+        public boolean canContinueToUse() {
+            return peaceful() && !mob.isTamed()
                 && pumpkin != null
                 && elapsed < 240
-                && bird.getDistanceSq(pumpkin.posX, pumpkin.posY, pumpkin.posZ) < 256
-                && CrowRegistry.pumpkin(bird.worldObj, pumpkin.posX, pumpkin.posY, pumpkin.posZ);
+                && mob.getDistanceSq(pumpkin.posX, pumpkin.posY, pumpkin.posZ) < 256
+                && CrowRegistry.pumpkin(mob.worldObj, pumpkin.posX, pumpkin.posY, pumpkin.posZ);
         }
 
         @Override
-        public void startExecuting() {
-            super.startExecuting();
+        public void start() {
+            super.start();
             elapsed = 0;
             target = null;
-            bird.fleePumpkinFlag = 200;
+            mob.fleePumpkinFlag = 200;
         }
 
         @Override
         protected void tickGoal() {
             elapsed++;
-            bird.fleePumpkinFlag = 200;
-            if (target == null || distance(bird, target) < 4)
-                target = escape(bird, pumpkin.posX + .5, pumpkin.posZ + .5, 20);
+            mob.fleePumpkinFlag = 200;
+            if (target == null || distance(mob, target) < 4)
+                target = escape(mob, pumpkin.posX + .5, pumpkin.posZ + .5, 20);
             fly(target, 1);
         }
     }
@@ -497,35 +509,35 @@ public final class CrowGoals {
         private double radius;
         private boolean clockwise;
 
-        public Crops(EntityCrow b) {
-            super(b);
+        public Crops(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         private boolean allowed() {
-            return peaceful() && !bird.isTamed()
-                && !bird.isChild()
-                && bird.fleePumpkinFlag == 0
-                && !bird.aiItemFlag
+            return peaceful() && !mob.isTamed()
+                && !mob.isChild()
+                && mob.fleePumpkinFlag == 0
+                && !mob.aiItemFlag
                 && MobConfig.crowsStealCrops
-                && bird.worldObj.getGameRules()
+                && mob.worldObj.getGameRules()
                     .getGameRuleBooleanValue("mobGriefing");
         }
 
         @Override
-        public boolean shouldExecute() {
+        public boolean canUse() {
             if (!allowed()) return false;
             if (delay-- > 0) return false;
-            delay = 200 + bird.getRNG()
+            delay = 200 + mob.getRNG()
                 .nextInt(200);
-            int x = MathHelper.floor_double(bird.posX), y = MathHelper.floor_double(bird.posY),
-                z = MathHelper.floor_double(bird.posZ);
+            int x = MathHelper.floor_double(mob.posX), y = MathHelper.floor_double(mob.posY),
+                z = MathHelper.floor_double(mob.posZ);
             crop = null;
             double best = Double.MAX_VALUE;
             for (int dx = -32; dx <= 32; dx++) for (int dz = -32; dz <= 32; dz++) for (int dy = -8; dy <= 8; dy++) {
                 double d = dx * dx + dy * dy + dz * dz;
                 if (d < best && y + dy > 0
-                    && bird.worldObj.blockExists(x + dx, y + dy, z + dz)
-                    && CrowRegistry.crop(bird.worldObj, x + dx, y + dy, z + dz) != null) {
+                    && mob.worldObj.blockExists(x + dx, y + dy, z + dz)
+                    && CrowRegistry.crop(mob.worldObj, x + dx, y + dy, z + dz) != null) {
                     crop = new ChunkCoordinates(x + dx, y + dy, z + dz);
                     best = d;
                 }
@@ -534,24 +546,24 @@ public final class CrowGoals {
         }
 
         @Override
-        public boolean continueExecuting() {
+        public boolean canContinueToUse() {
             return allowed() && crop != null
                 && elapsed < 900
-                && bird.worldObj.blockExists(crop.posX, crop.posY, crop.posZ)
-                && CrowRegistry.crop(bird.worldObj, crop.posX, crop.posY, crop.posZ) != null;
+                && mob.worldObj.blockExists(crop.posX, crop.posY, crop.posZ)
+                && CrowRegistry.crop(mob.worldObj, crop.posX, crop.posY, crop.posZ) != null;
         }
 
         @Override
-        public void startExecuting() {
-            super.startExecuting();
+        public void start() {
+            super.start();
             elapsed = circle = pecks = 0;
-            y = 1 + bird.getRNG()
+            y = 1 + mob.getRNG()
                 .nextInt(3);
-            radius = 1 + bird.getRNG()
+            radius = 1 + mob.getRNG()
                 .nextInt(3);
-            clockwise = bird.getRNG()
+            clockwise = mob.getRNG()
                 .nextBoolean();
-            bird.trace("CROP_CIRCLE");
+            mob.trace("CROP_CIRCLE");
         }
 
         @Override
@@ -563,23 +575,23 @@ public final class CrowGoals {
                 return;
             }
             Vec3 p = Vec3.createVectorHelper(crop.posX + .5, crop.posY + .05, crop.posZ + .5);
-            if (distance(bird, p) > .64) {
-                fly(approach(bird, p), 1);
+            if (distance(mob, p) > .64) {
+                fly(approach(mob, p), 1);
                 return;
             }
-            bird.stopMoving();
-            if (bird.onGround) bird.setFlying(false);
-            bird.peck();
+            halt();
+            if (mob.onGround) mob.setFlying(false);
+            mob.peck();
             if (pecks++ >= 5) {
-                CrowTransactions.peckCrop(bird, crop);
+                CrowTransactions.peckCrop(mob, crop);
                 crop = null;
                 delay = 600;
             }
         }
 
         @Override
-        public void resetTask() {
-            super.resetTask();
+        public void stop() {
+            super.stop();
             crop = null;
             delay = Math.max(delay, 100);
         }
@@ -591,63 +603,61 @@ public final class CrowGoals {
         private boolean flight, landing;
         private int elapsed;
 
-        public Idle(EntityCrow b) {
-            super(b);
+        public Idle(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (!peaceful() || bird.getCommand() == 1 || bird.aiItemFlag || bird.aiItemFrameFlag) return false;
-            if (!bird.isFlying() && bird.getRNG()
+        public boolean canUse() {
+            if (!peaceful() || mob.getCommand() == 1 || mob.aiItemFlag || mob.aiItemFrameFlag) return false;
+            if (!mob.isFlying() && mob.getRNG()
                 .nextInt(30) != 0) return false;
-            flight = !bird.isChild() && (bird.onGround ? bird.getRNG()
+            flight = !mob.isChild() && (mob.onGround ? mob.getRNG()
                 .nextBoolean()
-                : bird.getRNG()
-                    .nextInt(5) > 0 && bird.getTimeFlying() < 200);
+                : mob.getRNG()
+                    .nextInt(5) > 0 && mob.getTimeFlying() < 200);
             landing = false;
             target = null;
-            ChunkCoordinates home = bird.getPerchPos();
-            if (bird.getCommand() == 3 && !bird.isChild() && home != null) {
+            ChunkCoordinates home = mob.getPerchPos();
+            if (mob.getCommand() == 3 && !mob.isChild() && home != null) {
                 flight = true;
                 target = orbit(
                     home.posX,
                     home.posY + 2,
                     home.posZ,
-                    4 + bird.getRNG()
+                    4 + mob.getRNG()
                         .nextInt(2),
-                    bird.ticksExisted,
+                    mob.ticksExisted,
                     false);
             } else if (flight) {
-                if (bird.getTimeFlying() < 50) target = randomFlight(bird);
+                if (mob.getTimeFlying() < 50) target = randomFlight(mob);
                 else {
-                    target = grounding(bird, bird.posX, bird.posZ);
+                    target = grounding(mob, mob.posX, mob.posZ);
                     landing = target != null;
-                    if (target == null) target = randomFlight(bird);
+                    if (target == null) target = randomFlight(mob);
                 }
-            } else if (bird.isFlying()) {
+            } else if (mob.isFlying()) {
                 flight = true;
                 landing = true;
-                target = grounding(bird, bird.posX, bird.posZ);
-            } else target = RandomPositionGenerator.findRandomTarget(bird, 10, 7);
-            return target != null && (!flight || clearPosition(bird, target.xCoord, target.yCoord, target.zCoord));
+                target = grounding(mob, mob.posX, mob.posZ);
+            } else target = RandomPositionGenerator.findRandomTarget(mob, 10, 7);
+            return target != null && (!flight || clearPosition(mob, target.xCoord, target.yCoord, target.zCoord));
         }
 
         @Override
-        public boolean continueExecuting() {
-            return peaceful() && bird.getCommand() != 1
+        public boolean canContinueToUse() {
+            return peaceful() && mob.getCommand() != 1
                 && elapsed < 240
                 && target != null
-                && (flight ? distance(bird, target) > (landing ? .16 : 2)
-                    : !bird.getNavigator()
-                        .noPath());
+                && (flight ? distance(mob, target) > (landing ? .16 : 2) : !noPath());
         }
 
         @Override
-        public void startExecuting() {
-            super.startExecuting();
+        public void start() {
+            super.start();
             elapsed = 0;
             if (flight) fly(target, 1);
-            else bird.moveTo(target.xCoord, target.yCoord, target.zCoord, 1);
+            else go(target.xCoord, target.yCoord, target.zCoord, 1);
         }
 
         @Override
@@ -655,17 +665,17 @@ public final class CrowGoals {
             elapsed++;
             if (flight) {
                 fly(target, 1);
-                if (landing && distance(bird, target) < .64) {
-                    bird.setFlying(false);
+                if (landing && distance(mob, target) < .64) {
+                    mob.setFlying(false);
                     target = null;
                 }
-            } else if (elapsed % 10 == 0) bird.moveTo(target.xCoord, target.yCoord, target.zCoord, 1);
+            } else if (elapsed % 10 == 0) go(target.xCoord, target.yCoord, target.zCoord, 1);
         }
 
         @Override
-        public void resetTask() {
-            super.resetTask();
-            if (landing && bird.onGround) bird.setFlying(false);
+        public void stop() {
+            super.stop();
+            if (landing && mob.onGround) mob.setFlying(false);
         }
     }
 
@@ -742,7 +752,7 @@ public final class CrowGoals {
 
     private static Vec3 approach(EntityCrow b, Vec3 target) {
         if (b.clearLine(target.xCoord, target.yCoord + b.getEyeHeight(), target.zCoord)) return target;
-        // A bounded detour above the target; never continually increment the bird's current altitude.
+        // A bounded detour above the target; never continually increment the mob's current altitude.
         for (int up = 1; up <= 4; up++) {
             Vec3 p = Vec3.createVectorHelper(target.xCoord, target.yCoord + up, target.zCoord);
             if (clearPosition(b, p.xCoord, p.yCoord, p.zCoord)

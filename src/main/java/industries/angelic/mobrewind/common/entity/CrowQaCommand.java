@@ -38,6 +38,7 @@ import com.mojang.authlib.GameProfile;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.crow.CrowRegistry;
 import industries.angelic.mobrewind.api.crow.CrowTransferEvent;
@@ -502,28 +503,14 @@ public final class CrowQaCommand extends CommandBase {
         b.setPosition(x + .5, 184, z + .5);
         b.setFlying(true);
         b.motionX = b.motionY = b.motionZ = 0;
-        b.getMoveHelper()
-            .setMoveTo(b.posX + 10, b.posY, b.posZ, 1);
-        b.getMoveHelper()
-            .onUpdateMoveHelper();
-        check("source_acceleration", Math.abs(b.motionX - .035) < 1E-9 && b.motionY == 0, "normalized .7*.05");
+        // Its flight is Behavioral's FlightMotor now, which Behavioral's game tests check.
         b.stopMoving();
         b.motionX = .2;
         b.motionY = .1;
         b.motionZ = .3;
         b.moveEntityWithHeading(0, 0);
         check("native_drag", Math.abs(b.motionX - .182) < 1E-6 && Math.abs(b.motionY - .098) < 1E-6, ".91XZ .98Y");
-        b.motionX = .4;
-        b.motionY = .2;
-        b.motionZ = -.1;
-        b.getMoveHelper()
-            .setMoveTo(b.posX + .2, b.posY, b.posZ, 1);
-        b.getMoveHelper()
-            .onUpdateMoveHelper();
-        check(
-            "arrival_half",
-            Math.abs(b.motionX - .2) < 1E-9 && Math.abs(b.motionY - .1) < 1E-9,
-            "average .45 arrival");
+
         Vec3 landing = CrowGoals.grounding(b, b.posX, b.posZ);
         check(
             "supported_landing",
@@ -598,7 +585,8 @@ public final class CrowQaCommand extends CommandBase {
         parentB.func_146082_f(owner);
         item(new ItemStack(Items.apple, 8), 9.5, 180, 3.5);
         cruise = bird(14.5, 184, 14.5, true);
-        cruise.tasks.addTask(1, new CrowGoals.Idle(cruise));
+        Hosts.setNoAI(cruise, false);
+        Hosts.drive(cruise, EntityCrow.onlyGoal(CrowGoals.Idle::new));
         cruise.setFlying(true);
         cruise.getRNG()
             .setSeed(42);
@@ -616,12 +604,14 @@ public final class CrowQaCommand extends CommandBase {
         followB.getRNG()
             .setSeed(9);
         eater = bird(-18.5, 180, 18.5, true);
-        eater.tasks.addTask(1, new CrowGoals.Food(eater));
+        Hosts.setNoAI(eater, false);
+        Hosts.drive(eater, EntityCrow.onlyGoal(CrowGoals.Food::new));
         eater.setHealth(1);
         EntityItem food = item(new ItemStack(Items.apple), -16.5, 180, 18.5);
         food.func_145799_b(owner.getCommandSenderName());
         raider = bird(18.5, 180, -18.5, true);
-        raider.tasks.addTask(1, new CrowGoals.Crops(raider));
+        Hosts.setNoAI(raider, false);
+        Hosts.drive(raider, EntityCrow.onlyGoal(CrowGoals.Crops::new));
         raider.getRNG()
             .setSeed(13);
         world.setBlock(x + 15, 179, z - 18, Blocks.farmland, 7, 3);
@@ -630,7 +620,8 @@ public final class CrowQaCommand extends CommandBase {
         tame(sorter, owner);
         sorter.setCommand(3);
         sorter.setCurrentItemOrArmor(0, new ItemStack(Items.stick));
-        sorter.tasks.addTask(1, new CrowGoals.Deposit(sorter));
+        Hosts.setNoAI(sorter, false);
+        Hosts.drive(sorter, EntityCrow.onlyGoal(CrowGoals.Deposit::new));
         world.setBlock(x - 4, 180, z + 15, Blocks.chest, 0, 3);
         sortingFrame = new EntityItemFrame(world, x - 4, 180, z + 15, 1);
         sortingFrame.setDisplayedItem(new ItemStack(Items.stick));
