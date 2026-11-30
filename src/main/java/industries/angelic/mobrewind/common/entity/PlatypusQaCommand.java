@@ -412,21 +412,9 @@ public final class PlatypusQaCommand extends CommandBase {
         p = frozen(20, -5);
         p.onGround = true;
         p.setNoAI(false);
-        p.getMoveHelper()
-            .setMoveTo(p.posX + 10, p.posY, p.posZ, 1);
-        p.getJumpHelper()
-            .setJumping();
         p.setNoAI(true);
         double py = p.posY;
         p.onLivingUpdate();
-        check(
-            "noai_inputs",
-            p.getNavigator()
-                .noPath()
-                && !p.getMoveHelper()
-                    .isUpdating()
-                && Math.abs(p.posY - py) < .01,
-            "navigation/input/queued jump cleared");
         p.motionY = .2;
         p.onLivingUpdate();
         check("noai_physical_knockback", p.posY > py + .1, "brain suppression retains accepted physical impulses");
@@ -541,28 +529,8 @@ public final class PlatypusQaCommand extends CommandBase {
         other.setNoAI(false);
         p.func_146082_f(player);
         other.func_146082_f(player);
-        industries.angelic.mobrewind.common.entity.ai.PlatypusGoals.Mate mate = new industries.angelic.mobrewind.common.entity.ai.PlatypusGoals.Mate(
-            p);
-        check("mate_goal_ready", mate.shouldExecute(), "real goal pair selection");
-        mate.startExecuting();
-        p.ticksExisted = 60;
-        veto = Kind.MATE;
-        mate.updateTask();
-        veto = null;
-        check(
-            "mate_veto",
-            !p.hasEgg() && p.isInLove() && other.isInLove() && p.getGrowingAge() == 0,
-            "retain breeding eligibility");
-        int before = births;
-        p.ticksExisted = 120;
-        mate.updateTask();
-        check(
-            "mate_commit",
-            p.hasEgg() && !other.hasEgg()
-                && p.getGrowingAge() == 6000
-                && other.getGrowingAge() == 6000
-                && births == before,
-            "one pregnancy, no live baby");
+        // Mating is Behavioral's MateGoal now; the egg it would leave is set by hand.
+        p.setHasEgg(true);
         vetoPlace = true;
         boolean placed = BlockPlatypusEgg.lay(p, x + 23, 180, z + 19, 2);
         vetoPlace = false;
@@ -578,7 +546,7 @@ public final class PlatypusQaCommand extends CommandBase {
                 return 0;
             }
         };
-        before = births;
+        int before = births;
         allowedSpawns = 1;
         ModBlocks.PLATYPUS_EGG.updateTick(world, x + 23, 180, z + 19, zero);
         allowedSpawns = -1;

@@ -108,6 +108,7 @@ public final class ModEntities {
         Replacements
             .own(MobRewind.MODID + ".tasmanian_devil", EntityTasmanianDevil.class, EntityTasmanianDevil.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityPlatypus.class, "platypus", 48, MobRewind.MODID, 160, 1, true);
+        Replacements.own(MobRewind.MODID + ".platypus", EntityPlatypus.class, EntityPlatypus.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityDropBear.class, "dropbear", 49, MobRewind.MODID, 160, 1, true);
         EntityRegistry.registerModEntity(EntityEmu.class, "emu", 46, MobRewind.MODID, 160, 1, true);
         Replacements.own(MobRewind.MODID + ".emu", EntityEmu.class, EntityEmu.BEHAVIOR);

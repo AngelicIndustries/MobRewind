@@ -22,20 +22,111 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 
+import industries.angelic.behavioral.compat.alexsmobs.EggLayer;
+import industries.angelic.behavioral.compat.alexsmobs.SemiAquatic;
+import industries.angelic.behavioral.compat.alexsmobs.TargetsDroppedItems;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIFindWater;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAILeaveWater;
+import industries.angelic.behavioral.compat.alexsmobs.goal.CreatureAITargetItems;
+import industries.angelic.behavioral.compat.alexsmobs.goal.LayEggGoal;
+import industries.angelic.behavioral.compat.alexsmobs.goal.SemiAquaticAIRandomSwimming;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreathAirGoal;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.PanicGoal;
+import industries.angelic.behavioral.compat.modern.goal.RandomStrollGoal;
+import industries.angelic.behavioral.compat.modern.goal.TemptGoal;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.nav.Either;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.nav.Ground;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.DolphinMotor;
+import industries.angelic.behavioral.entity.SwitchMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.platypus.PlatypusActionEvent;
 import industries.angelic.mobrewind.api.platypus.PlatypusActionEvent.Kind;
 import industries.angelic.mobrewind.api.platypus.PlatypusRegistry;
+import industries.angelic.mobrewind.common.block.BlockPlatypusEgg;
 import industries.angelic.mobrewind.common.entity.ai.PlatypusGoals;
-import industries.angelic.mobrewind.common.entity.ai.SealPathNavigator;
 import industries.angelic.mobrewind.common.item.ItemPlatypusBucket;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.common.item.PlatypusRewards;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Amphibious animal. Watcher20 contains sensing/visual/digging/fedora/bucket/egg bits. */
-public class EntityPlatypus extends EntityAnimal implements IModernBabyGrowthAnimal {
+public class EntityPlatypus extends EntityAnimal
+    implements IModernBabyGrowthAnimal, SemiAquatic, EggLayer, TargetsDroppedItems {
+
+    /** {@code GroundPathNavigatorWide} on land and {@code SemiAquaticPathNavigator} in water. */
+    private static final NavProfile NAV = NavProfile.of(Either.of(Ground.walker(), Free.swimmer()));
+
+    /**
+     * Alex's Mobs' {@code registerGoals}, line for line on Behavioral, with its foods and charges from the registry.
+     */
+    public static final Behavior<EntityPlatypus> BEHAVIOR = Behavior.builder(
+        Nodes.parallel(
+            "ai",
+            ModernGoals.<EntityPlatypus>targetSelector()
+                .add(
+                    1,
+                    "targetItems",
+                    p -> ModernGoals
+                        .onlyWhile(mob -> !mob.isSensing(), new CreatureAITargetItems<>(p, NAV, false, false, 40, 15)))
+                .build(),
+            ModernGoals.<EntityPlatypus>goalSelector()
+                .add(0, "breathAir", p -> new BreathAirGoal<>(p, NAV))
+                .add(1, "findWater", p -> new AnimalAIFindWater<>(p, NAV))
+                .add(1, "leaveWater", p -> new AnimalAILeaveWater<>(p, NAV))
+                .add(2, "mate", p -> new PlatypusGoals.Mate(p, NAV, 1.0D))
+                .add(2, "layEgg", p -> new LayEggGoal<>(p, NAV, 1.0D))
+                .add(2, "breed", p -> new BreedGoal<>(p, NAV, 0.8D))
+                .add(3, "panic", p -> new PanicGoal<>(p, NAV, 1.1D))
+                .add(
+                    3,
+                    "temptCharge",
+                    p -> new TemptGoal<EntityPlatypus>(p, NAV, 1.0D, PlatypusRegistry::isChargeable, false) {
+
+                        @Override
+                        public boolean canUse() {
+                            return super.canUse() && !mob.isSensing();
+                        }
+
+                        @Override
+                        public void start() {
+                            super.start();
+                            mob.setSensingVisual(true);
+                        }
+
+                        @Override
+                        public void stop() {
+                            super.stop();
+                            mob.setSensingVisual(false);
+                        }
+                    })
+                .add(
+                    5,
+                    "temptFood",
+                    p -> ModernGoals.onlyWhen(
+                        mob -> !mob.isSensing(),
+                        new TemptGoal<>(p, NAV, 1.1D, PlatypusRegistry::isFood, false)))
+                .add(5, "dig", p -> new PlatypusGoals.Dig(p, NAV))
+                .add(6, "swim", p -> new SemiAquaticAIRandomSwimming<>(p, NAV, 1.0D, 30))
+                .add(7, "stroll", p -> new RandomStrollGoal<>(p, NAV, 1.0D, 60))
+                .add(8, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                .add(9, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                .build(),
+            // It holds still while it digs, as Alex's Mobs' swim control does.
+            ModernGoals.controls(EntityPlatypus::isDigging)))
+        .walk(WalkProfile.NATURAL)
+        // AnimalSwimMoveControllerSink(this, 1.2F, 1.6F) in water, MoveControl on land.
+        .motor(
+            SwitchMotor.steering(EntityPlatypus::isInWater, DolphinMotor.of(DolphinMotor.Profile.sinking(1.2F, 1.6F))))
+        .build();
 
     private static final java.util.regex.Pattern FORMATTING = java.util.regex.Pattern
         .compile("\u00a7[0-9A-FK-OR]", java.util.regex.Pattern.CASE_INSENSITIVE);
@@ -45,7 +136,6 @@ public class EntityPlatypus extends EntityAnimal implements IModernBabyGrowthAni
     private boolean noAI, acting;
     private int swimTimer = -1000, digTime, maximumRewards = 3, retryTicks;
     private ItemStack pendingReward;
-    private PlatypusGoals.Move movement;
 
     public EntityPlatypus(World world) {
         super(world);
@@ -53,10 +143,6 @@ public class EntityPlatypus extends EntityAnimal implements IModernBabyGrowthAni
         setScale(1);
         setAir(4800);
         stepHeight = 1;
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new SealPathNavigator(this, world));
-        movement = new PlatypusGoals.Move(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(movement);
-        PlatypusGoals.install(this);
     }
 
     @Override
@@ -89,17 +175,15 @@ public class EntityPlatypus extends EntityAnimal implements IModernBabyGrowthAni
 
     public void setNoAI(boolean value) {
         noAI = value;
+        Hosts.setNoAI(this, value);
         if (value) {
-            getJumpHelper().doJump();
             setJumping(false);
-            getNavigator().clearPathEntity();
             setAttackTarget(null);
             setRevengeTarget(null);
             setDigging(false);
             setSensingVisual(false);
             setMoveForward(0);
             setAIMoveSpeed(0);
-            if (movement != null) movement.stop();
         }
     }
 
@@ -174,6 +258,67 @@ public class EntityPlatypus extends EntityAnimal implements IModernBabyGrowthAni
 
     public boolean shouldLeaveWater() {
         return swimTimer > 600 && !isSensing() || hasEgg();
+    }
+
+    @Override
+    public boolean shouldStopMoving() {
+        return isDigging();
+    }
+
+    @Override
+    public int getWaterSearchRange() {
+        return 10;
+    }
+
+    @Override
+    public boolean isEggHabitat(World world, int x, int y, int z) {
+        return PlatypusRegistry.isEggHabitat(world, x, y, z);
+    }
+
+    /** One to three eggs on top of the block, unless the egg block refuses; then it cools off and is in love. */
+    @Override
+    public boolean layEgg(World world, int x, int y, int z) {
+        if (!BlockPlatypusEgg.lay(this, x, y + 1, z, 1 + rand.nextInt(3))) return false;
+        setDigging(false);
+        func_146082_f(null);
+        trace("LAY");
+        return true;
+    }
+
+    @Override
+    public boolean canTargetItem(ItemStack stack) {
+        return !isSensing() && PlatypusRegistry.isFood(stack);
+    }
+
+    @Override
+    public boolean mayTakeItem(EntityItem item) {
+        return !acting && !isSensing()
+            && allowed(
+                Kind.FEED,
+                item,
+                MathHelper.floor_double(posX),
+                MathHelper.floor_double(posY),
+                MathHelper.floor_double(posZ),
+                item.getEntityItem());
+    }
+
+    @Override
+    public void onGetItem(EntityItem item) {
+        ItemStack stack = item.getEntityItem();
+        if (PlatypusRegistry.isChargeable(stack)) beginSensing(PlatypusRegistry.isSuperChargeable(stack));
+        playSound("mob.cat.eat", 1, getSoundPitch());
+        trace("DROPPED_FOOD");
+    }
+
+    public void setMaximumRewards(int rewards) {
+        maximumRewards = rewards;
+    }
+
+    /** Its dig is over or given up: it stops sensing and digging, as Alex's Mobs' does. */
+    public void endDig() {
+        setSensing(false);
+        setDigging(false);
+        digTime = 0;
     }
 
     public boolean isPerry() {
@@ -279,14 +424,8 @@ public class EntityPlatypus extends EntityAnimal implements IModernBabyGrowthAni
             strafe = forward = 0;
             setAIMoveSpeed(0);
         }
-        if (isInWater()) {
-            moveFlying(strafe, forward, getAIMoveSpeed());
-            motionY += movement == null ? 0 : movement.verticalInput();
-            moveEntity(motionX, motionY, motionZ);
-            motionX *= .9;
-            motionY *= .9;
-            motionZ *= .9;
-        } else super.moveEntityWithHeading(strafe, forward);
+        if (isInWater()) DolphinMotor.travel(this, false);
+        else super.moveEntityWithHeading(strafe, forward);
         limbSwing = oldSwing;
         limbSwingAmount = oldAmount;
         gait();
