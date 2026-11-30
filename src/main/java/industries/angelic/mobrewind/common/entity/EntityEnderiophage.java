@@ -1,6 +1,7 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
 import java.util.UUID;
 
 import net.minecraft.block.Block;
@@ -9,7 +10,6 @@ import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.monster.EntityEnderman;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.passive.EntityAnimal;
@@ -24,23 +24,89 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.EntityAINearestTarget3D;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.RandomPos;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.FlightMotor;
+import industries.angelic.behavioral.entity.SwitchMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.enderiophage.EnderiophageActionEvent.Kind;
 import industries.angelic.mobrewind.api.enderiophage.EnderiophageRegistry;
 import industries.angelic.mobrewind.common.block.EnderiophageWorldData;
 import industries.angelic.mobrewind.common.block.ModBlocks;
 import industries.angelic.mobrewind.common.effect.ModEffects;
-import industries.angelic.mobrewind.common.entity.ai.EnderiophageMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.SteppingGroundNavigator;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /**
  * Virus-like neutral hunter. Independent attachment preserves native single-rider vehicles and supports four phages.
  */
 public final class EntityEnderiophage extends EntityAnimal implements IMob, IModernKnockbackEntity {
 
-    private final EnderiophageMoveHelper movement;
+    /** {@code GroundPathNavigatorWide} on foot, {@code DirectPathNavigator} in the air. */
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER.whenever(
+        EntityEnderiophage::isFlying,
+        NavProfile.of(Free.flyer())
+            .direct());
+
+    public static final Behavior<EntityEnderiophage> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityEnderiophage>targetSelector()
+                    .add(
+                        1,
+                        "endermen",
+                        p -> ModernGoals.onlyWhile(
+                            EntityEnderiophage::isMissingEye,
+                            new EntityAINearestTarget3D<>(p, NAV, EntityEnderman.class, 15, true, true, e -> true)))
+                    .add(
+                        1,
+                        "infected",
+                        p -> ModernGoals.onlyWhile(
+                            mob -> !mob.isMissingEye() && mob.fleeTime == 0,
+                            new EntityAINearestTarget3D<>(
+                                p,
+                                NAV,
+                                EntityLivingBase.class,
+                                15,
+                                true,
+                                true,
+                                EntityEnderiophage::infected)))
+                    .add(3, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, false, EntityEnderman.class))
+                    .build(),
+                ModernGoals.<EntityEnderiophage>goalSelector()
+                    .add(0, "fleeAfterSteal", FleeGoal::new)
+                    .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(1, "flyTowardsTarget", FlyTowardsTargetGoal::new)
+                    .add(2, "walkIdle", WalkIdleGoal::new)
+                    .build(),
+                ModernGoals.controls(mob -> mob.noAI || mob.isAttached() || mob.hostUuid != null)))
+        .walk(WalkProfile.NATURAL)
+        // FlightMoveController(this, 1.0F, false, true) in the air, facing where it is sent; walking on foot.
+        .motor(
+            SwitchMotor.flying(
+                EntityEnderiophage::isFlying,
+                FlightMotor.Profile.thrust(1.0F)
+                    .facingTarget(false)
+                    .facingCourse()
+                    .withYSupport()))
+        // It sets its own head and body yaw, and rides its host.
+        .rotationOwnedByMob()
+        .headOwnedByMob()
+        .build();
+
+    /** Whether its goals send it somewhere, for its travel's climb at walls. */
+    private boolean flightIntent;
     private boolean noAI, acting, dropping;
     private int fleeTime, attachTime, dismountCooldown, slowDownTicks, timeFlying, squishCooldown, searchTicks,
         repathTicks, wanderTicks;
@@ -58,30 +124,6 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
         stepHeight = .6F;
         experienceValue = 5;
         rotationVelocity = 1F / (rand.nextFloat() + 1) * .2F;
-        movement = new EnderiophageMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(movement);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new SteppingGroundNavigator(this, w));
-        tasks.addTask(0, new EntityAIBase() {
-
-            {
-                setMutexBits(3);
-            }
-
-            @Override
-            public boolean shouldExecute() {
-                return !noAI;
-            }
-
-            @Override
-            public void updateTask() {
-                brain();
-            }
-
-            @Override
-            public void resetTask() {
-                stopMoving();
-            }
-        });
     }
 
     @Override
@@ -119,7 +161,7 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
     }
 
     public void setFlying(boolean b) {
-        if (b != isFlying() && movement != null) stopMoving();
+        if (b != isFlying()) stopMoving();
         flag(1, b);
     }
 
@@ -193,6 +235,7 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
 
     public void setNoAI(boolean b) {
         noAI = b;
+        Hosts.setNoAI(this, b);
         if (b) {
             stopMoving();
             setAttackTarget(null);
@@ -437,8 +480,7 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
 
     private void stopMoving() {
         destination = false;
-        if (movement != null) movement.stop();
-        getNavigator().clearPathEntity();
+        flightIntent = false;
         moveForward = moveStrafing = 0;
     }
 
@@ -488,6 +530,8 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
                 fleeTime--;
                 if (fleeTime == 0) clearOwnEndermanAnger();
             }
+            if (isMissingEye() && getAttackTarget() != null && !(getAttackTarget() instanceof EntityEnderman))
+                setAttackTarget(null);
             setPhagePitch(approach(getPhagePitch(), isAttached() ? 0 : isFlying() ? -89 : 0, 10));
             if (!noAI && onGround && isFlying() && timeFlying > 100 && fleeTime == 0 && getAttackTarget() == null)
                 setFlying(false);
@@ -606,80 +650,6 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
         angryUuid = null;
     }
 
-    private void brain() {
-        if (noAI || !isEntityAlive()) return;
-        if (isAttached() || hostUuid != null || ridingEntity != null) {
-            stopMoving();
-            return;
-        }
-        if (fleeTime > 0) {
-            setAttackTarget(null);
-            if (angryEnderman == null && angryUuid != null && ticksExisted % 20 == 0)
-                for (Object o : worldObj.loadedEntityList) if (o instanceof EntityEnderman && ((Entity) o).getUniqueID()
-                    .equals(angryUuid)) {
-                        angryEnderman = (EntityLivingBase) o;
-                        break;
-                    }
-            if (!destination || --wanderTicks <= 0 || getDistanceSq(destinationX, destinationY, destinationZ) < 2)
-                chooseFlight(true);
-            if (destination) movement.setMoveTo(destinationX, destinationY, destinationZ, 1.3);
-            return;
-        }
-        EntityLivingBase target = getAttackTarget();
-        if (!valid(target) || isMissingEye() && !(target instanceof EntityEnderman)
-            || !isMissingEye() && target instanceof EntityEnderman
-            || target != null && getDistanceSqToEntity(target) > 1024) {
-            setAttackTarget(null);
-            target = null;
-        }
-        if (--searchTicks <= 0 && target == null) {
-            searchTicks = 15;
-            double distance = 256;
-            for (Object o : worldObj.getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(16, 16, 16))) {
-                EntityLivingBase v = (EntityLivingBase) o;
-                double d = getDistanceSqToEntity(v);
-                if (d < distance && canHunt(v) && attachedCount(v) < 4 && getEntitySenses().canSee(v)) {
-                    distance = d;
-                    target = v;
-                }
-            }
-            setAttackTarget(target);
-        }
-        if (target != null) {
-            if (attachedCount(target) >= 4) {
-                setAttackTarget(null);
-                stopMoving();
-                return;
-            }
-            if (tryAttach(target)) return;
-            if (target.posY > posY + 1.2 || isInWater()) setFlying(true);
-            if (isFlying()) {
-                getNavigator().clearPathEntity();
-                movement.setMoveTo(target.posX, target.posY, target.posZ, getDistanceSqToEntity(target) < 16 ? 1.6 : 1);
-            } else if (--repathTicks <= 0 || getNavigator().noPath()) {
-                repathTicks = 10;
-                getNavigator().tryMoveToEntityLiving(target, 1.2);
-            }
-            return;
-        }
-        if (isFlying()) {
-            if (!destination || --wanderTicks <= 0 || getDistanceSq(destinationX, destinationY, destinationZ) < 2) {
-                if (timeFlying > 50 && !overVoidOrWater()) chooseLanding();
-                else chooseFlight(false);
-            }
-            if (destination) movement.setMoveTo(destinationX, destinationY, destinationZ, 1.3);
-            if (landing && onGround) setFlying(false);
-        } else if (isInWater() || overVoidOrWater()) {
-            chooseFlight(false);
-        } else if (getNavigator().noPath() && rand.nextInt(30) == 0) {
-            if (rand.nextInt(12) == 0) chooseFlight(false);
-            else {
-                Vec3 pos = net.minecraft.entity.ai.RandomPositionGenerator.findRandomTarget(this, 10, 7);
-                if (pos != null) getNavigator().tryMoveToXYZ(pos.xCoord, pos.yCoord, pos.zCoord, 1);
-            }
-        }
-    }
-
     private int ground(int x, int z) {
         int top = Math.min(worldObj.getActualHeight() - 1, Math.max(1, MathHelper.floor_double(posY)));
         if (!worldObj.blockExists(x, top, z)) return -1;
@@ -696,47 +666,6 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
             .getMaterial()
             .isLiquid()) return true;
         return false;
-    }
-
-    private void chooseFlight(boolean flee) {
-        stopMoving();
-        landing = false;
-        setFlying(true);
-        for (int i = 0; i < 8; i++) {
-            double angle = flee && angryEnderman != null
-                ? Math.atan2(posZ - angryEnderman.posZ, posX - angryEnderman.posX) + (rand.nextDouble() - .5)
-                : rand.nextDouble() * Math.PI * 2;
-            double radius = 9 + rand.nextInt(24), x = posX + Math.cos(angle) * radius,
-                z = posZ + Math.sin(angle) * radius;
-            int g = ground(MathHelper.floor_double(x), MathHelper.floor_double(z));
-            double y = g < 0 ? Math.max(32, posY) : g + 6 + rand.nextInt(10);
-            y = MathHelper.clamp_double(y, 2, worldObj.getActualHeight() - height - 1);
-            if (clearDestination(x, y, z)) {
-                destinationX = x;
-                destinationY = y;
-                destinationZ = z;
-                destination = true;
-                wanderTicks = 100;
-                return;
-            }
-        }
-    }
-
-    private void chooseLanding() {
-        int x = MathHelper.floor_double(posX), z = MathHelper.floor_double(posZ), g = ground(x, z);
-        if (g < 0) {
-            chooseFlight(false);
-            return;
-        }
-        double y = g + 1;
-        if (clearDestination(posX, y, posZ)) {
-            destinationX = posX;
-            destinationY = y;
-            destinationZ = posZ;
-            destination = true;
-            landing = true;
-            wanderTicks = 100;
-        } else chooseFlight(false);
     }
 
     private boolean clearDestination(double x, double y, double z) {
@@ -769,7 +698,7 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
             motionX *= factor;
             motionZ *= factor;
             motionY *= noAI ? 1 : pulse * (slowDownTicks > 0 ? .1 : 1);
-            if (!noAI && isCollidedHorizontally && movement.isUpdating()) motionY = Math.min(.3, motionY + .2);
+            if (!noAI && isCollidedHorizontally && flightIntent) motionY = Math.min(.3, motionY + .2);
             double speed = Math.sqrt(motionX * motionX + motionY * motionY + motionZ * motionZ);
             if (speed > .6) {
                 motionX *= .6 / speed;
@@ -864,5 +793,201 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
             fleeTime,
             dismountCooldown,
             pulse);
+    }
+
+    /** What it hunts with its eye: endergrades and anything with ender flu. */
+    private static boolean infected(EntityLivingBase v) {
+        return v instanceof EntityEndergrade || ModEffects.ENDER_FLU != null && v.isPotionActive(ModEffects.ENDER_FLU);
+    }
+
+    /** {@code isTargetBlocked}: whether a block is in the way from its eyes to the point. */
+    private boolean isTargetBlocked(double x, double y, double z) {
+        return worldObj.rayTraceBlocks(
+            Vec3.createVectorHelper(posX, posY + getEyeHeight(), posZ),
+            Vec3.createVectorHelper(x, y, z)) != null;
+    }
+
+    /** {@code getPhageGround}: the solid block below, or 120 to 124 over the void. */
+    private int phageGround(int x, int z) {
+        int g = ground(x, z);
+        return g < 0 ? 120 + rand.nextInt(5) : g;
+    }
+
+    /**
+     * {@code getBlockInViewAway}: a spot it can see 9 to 33 blocks (more by {@code radiusAdd}) on past the point the
+     * way it faces, 5 to 10 over the ground, or 6 to 15 once over 8 or fleeing.
+     */
+    private Vec3 blockInViewAway(double fx, double fz, float radiusAdd) {
+        float radius = -9.45F - rand.nextInt(24) - radiusAdd;
+        float neg = rand.nextBoolean() ? 1.0F : -1.0F;
+        float angle = (float) Math.PI / 180F * renderYawOffset + 3.15F + rand.nextFloat() * neg;
+        int x = (int) (fx + radius * MathHelper.sin((float) Math.PI + angle)),
+            z = (int) (fz + radius * MathHelper.cos(angle));
+        int ground = phageGround(x, z);
+        int distFromGround = (int) posY - ground;
+        int y = ground + (distFromGround <= 8 && fleeTime <= 0 ? rand.nextInt(6) + 5 : 6 + rand.nextInt(10));
+        double cx = x + 0.5D, cy = y + 0.5D, cz = z + 0.5D;
+        return !isTargetBlocked(cx, cy, cz) && getDistanceSq(cx, cy, cz) > 1.0D ? Vec3.createVectorHelper(cx, cy, cz)
+            : null;
+    }
+
+    /** {@code getBlockGrounding}: the ground below it to land on, or high up over the void. */
+    private Vec3 blockGrounding() {
+        int x = MathHelper.floor_double(posX), z = MathHelper.floor_double(posZ);
+        int g = ground(x, z);
+        if (g < 0) return Vec3.createVectorHelper(x + 0.5D, 110 + rand.nextInt(20), z + 0.5D);
+        return !isTargetBlocked(x + 0.5D, g + 1.5D, z + 0.5D) ? Vec3.createVectorHelper(x + 0.5D, g + 0.5D, z + 0.5D)
+            : null;
+    }
+
+    /**
+     * After stealing an enderman's eye it flies away from the enderman at 1.3 times its speed until its flight is
+     * over, as Alex's Mobs does from its tick.
+     */
+    private static final class FleeGoal extends ModernGoal<EntityEnderiophage> {
+
+        FleeGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return mob.fleeTime > 0 && mob.angryEnderman != null;
+        }
+
+        @Override
+        public void stop() {
+            moveControl().stop();
+        }
+
+        @Override
+        public void tick() {
+            if (mob.angryEnderman == null) return;
+            Vec3 away = mob.blockInViewAway(mob.angryEnderman.posX, mob.angryEnderman.posZ, 10.0F);
+            if (away != null) {
+                mob.setFlying(true);
+                mob.flightIntent = true;
+                moveControl().setWantedPosition(away.xCoord, away.yCoord, away.zCoord, 1.3D);
+            }
+        }
+    }
+
+    /**
+     * Its {@code FlyTowardsTarget}: it goes for its target, walking from afar and flying near it or when it is above,
+     * and latches on once within reach, if fewer than four already have.
+     */
+    private static final class FlyTowardsTargetGoal extends ModernGoal<EntityEnderiophage> {
+
+        FlyTowardsTargetGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            EntityLivingBase target = mob.getAttackTarget();
+            return !mob.isAttached() && target != null && mob.attachedCount(target) <= 3 && mob.fleeTime == 0;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            EntityLivingBase target = mob.getAttackTarget();
+            return target != null && mob.attachedCount(target) <= 3
+                && !mob.isCollidedHorizontally
+                && !mob.isAttached()
+                && mob.isFlying()
+                && moveControl().hasWanted()
+                && mob.fleeTime == 0
+                && (target instanceof EntityEnderman || !mob.isMissingEye());
+        }
+
+        @Override
+        public void stop() {
+            mob.flightIntent = false;
+        }
+
+        @Override
+        public void tick() {
+            EntityLivingBase target = mob.getAttackTarget();
+            if (target == null) return;
+            float width = target.width + mob.width + 2.0F;
+            boolean withinReach = mob.getDistanceSqToEntity(target) < width * width;
+            if (!mob.isFlying() && !withinReach) navigation().moveTo(target, 1.2D);
+            else {
+                mob.flightIntent = true;
+                moveControl().setWantedPosition(target.posX, target.posY, target.posZ, withinReach ? 1.6D : 1.0D);
+            }
+            if (target.posY > mob.posY + 1.2D) mob.setFlying(true);
+            mob.tryAttach(target);
+        }
+    }
+
+    /**
+     * Its {@code AIWalkIdle}: one check in thirty on foot it walks to a spot within 10 blocks, or one time in twelve
+     * takes off; in the air it flies on to spots it can see four times in five while it has flown under 100 of its
+     * ticks, and after 50 heads down to the ground below to land.
+     */
+    private static final class WalkIdleGoal extends ModernGoal<EntityEnderiophage> {
+
+        private double x, y, z;
+        private boolean flightTarget;
+
+        WalkIdleGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (mob.riddenByEntity != null || mob.getAttackTarget() != null && mob.getAttackTarget()
+                .isEntityAlive() || mob.isAttached()) return false;
+            if (random().nextInt(30) != 0 && !mob.isFlying() && mob.fleeTime == 0) return false;
+            flightTarget = mob.onGround ? random().nextInt(12) == 0 : random().nextInt(5) > 0 && mob.timeFlying < 100;
+            if (mob.fleeTime > 0) flightTarget = true;
+            Vec3 at = position();
+            if (at == null) return false;
+            x = at.xCoord;
+            y = at.yCoord;
+            z = at.zCoord;
+            return true;
+        }
+
+        private Vec3 position() {
+            if (mob.overVoidOrWater()) flightTarget = true;
+            if (flightTarget)
+                return mob.timeFlying >= 50 && mob.fleeTime <= 0 && !mob.overVoidOrWater() ? mob.blockGrounding()
+                    : mob.blockInViewAway(mob.posX, mob.posZ, 0.0F);
+            return RandomPos.find(mob, navProfile(), 10, 7, RandomPos.Where.LAND);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return flightTarget ? mob.isFlying() && mob.getDistanceSq(x, y, z) > 2.0D
+                : !navigation().isDone() && mob.riddenByEntity == null;
+        }
+
+        @Override
+        public void start() {
+            if (flightTarget) {
+                mob.setFlying(true);
+                mob.flightIntent = true;
+                moveControl().setWantedPosition(x, y, z, mob.fleeTime == 0 ? 1.3D : 1.0D);
+            } else navigation().moveTo(x, y, z, 1.0D);
+        }
+
+        @Override
+        public void tick() {
+            if (flightTarget) moveControl().setWantedPosition(x, y, z, mob.fleeTime == 0 ? 1.3D : 1.0D);
+            else navigation().moveTo(x, y, z, mob.fleeTime == 0 ? 1.3D : 1.0D);
+            if (!flightTarget && mob.isFlying() && mob.onGround) mob.setFlying(false);
+            if (mob.isFlying() && mob.onGround && mob.timeFlying > 100 && mob.fleeTime == 0) mob.setFlying(false);
+        }
+
+        @Override
+        public void stop() {
+            navigation().stop();
+            mob.flightIntent = false;
+        }
     }
 }
