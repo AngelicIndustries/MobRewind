@@ -118,6 +118,7 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntitySandShot.class, "sand_shot", 39, MobRewind.MODID, 64, 1, true);
         EntityRegistry.registerModEntity(EntityGust.class, "gust", 40, MobRewind.MODID, 64, 1, true);
         EntityRegistry.registerModEntity(EntityWarpedMosco.class, "warped_mosco", 41, MobRewind.MODID, 160, 1, true);
+        Replacements.own(MobRewind.MODID + ".warped_mosco", EntityWarpedMosco.class, EntityWarpedMosco.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityHemolymph.class, "hemolymph", 42, MobRewind.MODID, 64, 1, true);
         EntityRegistry.registerModEntity(EntityMungus.class, "mungus", 36, MobRewind.MODID, 160, 1, true);
         Replacements.own(MobRewind.MODID + ".mungus", EntityMungus.class, EntityMungus.BEHAVIOR);

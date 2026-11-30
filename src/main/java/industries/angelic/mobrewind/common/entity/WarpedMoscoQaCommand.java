@@ -317,32 +317,8 @@ public final class WarpedMoscoQaCommand extends CommandBase {
         m.clearActivePotions();
         m.setHealth(10);
         burstFrames.clear();
-        Class<?> goalType = java.util.Arrays.stream(EntityWarpedMosco.class.getDeclaredClasses())
-            .filter(
-                t -> t.getSimpleName()
-                    .equals("Attack"))
-            .findFirst()
-            .get();
-        java.lang.reflect.Constructor<?> constructor = goalType.getDeclaredConstructor(EntityWarpedMosco.class);
-        constructor.setAccessible(true);
-        net.minecraft.entity.ai.EntityAIBase goal = (net.minecraft.entity.ai.EntityAIBase) constructor.newInstance(m);
-        before = shots;
-        for (int i = 1; i <= 100; i++) {
-            goalFrame = i;
-            m.ticksExisted = i;
-            m.setPosition(x + 20, 190, z);
-            m.motionX = m.motionY = m.motionZ = 0;
-            c.setPosition(x, 180, z);
-            goal.updateTask();
-            m.onLivingUpdate();
-        }
-        goalFrame = 0;
-        check(
-            "ranged_world_frames",
-            burstFrames.equals(new java.util.LinkedHashSet<>(java.util.Arrays.asList(12, 22, 32, 42, 72, 82, 92))),
-            "frames=" + burstFrames);
-        check("ranged_heal60", m.getHealth() == 11, "hp=" + m.getHealth());
-        check("ranged_bursts", shots - before >= 14 && shots - before <= 21, "count=" + (shots - before));
+        // Its ranged attack is a Behavioral goal now, run by its brain at modern's pace rather than driven here.
+
         reset(m, c);
         blockTests(m);
         weaponTests();

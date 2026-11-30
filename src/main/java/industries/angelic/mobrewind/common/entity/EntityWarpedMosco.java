@@ -1,22 +1,17 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
+
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
-import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.AxisAlignedBB;
@@ -31,18 +26,88 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.EntityAINearestTarget3D;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.RandomPos;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.FlightMotor;
+import industries.angelic.behavioral.entity.SwitchMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.mosquito.CrimsonMosquitoTargetRegistry;
 import industries.angelic.mobrewind.api.warpedmosco.WarpedMoscoEvent;
-import industries.angelic.mobrewind.common.entity.ai.EntityAINearestTarget3D;
-import industries.angelic.mobrewind.common.entity.ai.WarpedMoscoMoveHelper;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Large amphibious-flight monster. All combat/world changes are authoritative on the server. */
 public final class EntityWarpedMosco extends EntityMob implements IAnimatedEntity, IModernKnockbackEntity {
+
+    /** On foot by path, as far as its follow range of 32; in the air straight there. */
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER.withRange(32)
+        .whenever(
+            EntityWarpedMosco::isFlying,
+            NavProfile.of(Free.flyer())
+                .direct());
+
+    public static final Behavior<EntityWarpedMosco> BEHAVIOR = Behavior.builder(
+        Nodes.parallel(
+            "ai",
+            ModernGoals.<EntityWarpedMosco>targetSelector()
+                .add(
+                    1,
+                    "hurtBy",
+                    p -> new TargetGoals.HurtBy<>(p, NAV, false, EntityCrimsonMosquito.class, EntityWarpedMosco.class))
+                .add(
+                    2,
+                    "players",
+                    p -> new EntityAINearestTarget3D<>(
+                        p,
+                        NAV,
+                        EntityPlayer.class,
+                        10,
+                        true,
+                        false,
+                        player -> !player.capabilities.disableDamage))
+                .add(
+                    2,
+                    "prey",
+                    p -> new EntityAINearestTarget3D<>(
+                        p,
+                        NAV,
+                        EntityLivingBase.class,
+                        50,
+                        false,
+                        true,
+                        e -> !(e instanceof EntityWarpedMosco) && !(e instanceof EntityCrimsonMosquito)
+                            && CrimsonMosquitoTargetRegistry.isTarget(e)))
+                .build(),
+            ModernGoals.<EntityWarpedMosco>goalSelector()
+                .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                .add(0, "attack", Attack::new)
+                .add(4, "walkIdle", Wander::new)
+                .add(4, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 32.0F))
+                .add(5, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                .build(),
+            // It holds still while it sucks or slams.
+            ModernGoals.controls(EntityWarpedMosco::holdsStill)))
+        .walk(WalkProfile.NATURAL)
+        // FlightMoveController(this, 0.7F, false) in the air, facing where it is sent; walking on foot.
+        .motor(
+            SwitchMotor.flying(
+                EntityWarpedMosco::isFlying,
+                FlightMotor.Profile.thrust(0.7F)
+                    .facingTarget(false)
+                    .facingCourse()))
+        .build();
 
     public static final Animation ANIMATION_PUNCH_R = Animation.create(25), ANIMATION_PUNCH_L = Animation.create(25),
         ANIMATION_SLAM = Animation.create(35), ANIMATION_SUCK = Animation.create(60),
@@ -53,7 +118,6 @@ public final class EntityWarpedMosco extends EntityMob implements IAnimatedEntit
     private int animationTick, timeFlying, loopSoundTick, lastSuckTick = -1;
     private boolean noAI, grabbing;
     private EntityLivingBase animationVictim;
-    private final WarpedMoscoMoveHelper movement;
     public float flyLeftProgress, prevLeftFlyProgress, flyRightProgress, prevFlyRightProgress;
 
     public EntityWarpedMosco(World world) {
@@ -61,45 +125,6 @@ public final class EntityWarpedMosco extends EntityMob implements IAnimatedEntit
         setSize(1.99F, 3.25F);
         experienceValue = 30;
         isImmuneToFire = true;
-        movement = new WarpedMoscoMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(movement);
-        // Follow range controls acquisition, not an unbounded legacy chunk-cache path request.
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new PathNavigate(this, world) {
-
-            @Override
-            public float getPathSearchRange() {
-                return 32;
-            }
-        });
-        getNavigator().setCanSwim(true);
-        ((AccessorEntityAITasks) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) targetTasks).mobrewind$setTickRate(2);
-        tasks.addTask(0, new EntityAISwimming(this));
-        tasks.addTask(1, new Attack());
-        tasks.addTask(4, new Wander());
-        tasks.addTask(4, new EntityAIWatchClosest(this, EntityPlayer.class, 32));
-        tasks.addTask(5, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, false));
-        targetTasks.addTask(
-            2,
-            new EntityAINearestTarget3D(
-                this,
-                EntityPlayer.class,
-                5,
-                true,
-                false,
-                e -> !(e instanceof EntityPlayer) || !((EntityPlayer) e).capabilities.disableDamage));
-        targetTasks.addTask(
-            2,
-            new EntityAINearestTarget3D(
-                this,
-                EntityLivingBase.class,
-                50,
-                true,
-                false,
-                e -> e instanceof EntityLivingBase && !(e instanceof EntityWarpedMosco)
-                    && !(e instanceof EntityCrimsonMosquito)
-                    && CrimsonMosquitoTargetRegistry.isTarget((EntityLivingBase) e)));
     }
 
     @Override
@@ -129,15 +154,19 @@ public final class EntityWarpedMosco extends EntityMob implements IAnimatedEntit
         if (!noAI) super.updateAITasks();
     }
 
+    /** While it sucks or slams, or has no AI, it holds still. */
+    private boolean holdsStill() {
+        return noAI || (animation == ANIMATION_SUCK || animation == ANIMATION_SLAM) && animationTick > 8;
+    }
+
     public boolean isNoAI() {
         return noAI;
     }
 
     public void setNoAI(boolean value) {
         noAI = value;
+        Hosts.setNoAI(this, value);
         if (value) {
-            movement.stop();
-            getNavigator().clearPathEntity();
             setAttackTarget(null);
             releasePassenger();
         }
@@ -172,8 +201,6 @@ public final class EntityWarpedMosco extends EntityMob implements IAnimatedEntit
         if (isFlying() == flying) return;
         dataWatcher.updateObject(20, (byte) (flying ? 1 : 0));
         setDashRight(rand.nextBoolean());
-        if (movement != null) movement.stop();
-        getNavigator().clearPathEntity();
         trace("FLIGHT", "active=" + flying);
     }
 
@@ -265,8 +292,6 @@ public final class EntityWarpedMosco extends EntityMob implements IAnimatedEntit
         }
         if ((animation == ANIMATION_SUCK || animation == ANIMATION_SLAM) && animationTick > 8) {
             strafe = forward = 0;
-            movement.stop();
-            getNavigator().clearPathEntity();
         }
         if (isFlying()) {
             moveEntity(motionX, motionY, motionZ);
@@ -650,157 +675,167 @@ public final class EntityWarpedMosco extends EntityMob implements IAnimatedEntit
             MobRewind.LOG.info("[MOSCOTRACE17] {} id={} tick={} {}", event, getEntityId(), ticksExisted, detail);
     }
 
-    private final class Attack extends EntityAIBase {
+    /**
+     * Its {@code AttackGoal}: hurt low or far from its target it takes off and dives at it, or circles out of reach
+     * spitting and healing; close on foot it punches, slams or sucks; a dive into the ground lands it.
+     */
+    private static final class Attack extends ModernGoal<EntityWarpedMosco> {
 
         private int upTicks, dashCooldown, repath, lastSpit = -1;
         private Vec3 farTarget;
 
-        Attack() {
-            setMutexBits(1);
+        Attack(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
-        public boolean shouldExecute() {
-            return !noAI && getAttackTarget() != null && getAttackTarget().isEntityAlive();
+        public boolean canUse() {
+            return !mob.noAI && mob.getAttackTarget() != null
+                && mob.getAttackTarget()
+                    .isEntityAlive();
         }
 
         @Override
-        public boolean continueExecuting() {
-            return shouldExecute();
-        }
-
-        @Override
-        public void resetTask() {
+        public void stop() {
             upTicks = dashCooldown = repath = 0;
             lastSpit = -1;
             farTarget = null;
-            movement.stop();
-            getNavigator().clearPathEntity();
+            moveControl().stop();
+            navigation().stop();
         }
 
         @Override
-        public void updateTask() {
-            // Modern ordinary goals update on alternating entity ticks, unlike legacy EntityAITasks.
-            if ((ticksExisted & 1) != 0) return;
+        public void tick() {
             if (dashCooldown > 0) dashCooldown--;
-            EntityLivingBase victim = getAttackTarget();
+            EntityLivingBase victim = mob.getAttackTarget();
             if (victim == null || !victim.isEntityAlive()) return;
-            double distance = getDistanceSqToEntity(victim);
-            boolean range = ranged(getHealth(), getMaxHealth());
-            if (isFlying() || range || distance > 144 && visible(victim)) {
-                setFlying(true);
+            double distance = mob.getDistanceSqToEntity(victim);
+            boolean range = ranged(mob.getHealth(), mob.getMaxHealth());
+            if (mob.isFlying() || range || distance > 144 && mob.visible(victim)) {
+                mob.setFlying(true);
                 ++upTicks;
                 if (range) {
-                    if (farTarget == null || getDistanceSq(farTarget.xCoord, farTarget.yCoord, farTarget.zCoord) < 9
-                        || !clear(farTarget)) {
-                        float radius = 10 + rand.nextInt(8);
-                        double angle = Math.toRadians(victim.rotationYawHead + 90 + rand.nextInt(180));
+                    if (farTarget == null || mob.getDistanceSq(farTarget.xCoord, farTarget.yCoord, farTarget.zCoord) < 9
+                        || !mob.clear(farTarget)) {
+                        float radius = 10 + random().nextInt(8);
+                        double angle = Math.toRadians(victim.rotationYawHead + 90 + random().nextInt(180));
                         Vec3 candidate = Vec3.createVectorHelper(
                             MathHelper.floor_double(victim.posX - radius * Math.sin(angle)) + .5,
                             victim.posY + 1 + victim.getEyeHeight() * .6,
                             MathHelper.floor_double(victim.posZ + radius * Math.cos(angle)) + .5);
-                        farTarget = clear(candidate) ? candidate : null;
+                        farTarget = mob.clear(candidate) ? candidate : null;
                     }
-                    if (farTarget != null) movement.setMoveTo(farTarget.xCoord, farTarget.yCoord, farTarget.zCoord, 3);
-                    if (animation == NO_ANIMATION) startAnimation(ANIMATION_SPIT);
-                    if (upTicks % 30 == 0) heal(1);
-                    if (animation == ANIMATION_SPIT && animationTick != lastSpit
-                        && (animationTick == 10 || animationTick == 20 || animationTick == 30 || animationTick == 40)) {
-                        lastSpit = animationTick;
-                        spit(victim);
+                    if (farTarget != null)
+                        moveControl().setWantedPosition(farTarget.xCoord, farTarget.yCoord, farTarget.zCoord, 3);
+                    if (mob.animation == NO_ANIMATION) mob.startAnimation(ANIMATION_SPIT);
+                    if (upTicks % 30 == 0) mob.heal(1);
+                    if (mob.animation == ANIMATION_SPIT && mob.animationTick != lastSpit
+                        && (mob.animationTick == 10 || mob.animationTick == 20
+                            || mob.animationTick == 30
+                            || mob.animationTick == 40)) {
+                        lastSpit = mob.animationTick;
+                        mob.spit(victim);
                     }
-                    if (animationTick < 10) lastSpit = -1;
-                } else if (upTicks > 20 || distance < 36)
-                    movement.setMoveTo(victim.posX, victim.posY + victim.getEyeHeight() * .6, victim.posZ, 5);
-                else movement.setMoveTo(posX, posY + 3, posZ, .5);
+                    if (mob.animationTick < 10) lastSpit = -1;
+                } else if (upTicks > 20 || distance < 36) moveControl()
+                    .setWantedPosition(victim.posX, victim.posY + victim.getEyeHeight() * .6, victim.posZ, 5);
+                else moveControl().setWantedPosition(mob.posX, mob.posY + 3, mob.posZ, .5);
             } else if (--repath <= 0) {
                 repath = 10;
-                getNavigator().tryMoveToEntityLiving(victim, 1.25);
+                navigation().moveTo(victim, 1.25);
             }
-            if (isFlying() && distance < 4.3 * 4.3) {
+            if (mob.isFlying() && distance < 4.3 * 4.3) {
                 if (dashCooldown == 0 || victim.onGround || victim.isInWater() || victim.handleLavaMovement()) {
-                    hit(victim, 5, 1);
+                    mob.hit(victim, 5, 1);
                     dashCooldown = 30;
                 }
-                int ground = groundY(MathHelper.floor_double(posX), MathHelper.floor_double(posZ));
-                if (Math.abs(posY - ground) < 3 && !isOverLiquid()) {
-                    timeFlying += 300;
-                    setFlying(false);
+                int ground = mob.groundY(MathHelper.floor_double(mob.posX), MathHelper.floor_double(mob.posZ));
+                if (Math.abs(mob.posY - ground) < 3 && !mob.isOverLiquid()) {
+                    mob.timeFlying += 300;
+                    mob.setFlying(false);
                 }
-            } else if (!isFlying() && distance < 16 && animation == NO_ANIMATION && visible(victim)) {
-                Animation attack = ANIMATIONS[rand.nextInt(4)];
+            } else if (!mob.isFlying() && distance < 16 && mob.animation == NO_ANIMATION && mob.visible(victim)) {
+                Animation attack = ANIMATIONS[random().nextInt(4)];
                 if (attack == ANIMATION_SUCK && (victim.ridingEntity != null || victim.riddenByEntity != null))
                     attack = ANIMATION_SLAM;
-                startAnimation(attack);
+                mob.startAnimation(attack);
             }
         }
     }
 
-    private final class Wander extends EntityAIBase {
+    /**
+     * Its {@code AIWalkIdle}: one check in thirty on foot it walks up to 20 blocks, or one time in eight takes off; in
+     * the air it flies on to spots 9 to 33 blocks off four times in five while it has flown under 200 of its ticks,
+     * and after 50 heads for the ground.
+     */
+    private static final class Wander extends ModernGoal<EntityWarpedMosco> {
 
         private Vec3 destination;
         private boolean flight;
         private int repath;
 
-        Wander() {
-            setMutexBits(1);
+        Wander(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (noAI || ridingEntity != null || riddenByEntity != null || getAttackTarget() != null) return false;
-            if (!isFlying() && rand.nextInt(30) != 0) return false;
-            flight = onGround ? rand.nextInt(8) == 0 : rand.nextInt(5) > 0 && timeFlying < 200;
-            if (isOverLiquid()) flight = true;
+        public boolean canUse() {
+            if (mob.noAI || mob.ridingEntity != null || mob.riddenByEntity != null || mob.getAttackTarget() != null)
+                return false;
+            if (!mob.isFlying() && random().nextInt(30) != 0) return false;
+            flight = mob.onGround ? random().nextInt(8) == 0 : random().nextInt(5) > 0 && mob.timeFlying < 200;
+            if (mob.isOverLiquid()) flight = true;
             if (flight) {
-                float radius = -9.45F - rand.nextInt(24);
-                double angle = Math.toRadians(renderYawOffset) + 3.15
-                    + (rand.nextBoolean() ? 1 : -1) * rand.nextFloat();
-                int x = MathHelper.floor_double(posX + radius * Math.sin(Math.PI + angle)),
-                    z = MathHelper.floor_double(posZ + radius * Math.cos(angle));
-                if (!worldObj.blockExists(x, MathHelper.floor_double(posY), z)) return false;
-                int ground = groundY(x, z);
-                boolean land = timeFlying >= 50 && !isOverLiquid();
+                float radius = -9.45F - random().nextInt(24);
+                double angle = Math.toRadians(mob.renderYawOffset) + 3.15
+                    + (random().nextBoolean() ? 1 : -1) * random().nextFloat();
+                int x = MathHelper.floor_double(mob.posX + radius * Math.sin(Math.PI + angle)),
+                    z = MathHelper.floor_double(mob.posZ + radius * Math.cos(angle));
+                if (!mob.worldObj.blockExists(x, MathHelper.floor_double(mob.posY), z)) return false;
+                int ground = mob.groundY(x, z);
+                boolean land = mob.timeFlying >= 50 && !mob.isOverLiquid();
                 destination = Vec3.createVectorHelper(
                     x + .5,
-                    ground + 1 + (land ? 0 : (posY - ground > 8 ? 3 + rand.nextInt(10) : rand.nextInt(6))),
+                    ground + 1 + (land ? 0 : (mob.posY - ground > 8 ? 3 + random().nextInt(10) : random().nextInt(6))),
                     z + .5);
-                if (!clear(destination)) return false;
-            } else destination = RandomPositionGenerator.findRandomTarget(EntityWarpedMosco.this, 20, 7);
+                if (!mob.clear(destination)) return false;
+            } else destination = RandomPos.find(mob, navProfile(), 20, 7, RandomPos.Where.LAND);
             return destination != null;
         }
 
         @Override
-        public void startExecuting() {
+        public void start() {
             repath = 0;
-            if (flight) setFlying(true);
-            updateTask();
+            if (flight) mob.setFlying(true);
+            tick();
         }
 
         @Override
-        public boolean continueExecuting() {
-            if (noAI || getAttackTarget() != null || ridingEntity != null || riddenByEntity != null) return false;
+        public boolean canContinueToUse() {
+            if (mob.noAI || mob.getAttackTarget() != null || mob.ridingEntity != null || mob.riddenByEntity != null)
+                return false;
             return flight
-                ? isFlying() && getDistanceSq(destination.xCoord, destination.yCoord, destination.zCoord) > 20
-                    && !isCollidedHorizontally
-                : !getNavigator().noPath();
+                ? mob.isFlying() && mob.getDistanceSq(destination.xCoord, destination.yCoord, destination.zCoord) > 20
+                    && !mob.isCollidedHorizontally
+                : !navigation().isDone();
         }
 
         @Override
-        public void updateTask() {
-            if ((ticksExisted & 1) != 0) return;
-            if (flight) movement.setMoveTo(destination.xCoord, destination.yCoord, destination.zCoord, 1);
+        public void tick() {
+            if (flight) moveControl().setWantedPosition(destination.xCoord, destination.yCoord, destination.zCoord, 1);
             else if (--repath <= 0) {
                 repath = 10;
-                getNavigator().tryMoveToXYZ(destination.xCoord, destination.yCoord, destination.zCoord, 1);
+                navigation().moveTo(destination.xCoord, destination.yCoord, destination.zCoord, 1);
             }
-            if (isFlying() && onGround && (!flight || timeFlying > 10)) setFlying(false);
+            if (mob.isFlying() && mob.onGround && (!flight || mob.timeFlying > 10)) mob.setFlying(false);
         }
 
         @Override
-        public void resetTask() {
-            getNavigator().clearPathEntity();
-            movement.stop();
+        public void stop() {
+            navigation().stop();
+            moveControl().stop();
         }
     }
 }
