@@ -4,11 +4,6 @@ package industries.angelic.mobrewind.common.entity;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
-import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
@@ -16,7 +11,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
-import net.minecraft.util.Vec3;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
@@ -25,19 +19,61 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.RandomStrollGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.nav.Ground;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.straddler.StraddlerEvent;
 import industries.angelic.mobrewind.api.straddler.StraddlerRegistry;
-import industries.angelic.mobrewind.common.entity.ai.AmphibiousPathNavigator;
-import industries.angelic.mobrewind.common.entity.ai.EntityAINearestTarget3D;
-import industries.angelic.mobrewind.common.entity.ai.StraddlerMoveHelper;
+import industries.angelic.mobrewind.common.entity.ai.StraddlerGoals;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Lava-surface artillery. No ranged ammo gate: the source count watcher is only saved metadata. */
 public final class EntityStraddler extends EntityMob implements IAnimatedEntity {
+
+    /** Alex's Mobs' {@code LavaPathNavigator}: it walks over lava and through fire as on ground. */
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER.with(
+        Ground.walker()
+            .withCosts(8.0, 0.0)
+            .lavaSafe(true));
+
+    public static final Behavior<EntityStraddler> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityStraddler>targetSelector()
+                    .add(1, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, false))
+                    .add(2, "players", p -> new TargetGoals.NearestAttackable<>(p, NAV, EntityPlayer.class, true))
+                    .add(3, "villagers", p -> new TargetGoals.NearestAttackable<>(p, NAV, EntityVillager.class, true))
+                    .build(),
+                ModernGoals.<EntityStraddler>goalSelector()
+                    .add(1, "shoot", p -> new StraddlerGoals.Shoot(p, NAV))
+                    .add(7, "stroll", p -> new RandomStrollGoal<>(p, NAV, 1.0D, 60))
+                    .add(8, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 8.0F))
+                    .add(8, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    // LookAtPlayerGoal(this, Strider.class, 8.0F): striders as the registry knows them.
+                    .add(
+                        9,
+                        "lookAtStrider",
+                        p -> new LookGoals.LookAtPlayer<>(
+                            p,
+                            NAV,
+                            EntityLivingBase.class,
+                            8.0F,
+                            0.02F,
+                            e -> StraddlerRegistry.strider((EntityLivingBase) e)))
+                    .build(),
+                ModernGoals.controls(EntityStraddler::isNoAI)))
+        .walk(WalkProfile.NATURAL)
+        .build();
 
     public static final Animation ANIMATION_LAUNCH = Animation.create(30);
     private static final Animation[] ANIMATIONS = { ANIMATION_LAUNCH };
@@ -45,113 +81,12 @@ public final class EntityStraddler extends EntityMob implements IAnimatedEntity 
     private int animationTick;
     private double beforeTravelX, beforeTravelZ;
     private boolean noAI, launching, emitted;
-    private final StraddlerMoveHelper movement;
 
     public EntityStraddler(World world) {
         super(world);
         setSize(1.65F, 3);
         stepHeight = .6F;
         isImmuneToFire = true;
-        movement = new StraddlerMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(movement);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new AmphibiousPathNavigator(this, world) {
-
-            @Override
-            public boolean clearWater(int x, int y, int z) {
-                // Surface walker, not an underwater lava swimmer. Water/ground routes remain valid.
-                if (world.blockExists(x, y + 1, z) && world.getBlock(x, y + 1, z)
-                    .getMaterial() == Material.lava) return false;
-                return super.clearWater(x, y, z);
-            }
-        });
-        ((AccessorEntityAITasks) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) targetTasks).mobrewind$setTickRate(2);
-        tasks.addTask(1, new Shoot());
-        tasks.addTask(7, new EntityAIBase() {
-
-            private Vec3 destination;
-            {
-                setMutexBits(1);
-            }
-
-            @Override
-            public boolean shouldExecute() {
-                if (noAI || rand.nextInt(60) != 0) return false;
-                destination = RandomPositionGenerator.findRandomTarget(EntityStraddler.this, 10, 7);
-                return destination != null;
-            }
-
-            @Override
-            public void startExecuting() {
-                getNavigator().tryMoveToXYZ(destination.xCoord, destination.yCoord, destination.zCoord, 1);
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return !noAI && !getNavigator().noPath();
-            }
-
-            @Override
-            public void resetTask() {
-                getNavigator().clearPathEntity();
-                movement.stop();
-            }
-        });
-        tasks.addTask(8, new EntityAIWatchClosest(this, EntityPlayer.class, 8));
-        tasks.addTask(8, new EntityAILookIdle(this));
-        tasks.addTask(9, new EntityAIBase() {
-
-            private EntityLivingBase watching;
-            private int remaining;
-            {
-                setMutexBits(2);
-            }
-
-            @Override
-            public boolean shouldExecute() {
-                if (noAI || rand.nextFloat() >= .02F) return false;
-                double closest = 64;
-                watching = null;
-                for (Object value : worldObj
-                    .getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(8, 3, 8))) {
-                    EntityLivingBase e = (EntityLivingBase) value;
-                    double distance = getDistanceSqToEntity(e);
-                    if (e.isEntityAlive() && distance < closest && StraddlerRegistry.strider(e)) {
-                        watching = e;
-                        closest = distance;
-                    }
-                }
-                return watching != null;
-            }
-
-            @Override
-            public void startExecuting() {
-                remaining = 40 + rand.nextInt(40);
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return !noAI && watching != null
-                    && watching.isEntityAlive()
-                    && watching.worldObj == worldObj
-                    && getDistanceSqToEntity(watching) <= 64
-                    && remaining > 0;
-            }
-
-            @Override
-            public void updateTask() {
-                getLookHelper().setLookPositionWithEntity(watching, 10, getVerticalFaceSpeed());
-                remaining--;
-            }
-
-            @Override
-            public void resetTask() {
-                watching = null;
-            }
-        });
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, false));
-        targetTasks.addTask(2, new EntityAINearestTarget3D(this, EntityPlayer.class, 10, true, false, null));
-        targetTasks.addTask(3, new EntityAINearestTarget3D(this, EntityVillager.class, 10, true, false, null));
     }
 
     @Override
@@ -175,22 +110,14 @@ public final class EntityStraddler extends EntityMob implements IAnimatedEntity 
         return true;
     }
 
-    @Override
-    protected void updateAITasks() {
-        if (!noAI) super.updateAITasks();
-    }
-
     public boolean isNoAI() {
         return noAI;
     }
 
     public void setNoAI(boolean value) {
         noAI = value;
-        if (value) {
-            getNavigator().clearPathEntity();
-            movement.stop();
-            setAttackTarget(null);
-        }
+        Hosts.setNoAI(this, value);
+        if (value) setAttackTarget(null);
     }
 
     @Override
@@ -383,7 +310,7 @@ public final class EntityStraddler extends EntityMob implements IAnimatedEntity 
         }
     }
 
-    private boolean validTarget(EntityLivingBase target) {
+    public boolean validTarget(EntityLivingBase target) {
         return target != null && target.isEntityAlive()
             && target.worldObj == worldObj
             && getDistanceSqToEntity(target) <= 32 * 32
@@ -460,70 +387,12 @@ public final class EntityStraddler extends EntityMob implements IAnimatedEntity 
         return ANIMATIONS;
     }
 
-    void startLaunch() {
+    public void startLaunch() {
         if (animation != ANIMATION_LAUNCH) AnimationHandler.INSTANCE.sendAnimationMessage(this, ANIMATION_LAUNCH);
     }
 
     public void trace(String event, String detail) {
         if (MobRewind.isDebugMode() && MobConfig.debugStraddler)
             MobRewind.LOG.info("[STRADDLERTRACE17] {} id={} tick={} {}", event, getEntityId(), ticksExisted, detail);
-    }
-
-    final class Shoot extends EntityAIBase {
-
-        private int seen, strafing = -1;
-        private boolean clockwise, backwards;
-
-        Shoot() {
-            setMutexBits(3);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            return !noAI && validTarget(getAttackTarget());
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return !noAI && getAttackTarget() != null && getAttackTarget().isEntityAlive();
-        }
-
-        @Override
-        public void resetTask() {
-            seen = 0;
-            strafing = -1;
-            getNavigator().clearPathEntity();
-            movement.stop();
-        }
-
-        @Override
-        public void updateTask() {
-            if ((ticksExisted & 1) != 0) return;
-            EntityLivingBase target = getAttackTarget();
-            if (target == null) return;
-            boolean sight = canEntityBeSeen(target);
-            if (sight != (seen > 0)) seen = 0;
-            seen += sight ? 1 : -1;
-            double distance = getDistanceSqToEntity(target);
-            if (distance <= 256 && seen >= 20) {
-                getNavigator().clearPathEntity();
-                strafing++;
-            } else {
-                getNavigator().tryMoveToEntityLiving(target, .5);
-                strafing = -1;
-            }
-            if (strafing >= 20) {
-                if (rand.nextFloat() < .3) clockwise = !clockwise;
-                if (rand.nextFloat() < .3) backwards = !backwards;
-                strafing = 0;
-            }
-            if (strafing >= 0) {
-                if (distance > 192) backwards = false;
-                else if (distance < 64) backwards = true;
-                movement.strafe(backwards ? -.5F : .5F, clockwise ? .5F : -.5F, target);
-            }
-            getLookHelper().setLookPositionWithEntity(target, 30, 30);
-            if (sight && validTarget(target)) startLaunch();
-        }
     }
 }

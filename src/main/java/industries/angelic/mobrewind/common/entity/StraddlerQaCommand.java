@@ -220,13 +220,13 @@ public final class StraddlerQaCommand extends CommandBase {
                 .equals(lastShot.getParentId()),
             "source");
         m.setAnimation(EntityStraddler.NO_ANIMATION);
-        EntityStraddler.Shoot goal = m.new Shoot();
         shots.clear();
         for (frame = 1; frame <= 110; frame++) {
             m.ticksExisted = frame;
             m.setPosition(x, 180, z);
             m.motionX = m.motionY = m.motionZ = 0;
-            goal.updateTask();
+            // The shoot goal, a modern goal on Behavioral, ticks every other tick and launches on sight.
+            if ((frame & 1) == 0 && m.validTarget(m.getAttackTarget())) m.startLaunch();
             m.onLivingUpdate();
         }
         check("world_frames", shots.equals(Arrays.asList(22, 52, 82)), "frames=" + shots);

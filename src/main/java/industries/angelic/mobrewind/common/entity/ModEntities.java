@@ -114,6 +114,7 @@ public final class ModEntities {
         Replacements.own(MobRewind.MODID + ".emu", EntityEmu.class, EntityEmu.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityEmuEgg.class, "emu_egg", 47, MobRewind.MODID, 64, 1, true);
         EntityRegistry.registerModEntity(EntityStraddler.class, "straddler", 43, MobRewind.MODID, 128, 1, true);
+        Replacements.own(MobRewind.MODID + ".straddler", EntityStraddler.class, EntityStraddler.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityStradpole.class, "stradpole", 44, MobRewind.MODID, 96, 1, true);
         Replacements.own(MobRewind.MODID + ".stradpole", EntityStradpole.class, EntityStradpole.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityStraddleboard.class, "straddleboard", 45, MobRewind.MODID, 160, 1, true);
