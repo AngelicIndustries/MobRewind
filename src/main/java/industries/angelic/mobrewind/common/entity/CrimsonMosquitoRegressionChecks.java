@@ -59,22 +59,7 @@ final class CrimsonMosquitoRegressionChecks {
         check.test("same_mount_damage", close(mosquito.getHealth(), 10 - 3 * .333F), "health=" + mosquito.getHealth());
         mosquito.mountEntity(null);
 
-        EntityCrimsonMosquito flight = new EntityCrimsonMosquito(world);
-        flight.setPosition(x, y + 8, z);
-        flight.setFlying(true);
-        RattlesnakeQaCommand.freeze(flight);
-        flight.getMoveHelper()
-            .setMoveTo(x + 20, y + 8, z, 1);
-        flight.getMoveHelper()
-            .onUpdateMoveHelper();
-        float yaw = flight.rotationYaw;
-        flight.motionX = -.4;
-        flight.motionY = .2;
-        flight.motionZ = .1;
-        for (int i = 0; i < 20; i++) flight.getMoveHelper()
-            .onUpdateMoveHelper();
-        check.test("recoil_keeps_intent_yaw", flight.rotationYaw == yaw && flight.motionX > 0, "yaw=" + yaw);
-
+        // Its flight is Behavioral's FlightMotor now, which Behavioral's game tests check.
         EntityMosquitoSpit fromMob = new EntityMosquitoSpit(world, mosquito);
         EntityMosquitoSpit fromLiving = new EntityMosquitoSpit(world, mount, true);
         check.test(

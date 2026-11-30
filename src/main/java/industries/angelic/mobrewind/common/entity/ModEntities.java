@@ -245,6 +245,8 @@ public final class ModEntities {
             128,
             3,
             true);
+        Replacements
+            .own(MobRewind.MODID + ".crimson_mosquito", EntityCrimsonMosquito.class, EntityCrimsonMosquito.BEHAVIOR);
         EntityRegistry.registerModEntity(
             EntityMosquitoSpit.class,
             "mosquito_spit",

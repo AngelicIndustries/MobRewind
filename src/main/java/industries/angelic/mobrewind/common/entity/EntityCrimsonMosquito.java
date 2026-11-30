@@ -5,16 +5,13 @@
  */
 package industries.angelic.mobrewind.common.entity;
 
-import net.minecraft.command.IEntitySelector;
+import java.util.EnumSet;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -27,15 +24,74 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.EntityAINearestTarget3D;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.FlightMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.mosquito.CrimsonMosquitoTargetRegistry;
-import industries.angelic.mobrewind.common.entity.ai.CrimsonMosquitoMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.EntityAINearestTarget3D;
 import industries.angelic.mobrewind.common.item.ModItems;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Faithful legacy adaptation of Alex's Mobs' Crimson Mosquito. */
 public class EntityCrimsonMosquito extends EntityMob {
+
+    /** It flies by its move control alone. */
+    private static final NavProfile NAV = NavProfile.of(Free.flyer())
+        .direct();
+
+    public static final Behavior<EntityCrimsonMosquito> BEHAVIOR = Behavior.builder(
+        Nodes.parallel(
+            "ai",
+            ModernGoals.<EntityCrimsonMosquito>targetSelector()
+                .add(
+                    1,
+                    "hurtBy",
+                    p -> new TargetGoals.HurtBy<>(p, NAV, false, EntityCrimsonMosquito.class, EntityWarpedMosco.class))
+                .add(
+                    2,
+                    "players",
+                    p -> new EntityAINearestTarget3D<>(
+                        p,
+                        NAV,
+                        EntityPlayer.class,
+                        20,
+                        true,
+                        false,
+                        player -> !player.capabilities.isCreativeMode))
+                .add(
+                    2,
+                    "prey",
+                    p -> new EntityAINearestTarget3D<>(
+                        p,
+                        NAV,
+                        EntityLivingBase.class,
+                        50,
+                        true,
+                        false,
+                        CrimsonMosquitoTargetRegistry::isTarget))
+                .build(),
+            ModernGoals.<EntityCrimsonMosquito>goalSelector()
+                .add(2, "flyTowardsTarget", FlyTowardsTargetGoal::new)
+                .add(2, "flyAwayFromTarget", FlyAwayFromTargetGoal::new)
+                .add(3, "randomFly", RandomFlyGoal::new)
+                .add(4, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 32.0F))
+                .add(5, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                .build(),
+            // On foot its move control does nothing and its travel takes no input.
+            ModernGoals.controls(mob -> !mob.isFlying())))
+        // Its move control: FlightMoveController's push, facing its target or else where it is sent.
+        .motor(
+            FlightMotor.of(
+                FlightMotor.Profile.thrust(1.0F)
+                    .facingCourse()))
+        .build();
 
     public static final int DRINK_INTERVAL = 20;
     public static final int FULL_BLOOD_LEVEL = 4;
@@ -65,7 +121,6 @@ public class EntityCrimsonMosquito extends EntityMob {
     public float prevMosquitoScale = 1;
     public int randomWingFlapTick;
 
-    private final CrimsonMosquitoMoveHelper mosquitoMoveHelper;
     private int flightTicks;
     private int shootingTicks;
     private int shotsFiredForQa;
@@ -84,10 +139,6 @@ public class EntityCrimsonMosquito extends EntityMob {
         setSize(GROUND_WIDTH, GROUND_HEIGHT);
         isImmuneToFire = true;
         experienceValue = 5;
-        mosquitoMoveHelper = new CrimsonMosquitoMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(mosquitoMoveHelper);
-        getNavigator().setAvoidsWater(false);
-        configureTasks();
     }
 
     @Override
@@ -107,34 +158,6 @@ public class EntityCrimsonMosquito extends EntityMob {
         getEntityAttribute(SharedMonsterAttributes.followRange).setBaseValue(32);
         getEntityAttribute(SharedMonsterAttributes.attackDamage).setBaseValue(5);
         getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(0.25D);
-    }
-
-    private void configureTasks() {
-        tasks.addTask(2, new FlyTowardsTargetGoal());
-        tasks.addTask(2, new FlyAwayFromTargetGoal());
-        tasks.addTask(3, new RandomFlyGoal());
-        tasks.addTask(4, new EntityAIWatchClosest(this, EntityPlayer.class, 32));
-        tasks.addTask(5, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new RetaliateGoal());
-        targetTasks
-            .addTask(2, new EntityAINearestTarget3D(this, EntityPlayer.class, 20, true, false, new IEntitySelector() {
-
-                @Override
-                public boolean isEntityApplicable(Entity entity) {
-                    return !(entity instanceof EntityPlayer) || !((EntityPlayer) entity).capabilities.isCreativeMode;
-                }
-            }));
-        targetTasks.addTask(
-            2,
-            // Flight is direct intent steering; an airborne animal has no meaningful ground path to its prey.
-            new EntityAINearestTarget3D(this, EntityLivingBase.class, 50, true, false, new IEntitySelector() {
-
-                @Override
-                public boolean isEntityApplicable(Entity entity) {
-                    return entity instanceof EntityLivingBase
-                        && CrimsonMosquitoTargetRegistry.isTarget((EntityLivingBase) entity);
-                }
-            }));
     }
 
     @Override
@@ -280,7 +303,6 @@ public class EntityCrimsonMosquito extends EntityMob {
         if (!landing && flightTicks > IDLE_FLIGHT_TICKS && target == null) landing = true;
         if (!landing) return;
 
-        mosquitoMoveHelper.stop();
         motionX *= 0.8D;
         motionZ *= 0.8D;
         motionY = Math.max(motionY - 0.2D, -0.35D);
@@ -543,7 +565,6 @@ public class EntityCrimsonMosquito extends EntityMob {
         if (isFlying() == value) return;
         setStateFlag(FLAG_FLYING, value);
         updateDimensions();
-        if (!value) mosquitoMoveHelper.stop();
     }
 
     public boolean isShooting() {
@@ -773,186 +794,197 @@ public class EntityCrimsonMosquito extends EntityMob {
         return shootingTicks;
     }
 
-    private final class RetaliateGoal extends EntityAIHurtByTarget {
-
-        RetaliateGoal() {
-            super(EntityCrimsonMosquito.this, false);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            EntityLivingBase attacker = getAITarget();
-            return !(attacker instanceof EntityCrimsonMosquito) && super.shouldExecute();
-        }
+    private static boolean validTarget(EntityLivingBase target) {
+        return target != null && !target.isDead && target.getHealth() > 0;
     }
 
-    private final class FlyTowardsTargetGoal extends EntityAIBase {
+    /** Its speed: a sick mosquito's move control slows it to 0.35. */
+    private double flightSpeed() {
+        return isSick() ? 0.35D : 1.0D;
+    }
 
-        FlyTowardsTargetGoal() {
-            setMutexBits(1);
+    /**
+     * Its {@code FlyTowardsTarget}: flying with no blood in it, it flies at a target nothing else rides, and lands
+     * on it to drink once within reach and in view.
+     */
+    private static final class FlyTowardsTargetGoal extends ModernGoal<EntityCrimsonMosquito> {
+
+        FlyTowardsTargetGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
-        public boolean shouldExecute() {
-            EntityLivingBase target = getAttackTarget();
-            return isFlying() && getBloodLevel() == 0
-                && drinkTime >= 0
-                && ridingEntity == null
+        public boolean canUse() {
+            EntityLivingBase target = mob.getAttackTarget();
+            return mob.isFlying() && mob.getBloodLevel() == 0
+                && mob.drinkTime >= 0
+                && mob.ridingEntity == null
                 && validTarget(target)
-                && canAttach(target);
+                && target.riddenByEntity == null;
         }
 
         @Override
-        public boolean continueExecuting() {
-            EntityLivingBase target = getAttackTarget();
-            return shouldExecute() && !isCollidedHorizontally && mosquitoMoveHelper.isUpdating() && validTarget(target);
+        public boolean canContinueToUse() {
+            return canUse() && !mob.isCollidedHorizontally && moveControl().hasWanted();
         }
 
         @Override
-        public void updateTask() {
-            EntityLivingBase target = getAttackTarget();
+        public void start() {
+            tick();
+        }
+
+        @Override
+        public void stop() {
+            moveControl().stop();
+        }
+
+        @Override
+        public void tick() {
+            EntityLivingBase target = mob.getAttackTarget();
             if (!validTarget(target)) return;
-            if ((ticksExisted & 1) == 0) return;
-            mosquitoMoveHelper.setMoveTo(target.posX, target.posY, target.posZ, 1);
-            AxisAlignedBB reach = boundingBox.expand(0.3D, 0.3D, 0.3D);
-            if (reach.intersectsWith(target.boundingBox) && canAttach(target)
-                && drinkTime == 0
-                && getEntitySenses().canSee(target)) {
-                mountEntity(target);
-                setFlying(false);
-                motionX = motionY = motionZ = 0;
-                trace("MOUNT", "target=" + target.getEntityId() + " distance=" + getDistanceToEntity(target));
+            moveControl().setWantedPosition(target.posX, target.posY, target.posZ, mob.flightSpeed());
+            AxisAlignedBB reach = mob.boundingBox.expand(0.3D, 0.3D, 0.3D);
+            if (reach.intersectsWith(target.boundingBox) && target.riddenByEntity == null
+                && mob.drinkTime == 0
+                && mob.getEntitySenses()
+                    .canSee(target)) {
+                mob.mountEntity(target);
+                mob.setFlying(false);
+                mob.motionX = mob.motionY = mob.motionZ = 0;
+                mob.trace("MOUNT", "target=" + target.getEntityId() + " distance=" + mob.getDistanceToEntity(target));
             }
         }
-
-        private boolean canAttach(EntityLivingBase target) {
-            return target != null && target.riddenByEntity == null;
-        }
     }
 
-    private final class FlyAwayFromTargetGoal extends EntityAIBase {
+    /**
+     * Its {@code FlyAwayFromTarget}: flying with blood in it, or put off drinking, it keeps 4 to 8 blocks from its
+     * target, behind it, and spits blood at it from there every second.
+     */
+    private static final class FlyAwayFromTargetGoal extends ModernGoal<EntityCrimsonMosquito> {
 
         private int spitCooldown;
         private Vec3 shootPos;
 
-        FlyAwayFromTargetGoal() {
-            setMutexBits(1);
+        FlyAwayFromTargetGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
-        public boolean shouldExecute() {
-            EntityLivingBase target = getAttackTarget();
-            if (!isFlying() || getBloodLevel() <= 0 && drinkTime >= 0 || ridingEntity != null || !validTarget(target))
-                return false;
-            shootPos = getShootPosition(target);
+        public boolean canUse() {
+            EntityLivingBase target = mob.getAttackTarget();
+            if (!mob.isFlying() || mob.getBloodLevel() <= 0 && mob.drinkTime >= 0
+                || mob.ridingEntity != null
+                || !validTarget(target)) return false;
+            shootPos = shootPosition(target);
             return true;
         }
 
         @Override
-        public boolean continueExecuting() {
-            return validTarget(getAttackTarget()) && (getBloodLevel() > 0 || drinkTime < 0)
-                && isFlying()
-                && !isCollidedHorizontally;
+        public boolean canContinueToUse() {
+            return validTarget(mob.getAttackTarget()) && (mob.getBloodLevel() > 0 || mob.drinkTime < 0)
+                && mob.isFlying()
+                && !mob.isCollidedHorizontally;
         }
 
         @Override
-        public void resetTask() {
+        public void stop() {
             spitCooldown = 20;
             shootPos = null;
+            moveControl().stop();
         }
 
         @Override
-        public void updateTask() {
-            // This is an ordinary modern Goal, whose tick runs every other entity tick. The MoveControl and
-            // five-tick shooting windup still run every entity tick; only goal-owned counters are slowed here.
-            if ((ticksExisted & 1) == 0) return;
+        public void tick() {
             if (spitCooldown > 0) --spitCooldown;
-            EntityLivingBase target = getAttackTarget();
+            EntityLivingBase target = mob.getAttackTarget();
             if (!validTarget(target)) return;
-            if (shootPos == null) shootPos = getShootPosition(target);
-            if (shootPos == null) return;
-            mosquitoMoveHelper.setMoveTo(shootPos.xCoord, shootPos.yCoord, shootPos.zCoord, 1);
-            getLookHelper().setLookPositionWithEntity(target, 30, 30);
-            if (distanceSq(shootPos.xCoord, shootPos.yCoord, shootPos.zCoord) < 2.5D) {
-                if (spitCooldown == 0 && getBloodLevel() > 0) {
-                    setupShooting();
+            if (shootPos == null) shootPos = shootPosition(target);
+            moveControl().setWantedPosition(shootPos.xCoord, shootPos.yCoord, shootPos.zCoord, mob.flightSpeed());
+            lookControl().setLookAt(target, 30, 30);
+            if (mob.distanceSq(shootPos.xCoord, shootPos.yCoord, shootPos.zCoord) < 2.5D) {
+                if (spitCooldown == 0 && mob.getBloodLevel() > 0) {
+                    mob.setupShooting();
                     spitCooldown = 20;
                 }
                 shootPos = null;
             }
         }
 
-        private Vec3 getShootPosition(EntityLivingBase target) {
-            float radius = 4 + rand.nextInt(5);
-            float angle = (target.rotationYawHead + 90 + rand.nextInt(180)) * (float) Math.PI / 180;
+        private Vec3 shootPosition(EntityLivingBase target) {
+            float radius = 4 + random().nextInt(5);
+            float angle = (target.rotationYawHead + 90 + random().nextInt(180)) * (float) Math.PI / 180;
             double x = target.posX + radius * MathHelper.sin((float) (Math.PI + angle));
             double y = target.posY + 1;
             double z = target.posZ + radius * MathHelper.cos(angle);
-            if (distanceSq(x, y, z) > 30 && isFlightRouteOpen(x, y, z)) return Vec3.createVectorHelper(x, y, z);
-            return Vec3.createVectorHelper(posX, posY, posZ);
+            if (mob.distanceSq(x, y, z) > 30 && mob.isFlightRouteOpen(x, y, z)) return Vec3.createVectorHelper(x, y, z);
+            return Vec3.createVectorHelper(mob.posX, mob.posY, mob.posZ);
         }
     }
 
-    private final class RandomFlyGoal extends EntityAIBase {
+    /**
+     * Its {@code RandomFlyGoal}: flying with no target and not landing, it flits to spots it can see 1 to 5 blocks
+     * behind its heading, 1 to 6 over the ground, or 1 to 2 when sick.
+     */
+    private static final class RandomFlyGoal extends ModernGoal<EntityCrimsonMosquito> {
 
         private Vec3 target;
 
-        RandomFlyGoal() {
-            setMutexBits(1);
+        RandomFlyGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (!isFlying() || landing || getAttackTarget() != null) return false;
-            if (!mosquitoMoveHelper.isUpdating() || target == null) {
-                target = getRandomFlightTarget();
-                if (target != null) mosquitoMoveHelper.setMoveTo(target.xCoord, target.yCoord, target.zCoord, 1);
-                return target != null;
-            }
-            return false;
+        public boolean canUse() {
+            if (!mob.isFlying() || mob.landing || mob.getAttackTarget() != null) return false;
+            if (moveControl().hasWanted() && target != null) return false;
+            target = pick();
+            if (target != null) want();
+            return target != null;
         }
 
         @Override
-        public boolean continueExecuting() {
-            return target != null && isFlying()
-                && !landing
-                && distanceSq(target.xCoord, target.yCoord, target.zCoord) > 2.4D
-                && mosquitoMoveHelper.isUpdating()
-                && !isCollidedHorizontally;
+        public boolean canContinueToUse() {
+            return target != null && mob.isFlying()
+                && !mob.landing
+                && mob.distanceSq(target.xCoord, target.yCoord, target.zCoord) > 2.4D
+                && moveControl().hasWanted()
+                && !mob.isCollidedHorizontally;
         }
 
         @Override
-        public void resetTask() {
+        public void stop() {
             target = null;
+            moveControl().stop();
         }
 
         @Override
-        public void updateTask() {
-            if (target == null) target = getRandomFlightTarget();
+        public void tick() {
+            if (target == null) target = pick();
             if (target == null) return;
-            mosquitoMoveHelper.setMoveTo(target.xCoord, target.yCoord, target.zCoord, 1);
-            if (distanceSq(target.xCoord, target.yCoord, target.zCoord) < 2.5D) target = null;
+            want();
+            if (mob.distanceSq(target.xCoord, target.yCoord, target.zCoord) < 2.5D) target = null;
         }
 
-        private Vec3 getRandomFlightTarget() {
-            float radius = 1 + rand.nextInt(5);
-            float direction = rand.nextBoolean() ? 1 : -1;
-            float angle = renderYawOffset * (float) Math.PI / 180 + 3.15F + rand.nextFloat() * direction;
-            int x = MathHelper.floor_double(posX + radius * MathHelper.sin((float) (Math.PI + angle)));
-            int z = MathHelper.floor_double(posZ + radius * MathHelper.cos(angle));
-            int groundY = MathHelper.floor_double(posY) + 2;
-            while (groundY > 1 && worldObj.isAirBlock(x, groundY, z)) --groundY;
-            int y = groundY + 1 + rand.nextInt(isSick() ? 2 : 6);
-            double targetX = x + 0.5D;
-            double targetY = y + 0.5D;
-            double targetZ = z + 0.5D;
-            if (distanceSq(targetX, targetY, targetZ) > 6 && isFlightRouteOpen(targetX, targetY, targetZ))
-                return Vec3.createVectorHelper(targetX, targetY, targetZ);
-            return null;
+        private void want() {
+            moveControl().setWantedPosition(target.xCoord, target.yCoord, target.zCoord, mob.flightSpeed());
         }
-    }
 
-    private static boolean validTarget(EntityLivingBase target) {
-        return target != null && !target.isDead && target.getHealth() > 0;
+        private Vec3 pick() {
+            float radius = 1 + random().nextInt(5);
+            float direction = random().nextBoolean() ? 1 : -1;
+            float angle = mob.renderYawOffset * (float) Math.PI / 180 + 3.15F + random().nextFloat() * direction;
+            int x = MathHelper.floor_double(mob.posX + radius * MathHelper.sin((float) (Math.PI + angle)));
+            int z = MathHelper.floor_double(mob.posZ + radius * MathHelper.cos(angle));
+            int groundY = MathHelper.floor_double(mob.posY) + 2;
+            while (groundY > 1 && mob.worldObj.isAirBlock(x, groundY, z)) --groundY;
+            int y = groundY + 1 + random().nextInt(mob.isSick() ? 2 : 6);
+            double tx = x + 0.5D, ty = y + 0.5D, tz = z + 0.5D;
+            return mob.distanceSq(tx, ty, tz) > 6 && mob.isFlightRouteOpen(tx, ty, tz)
+                ? Vec3.createVectorHelper(tx, ty, tz)
+                : null;
+        }
     }
 }
