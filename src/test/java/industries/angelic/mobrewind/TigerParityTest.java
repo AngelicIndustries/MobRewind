@@ -10,7 +10,6 @@ import org.junit.Test;
 
 import industries.angelic.mobrewind.api.tiger.TigerRegistry;
 import industries.angelic.mobrewind.client.model.ModelTiger;
-import industries.angelic.mobrewind.common.entity.ai.TigerGoals;
 
 public final class TigerParityTest {
 
@@ -38,13 +37,6 @@ public final class TigerParityTest {
         assertFalse(TigerRegistry.meat(null));
         assertFalse(TigerRegistry.breeding(null));
         assertFalse(TigerRegistry.prey(null));
-    }
-
-    @Test
-    public void boundedHeading() {
-        for (int yaw = -720; yaw <= 720; yaw++) for (int x = -5; x <= 5; x++)
-            for (int z = -5; z <= 5; z++) assertTrue(Math.abs(TigerGoals.Move.heading(yaw, x, z) - yaw) <= 15.001);
-        assertEquals(35, TigerGoals.Move.heading(35, 0, 0), 0);
     }
 
     @Test

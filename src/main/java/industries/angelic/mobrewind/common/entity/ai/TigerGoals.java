@@ -1,170 +1,121 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity.ai;
 
+import java.util.EnumSet;
+
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityMoveHelper;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.MathHelper;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIWanderRanged;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.api.tiger.TigerRegistry;
 import industries.angelic.mobrewind.common.entity.EntityTiger;
 
+/** The tiger's own goals on Behavioral. */
 public final class TigerGoals {
 
-    public static final class Move extends EntityMoveHelper {
+    /**
+     * Alex's Mobs' {@code AIMelee}: it stalks its prey from beyond 20 blocks, runs at it from within 20, scaring it,
+     * leaps at it from within 12 every 70 checks and paws at it within 4 plus its width; a landed leap pins the prey
+     * down. Alex's Mobs snaps its body toward the prey as it leaps; it turns to it.
+     */
+    public static final class Melee extends ModernGoal<EntityTiger> {
 
-        private final EntityTiger p;
-        private double x, y, z, speed;
-        private boolean moving, facing;
-
-        public Move(EntityTiger p) {
-            super(p);
-            this.p = p;
+        public Melee(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        public void setMoveTo(double x, double y, double z, double speed) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
-            this.speed = speed;
-            moving = true;
+        @Override
+        public boolean canUse() {
+            return !mob.isForaging() && !mob.isChild() && mob.validVictim(mob.getAttackTarget());
         }
 
-        public void face(double x, double z) {
-            this.x = x;
-            this.z = z;
-            facing = true;
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
         }
 
-        public void stop() {
-            moving = facing = false;
-            p.setMoveForward(0);
-            p.moveStrafing = 0;
+        @Override
+        public void start() {
+            mob.wake();
         }
 
-        public boolean isUpdating() {
-            return moving;
-        }
-
-        public double getSpeed() {
-            return speed;
-        }
-
-        public static float heading(float old, double dx, double dz) {
-            if (dx * dx + dz * dz < 1E-6) return old;
-            float desired = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
-            return old + MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(desired - old), -15, 15);
-        }
-
-        public void onUpdateMoveHelper() {
-            p.setMoveForward(0);
-            p.moveStrafing = 0;
-            if (p.isNoAI() || p.isHolding() || p.isSitting() || p.isSleeping()) {
-                moving = facing = false;
+        @Override
+        public void tick() {
+            if (mob.isResolvingHold()) return;
+            EntityLivingBase v = mob.getAttackTarget();
+            if (!mob.validVictim(v) || mob.isChild()) {
+                mob.setAttackTarget(null);
                 return;
             }
-            if (!moving && !facing) return;
-            boolean walk = moving && !facing && p.getAnimation() != EntityTiger.ANIMATION_LEAP;
-            if (industries.angelic.mobrewind.MobRewind.isDebugMode() && p.ticksExisted % 20 == 0
-                && p.getCustomNameTag()
-                    .startsWith("TigerNetwork"))
-                industries.angelic.mobrewind.MobRewind.LOG.info(
-                    "[TigerMoveTrace] id={} intent={},{},{} pos={},{},{} walk={} yaw={} collided={} box={}",
-                    p.getEntityId(),
-                    x,
-                    y,
-                    z,
-                    p.posX,
-                    p.posY,
-                    p.posZ,
-                    walk,
-                    p.rotationYaw,
-                    p.isCollidedHorizontally,
-                    p.boundingBox);
-            moving = facing = false;
-            double dx = x - p.posX, dz = z - p.posZ, d2 = dx * dx + dz * dz;
-            if (d2 < .0025) return;
-            p.rotationYaw = heading(p.rotationYaw, dx, dz);
-            p.renderYawOffset = p.rotationYaw;
-            if (!walk) return;
-            float desired = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
-            double align = Math
-                .max(0, Math.cos(Math.toRadians(MathHelper.wrapAngleTo180_float(desired - p.rotationYaw))));
-            p.setAIMoveSpeed(
-                (float) (speed * align
-                    * Math.min(1, Math.sqrt(d2) / .4)
-                    * p.getEntityAttribute(SharedMonsterAttributes.movementSpeed)
-                        .getAttributeValue()));
-            if (y - p.posY > p.stepHeight && d2 < Math.max(1, p.width)) p.getJumpHelper()
-                .setJumping();
+            double d = mob.getDistanceToEntity(v);
+            if (d > 86) {
+                mob.setAttackTarget(null);
+                return;
+            }
+            mob.coolJump();
+            if (mob.isHolding()) {
+                mob.setRunning(false);
+                mob.setStealth(false);
+                navigation().stop();
+                return;
+            }
+            mob.setStealth(d > 20);
+            mob.setRunning(d <= 20);
+            if (d <= 20) mob.scare(v);
+            if (mob.getAnimation() == EntityTiger.NO_ANIMATION && d < 12 && mob.onGround && mob.jumpCooldown() == 0)
+                mob.beginLeap(v);
+            if (mob.getAnimation() == EntityTiger.NO_ANIMATION && (mob.jumpCooldown() > 0 || mob.isInWater())
+                && d < 4 + v.width) mob.beginPaw(v);
+            if (mob.getAnimation() == EntityTiger.ANIMATION_LEAP) {
+                navigation().stop();
+                moveControl().face((float) Math.toDegrees(Math.atan2(v.posZ - mob.posZ, v.posX - mob.posX)) - 90, 0);
+            } else navigation().moveTo(v, mob.isStealth() ? .75 : 1);
+        }
+
+        @Override
+        public void stop() {
+            mob.stopHunt();
+            navigation().stop();
         }
     }
 
-    public static final class Melee extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code AttackPlayerGoal} (players within 4 blocks, one check in 50, that it has a path to) and its
+     * {@code NearestAttackableTargetGoal} for what the tiger registry calls prey (within 86, one check in 110); not
+     * for cubs, nor while it holds prey, is in love or forages.
+     */
+    public static final class Prey extends ModernGoal<EntityTiger> {
 
-        private final EntityTiger p;
-
-        public Melee(EntityTiger p) {
-            this.p = p;
-            setMutexBits(3);
-        }
-
-        public boolean shouldExecute() {
-            return !p.isNoAI() && !p.isForaging() && !p.isChild() && p.validVictim(p.getAttackTarget());
-        }
-
-        public boolean continueExecuting() {
-            return shouldExecute();
-        }
-
-        public void startExecuting() {
-            p.wake();
-        }
-
-        public void updateTask() {
-            p.combatTick();
-        }
-
-        public void resetTask() {
-            p.stopHunt();
-        }
-    }
-
-    public static final class Prey extends EntityAIBase {
-
-        private final EntityTiger p;
         private final boolean players;
         private EntityLivingBase candidate;
 
-        public Prey(EntityTiger p, boolean players) {
-            this.p = p;
+        public Prey(String path, NavProfile nav, boolean players) {
+            super(path, nav);
             this.players = players;
-            setMutexBits(1);
+            setFlags(EnumSet.of(Flag.TARGET));
         }
 
-        public boolean shouldExecute() {
-            if (p.isNoAI() || p.isChild()
-                || p.isResolvingHold()
-                || p.isInLove()
-                || p.isForaging()
-                || p.getAttackTarget() != null
-                || p.getRNG()
-                    .nextInt(players ? 50 : 110) != 0)
-                return false;
+        @Override
+        public boolean canUse() {
+            if (mob.isChild() || mob.isResolvingHold()
+                || mob.isInLove()
+                || mob.isForaging()
+                || mob.getAttackTarget() != null
+                || random().nextInt(players ? 50 : 110) != 0) return false;
             double radius = players ? 4 : 86, nearest = radius * radius;
             candidate = null;
-            for (Object o : p.worldObj.getEntitiesWithinAABB(
-                (Class) (players ? EntityPlayer.class : EntityLivingBase.class),
-                p.boundingBox.expand(radius, 4, radius))) {
+            Class<? extends EntityLivingBase> kind = players ? EntityPlayer.class : EntityLivingBase.class;
+            for (Object o : mob.worldObj.getEntitiesWithinAABB(kind, mob.boundingBox.expand(radius, 4, radius))) {
                 EntityLivingBase v = (EntityLivingBase) o;
-                double d = p.getDistanceSqToEntity(v);
-                if (d < nearest && p.validVictim(v)
+                double d = mob.getDistanceSqToEntity(v);
+                if (d < nearest && mob.validVictim(v)
                     && (players || TigerRegistry.prey(v))
-                    && (!players || p.getNavigator()
-                        .getPathToEntityLiving(v) != null)) {
+                    && (!players || navigation().createPath(v) != null)) {
                     candidate = v;
                     nearest = d;
                 }
@@ -172,34 +123,38 @@ public final class TigerGoals {
             return candidate != null;
         }
 
-        public void startExecuting() {
-            p.setAttackTarget(candidate);
+        @Override
+        public void start() {
+            mob.setAttackTarget(candidate);
         }
 
-        public boolean continueExecuting() {
+        @Override
+        public boolean canContinueToUse() {
             return false;
         }
     }
 
-    public static final class Food extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code CreatureAITargetItems} for meat: it goes for meat lying within 9 blocks and eats it,
+     * foraging meanwhile.
+     */
+    public static final class Food extends ModernGoal<EntityTiger> {
 
-        private final EntityTiger p;
         private EntityItem food;
-        private int pathDelay;
 
-        public Food(EntityTiger p) {
-            this.p = p;
-            setMutexBits(3);
+        public Food(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        public boolean shouldExecute() {
-            if (!p.canForage() || p.getRNG()
-                .nextInt(10) != 0 && p.worldObj.getTotalWorldTime() % 10 != 0) return false;
+        @Override
+        public boolean canUse() {
+            if (!mob.canForage() || random().nextInt(10) != 0) return false;
             food = null;
             double nearest = Double.MAX_VALUE;
-            for (Object o : p.worldObj.getEntitiesWithinAABB(EntityItem.class, p.boundingBox.expand(9, 9, 9))) {
+            for (Object o : mob.worldObj.getEntitiesWithinAABB(EntityItem.class, mob.boundingBox.expand(9, 9, 9))) {
                 EntityItem e = (EntityItem) o;
-                double d = p.getDistanceSqToEntity(e);
+                double d = mob.getDistanceSqToEntity(e);
                 if (e.ticksExisted > 10 && e.isEntityAlive() && d < nearest && TigerRegistry.meat(e.getEntityItem())) {
                     food = e;
                     nearest = d;
@@ -208,64 +163,61 @@ public final class TigerGoals {
             return food != null;
         }
 
-        public boolean continueExecuting() {
-            return p.canForage() && food != null
+        @Override
+        public boolean canContinueToUse() {
+            return mob.canForage() && food != null
                 && food.isEntityAlive()
                 && TigerRegistry.meat(food.getEntityItem())
-                && (!p.getNavigator()
-                    .noPath() || p.getDistanceSqToEntity(food) < 3);
+                && (!navigation().isDone() || mob.getDistanceSqToEntity(food) < 3);
         }
 
-        public void startExecuting() {
-            p.setForaging(true);
-            pathDelay = 0;
-            move();
+        @Override
+        public void start() {
+            mob.setForaging(true);
+            navigation().moveTo(food.posX, food.posY, food.posZ, 1);
         }
 
-        private void move() {
-            if (food != null && --pathDelay <= 0) {
-                p.getNavigator()
-                    .tryMoveToXYZ(food.posX, food.posY, food.posZ, 1);
-                pathDelay = 30 + p.getRNG()
-                    .nextInt(40);
-            }
+        @Override
+        public void tick() {
+            if (food == null) return;
+            lookControl().setLookAt(food, 30, 30);
+            if (mob.getDistanceSqToEntity(food) < 3 && mob.canEntityBeSeen(food)) {
+                mob.acceptDroppedFood(food);
+                food = null;
+            } else if (navigation().isDone()) navigation().moveTo(food.posX, food.posY, food.posZ, 1);
         }
 
-        public void updateTask() {
-            if ((p.ticksExisted & 1) != 0 || food == null) return;
-            if (p.getDistanceSqToEntity(food) < 3 && p.canEntityBeSeen(food)) {
-                p.acceptDroppedFood(food);
-                resetTask();
-            } else move();
-        }
-
-        public void resetTask() {
+        @Override
+        public void stop() {
             food = null;
-            p.setForaging(false);
-            p.getNavigator()
-                .clearPathEntity();
+            mob.setForaging(false);
+            navigation().stop();
         }
     }
 
-    public static final class Breed extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code BreedGoal}, with the tiger's own breeding: two tigers ready to breed within 8 blocks go to
+     * each other and breed after three seconds together.
+     */
+    public static final class Breed extends ModernGoal<EntityTiger> {
 
-        private final EntityTiger p;
         private EntityTiger mate;
         private int ticks;
 
-        public Breed(EntityTiger p) {
-            this.p = p;
-            setMutexBits(3);
+        public Breed(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        public boolean shouldExecute() {
-            if (!p.readyToBreed()) return false;
+        @Override
+        public boolean canUse() {
+            if (!mob.readyToBreed()) return false;
             mate = null;
             double nearest = 64;
-            for (Object o : p.worldObj.getEntitiesWithinAABB(EntityTiger.class, p.boundingBox.expand(8, 8, 8))) {
+            for (Object o : mob.worldObj.getEntitiesWithinAABB(EntityTiger.class, mob.boundingBox.expand(8, 8, 8))) {
                 EntityTiger a = (EntityTiger) o;
-                double d = p.getDistanceSqToEntity(a);
-                if (a != p && a.readyToBreed() && d < nearest) {
+                double d = mob.getDistanceSqToEntity(a);
+                if (a != mob && a.readyToBreed() && d < nearest) {
                     mate = a;
                     nearest = d;
                 }
@@ -273,53 +225,53 @@ public final class TigerGoals {
             return mate != null;
         }
 
-        public boolean continueExecuting() {
-            return ticks < 80 && mate != null && p.readyToBreed() && mate.readyToBreed();
+        @Override
+        public boolean canContinueToUse() {
+            return ticks < 80 && mate != null && mob.readyToBreed() && mate.readyToBreed();
         }
 
-        public void startExecuting() {
+        @Override
+        public void start() {
             ticks = 0;
-            p.wake();
+            mob.wake();
             mate.wake();
         }
 
-        public void updateTask() {
-            ticks++;
-            p.getLookHelper()
-                .setLookPositionWithEntity(mate, 10, 30);
-            if (p.getDistanceSqToEntity(mate) < 4) p.getNavigator()
-                .clearPathEntity();
-            else if (ticks % 5 == 0) p.getNavigator()
-                .tryMoveToEntityLiving(mate, 1);
-            if (ticks >= 60 && p.getDistanceSqToEntity(mate) < 9 && p.breedWith(mate)) ticks = 80;
+        @Override
+        public void tick() {
+            ticks += 2;
+            lookControl().setLookAt(mate, 10, 30);
+            if (mob.getDistanceSqToEntity(mate) < 4) navigation().stop();
+            else navigation().moveTo(mate, 1);
+            if (ticks >= 60 && mob.getDistanceSqToEntity(mate) < 9 && mob.breedWith(mate)) ticks = 80;
         }
 
-        public void resetTask() {
+        @Override
+        public void stop() {
             mate = null;
-            p.getNavigator()
-                .clearPathEntity();
+            navigation().stop();
         }
     }
 
-    public static final class Wander extends ModernRandomStrollGoal {
+    /** Alex's Mobs' {@code AnimalAIWanderRanged(60, 1.0, 14, 7)}, while it is free to move and not hunting. */
+    public static final class Wander extends AnimalAIWanderRanged<EntityTiger> {
 
-        private final EntityTiger p;
-
-        public Wander(EntityTiger p) {
-            super(p, 1, 60, 14, 7);
-            this.p = p;
+        public Wander(String path, NavProfile nav) {
+            super(path, nav, 60, 1.0D, 14, 7);
         }
 
-        protected int getExecutionChance() {
-            return 30;
+        @Override
+        public boolean canUse() {
+            return free() && super.canUse();
         }
 
-        public boolean shouldExecute() {
-            return p.shouldMove() && p.canForage() && p.getAttackTarget() == null && super.shouldExecute();
+        @Override
+        public boolean canContinueToUse() {
+            return free() && super.canContinueToUse();
         }
 
-        public boolean continueExecuting() {
-            return p.shouldMove() && p.canForage() && p.getAttackTarget() == null && super.continueExecuting();
+        private boolean free() {
+            return mob.shouldMove() && mob.canForage() && mob.getAttackTarget() == null;
         }
     }
 

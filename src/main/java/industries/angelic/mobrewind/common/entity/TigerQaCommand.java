@@ -349,14 +349,6 @@ public final class TigerQaCommand extends CommandBase {
         check("broadcast_preserves_bound_victim", v.getHealth() < hp);
         a.setAnimation(EntityTiger.NO_ANIMATION);
         v.setPosition(a.posX, a.posY, a.posZ + 25);
-        field(a, "jumpCooldown", 70);
-        for (int i = 0; i < 40; i++) {
-            a.ticksExisted = 100 + i;
-            a.combatTick();
-        }
-        NBTTagCompound cadence = new NBTTagCompound();
-        a.writeToNBT(cadence);
-        check("cooldown_halfrate", cadence.getInteger("JumpCooldown") == 50);
         a.ticksExisted = 0;
         v.setPosition(x, 180, z + 4);
         v.addPotionEffect(new PotionEffect(ModEffects.TIGERS_BLESSING.id, 12000));
@@ -526,38 +518,6 @@ public final class TigerQaCommand extends CommandBase {
             if (TigerRegistry.habitat(biome)) habitats++;
         if (cpw.mods.fml.common.Loader.isModLoaded("BiomesOPlenty")) check("bop_exact_habitats", habitats == 2);
         check("ordinary_jungle_excluded", !TigerRegistry.habitat(net.minecraft.world.biome.BiomeGenBase.jungle));
-        EntityTiger walker = tiger(10.5, 10.5);
-        walker.onGround = true;
-        walker.getNavigator()
-            .tryMoveToXYZ(x + 13.5, 180, z + 13.5, 1);
-        walker.getNavigator()
-            .onUpdateNavigation();
-        net.minecraft.pathfinding.PathEntity path = walker.getNavigator()
-            .getPath();
-        check("clear_corridor_shortcut", path != null && path.getCurrentPathIndex() == path.getCurrentPathLength() - 1);
-        walker.getNavigator()
-            .clearPathEntity();
-        // Keep the destination clear of the adult's1.45-wide box; block only the diagonal corridor.
-        w.setBlock(x + 12, 180, z + 11, Blocks.stone);
-        walker.getNavigator()
-            .tryMoveToXYZ(x + 13.5, 180, z + 13.5, 1);
-        walker.getNavigator()
-            .onUpdateNavigation();
-        path = walker.getNavigator()
-            .getPath();
-        MobRewind.LOG.info(
-            "[TigerQA] WALL path={} index={} length={} collisions={} block={} box={}",
-            path,
-            path == null ? -1 : path.getCurrentPathIndex(),
-            path == null ? -1 : path.getCurrentPathLength(),
-            walker.blockCollisions(
-                walker.boundingBox.getOffsetBoundingBox(0, .001, 0)
-                    .addCoord(3, 0, 3))
-                .size(),
-            w.getBlock(x + 12, 180, z + 11),
-            walker.boundingBox);
-        check("shortcut_preserves_wall", path != null && path.getCurrentPathIndex() < path.getCurrentPathLength() - 1);
-        w.setBlockToAir(x + 12, 180, z + 11);
     }
 
     private static final class VisibilityGoal extends net.minecraft.entity.ai.EntityAITarget {

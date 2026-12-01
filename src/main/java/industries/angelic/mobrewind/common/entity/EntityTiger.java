@@ -8,11 +8,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIFollowParent;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIPanic;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
@@ -28,6 +23,15 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIPanicBaby;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.FollowParentGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.tiger.TigerActionEvent.Kind;
 import industries.angelic.mobrewind.api.tiger.TigerRegistry;
@@ -36,11 +40,36 @@ import industries.angelic.mobrewind.common.entity.ai.SteppingGroundNavigator;
 import industries.angelic.mobrewind.common.entity.ai.TigerGoals;
 import industries.angelic.mobrewind.config.MobConfig;
 import industries.angelic.mobrewind.mixins.early.minecraft.AccessorAnimalLove;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Untameable ambush predator. Attack intent, delayed victim and grapple identity have one owner. */
 public final class EntityTiger extends EntityAnimal implements IAnimatedEntity, SteppingGroundNavigator.CollisionQuery {
+
+    /** Alex's Mobs' {@code GroundPathNavigatorWide}. */
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    public static final Behavior<EntityTiger> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityTiger>targetSelector()
+                    // Its anger at what hurt it, Alex's Mobs' AngerGoal, is the tiger's own: see attackEntityFrom.
+                    .add(3, "players", p -> new TigerGoals.Prey(p, NAV, true))
+                    .add(4, "prey", p -> new TigerGoals.Prey(p, NAV, false))
+                    .build(),
+                ModernGoals.<EntityTiger>goalSelector()
+                    .add(1, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(2, "panicBaby", p -> new AnimalAIPanicBaby<>(p, NAV, 1.25D))
+                    .add(2, "food", p -> new TigerGoals.Food(p, NAV))
+                    .add(3, "melee", p -> new TigerGoals.Melee(p, NAV))
+                    .add(5, "breed", p -> new TigerGoals.Breed(p, NAV))
+                    .add(6, "followParent", p -> new FollowParentGoal<>(p, NAV, 1.1D))
+                    .add(7, "wander", p -> new TigerGoals.Wander(p, NAV))
+                    .add(8, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 25.0F))
+                    .add(8, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                ModernGoals.controls(EntityTiger::isNoAI)))
+        .walk(WalkProfile.NATURAL)
+        .build();
 
     public static final Animation ANIMATION_PAW_R = Animation.create(15), ANIMATION_PAW_L = Animation.create(15),
         ANIMATION_LEAP = Animation.create(20), ANIMATION_TAIL_FLICK = Animation.create(45);
@@ -53,7 +82,6 @@ public final class EntityTiger extends EntityAnimal implements IAnimatedEntity, 
     private EntityLivingBase animationVictim, heldVictim;
     private UUID angerTarget, lastScaredUUID, savedHeld;
     private int heldResolveTicks;
-    private final TigerGoals.Move movement;
 
     public EntityTiger(World w) {
         super(w);
@@ -61,31 +89,6 @@ public final class EntityTiger extends EntityAnimal implements IAnimatedEntity, 
         setScale(1);
         stepHeight = .6F;
         experienceValue = 5;
-        movement = new TigerGoals.Move(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(movement);
-        SteppingGroundNavigator navigator = new SteppingGroundNavigator(this, w);
-        navigator.setStraightShortcuts(true);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(navigator);
-        ((AccessorEntityAITasks) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) targetTasks).mobrewind$setTickRate(2);
-        tasks.addTask(1, new EntityAISwimming(this));
-        tasks.addTask(2, new EntityAIPanic(this, 1.25) {
-
-            public boolean shouldExecute() {
-                return isChild() && !noAI && super.shouldExecute();
-            }
-        });
-        tasks.addTask(3, new TigerGoals.Melee(this));
-        tasks.addTask(4, new TigerGoals.Breed(this));
-        tasks.addTask(2, new TigerGoals.Food(this));
-        EntityAIFollowParent parent = new EntityAIFollowParent(this, 1.1);
-        parent.setMutexBits(1);
-        tasks.addTask(6, parent);
-        tasks.addTask(7, new TigerGoals.Wander(this));
-        tasks.addTask(8, new EntityAIWatchClosest(this, EntityPlayer.class, 25));
-        tasks.addTask(8, new EntityAILookIdle(this));
-        targetTasks.addTask(2, new TigerGoals.Prey(this, true));
-        targetTasks.addTask(3, new TigerGoals.Prey(this, false));
     }
 
     protected void entityInit() {
@@ -107,10 +110,6 @@ public final class EntityTiger extends EntityAnimal implements IAnimatedEntity, 
 
     public boolean isAIEnabled() {
         return true;
-    }
-
-    protected void updateAITasks() {
-        if (!noAI) super.updateAITasks();
     }
 
     private boolean flag(int bit) {
@@ -195,8 +194,6 @@ public final class EntityTiger extends EntityAnimal implements IAnimatedEntity, 
             setStealth(false);
             setRunning(false);
             animationVictim = null;
-            movement.stop();
-            getNavigator().clearPathEntity();
         }
     }
 
@@ -272,11 +269,6 @@ public final class EntityTiger extends EntityAnimal implements IAnimatedEntity, 
         setStealth(false);
         setRunning(false);
         releaseHold();
-        getNavigator().clearPathEntity();
-    }
-
-    public void faceIntent(EntityLivingBase v) {
-        if (v != null) movement.face(v.posX, v.posZ);
     }
 
     protected float func_110146_f(float yaw, float limb) {
@@ -324,37 +316,13 @@ public final class EntityTiger extends EntityAnimal implements IAnimatedEntity, 
         }
     }
 
-    public void combatTick() {
-        if (savedHeld != null) return;
-        EntityLivingBase v = getAttackTarget();
-        if (noAI || !validVictim(v) || isChild()) {
-            setAttackTarget(null);
-            return;
-        }
-        double d = getDistanceToEntity(v);
-        if (d > 86) {
-            setAttackTarget(null);
-            return;
-        }
-        if (animation == ANIMATION_LEAP) faceIntent(v);
-        // OG AIMelee does not request every-tick updates:70 goal ticks are140 entity ticks.
-        if ((ticksExisted & 1) != 0) return;
+    /** A check of its hunt: the leap cooldown counts down. */
+    public void coolJump() {
         if (jumpCooldown > 0) jumpCooldown--;
-        if (isHolding()) {
-            setRunning(false);
-            setStealth(false);
-            getNavigator().clearPathEntity();
-            return;
-        }
-        setStealth(d > 20);
-        setRunning(d <= 20);
-        if (d <= 20) scare(v);
-        if (animation == NO_ANIMATION && d < 12 && onGround && jumpCooldown == 0) beginLeap(v);
-        if (animation == NO_ANIMATION && (jumpCooldown > 0 || isInWater()) && d < 4 + v.width) beginPaw(v);
-        if (animation == ANIMATION_LEAP) {
-            getNavigator().clearPathEntity();
-            faceIntent(v);
-        } else if (ticksExisted % 5 == 0) getNavigator().tryMoveToEntityLiving(v, isStealth() ? .75 : 1);
+    }
+
+    public int jumpCooldown() {
+        return jumpCooldown;
     }
 
     public boolean beginPaw(EntityLivingBase v) {
@@ -376,7 +344,7 @@ public final class EntityTiger extends EntityAnimal implements IAnimatedEntity, 
         return e instanceof EntityLivingBase && beginPaw((EntityLivingBase) e);
     }
 
-    private void scare(EntityLivingBase v) {
+    public void scare(EntityLivingBase v) {
         if (v.getUniqueID()
             .equals(lastScaredUUID) || acting) return;
         acting = true;
@@ -531,8 +499,6 @@ public final class EntityTiger extends EntityAnimal implements IAnimatedEntity, 
         }
         setRunning(false);
         setStealth(false);
-        getNavigator().clearPathEntity();
-        rotationPitch = 0;
         if (holdTime % 20 == 0) hit(v, 5 + rand.nextInt(2), 8);
         if (!isHolding() || heldVictim != v || !reachable(v, 8) || noAI) {
             releaseHold();
@@ -992,8 +958,6 @@ public final class EntityTiger extends EntityAnimal implements IAnimatedEntity, 
         releaseHold();
         super.setAttackTarget(null);
         setAnimation(NO_ANIMATION);
-        movement.stop();
-        getNavigator().clearPathEntity();
         setStealth(false);
         setRunning(false);
         foraging = false;
