@@ -168,6 +168,7 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntitySeal.class, "seal", 26, MobRewind.MODID, 160, 3, true);
         Replacements.own(MobRewind.MODID + ".seal", EntitySeal.class, EntitySeal.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityRaccoon.class, "raccoon", 24, MobRewind.MODID, 128, 3, true);
+        Replacements.own(MobRewind.MODID + ".raccoon", EntityRaccoon.class, EntityRaccoon.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityBlobfish.class, "blobfish", 25, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".blobfish", EntityBlobfish.class, EntityBlobfish.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityMimicube.class, "mimicube", MIMICUBE_ID, MobRewind.MODID, 128, 3, true);

@@ -48,7 +48,7 @@ public final class RaccoonQaCommand extends CommandBase {
     private final List<Entity> owned = new ArrayList<>();
     private WorldServer world;
     private int x, z, stage, ticks, passed, failed, firstWash, finishWash;
-    private boolean oldGrief, cancelLoot, cancelEgg;
+    private boolean oldGrief, cancelLoot;
     private Entity cancelDamage;
     private EntityRaccoon raccoon, mate;
     private EntityCow cow;
@@ -337,66 +337,6 @@ public final class RaccoonQaCommand extends CommandBase {
             "removed");
         player.setSneaking(false);
         player.inventory.clearInventory(null, -1);
-        turtleRaid();
-    }
-
-    private void turtleRaid() {
-        final int ex = x + 15, ez = z - 15;
-        RaccoonRegistry.TurtleEggProvider provider = new RaccoonRegistry.TurtleEggProvider() {
-
-            public boolean matches(net.minecraft.world.World w, int bx, int by, int bz) {
-                return w == world && bx == ex && by == 181 && bz == ez && w.getBlock(bx, by, bz) == Blocks.dragon_egg;
-            }
-
-            public String progressSound() {
-                return null;
-            }
-
-            public String breakSound() {
-                return null;
-            }
-        };
-        RaccoonRegistry.registerTurtleEggs(provider);
-        try {
-            world.setBlock(ex, 181, ez, Blocks.dragon_egg, 0, 2);
-            EntityRaccoon r = raccoon(15.5, -14.5, true);
-            r.setPosition(ex + .5, 182, ez + .5);
-            r.onGround = true;
-            for (int run = 0; run < 2; run++) {
-                industries.angelic.mobrewind.common.entity.ai.RaccoonTurtleEggGoal goal = new industries.angelic.mobrewind.common.entity.ai.RaccoonTurtleEggGoal(
-                    r);
-                boolean found = false;
-                for (int i = 0; i < 540 && !found; i++) found = goal.shouldExecute();
-                check(
-                    "egg_provider_target_" + run,
-                    found,
-                    "private coordinate-limited provider, not real turtle geometry");
-                cancelEgg = run == 0;
-                goal.startExecuting();
-                for (int i = 0; i < 61; i++) goal.updateTask();
-                check(
-                    "egg_windup_" + run,
-                    world.getBlock(ex, 181, ez) == Blocks.dragon_egg,
-                    "61updates before removal");
-                goal.updateTask();
-                check(
-                    "egg_break_" + run,
-                    world.getBlock(ex, 181, ez) == (run == 0 ? Blocks.dragon_egg : Blocks.air),
-                    "veto=" + cancelEgg);
-                goal.resetTask();
-            }
-            r.setDead();
-        } finally {
-            cancelEgg = false;
-            world.setBlockToAir(ex, 181, ez);
-            RaccoonRegistry.unregisterTurtleEggs(provider);
-        }
-    }
-
-    @SubscribeEvent
-    public void breakEgg(net.minecraftforge.event.world.BlockEvent.BreakEvent event) {
-        if (cancelEgg && event.world == world && event.x == x + 15 && event.y == 181 && event.z == z - 15)
-            event.setCanceled(true);
     }
 
     private void next(int value) {

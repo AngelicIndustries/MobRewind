@@ -2,14 +2,12 @@
 package industries.angelic.mobrewind.common.entity.ai;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.RandomPositionGenerator;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.EntityIronGolem;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
@@ -35,328 +33,188 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import com.mojang.authlib.GameProfile;
 
 import cpw.mods.fml.common.eventhandler.Event;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.RandomPos;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.api.raccoon.RaccoonLootEvent;
 import industries.angelic.mobrewind.api.raccoon.RaccoonRegistry;
 import industries.angelic.mobrewind.common.entity.EntityRaccoon;
 import industries.angelic.mobrewind.config.MobConfig;
 
+/** The raccoon's own goals on Behavioral. */
 public final class RaccoonGoals {
 
     private static final int[][] DIRECTIONS = { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } };
 
-    public static final class Wash extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code RaccoonAIWash}: holding food it has been told to wash, it finds water beside land within 16
+     * blocks, goes there and washes the food for five seconds, or one for sugar, which dissolves, then eats it. It
+     * looks for water for at most a minute and a half.
+     */
+    public static final class Wash extends ModernGoal<EntityRaccoon> {
 
-        private final EntityRaccoon mob;
-        private ChunkCoordinates water, land;
-        private int washTime, elapsed;
-        private boolean avoidingWater;
-        private net.minecraft.pathfinding.PathEntity approach;
+        private ChunkCoordinates water;
+        private int washTime;
 
-        public Wash(EntityRaccoon mob) {
-            this.mob = mob;
-            setMutexBits(3);
+        public Wash(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (!mob.free() || mob.isInLove()
-                || mob.isInWater()
-                || !RaccoonRegistry.isFood(mob.getHeldItem())
-                || mob.lookForWaterBeforeEatingTimer <= 0) return false;
-            water = null;
-            land = null;
-            avoidingWater = mob.getNavigator()
-                .getAvoidsWater();
-            mob.getNavigator()
-                .setAvoidsWater(true);
-            for (int i = 0; i < 15; i++) {
-                int x = MathHelper.floor_double(mob.posX) + mob.getRNG()
-                    .nextInt(32) - 16;
-                int z = MathHelper.floor_double(mob.posZ) + mob.getRNG()
-                    .nextInt(32) - 16;
-                int y = Math.min(254, MathHelper.floor_double(mob.posY) + 3);
-                if (!mob.worldObj.blockExists(x, y, z)) continue;
-                while (y > 0 && mob.worldObj.isAirBlock(x, y, z)) y--;
-                ChunkCoordinates shore = landAt(x, y, z);
-                net.minecraft.pathfinding.PathEntity path = shore == null ? null
-                    : mob.getNavigator()
-                        .getPathToXYZ(
-                            shore.posX + .5,
-                            mob.worldObj.getBlock(shore.posX, shore.posY, shore.posZ)
-                                .getMaterial()
-                                .blocksMovement() ? shore.posY + 1 : shore.posY,
-                            shore.posZ + .5);
-                net.minecraft.pathfinding.PathPoint end = path == null ? null : path.getFinalPathPoint();
-                if (end != null && Math.abs(end.xCoord - shore.posX) <= 1 && Math.abs(end.zCoord - shore.posZ) <= 1) {
-                    water = new ChunkCoordinates(x, y, z);
-                    land = shore;
-                    approach = path;
-                }
-            }
-            if (water == null) mob.getNavigator()
-                .setAvoidsWater(avoidingWater);
+        public boolean canUse() {
+            if (!RaccoonRegistry.isFood(mob.getHeldItem()) || mob.lookForWaterBeforeEatingTimer <= 0 || mob.isInWater())
+                return false;
+            water = waterBesideLand();
             return water != null;
         }
 
-        private ChunkCoordinates landAt(int x, int y, int z) {
-            if (mob.worldObj.getBlock(x, y, z)
-                .getMaterial() != Material.water) return null;
-            for (int[] d : DIRECTIONS) {
-                int lx = x + d[0], lz = z + d[1];
-                if (!mob.worldObj.blockExists(lx, y, lz)) continue;
-                if (!mob.worldObj.getBlock(lx, y, lz)
-                    .getMaterial()
-                    .isLiquid()
-                    && !mob.worldObj.getBlock(lx, y + 1, lz)
-                        .getMaterial()
-                        .isLiquid())
-                    return new ChunkCoordinates(lx, y, lz);
-            }
-            return null;
-        }
-
         @Override
-        public void startExecuting() {
-            mob.lookForWaterBeforeEatingTimer = 1800;
-            washTime = elapsed = 0;
-            mob.getNavigator()
-                .setPath(approach, 1.2);
-            mob.trace("WASH_APPROACH water=" + water + " land=" + land);
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return water != null && land != null
-                && !mob.isSitting()
-                && !mob.isInLove()
-                && !mob.isInWater()
+        public boolean canContinueToUse() {
+            return water != null && !mob.isInWater()
                 && RaccoonRegistry.isFood(mob.getHeldItem())
-                && elapsed < 1800
-                && landAt(water.posX, water.posY, water.posZ) != null;
+                && besideLand(water.posX, water.posY, water.posZ);
         }
 
         @Override
-        public void resetTask() {
-            water = land = null;
-            washTime = elapsed = 0;
+        public void start() {
+            mob.lookForWaterBeforeEatingTimer = 1800;
+            washTime = 0;
+        }
+
+        @Override
+        public void stop() {
+            water = null;
+            washTime = 0;
             mob.setWashPos(null);
             mob.setWashing(false);
             mob.lookForWaterBeforeEatingTimer = 100;
-            mob.stopMoving();
-            mob.getNavigator()
-                .setAvoidsWater(avoidingWater);
-            approach = null;
+            navigation().stop();
         }
 
         @Override
-        public void updateTask() {
-            elapsed++;
-            if ((mob.ticksExisted & 1) != 0 || water == null) return;
+        public void tick() {
+            if (water == null) return;
             double distance = mob.getDistanceSq(water.posX + .5, water.posY + .5, water.posZ + .5);
-            if (distance > 2) mob.setWashing(false);
+            if (distance > 2 && mob.isWashing()) mob.setWashing(false);
             if (distance <= 1) {
-                mob.stopMoving();
-                mob.setWashPos(water);
+                // Alex's Mobs snaps its body to face the water; it turns to it.
+                float yaw = (float) Math.toDegrees(Math.atan2(water.posZ + .5 - mob.posZ, water.posX + .5 - mob.posX))
+                    - 90;
+                moveControl().face(yaw, 0);
+                navigation().stop();
                 mob.setWashing(true);
-                mob.lockWashYaw();
+                mob.setWashPos(water);
                 mob.lookForWaterBeforeEatingTimer = 0;
-                if (washTime == 0) mob.trace("WASH_START");
                 if (washTime % 10 == 0) mob.playSound(
                     "game.neutral.swim",
                     .7F,
                     .5F + mob.getRNG()
                         .nextFloat());
                 if (++washTime > 100 || RaccoonRegistry.dissolves(mob.getHeldItem()) && washTime > 20) {
-                    resetTask();
+                    stop();
                     mob.consumeHeld(true);
                 }
-            } else {
-                // Navigate to the supported shore, then approach the edge; never path into the water voxel.
-                double x = land.posX + .5 + (water.posX - land.posX) * .2;
-                double z = land.posZ + .5 + (water.posZ - land.posZ) * .2;
-                double y = mob.worldObj.getBlock(land.posX, land.posY, land.posZ)
-                    .getMaterial()
-                    .blocksMovement() ? land.posY + 1 : land.posY;
-                if (supportedApproach(mob, x, y, z)) {
-                    mob.getNavigator()
-                        .clearPathEntity();
-                    mob.getMoveHelper()
-                        .setMoveTo(x, y, z, 1.2);
-                } else if (mob.getNavigator()
-                    .noPath() && elapsed % 20 == 0) {
-                        net.minecraft.pathfinding.PathEntity retry = mob.getNavigator()
-                            .getPathToXYZ(land.posX + .5, y, land.posZ + .5);
-                        mob.getNavigator()
-                            .setPath(retry, 1.2);
-                    }
-                if (elapsed % 40 == 0) {
-                    net.minecraft.pathfinding.PathEntity path = mob.getNavigator()
-                        .getPath();
-                    mob.trace(
-                        "WASH_ROUTE direct=" + supportedApproach(mob, x, y, z)
-                            + " path="
-                            + (path == null ? "null"
-                                : path.getCurrentPathIndex() + "/"
-                                    + path.getCurrentPathLength()
-                                    + " end="
-                                    + path.getFinalPathPoint()));
-                }
+            } else navigation().moveTo(water.posX + .5, water.posY, water.posZ + .5, 1.2D);
+        }
+
+        /** The last of 15 random spots within 16 blocks that is water beside dry land, as Alex's Mobs keeps. */
+        private ChunkCoordinates waterBesideLand() {
+            ChunkCoordinates found = null;
+            for (int i = 0; i < 15; i++) {
+                int x = MathHelper.floor_double(mob.posX) + random().nextInt(32) - 16;
+                int z = MathHelper.floor_double(mob.posZ) + random().nextInt(32) - 16;
+                int y = Math.min(254, MathHelper.floor_double(mob.posY) + 3);
+                if (!mob.worldObj.blockExists(x, y, z)) continue;
+                while (y > 0 && mob.worldObj.isAirBlock(x, y, z)) y--;
+                if (besideLand(x, y, z)) found = new ChunkCoordinates(x, y, z);
             }
+            return found;
         }
 
-        public int getWashTime() {
-            return washTime;
-        }
-    }
-
-    /** Short, level shoreline recovery; a clear ray alone must never authorize crossing a pool or ledge. */
-    private static boolean supportedApproach(EntityRaccoon mob, double x, double y, double z) {
-        double dx = x - mob.posX, dy = y - mob.posY, dz = z - mob.posZ, length = Math.hypot(dx, dz);
-        if (length > 6 || Math.abs(dy) > .1
-            || !mob.onGround
-            || !mob.worldObj.getCollidingBoundingBoxes(mob, mob.boundingBox.addCoord(dx, dy, dz))
-                .isEmpty())
+        private boolean besideLand(int x, int y, int z) {
+            if (mob.worldObj.getBlock(x, y, z)
+                .getMaterial() != Material.water) return false;
+            for (int[] d : DIRECTIONS) {
+                int lx = x + d[0], lz = z + d[1];
+                if (mob.worldObj.blockExists(lx, y, lz) && !mob.worldObj.getBlock(lx, y, lz)
+                    .getMaterial()
+                    .isLiquid()
+                    && !mob.worldObj.getBlock(lx, y + 1, lz)
+                        .getMaterial()
+                        .isLiquid())
+                    return true;
+            }
             return false;
-        int steps = Math.max(1, (int) Math.ceil(length * 4));
-        for (int i = 1; i <= steps; i++) {
-            double t = i / (double) steps;
-            int bx = MathHelper.floor_double(mob.posX + dx * t), by = MathHelper.floor_double(mob.posY + dy * t - .01),
-                bz = MathHelper.floor_double(mob.posZ + dz * t);
-            if (!mob.worldObj.blockExists(bx, by, bz) || !mob.worldObj.getBlock(bx, by, bz)
-                .getMaterial()
-                .blocksMovement()) return false;
         }
-        return true;
     }
 
-    public static final class Beg extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code RaccoonAIBeg}: empty-handed, with a player within 32 blocks holding raccoon food, it goes to
+     * them and begs once within 3.5 blocks, looking at them. It waits 100 checks before begging again.
+     */
+    public static final class Beg extends ModernGoal<EntityRaccoon> {
 
-        private final EntityRaccoon mob;
+        private final double speed;
         private EntityPlayer player;
-        private int cooldown;
+        private int delay;
 
-        public Beg(EntityRaccoon mob) {
-            this.mob = mob;
-            setMutexBits(3);
+        public Beg(String path, NavProfile nav, double speed) {
+            super(path, nav);
+            this.speed = speed;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (cooldown > 0) {
-                cooldown = Math.max(0, cooldown - 3);
+        public boolean canUse() {
+            if (delay > 0) {
+                delay--;
                 return false;
             }
             if (!mob.canSeekFood()) return false;
             player = mob.worldObj.getClosestPlayerToEntity(mob, 32);
-            return valid();
-        }
-
-        private boolean valid() {
-            return player != null && player.isEntityAlive()
-                && mob.canSeekFood()
-                && mob.getDistanceSqToEntity(player) <= 1024
-                && RaccoonRegistry.isFood(player.getHeldItem())
-                && mob.getEntitySenses()
-                    .canSee(player);
+            return player != null && RaccoonRegistry.isFood(player.getHeldItem());
         }
 
         @Override
-        public boolean continueExecuting() {
-            return valid();
+        public boolean canContinueToUse() {
+            return canUse();
         }
 
         @Override
-        public void updateTask() {
-            mob.getLookHelper()
-                .setLookPositionWithEntity(player, 30, 30);
-            if (mob.getDistanceSqToEntity(player) < 12) {
-                mob.stopMoving();
-                mob.setBegging(true);
-            } else {
-                mob.setBegging(false);
-                if (!mob.getNavigator()
-                    .tryMoveToEntityLiving(player, .65)) mob.stopMoving();
-            }
-        }
-
-        @Override
-        public void resetTask() {
+        public void stop() {
             player = null;
-            mob.stopMoving();
+            navigation().stop();
+            delay = 100;
             mob.setBegging(false);
-            cooldown = 200;
+        }
+
+        @Override
+        public void tick() {
+            if (player == null) return;
+            lookControl().setLookAt(player, 30, 30);
+            if (mob.getDistanceSqToEntity(player) < 12) {
+                navigation().stop();
+                mob.setBegging(true);
+            } else navigation().moveTo(player, speed);
         }
     }
 
-    public static final class Food extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code AnimalAILootChests}: wild and empty-handed, where raccoons may steal from chests and mobs
+     * may grief, it goes to the nearest inventory within the chunks around it holding raccoon food, opens it within
+     * about 2 blocks and takes one, if protection allows. It gives up after 20 seconds.
+     */
+    public static final class Loot extends ModernGoal<EntityRaccoon> {
 
-        private final EntityRaccoon mob;
-        private EntityItem item;
-        private int search, time;
-
-        public Food(EntityRaccoon mob) {
-            this.mob = mob;
-            setMutexBits(3);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (!mob.canSeekFood() || ++search % 4 != 0) return false;
-            item = null;
-            double best = 256;
-            for (Object raw : mob.worldObj.getEntitiesWithinAABB(EntityItem.class, mob.boundingBox.expand(16, 4, 16))) {
-                EntityItem candidate = (EntityItem) raw;
-                double distance = mob.getDistanceSqToEntity(candidate);
-                if (distance < best && !candidate.isDead
-                    && candidate.delayBeforeCanPickup <= 0
-                    && RaccoonRegistry.isFood(candidate.getEntityItem())
-                    && mob.getEntitySenses()
-                        .canSee(candidate)) {
-                    item = candidate;
-                    best = distance;
-                }
-            }
-            time = 0;
-            return item != null;
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return mob.canSeekFood() && item != null
-                && !item.isDead
-                && time < 200
-                && RaccoonRegistry.isFood(item.getEntityItem());
-        }
-
-        @Override
-        public void updateTask() {
-            time++;
-            mob.getLookHelper()
-                .setLookPositionWithEntity(item, 30, 30);
-            if (mob.takeDroppedItem(item)) {
-                item = null;
-                mob.stopMoving();
-            } else if (time % 10 == 1 && !mob.getNavigator()
-                .tryMoveToXYZ(item.posX, item.posY, item.posZ, 1)) mob.stopMoving();
-        }
-
-        @Override
-        public void resetTask() {
-            item = null;
-            mob.stopMoving();
-        }
-    }
-
-    public static final class Loot extends EntityAIBase {
-
-        private final EntityRaccoon mob;
         private TileEntity tile;
         private boolean opened;
-        private int search, time;
+        private int time;
 
-        public Loot(EntityRaccoon mob) {
-            this.mob = mob;
-            setMutexBits(3);
+        public Loot(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         private boolean allowed() {
@@ -367,8 +225,8 @@ public final class RaccoonGoals {
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (!allowed() || ++search % 20 != 0) return false;
+        public boolean canUse() {
+            if (!allowed() || random().nextInt(10) != 0) return false;
             tile = null;
             double best = 256;
             int cx = MathHelper.floor_double(mob.posX) >> 4, cz = MathHelper.floor_double(mob.posZ) >> 4;
@@ -385,38 +243,123 @@ public final class RaccoonGoals {
                     }
                 }
             }
-            time = 0;
             return tile != null;
         }
 
         @Override
-        public boolean continueExecuting() {
+        public boolean canContinueToUse() {
             return tile != null && !tile.isInvalid() && allowed() && time < 400 && hasFood((IInventory) tile);
         }
 
         @Override
-        public void updateTask() {
-            time++;
+        public void start() {
+            time = 0;
+            opened = false;
+            navigation().moveTo(tile.xCoord + .5, tile.yCoord, tile.zCoord + .5, 1.0D);
+        }
+
+        @Override
+        public void tick() {
+            time += 2;
             double distance = mob.getDistanceSq(tile.xCoord + .5, tile.yCoord + .5, tile.zCoord + .5);
             if (distance < 5 && visible(mob, tile)) {
                 if (!opened && blockPermission(mob, tile)) {
                     if (tile instanceof TileEntityChest) ((IInventory) tile).openInventory();
                     opened = true;
                 }
-                if (opened && distance <= 3) {
-                    takeInventory(mob, tile);
-                    resetTask();
-                }
-            } else if (time % 10 == 1 && !mob.getNavigator()
-                .tryMoveToXYZ(tile.xCoord + .5, tile.yCoord, tile.zCoord + .5, 1)) mob.stopMoving();
+                if (opened && distance <= 3 && takeInventory(mob, tile)) tile = null;
+            } else
+                if (navigation().isDone()) navigation().moveTo(tile.xCoord + .5, tile.yCoord, tile.zCoord + .5, 1.0D);
         }
 
         @Override
-        public void resetTask() {
+        public void stop() {
             if (opened && tile instanceof TileEntityChest && !tile.isInvalid()) ((IInventory) tile).closeInventory();
             tile = null;
             opened = false;
-            mob.stopMoving();
+            navigation().stop();
+        }
+    }
+
+    /**
+     * Alex's Mobs' {@code AIStealFromVillagers}: empty-handed and not stealing for a day or more since last time, with
+     * no iron golem within 25 blocks, it goes to the nearest villager within 20 with something to trade and over 2
+     * health, takes one of what it trades when within 1.7, stands up a moment, then runs off for 3 to 6 seconds. A
+     * golem showing up makes it give up.
+     */
+    public static final class Steal extends ModernGoal<EntityRaccoon> {
+
+        private EntityVillager target;
+        private int cooldown, golemCheck, flee;
+
+        public Steal(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (cooldown > 0) {
+                cooldown--;
+                return false;
+            }
+            if (!mob.canSeekFood() || mob.stealCooldown > 0 || !MobConfig.raccoonsStealFromVillagers) return false;
+            cooldown = 150;
+            target = golemNearby(mob) ? null : nearestVillager();
+            return target != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return target != null && target.isEntityAlive() && mob.free() && mob.getAttackTarget() == null;
+        }
+
+        @Override
+        public void stop() {
+            target = null;
+            cooldown = 200 + random().nextInt(200);
+            golemCheck = flee = 0;
+            navigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            if (target == null) return;
+            golemCheck++;
+            if (flee > 0) {
+                if (navigation().isDone()) {
+                    Vec3 away = RandomPos
+                        .away(mob, navProfile(), 16, 7, RandomPos.Where.LAND, target.posX, target.posZ);
+                    if (away != null) navigation().moveTo(away.xCoord, away.yCoord, away.zCoord, 1.3D);
+                }
+                if (--flee == 0) target = null;
+                return;
+            }
+            lookControl().setLookAt(target, 30, 30);
+            navigation().moveTo(target, 1.0D);
+            if (mob.getDistanceToEntity(target) < 1.7F && takeTrade(mob, target)) {
+                mob.setStanding(true);
+                mob.maxStandTime = 15;
+                flee = 60 + random().nextInt(60);
+                navigation().stop();
+            }
+            if (golemCheck % 30 == 0 && random().nextBoolean() && golemNearby(mob)) target = null;
+        }
+
+        private EntityVillager nearestVillager() {
+            EntityVillager nearest = null;
+            double best = 10000;
+            for (Object raw : mob.worldObj
+                .getEntitiesWithinAABB(EntityVillager.class, mob.boundingBox.expand(20, 20, 20))) {
+                EntityVillager villager = (EntityVillager) raw;
+                double distance = mob.getDistanceSqToEntity(villager);
+                MerchantRecipeList offers = villager.getRecipes(null);
+                if (villager.getHealth() > 2 && distance < best && offers != null && !offers.isEmpty()) {
+                    nearest = villager;
+                    best = distance;
+                }
+            }
+            return nearest;
         }
     }
 
@@ -492,101 +435,6 @@ public final class RaccoonGoals {
             1,
             mob.worldObj);
         return !MinecraftForge.EVENT_BUS.post(event) && event.useBlock != Event.Result.DENY;
-    }
-
-    public static final class Steal extends EntityAIBase {
-
-        private final EntityRaccoon mob;
-        private EntityVillager target;
-        private int cooldown, time, flee;
-
-        public Steal(EntityRaccoon mob) {
-            this.mob = mob;
-            setMutexBits(3);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (cooldown > 0) {
-                cooldown = Math.max(0, cooldown - 3);
-                return false;
-            }
-            if (!mob.canSeekFood() || mob.stealCooldown > 0 || !MobConfig.raccoonsStealFromVillagers) return false;
-            cooldown = 300;
-            target = null;
-            if (golemNearby(mob)) return false;
-            double best = 400;
-            for (Object raw : mob.worldObj
-                .getEntitiesWithinAABB(EntityVillager.class, mob.boundingBox.expand(20, 20, 20))) {
-                EntityVillager candidate = (EntityVillager) raw;
-                double distance = mob.getDistanceSqToEntity(candidate);
-                MerchantRecipeList offers = candidate.getRecipes(null);
-                if (candidate.getHealth() > 2 && distance < best && offers != null && !offers.isEmpty()) {
-                    target = candidate;
-                    best = distance;
-                }
-            }
-            time = flee = 0;
-            return target != null;
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return target != null && target.isEntityAlive()
-                && mob.free()
-                && !mob.isInLove()
-                && mob.getAttackTarget() == null
-                && time < 600
-                && (flee > 0 || mob.getHeldItem() == null);
-        }
-
-        @Override
-        public void updateTask() {
-            if ((mob.ticksExisted & 1) != 0) return;
-            time++;
-            if (flee > 0) {
-                if (--flee == 0) {
-                    resetTask();
-                    return;
-                }
-                if (mob.getNavigator()
-                    .noPath()) {
-                    Vec3 away = RandomPositionGenerator.findRandomTargetBlockAwayFrom(
-                        mob,
-                        16,
-                        7,
-                        Vec3.createVectorHelper(target.posX, target.posY, target.posZ));
-                    if (away != null) mob.getNavigator()
-                        .tryMoveToXYZ(away.xCoord, away.yCoord, away.zCoord, 1.3);
-                }
-            } else {
-                if (time % 30 == 0 && mob.getRNG()
-                    .nextBoolean() && golemNearby(mob)) {
-                    resetTask();
-                    return;
-                }
-                mob.getLookHelper()
-                    .setLookPositionWithEntity(target, 30, 30);
-                if (!mob.getNavigator()
-                    .tryMoveToEntityLiving(target, 1)) mob.stopMoving();
-                if (mob.getDistanceToEntity(target) < 1.7 && takeTrade(mob, target)) {
-                    mob.setStanding(true);
-                    mob.maxStandTime = 15;
-                    flee = 60 + mob.getRNG()
-                        .nextInt(60);
-                    mob.stopMoving();
-                }
-            }
-        }
-
-        @Override
-        public void resetTask() {
-            target = null;
-            time = flee = 0;
-            cooldown = 400 + mob.getRNG()
-                .nextInt(400);
-            mob.stopMoving();
-        }
     }
 
     public static boolean golemNearby(EntityRaccoon mob) {

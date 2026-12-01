@@ -9,20 +9,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAttackOnCollide;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIFollowOwner;
-import net.minecraft.entity.ai.EntityAIFollowParent;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILeapAtTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAIMoveThroughVillage;
-import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
-import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
-import net.minecraft.entity.ai.EntityAIPanic;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityTameable;
@@ -44,16 +30,76 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.alexsmobs.Follower;
+import industries.angelic.behavioral.compat.alexsmobs.TargetsDroppedItems;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIHurtByTargetNotBaby;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIPanicBaby;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIWanderRanged;
+import industries.angelic.behavioral.compat.alexsmobs.goal.CreatureAITargetItems;
+import industries.angelic.behavioral.compat.alexsmobs.goal.TameableAIFollowOwner;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.FollowParentGoal;
+import industries.angelic.behavioral.compat.modern.goal.LeapAtTargetGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MeleeAttackGoal;
+import industries.angelic.behavioral.compat.modern.goal.MoveThroughVillageGoal;
+import industries.angelic.behavioral.compat.modern.goal.SitWhenOrderedToGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.raccoon.RaccoonRegistry;
-import industries.angelic.mobrewind.common.entity.ai.ModernGroundMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.ModernRandomStrollGoal;
 import industries.angelic.mobrewind.common.entity.ai.RaccoonGoals;
+import industries.angelic.mobrewind.common.entity.ai.RaccoonTurtleEggGoal;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
-public class EntityRaccoon extends EntityTameable implements IAnimatedEntity, IModernBabyGrowthAnimal {
+public class EntityRaccoon extends EntityTameable
+    implements IAnimatedEntity, IModernBabyGrowthAnimal, TargetsDroppedItems, Follower {
+
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    public static final Behavior<EntityRaccoon> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityRaccoon>targetSelector()
+                    .add(1, "hurtBy", p -> new AnimalAIHurtByTargetNotBaby<>(p, NAV, false))
+                    .add(1, "targetItems", p -> new CreatureAITargetItems<>(p, NAV, false))
+                    .add(3, "ownerHurtBy", p -> new TargetGoals.OwnerHurtBy<>(p, NAV))
+                    .add(4, "ownerHurt", p -> new TargetGoals.OwnerHurt<>(p, NAV))
+                    .build(),
+                ModernGoals.<EntityRaccoon>goalSelector()
+                    .add(0, "sit", p -> new SitWhenOrderedToGoal<>(p, NAV))
+                    .add(1, "breed", p -> ModernGoals.onlyWhile(EntityRaccoon::free, new BreedGoal<>(p, NAV, 1.0D)))
+                    .add(2, "wash", p -> new RaccoonGoals.Wash(p, NAV))
+                    .add(3, "followOwner", p -> new TameableAIFollowOwner<>(p, NAV, 1.3D, 10.0F, 2.0F, false))
+                    .add(4, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(5, "leap", p -> new LeapAtTargetGoal<>(p, NAV, 0.4F))
+                    .add(6, "melee", p -> new MeleeAttackGoal<>(p, NAV, 1.1D, true))
+                    .add(7, "lootChests", p -> new RaccoonGoals.Loot(p, NAV))
+                    .add(8, "followParent", p -> new FollowParentGoal<>(p, NAV, 1.1D))
+                    .add(9, "beg", p -> new RaccoonGoals.Beg(p, NAV, 0.65D))
+                    .add(10, "panicBaby", p -> new AnimalAIPanicBaby<>(p, NAV, 1.25D))
+                    .add(11, "stealFromVillagers", p -> new RaccoonGoals.Steal(p, NAV))
+                    .add(
+                        12,
+                        "strollVillage",
+                        p -> ModernGoals.onlyWhile(
+                            mob -> !mob.isWashing() && !mob.isSitting() && mob.getAttackTarget() == null,
+                            new MoveThroughVillageGoal<>(p, NAV, 1.0D, true)))
+                    .add(13, "destroyTurtleEggs", p -> new RaccoonTurtleEggGoal(p, NAV))
+                    .add(14, "wander", p -> new AnimalAIWanderRanged<>(p, NAV, 120, 1.0D, 14, 7))
+                    .add(15, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 15.0F))
+                    .add(15, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                ModernGoals.controls()))
+        .walk(WalkProfile.NATURAL)
+        .build();
 
     @Override
     public boolean handleWaterMovement() {
@@ -77,113 +123,11 @@ public class EntityRaccoon extends EntityTameable implements IAnimatedEntity, IM
     private UUID eggThrower;
     private int standingTime, animationTick;
     private Animation animation = NO_ANIMATION;
-    private final ModernGroundMoveHelper groundMove;
 
     public EntityRaccoon(World world) {
         super(world);
         setSize(.8F, .9F);
         stepHeight = .6F;
-        groundMove = new ModernGroundMoveHelper(this);
-        ((AccessorEntityLiving) this).mobrewind$setMoveHelper(groundMove);
-        getNavigator().setAvoidsWater(false);
-        tasks.addTask(0, new EntityAIBase() {
-
-            {
-                setMutexBits(5);
-            }
-
-            @Override
-            public boolean shouldExecute() {
-                return isSitting();
-            }
-
-            @Override
-            public void startExecuting() {
-                stopMoving();
-            }
-
-            @Override
-            public void updateTask() {
-                stopMoving();
-            }
-        });
-        tasks.addTask(1, new EntityAIMate(this, 1) {
-
-            @Override
-            public boolean shouldExecute() {
-                return free() && super.shouldExecute();
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return free() && super.continueExecuting();
-            }
-        });
-        tasks.addTask(2, new RaccoonGoals.Wash(this));
-        tasks.addTask(3, new EntityAIFollowOwner(this, 1.3, 10, 2) {
-
-            @Override
-            public boolean shouldExecute() {
-                return getCommand() == 1 && free() && super.shouldExecute();
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return getCommand() == 1 && free() && super.continueExecuting();
-            }
-        });
-        tasks.addTask(4, new EntityAISwimming(this));
-        tasks.addTask(5, new EntityAILeapAtTarget(this, .4F));
-        tasks.addTask(6, new EntityAIAttackOnCollide(this, 1.1, true));
-        tasks.addTask(7, new RaccoonGoals.Loot(this));
-        tasks.addTask(8, new EntityAIFollowParent(this, 1.1));
-        tasks.addTask(9, new RaccoonGoals.Beg(this));
-        tasks.addTask(10, new EntityAIPanic(this, 1.25) {
-
-            @Override
-            public boolean shouldExecute() {
-                return isChild() && super.shouldExecute();
-            }
-        });
-        tasks.addTask(11, new RaccoonGoals.Steal(this));
-        tasks.addTask(12, new EntityAIMoveThroughVillage(this, 1, true) {
-
-            @Override
-            public boolean shouldExecute() {
-                return free() && getAttackTarget() == null && super.shouldExecute();
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return free() && getAttackTarget() == null && super.continueExecuting();
-            }
-        });
-        tasks.addTask(13, new industries.angelic.mobrewind.common.entity.ai.RaccoonTurtleEggGoal(this));
-        tasks.addTask(14, new ModernRandomStrollGoal(this, 1, 120, 14, 7) {
-
-            @Override
-            public boolean shouldExecute() {
-                return free() && super.shouldExecute();
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return free() && super.continueExecuting();
-            }
-        });
-        tasks.addTask(15, new EntityAIWatchClosest(this, EntityPlayer.class, 15));
-        tasks.addTask(15, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, false) {
-
-            @Override
-            public boolean shouldExecute() {
-                return !isChild() && super.shouldExecute();
-            }
-        });
-        // MOVE goals share a selector so food cannot overwrite a higher-priority breeding destination.
-        tasks.addTask(7, new RaccoonGoals.Food(this));
-        targetTasks.addTask(3, new EntityAIOwnerHurtByTarget(this));
-        targetTasks.addTask(4, new EntityAIOwnerHurtTarget(this));
     }
 
     @Override
@@ -285,11 +229,6 @@ public class EntityRaccoon extends EntityTameable implements IAnimatedEntity, IM
 
     public boolean canSeekFood() {
         return free() && !isInLove() && getAttackTarget() == null && getHeldItem() == null && pickupItemCooldown == 0;
-    }
-
-    public void stopMoving() {
-        getNavigator().clearPathEntity();
-        groundMove.stop();
     }
 
     public boolean isOwner(EntityLivingBase e) {
@@ -394,7 +333,8 @@ public class EntityRaccoon extends EntityTameable implements IAnimatedEntity, IM
                     motionY,
                     motionZ);
         }
-        if (isWashing()) lockWashYaw();
+        // The wash goal turns it to the water on the server; the client holds it there between updates.
+        if (worldObj.isRemote && isWashing()) lockWashYaw();
         AnimationHandler.INSTANCE.updateAnimations(this);
     }
 
@@ -428,18 +368,41 @@ public class EntityRaccoon extends EntityTameable implements IAnimatedEntity, IM
             || getDistanceToEntity(entity) > width + 1.5
             || !getEntitySenses().canSee(entity)) return false;
         ItemStack actual = entity.getEntityItem();
-        ItemStack one = actual.copy();
-        one.stackSize = 1;
-        EntityPlayer player = entity.func_145800_j() == null ? null
-            : worldObj.getPlayerEntityByName(entity.func_145800_j());
-        UUID feeder = player == null ? null : player.getUniqueID();
-        if (feeder != null && RaccoonRegistry.isTeamingFood(one) && RaccoonRegistry.bondNearby(this, feeder))
-            particle(one);
-        else giveFood(one, feeder, 100);
+        onGetItem(entity);
         actual.stackSize--;
         if (actual.stackSize <= 0) entity.setDead();
         else entity.setEntityItemStack(actual);
         return true;
+    }
+
+    @Override
+    public boolean canTargetItem(ItemStack stack) {
+        return canSeekFood() && RaccoonRegistry.isFood(stack);
+    }
+
+    @Override
+    public boolean mayTakeItem(EntityItem item) {
+        return !worldObj.isRemote && canSeekFood() && RaccoonRegistry.isFood(item.getEntityItem());
+    }
+
+    /** Takes one of the item, bonding with the player who threw a teaming food instead when it can. */
+    @Override
+    public void onGetItem(EntityItem item) {
+        ItemStack one = item.getEntityItem()
+            .copy();
+        one.stackSize = 1;
+        EntityPlayer player = item.func_145800_j() == null ? null
+            : worldObj.getPlayerEntityByName(item.func_145800_j());
+        UUID feeder = player == null ? null : player.getUniqueID();
+        if (feeder != null && RaccoonRegistry.isTeamingFood(one) && RaccoonRegistry.bondNearby(this, feeder))
+            particle(one);
+        else giveFood(one, feeder, 100);
+    }
+
+    /** It follows its owner when told to. */
+    @Override
+    public boolean shouldFollow() {
+        return getCommand() == 1 && free();
     }
 
     public void consumeHeld(boolean washed) {
@@ -640,7 +603,6 @@ public class EntityRaccoon extends EntityTameable implements IAnimatedEntity, IM
     @Override
     public void moveEntityWithHeading(float side, float forward) {
         if (!free()) {
-            stopMoving();
             side = 0;
             forward = 0;
         }

@@ -1,8 +1,9 @@
 /* Derived from Alex's Mobs and its RemoveBlockGoal contract. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity.ai;
 
+import java.util.EnumSet;
+
 import net.minecraft.block.Block;
-import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.util.ChunkCoordinates;
@@ -12,20 +13,26 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.world.BlockEvent;
 
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.api.raccoon.RaccoonRegistry;
 import industries.angelic.mobrewind.common.entity.EntityRaccoon;
 import industries.angelic.mobrewind.config.MobConfig;
 
-/** Dormant unless an addon supplies an actual turtle-egg block. No surrogate blocks are raided. */
-public final class RaccoonTurtleEggGoal extends EntityAIBase {
+/**
+ * Alex's Mobs' {@code TameableAIDestroyTurtleEggs}: wild, it goes for turtle eggs within 24 blocks every 40 to 80
+ * seconds, tramples them for three seconds and breaks them. Dormant unless an addon supplies an actual turtle-egg
+ * block; no surrogate blocks are raided.
+ */
+public final class RaccoonTurtleEggGoal extends ModernGoal<EntityRaccoon> {
 
-    private final EntityRaccoon mob;
     private ChunkCoordinates target;
     private int cooldown = 1600, reached, elapsed;
 
-    public RaccoonTurtleEggGoal(EntityRaccoon mob) {
-        this.mob = mob;
-        setMutexBits(3);
+    public RaccoonTurtleEggGoal(String path, NavProfile nav) {
+        super(path, nav);
+        setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
     }
 
     private boolean allowed() {
@@ -47,10 +54,10 @@ public final class RaccoonTurtleEggGoal extends EntityAIBase {
     }
 
     @Override
-    public boolean shouldExecute() {
+    public boolean canUse() {
         if (!allowed()) return false;
         if (cooldown > 0) {
-            cooldown = Math.max(0, cooldown - 3);
+            cooldown = Math.max(0, cooldown - 2);
             return false;
         }
         cooldown = 800 + mob.getRNG()
@@ -70,29 +77,29 @@ public final class RaccoonTurtleEggGoal extends EntityAIBase {
     }
 
     @Override
-    public void startExecuting() {
+    public void start() {
         reached = elapsed = 0;
     }
 
     @Override
-    public boolean continueExecuting() {
+    public boolean canContinueToUse() {
         return target != null && allowed() && elapsed < 1200 && valid(target.posX, target.posY, target.posZ);
     }
 
     @Override
-    public void updateTask() {
-        elapsed++;
+    public void tick() {
+        elapsed += 2;
         if (target == null) return;
         if (mob.getDistanceSq(target.posX + .5, target.posY + 1, target.posZ + .5) > 1.14 * 1.14) {
-            if (elapsed % 10 == 1 && !mob.getNavigator()
-                .tryMoveToXYZ(target.posX + .5, target.posY + 1, target.posZ + .5, 1)) mob.stopMoving();
+            if (navigation().isDone()) navigation().moveTo(target.posX + .5, target.posY + 1, target.posZ + .5, 1.0D);
             return;
         }
         RaccoonRegistry.TurtleEggProvider provider = RaccoonRegistry
             .turtleEggs(mob.worldObj, target.posX, target.posY, target.posZ);
         if (provider == null) return;
-        mob.stopMoving();
-        mob.motionY = reached % 2 == 0 ? -.3 : .3;
+        navigation().stop();
+        // Modern's RemoveBlockGoal bobs it up and down on the eggs.
+        moveControl().launch(mob.motionX, reached / 2 % 2 == 0 ? -.3 : .3, mob.motionZ);
         if (reached > 0 && mob.worldObj instanceof WorldServer) ((WorldServer) mob.worldObj).func_147487_a(
             "iconcrack_" + Item.getIdFromItem(Items.egg),
             target.posX + .5,
@@ -108,7 +115,8 @@ public final class RaccoonTurtleEggGoal extends EntityAIBase {
             .5F,
             .9F + mob.getRNG()
                 .nextFloat() * .2F);
-        if (reached++ > 60) {
+        reached += 2;
+        if (reached > 60) {
             Block block = mob.worldObj.getBlock(target.posX, target.posY, target.posZ);
             int meta = mob.worldObj.getBlockMetadata(target.posX, target.posY, target.posZ);
             BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(
@@ -131,14 +139,14 @@ public final class RaccoonTurtleEggGoal extends EntityAIBase {
                     .9F + mob.getRNG()
                         .nextFloat() * .2F);
             }
-            resetTask();
+            target = null;
         }
     }
 
     @Override
-    public void resetTask() {
+    public void stop() {
         target = null;
         mob.fallDistance = 1;
-        mob.stopMoving();
+        navigation().stop();
     }
 }
