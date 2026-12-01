@@ -1474,7 +1474,10 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
         void look(Entity e);
     }
 
-    /** A goal running part of the hawk's brain every tick, as its brain ran, while its AI is on. */
+    /**
+     * A goal running part of the hawk's brain every tick, as its brain ran, while its AI is on. Its selector checks
+     * whether it may go on every other tick only, so what it acts on can be gone in between.
+     */
     private abstract static class HawkGoal extends ModernGoal<EntityTarantulaHawk> implements Steer {
 
         HawkGoal(String path, EnumSet<Flag> flags) {
@@ -1599,7 +1602,7 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
 
         @Override
         void act() {
-            mob.fleeTick();
+            if (mob.fear != null) mob.fleeTick();
         }
     }
 

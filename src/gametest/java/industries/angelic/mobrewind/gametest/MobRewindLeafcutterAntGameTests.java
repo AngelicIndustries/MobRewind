@@ -1,5 +1,6 @@
 package industries.angelic.mobrewind.gametest;
 
+import net.minecraft.entity.passive.EntityCow;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
@@ -87,6 +88,30 @@ public final class MobRewindLeafcutterAntGameTests {
             .waitTicks(10)
             .then(() -> ant.attackEntityFrom(DamageSource.causePlayerDamage(player.entity()), 1))
             .waitUntil("it bit the player", player::wasHurt, 200)
+            .succeed();
+    }
+
+    @GameTest(
+        timeout = 200,
+        description = "leafcutter ants fighting cows that die on the ticks between their goal checks stop cleanly")
+    public static void dropsADeadTarget(TestContext t) {
+        watcher(t);
+        EntityLeafcutterAnt[] ants = { t.spawn(EntityLeafcutterAnt::new, -2, 0),
+            t.spawn(EntityLeafcutterAnt::new, -2, 4) };
+        EntityCow[] cows = { t.spawnVanilla(EntityCow::new, 2, 0), t.spawnVanilla(EntityCow::new, 2, 4) };
+        for (EntityLeafcutterAnt ant : ants) runs(t, ant);
+        t.sequence()
+            .then(() -> {
+                ants[0].angerAt(cows[0]);
+                ants[1].angerAt(cows[1]);
+            })
+            .waitTicks(20)
+            // One dies a tick after the other, so one of them dies between its ant's checks.
+            .then(cows[0]::setDead)
+            .waitTicks(1)
+            .then(cows[1]::setDead)
+            .waitTicks(20)
+            .then(() -> t.check(ants[0].getAttackTarget() == null && ants[1].getAttackTarget() == null, "still angry"))
             .succeed();
     }
 

@@ -1113,7 +1113,10 @@ public final class EntityLeafcutterAnt extends EntityAnimal implements IAnimated
         boolean pathDone();
     }
 
-    /** A goal running part of the ant's brain every tick, as its brain ran, while its AI is on. */
+    /**
+     * A goal running part of the ant's brain every tick, as its brain ran, while its AI is on. Its selector checks
+     * whether it may go on every other tick only, so what it acts on can be gone in between.
+     */
     private abstract static class AntGoal extends ModernGoal<EntityLeafcutterAnt> implements Steer {
 
         AntGoal(String path) {
@@ -1204,14 +1207,12 @@ public final class EntityLeafcutterAnt extends EntityAnimal implements IAnimated
 
         @Override
         void act() {
-            mob.meleeTick();
+            if (mob.valid(mob.getAttackTarget())) mob.meleeTick();
         }
     }
 
     /** Alex's Mobs' {@code ReturnToHiveGoal}: a queen, or a worker with a leaf, goes into its hive. */
     private static final class ReturnToHive extends AntGoal {
-
-        private TileEntityLeafcutterAnthill hive;
 
         ReturnToHive(String path) {
             super(path);
@@ -1219,11 +1220,12 @@ public final class EntityLeafcutterAnt extends EntityAnimal implements IAnimated
 
         @Override
         boolean when() {
-            return (hive = mob.homeHive()) != null;
+            return mob.homeHive() != null;
         }
 
         @Override
         void act() {
+            TileEntityLeafcutterAnthill hive = mob.homeHive();
             if (hive != null) mob.returnTick(hive);
         }
     }
