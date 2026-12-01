@@ -5,10 +5,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -25,18 +21,53 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.FlightMotor;
+import industries.angelic.behavioral.entity.SwitchMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.dropbear.DropbearActionEvent;
 import industries.angelic.mobrewind.api.dropbear.DropbearActionEvent.Kind;
 import industries.angelic.mobrewind.common.entity.ai.DropbearGoals;
-import industries.angelic.mobrewind.common.entity.ai.SteppingGroundNavigator;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Ceiling-anchored ambusher: one intent-yaw owner, bounded rise, damage before dependent impulses. */
 public final class EntityDropBear extends EntityMob implements IAnimatedEntity, IModernKnockbackEntity {
+
+    /**
+     * Alex's Mobs' {@code GroundPathNavigatorWide} on the ground; hanging from a ceiling its {@code
+     * DirectPathNavigator}, straight to the spot.
+     */
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER
+        .whenever(EntityDropBear::isUpsideDown, NavProfile.MODERN_WALKER.direct());
+
+    public static final Behavior<EntityDropBear> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityDropBear>targetSelector()
+                    .add(1, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, false, EntityDropBear.class))
+                    .add(2, "prey", p -> new DropbearGoals.Prey(p, NAV))
+                    .build(),
+                ModernGoals.<EntityDropBear>goalSelector()
+                    .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(1, "dropMelee", p -> new DropbearGoals.DropMelee(p, NAV))
+                    .add(2, "wander", p -> new DropbearGoals.UpsideDownWander(p, NAV))
+                    .add(6, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .add(7, "lookAtLiving", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityLivingBase.class, 30.0F))
+                    .build(),
+                ModernGoals.controls(EntityDropBear::isNoAI)))
+        // Alex's Mobs swaps in a FlightMoveController(1.1) while it hangs from a ceiling.
+        .motor(SwitchMotor.flying(EntityDropBear::isUpsideDown, FlightMotor.Profile.thrust(1.1F)))
+        .walk(WalkProfile.NATURAL)
+        .build();
 
     public static final Animation ANIMATION_BITE = Animation.create(9), ANIMATION_SWIPE_L = Animation.create(15),
         ANIMATION_SWIPE_R = Animation.create(15), ANIMATION_JUMPUP = Animation.create(20);
@@ -46,7 +77,6 @@ public final class EntityDropBear extends EntityMob implements IAnimatedEntity, 
     private int animationTick, detachTicks, riseTicks;
     private boolean noAI, rising, acting, naturalCandidate, droppingLoot;
     private EntityLivingBase animationVictim;
-    private final DropbearGoals.Move movement;
 
     public EntityDropBear(World w) {
         super(w);
@@ -55,18 +85,6 @@ public final class EntityDropBear extends EntityMob implements IAnimatedEntity, 
         isImmuneToFire = true;
         experienceValue = 5;
         fallRotation = rand.nextBoolean();
-        movement = new DropbearGoals.Move(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(movement);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new SteppingGroundNavigator(this, w));
-        ((AccessorEntityAITasks) (Object) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) (Object) targetTasks).mobrewind$setTickRate(2);
-        tasks.addTask(0, new EntityAISwimming(this));
-        tasks.addTask(1, new DropbearGoals.Melee(this));
-        tasks.addTask(2, new DropbearGoals.Wander(this));
-        tasks.addTask(6, new EntityAILookIdle(this));
-        tasks.addTask(7, new EntityAIWatchClosest(this, EntityLivingBase.class, 30));
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, false));
-        targetTasks.addTask(2, new DropbearGoals.Target(this));
     }
 
     @Override
@@ -90,11 +108,6 @@ public final class EntityDropBear extends EntityMob implements IAnimatedEntity, 
         return true;
     }
 
-    @Override
-    protected void updateAITasks() {
-        if (!noAI) super.updateAITasks();
-    }
-
     public boolean isNoAI() {
         return noAI;
     }
@@ -102,10 +115,7 @@ public final class EntityDropBear extends EntityMob implements IAnimatedEntity, 
     public void setNoAI(boolean value) {
         noAI = value;
         if (value) {
-            getJumpHelper().doJump();
             setJumping(false);
-            getNavigator().clearPathEntity();
-            if (movement != null) movement.stop();
             setAttackTarget(null);
             setRevengeTarget(null);
             rising = false;
@@ -120,8 +130,6 @@ public final class EntityDropBear extends EntityMob implements IAnimatedEntity, 
     public void setUpsideDown(boolean value) {
         if (value == isUpsideDown()) return;
         dataWatcher.updateObject(20, (byte) (value ? 1 : 0));
-        getNavigator().clearPathEntity();
-        if (movement != null) movement.stop();
         rising = false;
         if (!value) detachTicks = 20;
         trace(value ? "ATTACH" : "DETACH");
@@ -129,6 +137,12 @@ public final class EntityDropBear extends EntityMob implements IAnimatedEntity, 
 
     public boolean isRising() {
         return rising;
+    }
+
+    /** Over its prey, it lets go of the ceiling and drops. */
+    public void letGo() {
+        setUpsideDown(false);
+        motionY = Math.min(motionY, -.08);
     }
 
     /** Sturdy downward face and a complete loaded, collision-free adult volume beneath it. */
@@ -163,10 +177,6 @@ public final class EntityDropBear extends EntityMob implements IAnimatedEntity, 
 
     @Override
     public void onLivingUpdate() {
-        if (!worldObj.isRemote && noAI) {
-            getNavigator().clearPathEntity();
-            movement.stop();
-        }
         super.onLivingUpdate();
         AnimationHandler.INSTANCE.updateAnimations(this);
         prevUpsideDownProgress = upsideDownProgress;

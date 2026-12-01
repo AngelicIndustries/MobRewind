@@ -16,6 +16,7 @@ import industries.angelic.mobrewind.common.entity.EntityCockroach;
 import industries.angelic.mobrewind.common.entity.EntityColossoteus;
 import industries.angelic.mobrewind.common.entity.EntityCrimsonMosquito;
 import industries.angelic.mobrewind.common.entity.EntityCrow;
+import industries.angelic.mobrewind.common.entity.EntityDropBear;
 import industries.angelic.mobrewind.common.entity.EntityEmu;
 import industries.angelic.mobrewind.common.entity.EntityEndergrade;
 import industries.angelic.mobrewind.common.entity.EntityEnderiophage;
@@ -135,6 +136,11 @@ public final class MobRewindSoakGameTests {
     @GameTest(timeout = 700, description = SOAK)
     public static void tasmanianDevil(TestContext t) {
         soak(t, EntityTasmanianDevil::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void dropBear(TestContext t) {
+        soak(t, EntityDropBear::new, Place.LAND);
     }
 
     @GameTest(timeout = 700, description = SOAK)

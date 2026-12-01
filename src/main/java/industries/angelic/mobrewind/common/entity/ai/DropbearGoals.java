@@ -1,255 +1,128 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity.ai;
 
+import java.util.EnumSet;
+
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAITarget;
-import net.minecraft.entity.ai.EntityMoveHelper;
-import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.EntityAINearestTarget3D;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.goal.RandomStrollGoal;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.api.dropbear.DropbearRegistry;
 import industries.angelic.mobrewind.common.entity.EntityDropBear;
 
+/** The drop bear's own goals on Behavioral. */
 public final class DropbearGoals {
 
-    public static final class Move extends EntityMoveHelper {
+    /**
+     * Alex's Mobs' {@code AIDropMelee}: hanging from a ceiling it creeps along it until it is over its prey, then
+     * lets go; on the ground it runs at it; within 3 blocks it attacks. Not in the original: it watches its prey, and
+     * lets go only once it can see it.
+     */
+    public static final class DropMelee extends ModernGoal<EntityDropBear> {
 
-        private final EntityDropBear p;
-        private double x, y, z, speed;
-        private boolean moving;
-
-        public Move(EntityDropBear p) {
-            super(p);
-            this.p = p;
+        public DropMelee(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public void setMoveTo(double x, double y, double z, double speed) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
-            this.speed = speed;
-            moving = true;
+        public boolean canUse() {
+            EntityLivingBase target = mob.getAttackTarget();
+            return target != null && target.isEntityAlive();
         }
 
         @Override
-        public boolean isUpdating() {
-            return moving;
-        }
-
-        public void stop() {
-            moving = false;
-            p.setMoveForward(0);
-            p.moveStrafing = 0;
-        }
-
-        @Override
-        public void onUpdateMoveHelper() {
-            p.setMoveForward(0);
-            p.moveStrafing = 0;
-            if (!moving || p.isNoAI()) return;
-            moving = false;
-            double dx = x - p.posX, dz = z - p.posZ, dy = y - p.posY, dist = Math.hypot(dx, dz);
-            if (dist < .1) return;
-            float desired = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
-            p.rotationYaw += MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(desired - p.rotationYaw), -15, 15);
-            float error = Math.abs(MathHelper.wrapAngleTo180_float(desired - p.rotationYaw));
-            double alignment = Math.max(0, Math.cos(Math.toRadians(error)));
-            if (p.isUpsideDown()) {
-                double accel = speed * 1.1 * .05 * Math.min(1, dist / .7) * alignment;
-                p.motionX += dx / dist * accel;
-                p.motionZ += dz / dist * accel;
-            } else if (!p.isRising()) {
-                p.setAIMoveSpeed(
-                    (float) (speed * p.getEntityAttribute(SharedMonsterAttributes.movementSpeed)
-                        .getAttributeValue() * alignment));
-                if (dy > p.stepHeight && dist < Math.max(1, p.width) && error < 45) p.getJumpHelper()
-                    .setJumping();
-            }
-        }
-    }
-
-    private abstract static class Goal extends EntityAIBase {
-
-        final EntityDropBear p;
-        private int last = -1;
-
-        Goal(EntityDropBear p) {
-            this.p = p;
-            setMutexBits(3);
-        }
-
-        @Override
-        public final void updateTask() {
-            if (last != p.ticksExisted && (p.ticksExisted & 1) == 0) {
-                last = p.ticksExisted;
-                tick();
-            }
-        }
-
-        abstract void tick();
-
-        @Override
-        public void resetTask() {
-            p.getNavigator()
-                .clearPathEntity();
-            ((Move) p.getMoveHelper()).stop();
-        }
-    }
-
-    public static final class Melee extends Goal {
-
-        public Melee(EntityDropBear p) {
-            super(p);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            return !p.isNoAI() && p.getAttackTarget() != null
-                && p.getAttackTarget()
-                    .isEntityAlive();
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return shouldExecute();
-        }
-
-        @Override
-        void tick() {
-            EntityLivingBase target = p.getAttackTarget();
+        public void tick() {
+            EntityLivingBase target = mob.getAttackTarget();
             if (target == null) return;
-            p.getLookHelper()
-                .setLookPositionWithEntity(target, 30, 30);
-            if (p.isUpsideDown()) {
-                double dx = target.posX - p.posX, dz = target.posZ - p.posZ;
-                if (dx * dx + dz * dz < 2.5 && p.canEntityBeSeen(target)) {
-                    p.setUpsideDown(false);
-                    p.motionY = Math.min(p.motionY, -.08);
-                } else p.getMoveHelper()
-                    .setMoveTo(target.posX, p.posY, target.posZ, 1.1);
-            } else if (p.onGround) p.getNavigator()
-                .tryMoveToEntityLiving(target, 1.2);
-            if (p.getDistanceSqToEntity(target) < 9 && p.canEntityBeSeen(target)) p.attackEntityAsMob(target);
+            lookControl().setLookAt(target, 30, 30);
+            if (mob.isUpsideDown()) {
+                double dx = target.posX - mob.posX, dz = target.posZ - mob.posZ;
+                if (dx * dx + dz * dz < 2.5D && mob.canEntityBeSeen(target)) mob.letGo();
+                else moveControl().setWantedPosition(target.posX, mob.posY, target.posZ, 1.1D);
+            } else if (mob.onGround) navigation().moveTo(target, 1.2D);
+            if (mob.getDistanceToEntity(target) < 3 && mob.canEntityBeSeen(target)) mob.attackEntityAsMob(target);
+        }
+
+        @Override
+        public void stop() {
+            navigation().stop();
+            moveControl().stop();
         }
     }
 
-    public static final class Wander extends Goal {
+    /**
+     * Alex's Mobs' {@code AIUpsideDownWander}: a {@code RandomStrollGoal} once in 50 ticks; hanging from a ceiling it
+     * creeps at seven tenths speed to a spot under the ceiling within 8 blocks, until it is within 2.
+     */
+    public static final class UpsideDownWander extends RandomStrollGoal<EntityDropBear> {
 
         private double x, y, z;
-        private int expires;
         private boolean ceiling;
 
-        public Wander(EntityDropBear p) {
-            super(p);
+        public UpsideDownWander(String path, NavProfile nav) {
+            super(path, nav, 1.0D, 50);
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (p.isNoAI() || p.isRising()
-                || p.getAttackTarget() != null
-                || p.getRNG()
-                    .nextInt(25) != 0)
-                return false;
-            ceiling = p.isUpsideDown();
-            if (ceiling) {
-                for (int i = 0; i < 15; i++) {
-                    x = MathHelper.floor_double(p.posX) + p.getRNG()
-                        .nextInt(16) - 8 + .5;
-                    z = MathHelper.floor_double(p.posZ) + p.getRNG()
-                        .nextInt(16) - 8 + .5;
-                    int roof = p.ceiling(x, z, MathHelper.floor_double(p.posY) - 2, 128);
-                    if (roof >= 0) {
-                        y = roof - p.height;
-                        return true;
-                    }
+        protected Vec3 getPosition() {
+            ceiling = mob.isUpsideDown();
+            if (!ceiling) return super.getPosition();
+            for (int i = 0; i < 15; i++) {
+                double tx = MathHelper.floor_double(mob.posX) + random().nextInt(16) - 8 + 0.5D;
+                double tz = MathHelper.floor_double(mob.posZ) + random().nextInt(16) - 8 + 0.5D;
+                int roof = mob.ceiling(tx, tz, MathHelper.floor_double(mob.posY) - 2, 128);
+                if (roof >= 0) {
+                    x = tx;
+                    y = roof - mob.height;
+                    z = tz;
+                    return Vec3.createVectorHelper(x, y, z);
                 }
-                return false;
             }
-            Vec3 point = RandomPositionGenerator.findRandomTarget(p, 10, 7);
-            if (point == null) return false;
-            x = point.xCoord;
-            y = point.yCoord;
-            z = point.zCoord;
-            return true;
+            return null;
         }
 
         @Override
-        public void startExecuting() {
-            expires = p.ticksExisted + 200;
-            if (!ceiling) p.getNavigator()
-                .tryMoveToXYZ(x, y, z, 1);
+        public void start() {
+            if (ceiling) moveControl().setWantedPosition(x, y, z, speedModifier * 0.7D);
+            else super.start();
         }
 
         @Override
-        public boolean continueExecuting() {
-            double dx = x - p.posX, dz = z - p.posZ;
-            return !p.isNoAI() && p.getAttackTarget() == null
-                && ceiling == p.isUpsideDown()
-                && p.ticksExisted < expires
-                && (ceiling ? dx * dx + dz * dz > 4
-                    : !p.getNavigator()
-                        .noPath());
+        public boolean canContinueToUse() {
+            if (ceiling != mob.isUpsideDown()) return false;
+            if (!ceiling) return super.canContinueToUse();
+            double dx = mob.posX - x, dz = mob.posZ - z;
+            return dx * dx + dz * dz > 4;
         }
 
         @Override
-        void tick() {
-            if (ceiling) p.getMoveHelper()
-                .setMoveTo(x, y, z, .7);
+        public void stop() {
+            super.stop();
+            moveControl().stop();
         }
     }
 
-    public static final class Target extends EntityAITarget {
+    /**
+     * Alex's Mobs' 3D target goals for players and villagers, for whatever the dropbear registry calls prey, in a box
+     * from the bottom of the world to the top: from its ceiling it sees prey far below.
+     */
+    public static final class Prey extends EntityAINearestTarget3D<EntityDropBear, EntityLivingBase> {
 
-        private final EntityDropBear p;
-        private EntityLivingBase candidate;
-
-        public Target(EntityDropBear p) {
-            super(p, true, false);
-            this.p = p;
-            setMutexBits(1);
+        public Prey(String path, NavProfile nav) {
+            super(path, nav, EntityLivingBase.class, 10, true, false, DropbearRegistry::prey);
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (p.isNoAI() || p.getRNG()
-                .nextInt(5) != 0) return false;
-            double range = p.getEntityAttribute(SharedMonsterAttributes.followRange)
-                .getAttributeValue(), nearest = range * range;
-            AxisAlignedBB box = p.boundingBox.expand(range, 0, range);
-            box.minY = 0;
-            box.maxY = p.worldObj.getActualHeight();
-            candidate = null;
-            for (Object o : p.worldObj.getEntitiesWithinAABB(EntityLivingBase.class, box)) {
-                EntityLivingBase v = (EntityLivingBase) o;
-                double dist = p.getDistanceSqToEntity(v);
-                if (DropbearRegistry.prey(v) && dist < nearest && isSuitableTarget(v, false)) {
-                    candidate = v;
-                    nearest = dist;
-                }
-            }
-            return candidate != null;
-        }
-
-        @Override
-        public void startExecuting() {
-            p.setAttackTarget(candidate);
-            super.startExecuting();
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return !p.isNoAI() && super.continueExecuting();
-        }
-
-        @Override
-        public void resetTask() {
-            candidate = null;
-            super.resetTask();
+        protected AxisAlignedBB getTargetSearchArea(double range) {
+            AxisAlignedBB box = mob.boundingBox.expand(range, range, range);
+            return AxisAlignedBB.getBoundingBox(box.minX, 0, box.minZ, box.maxX, 256, box.maxZ);
         }
     }
 
