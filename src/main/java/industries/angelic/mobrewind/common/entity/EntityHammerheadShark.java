@@ -4,10 +4,12 @@ package industries.angelic.mobrewind.common.entity;
 import java.util.EnumSet;
 
 import net.minecraft.block.material.Material;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.passive.EntitySquid;
 import net.minecraft.entity.passive.EntityWaterMob;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
@@ -28,6 +30,7 @@ import industries.angelic.behavioral.entity.AquaticMotor;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.api.boat.BoatRegistry;
 import industries.angelic.mobrewind.api.hammerhead.HammerheadRegistry;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -86,7 +89,7 @@ public final class EntityHammerheadShark extends EntityWaterMob {
                     .add(1, "circlePrey", CirclePreyGoal::new)
                     .add(4, "swim", p -> new RandomSwimmingGoal<>(p, NAV, 0.6D, 7))
                     .add(4, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
-                    .add(8, "followBoat", p -> new FollowBoatGoal<>(p, NAV))
+                    .add(8, "followBoat", FollowBoat::new)
                     .add(
                         9,
                         "avoidGuardians",
@@ -267,6 +270,38 @@ public final class EntityHammerheadShark extends EntityWaterMob {
     }
 
     /**
+     * Modern's {@code FollowBoatGoal} for any boat the boat registry knows, only in the water with no prey, as Mob
+     * Rewind's was: Alex's Mobs' follows a rower even while it circles prey, two goals steering at once.
+     */
+    private static final class FollowBoat extends FollowBoatGoal<EntityHammerheadShark> {
+
+        FollowBoat(String path) {
+            super(path, NAV);
+        }
+
+        @Override
+        public boolean canUse() {
+            return mob.isInWater() && mob.getAttackTarget() == null && super.canUse();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return mob.isInWater() && mob.getAttackTarget() == null && super.canContinueToUse();
+        }
+
+        @Override
+        protected EntityPlayer rowerNearby() {
+            return BoatRegistry
+                .getPlayerDriver(BoatRegistry.findMovingBoat(mob.worldObj, mob.boundingBox.expand(5, 5, 5)));
+        }
+
+        @Override
+        protected Entity boatOf(EntityPlayer player) {
+            return BoatRegistry.getPassengerBoat(player);
+        }
+    }
+
+    /**
      * Alex's Mobs' {@code CirclePreyGoal}: with prey within 25 blocks it circles it 5 to 10 blocks out for 360 to 439
      * of its ticks, then charges and bites, sometimes losing a tooth; from further it closes in.
      */
@@ -282,8 +317,9 @@ public final class EntityHammerheadShark extends EntityWaterMob {
 
         @Override
         public boolean canUse() {
-            return mob.getAttackTarget() != null && mob.getAttackTarget()
-                .isEntityAlive();
+            return mob.isInWater() && mob.getAttackTarget() != null
+                && mob.getAttackTarget()
+                    .isEntityAlive();
         }
 
         @Override
