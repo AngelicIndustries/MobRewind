@@ -78,7 +78,8 @@ public class EntityShoebill extends EntityAnimal implements IAnimatedEntity, Tar
                         "hurtBy",
                         p -> ModernGoals.onlyWhen(
                             mob -> mob.revengeCooldown == 0,
-                            new TargetGoals.HurtBy<>(p, NAV, false, EntityPlayer.class)))
+                            // setAlertOthers(): shoebills nearby join in.
+                            new TargetGoals.HurtBy<>(p, NAV, true, EntityPlayer.class)))
                     // Baby snapping turtles, crocodiles, caimans and the like, which Alex's Mobs lists one by one.
                     .add(
                         4,

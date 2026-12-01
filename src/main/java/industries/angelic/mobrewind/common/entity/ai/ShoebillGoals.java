@@ -144,7 +144,8 @@ public final class ShoebillGoals {
 
     /**
      * Alex's Mobs' {@code ShoebillAIFlightFlee}: hurt on the ground, it takes off and flies to spots 9 to 33 blocks
-     * off, 4 to 13 up once over 8, and when its alarm is over flies down to land, for at least 15 of its ticks.
+     * off, 4 to 13 up once over 8, and when its alarm is over flies down to land, for at least 15 of its ticks. Loaded
+     * in flight, it lands.
      */
     public static final class FlightFlee extends ModernGoal<EntityShoebill> {
 
@@ -158,7 +159,8 @@ public final class ShoebillGoals {
 
         @Override
         public boolean canUse() {
-            return mob.revengeCooldown > 0 && mob.onGround;
+            // Saved in flight and loaded again, it is still flying with no flight running: it lands.
+            return mob.revengeCooldown > 0 && mob.onGround || mob.isFlying();
         }
 
         @Override
@@ -176,6 +178,8 @@ public final class ShoebillGoals {
             target = null;
             executionTime = 0;
             mob.setFlying(false);
+            navigation().stop();
+            moveControl().stop();
         }
 
         @Override

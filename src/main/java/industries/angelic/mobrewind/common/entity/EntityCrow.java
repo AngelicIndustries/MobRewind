@@ -65,7 +65,8 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
                     "hurtBy",
                     p -> ModernGoals.onlyWhen(
                         mob -> !(mob.getAITarget() instanceof EntityPlayer) && mob.validVictim(mob.getAITarget()),
-                        new TargetGoals.HurtBy<>(p, NAV, false)))
+                        // setAlertOthers(): crows nearby join in.
+                        new TargetGoals.HurtBy<>(p, NAV, true)))
                 .build(),
             ModernGoals.<EntityCrow>goalSelector()
                 .add(0, "float", p -> new FloatGoal<>(p, NAV))
