@@ -234,6 +234,7 @@ public final class ModEntities {
         Replacements.own(MobRewind.MODID + ".rattlesnake", EntityRattlesnake.class, EntityRattlesnake.BEHAVIOR);
         EntityRegistry
             .registerModEntity(EntityGrizzlyBear.class, "grizzly_bear", GRIZZLY_BEAR_ID, MobRewind.MODID, 160, 3, true);
+        Replacements.own(MobRewind.MODID + ".grizzly_bear", EntityGrizzlyBear.class, EntityGrizzlyBear.BEHAVIOR);
         EntityRegistry
             .registerModEntity(EntityRoadrunner.class, "roadrunner", ROADRUNNER_ID, MobRewind.MODID, 160, 3, true);
         Replacements.own(MobRewind.MODID + ".roadrunner", EntityRoadrunner.class, EntityRoadrunner.BEHAVIOR);

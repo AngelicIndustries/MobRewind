@@ -6,29 +6,16 @@
 package industries.angelic.mobrewind.common.entity;
 
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-import net.minecraft.command.IEntitySelector;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAttackOnCollide;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIFollowOwner;
-import net.minecraft.entity.ai.EntityAIFollowParent;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
-import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
-import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
-import net.minecraft.entity.ai.EntityAIPanic;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityTameable;
@@ -38,7 +25,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemSpade;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
@@ -52,18 +38,95 @@ import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import industries.angelic.behavioral.compat.alexsmobs.Follower;
+import industries.angelic.behavioral.compat.alexsmobs.goal.TameableAIFollowOwner;
+import industries.angelic.behavioral.compat.alexsmobs.goal.TameableAITempt;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.FollowParentGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MeleeAttackGoal;
+import industries.angelic.behavioral.compat.modern.goal.PanicGoal;
+import industries.angelic.behavioral.compat.modern.goal.RandomStrollGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.grizzly.GrizzlyBearFoodRegistry;
 import industries.angelic.mobrewind.api.grizzly.GrizzlyBearHiveRegistry;
 import industries.angelic.mobrewind.api.grizzly.GrizzlyBearHiveRegistry.Position;
 import industries.angelic.mobrewind.api.grizzly.GrizzlyBearHiveRegistry.Target;
 import industries.angelic.mobrewind.api.grizzly.GrizzlyBearPreyRegistry;
-import industries.angelic.mobrewind.common.entity.ai.ModernRandomStrollGoal;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
 public class EntityGrizzlyBear extends EntityTameable
-    implements IAnimatedEntity, IModernBabyGrowthAnimal, IModernKnockbackEntity {
+    implements IAnimatedEntity, IModernBabyGrowthAnimal, IModernKnockbackEntity, Follower {
+
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    public static final Behavior<EntityGrizzlyBear> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityGrizzlyBear>targetSelector()
+                    .add(1, "ownerHurtBy", p -> new TargetGoals.OwnerHurtBy<>(p, NAV))
+                    .add(2, "ownerHurt", p -> new TargetGoals.OwnerHurt<>(p, NAV))
+                    .add(3, "hurtBy", Retaliate::new)
+                    .add(5, "players", AttackPlayer::new)
+                    .add(
+                        7,
+                        "prey",
+                        p -> ModernGoals.onlyWhen(
+                            mob -> !mob.isTamed(),
+                            new TargetGoals.NearestAttackable<>(
+                                p,
+                                NAV,
+                                EntityLivingBase.class,
+                                10,
+                                true,
+                                EntityGrizzlyBear::isPrey)))
+                    .build(),
+                ModernGoals.<EntityGrizzlyBear>goalSelector()
+                    .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(1, "sit", Sit::new)
+                    .add(2, "followOwner", p -> new TameableAIFollowOwner<>(p, NAV, 1.2D, 5.0F, 2.0F, false))
+                    .add(4, "melee", Melee::new)
+                    .add(
+                        4,
+                        "panic",
+                        p -> ModernGoals
+                            .onlyWhen(mob -> mob.isChild() || mob.isBurning(), new PanicGoal<>(p, NAV, 2.0D)))
+                    .add(5, "tempt", p -> new TameableAITempt<>(p, NAV, 1.1D, GrizzlyBearFoodRegistry::isFood, false))
+                    .add(5, "seekFood", SeekFood::new)
+                    .add(5, "followParent", p -> new FollowParentGoal<>(p, NAV, 1.25D))
+                    .add(5, "raidHive", RaidHive::new)
+                    .add(6, "breed", p -> new BreedGoal<>(p, NAV, 1.0D))
+                    .add(7, "stroll", p -> new RandomStrollGoal<>(p, NAV, 0.75D))
+                    .add(8, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                    .add(8, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                ModernGoals.controls(mob -> mob.riddenByEntity instanceof EntityPlayer && mob.isTamed())))
+        .walk(WalkProfile.NATURAL)
+        .build();
+
+    /** One of the kinds the grizzly bear prey registry lists. */
+    private static boolean isPrey(EntityLivingBase e) {
+        for (Class<? extends EntityLivingBase> kind : GrizzlyBearPreyRegistry.getPreyClasses())
+            if (kind.isInstance(e)) return true;
+        return false;
+    }
+
+    /** It follows its owner when told to. */
+    @Override
+    public boolean shouldFollow() {
+        return getCommand() == 1;
+    }
 
     public static final Animation ANIMATION_MAUL = Animation.create(20);
     public static final Animation ANIMATION_SNIFF = Animation.create(12);
@@ -118,7 +181,6 @@ public class EntityGrizzlyBear extends EntityTameable
         stepHeight = 1;
         experienceValue = 12;
         setEquipmentDropChance(0, 2);
-        configureTasks();
     }
 
     @Override
@@ -137,39 +199,6 @@ public class EntityGrizzlyBear extends EntityTameable
         getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(0.6D);
         getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(0.25D);
         getEntityAttribute(SharedMonsterAttributes.followRange).setBaseValue(16);
-    }
-
-    private void configureTasks() {
-        tasks.addTask(0, new EntityAISwimming(this));
-        tasks.addTask(1, new SitGoal());
-        tasks.addTask(2, new FollowOwnerGoal());
-        tasks.addTask(4, new MeleeGoal());
-        tasks.addTask(4, new PanicGoal());
-        tasks.addTask(5, new TemptGoal());
-        tasks.addTask(5, new EntityAIFollowParent(this, 1.25D));
-        tasks.addTask(5, new RaidHiveGoal());
-        tasks.addTask(6, new EntityAIMate(this, 1));
-        tasks.addTask(7, new ModernRandomStrollGoal(this, 0.75D, 120, 10, 7));
-        tasks.addTask(8, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-        tasks.addTask(8, new EntityAILookIdle(this));
-
-        targetTasks.addTask(1, new EntityAIOwnerHurtByTarget(this));
-        targetTasks.addTask(2, new EntityAIOwnerHurtTarget(this));
-        targetTasks.addTask(3, new RetaliateGoal());
-        targetTasks.addTask(4, new SeekFoodGoal());
-        targetTasks.addTask(5, new AttackPlayerGoal());
-        int preyPriority = 7;
-        for (Class<? extends EntityLivingBase> preyClass : GrizzlyBearPreyRegistry.getPreyClasses()) {
-            targetTasks.addTask(
-                preyPriority++,
-                new EntityAINearestAttackableTarget(this, preyClass, 10, true, false, new IEntitySelector() {
-
-                    @Override
-                    public boolean isEntityApplicable(Entity entity) {
-                        return !isTamed();
-                    }
-                }));
-        }
     }
 
     @Override
@@ -201,7 +230,6 @@ public class EntityGrizzlyBear extends EntityTameable
         if (riddenByEntity != null) {
             // Rider input owns movement and combat selection while mounted. Do not let a stale AI path or target
             // compete with it between movement ticks.
-            getNavigator().clearPathEntity();
             setAttackTarget(null);
         }
 
@@ -286,7 +314,6 @@ public class EntityGrizzlyBear extends EntityTameable
             setSitting(true);
         }
         if (getCommand() != 2 && isSitting() && getAttackTarget() != null && !isEating()) setSitting(false);
-        if (isSitting()) getNavigator().clearPathEntity();
     }
 
     private void updateCombat() {
@@ -521,7 +548,6 @@ public class EntityGrizzlyBear extends EntityTameable
     public void moveEntityWithHeading(float strafe, float forward) {
         if (riddenByEntity instanceof EntityLivingBase && isTamed()) {
             EntityLivingBase rider = (EntityLivingBase) riddenByEntity;
-            getNavigator().clearPathEntity();
             prevRotationYaw = rotationYaw = rider.rotationYaw;
             rotationPitch = rider.rotationPitch * 0.25F;
             setRotation(rotationYaw, rotationPitch);
@@ -1019,294 +1045,201 @@ public class EntityGrizzlyBear extends EntityTameable
         return MIN_FUR_INTERVAL + rand.nextInt(FUR_INTERVAL_RANGE);
     }
 
-    private final class SitGoal extends EntityAIBase {
+    private static final class BearGroupData implements IEntityLivingData {
 
-        SitGoal() {
-            setMutexBits(5);
+        private int spawned;
+    }
+
+    /** It sits when told to, or to eat; not while ridden or off the ground. */
+    private static final class Sit extends ModernGoal<EntityGrizzlyBear> {
+
+        Sit(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
         }
 
         @Override
-        public boolean shouldExecute() {
-            return (getCommand() == 2 || isEating() || isSitting()) && riddenByEntity == null && onGround;
+        public boolean canUse() {
+            return (mob.getCommand() == 2 || mob.isEating() || mob.isSitting()) && mob.riddenByEntity == null
+                && mob.onGround;
         }
 
         @Override
-        public boolean continueExecuting() {
-            return shouldExecute();
-        }
-
-        @Override
-        public void startExecuting() {
-            getNavigator().clearPathEntity();
-            setSitting(true);
+        public void start() {
+            navigation().stop();
+            mob.setSitting(true);
         }
     }
 
-    private final class FollowOwnerGoal extends EntityAIFollowOwner {
+    /** Alex's Mobs' {@code MeleeAttackGoal}, standing down from a rear-up when it stops. */
+    private static final class Melee extends MeleeAttackGoal<EntityGrizzlyBear> {
 
-        FollowOwnerGoal() {
-            super(EntityGrizzlyBear.this, 1.2D, 5, 2);
+        Melee(String path) {
+            super(path, NAV, 1.25D, true);
         }
 
         @Override
-        public boolean shouldExecute() {
-            return getCommand() == 1 && super.shouldExecute();
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return getCommand() == 1 && super.continueExecuting();
+        public void stop() {
+            mob.setStanding(false);
+            super.stop();
         }
     }
 
-    private final class MeleeGoal extends EntityAIAttackOnCollide {
+    /** Alex's Mobs' {@code HurtByTargetGoal}, calling others; a cub only calls them. */
+    private static final class Retaliate extends TargetGoals.HurtBy<EntityGrizzlyBear> {
 
-        MeleeGoal() {
-            super(EntityGrizzlyBear.this, 1.25D, true);
+        Retaliate(String path) {
+            super(path, NAV, true);
         }
 
         @Override
-        public void resetTask() {
-            setStanding(false);
-            super.resetTask();
+        public void start() {
+            super.start();
+            if (mob.isChild()) mob.setAttackTarget(null);
         }
     }
 
-    private final class PanicGoal extends EntityAIPanic {
+    /** Alex's Mobs' {@code AttackPlayerGoal}: wild adults that haven't been given honey go for players within 5. */
+    private static final class AttackPlayer extends TargetGoals.NearestAttackable<EntityGrizzlyBear, EntityPlayer> {
 
-        PanicGoal() {
-            super(EntityGrizzlyBear.this, 2);
+        AttackPlayer(String path) {
+            super(path, NAV, EntityPlayer.class, 3, true, e -> true);
         }
 
         @Override
-        public boolean shouldExecute() {
-            return (isChild() || isBurning()) && super.shouldExecute();
-        }
-    }
-
-    private final class RetaliateGoal extends EntityAIHurtByTarget {
-
-        RetaliateGoal() {
-            super(EntityGrizzlyBear.this, true);
+        public boolean canUse() {
+            return !mob.isTamed() && !mob.isChild() && !mob.isHoneyed() && super.canUse();
         }
 
         @Override
-        public void startExecuting() {
-            super.startExecuting();
-            if (isChild()) setAttackTarget(null);
-        }
-    }
-
-    private final class AttackPlayerGoal extends EntityAINearestAttackableTarget {
-
-        AttackPlayerGoal() {
-            super(EntityGrizzlyBear.this, EntityPlayer.class, 3, true);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            return !isTamed() && !isChild() && !isHoneyed() && super.shouldExecute();
-        }
-
-        @Override
-        protected double getTargetDistance() {
+        protected double getFollowDistance() {
             return 5;
         }
     }
 
-    private final class TemptGoal extends EntityAIBase {
-
-        private EntityPlayer player;
-
-        TemptGoal() {
-            setMutexBits(3);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            player = worldObj.getClosestPlayerToEntity(EntityGrizzlyBear.this, 10);
-            return player != null && GrizzlyBearFoodRegistry.isFood(player.getHeldItem());
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            return player != null && player.isEntityAlive()
-                && getDistanceSqToEntity(player) <= 100
-                && GrizzlyBearFoodRegistry.isFood(player.getHeldItem());
-        }
-
-        @Override
-        public void resetTask() {
-            player = null;
-            getNavigator().clearPathEntity();
-        }
-
-        @Override
-        public void updateTask() {
-            getLookHelper().setLookPositionWithEntity(player, 30, getVerticalFaceSpeed());
-            if (getDistanceSqToEntity(player) < 6.25D) {
-                getNavigator().clearPathEntity();
-            } else {
-                getNavigator().tryMoveToEntityLiving(player, 1.1D);
-            }
-        }
-    }
-
-    private final class SeekFoodGoal extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code CreatureAITargetItems} for its food: empty-pawed, it goes to food lying within 16 blocks
+     * and takes it.
+     */
+    private static final class SeekFood extends ModernGoal<EntityGrizzlyBear> {
 
         private EntityItem target;
 
-        SeekFoodGoal() {
-            setMutexBits(3);
+        SeekFood(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
         @SuppressWarnings("unchecked")
-        public boolean shouldExecute() {
-            if (getHeldItem() != null || isSitting() || rand.nextInt(10) != 0) return false;
-            AxisAlignedBB search = boundingBox.expand(16, 4, 16);
-            List<EntityItem> items = worldObj.getEntitiesWithinAABB(EntityItem.class, search);
+        public boolean canUse() {
+            if (mob.getHeldItem() != null || mob.isSitting() || random().nextInt(10) != 0) return false;
+            List<EntityItem> items = mob.worldObj
+                .getEntitiesWithinAABB(EntityItem.class, mob.boundingBox.expand(16, 4, 16));
             target = items.stream()
                 .filter(Entity::isEntityAlive)
                 .filter(item -> GrizzlyBearFoodRegistry.isFood(item.getEntityItem()))
-                .min(Comparator.comparingDouble(EntityGrizzlyBear.this::getDistanceSqToEntity))
+                .min(Comparator.comparingDouble(mob::getDistanceSqToEntity))
                 .orElse(null);
             return target != null;
         }
 
         @Override
-        public boolean continueExecuting() {
+        public boolean canContinueToUse() {
             return target != null && target.isEntityAlive()
-                && getHeldItem() == null
+                && mob.getHeldItem() == null
                 && GrizzlyBearFoodRegistry.isFood(target.getEntityItem())
-                && (getDistanceSqToEntity(target) < 2.25D || !getNavigator().noPath());
+                && (mob.getDistanceSqToEntity(target) < 2.25D || !navigation().isDone());
         }
 
         @Override
-        public void resetTask() {
+        public void start() {
+            navigation().moveTo(target, 1.1D);
+        }
+
+        @Override
+        public void stop() {
             target = null;
-            getNavigator().clearPathEntity();
+            navigation().stop();
         }
 
         @Override
-        public void updateTask() {
-            getLookHelper().setLookPositionWithEntity(target, 30, getVerticalFaceSpeed());
-            getNavigator().tryMoveToEntityLiving(target, 1.1D);
-            if (getDistanceSqToEntity(target) < 2.25D) takeFood(target);
+        public void tick() {
+            lookControl().setLookAt(target, 30, 30);
+            navigation().moveTo(target, 1.1D);
+            if (mob.getDistanceSqToEntity(target) < 2.25D) mob.takeFood(target);
         }
     }
 
-    private final class RaidHiveGoal extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code GrizzlyBearAIBeehive}: an adult with empty paws, where mobs may grief, goes now and then to a
+     * hive the hive registry knows within 32 blocks, mauls or swipes at it for a second and raids it; it gives up
+     * after 30 seconds on the way.
+     */
+    private static final class RaidHive extends ModernGoal<EntityGrizzlyBear> {
 
         private Target target;
-        private int raidTime;
-        private int travelTime;
+        private int raidTime, travelTime;
 
-        RaidHiveGoal() {
-            setMutexBits(3);
+        RaidHive(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (isChild() || isSitting()
-                || getHeldItem() != null
+        public boolean canUse() {
+            if (mob.isChild() || mob.isSitting()
+                || mob.getHeldItem() != null
                 || !GrizzlyBearHiveRegistry.hasAdapters()
-                || !worldObj.getGameRules()
+                || !mob.worldObj.getGameRules()
                     .getGameRuleBooleanValue("mobGriefing")
-                || rand.nextInt(20) != 0) {
-                return false;
-            }
-            target = GrizzlyBearHiveRegistry.findTarget(EntityGrizzlyBear.this, 32, 8);
+                || random().nextInt(20) != 0) return false;
+            target = GrizzlyBearHiveRegistry.findTarget(mob, 32, 8);
             return target != null;
         }
 
         @Override
-        public void startExecuting() {
-            Position position = target.getPosition();
-            MobRewind.debug(
-                "hive_raid bear={} event=start target=({}, {}, {})",
-                getEntityId(),
-                position.x,
-                position.y,
-                position.z);
+        public boolean canContinueToUse() {
+            return mob.worldObj.getGameRules()
+                .getGameRuleBooleanValue("mobGriefing") && target != null && target.isValid(mob) && travelTime < 600;
         }
 
         @Override
-        public boolean continueExecuting() {
-            boolean griefing = worldObj.getGameRules()
-                .getGameRuleBooleanValue("mobGriefing");
-            boolean valid = target != null && target.isValid(EntityGrizzlyBear.this);
-            boolean continuing = griefing && valid && travelTime < 600;
-            if (!continuing) {
-                MobRewind.debug(
-                    "hive_raid bear={} event=continue_rejected griefing={} valid={} raidTime={} travelTime={}",
-                    getEntityId(),
-                    griefing,
-                    valid,
-                    raidTime,
-                    travelTime);
-            }
-            return continuing;
-        }
-
-        @Override
-        public void resetTask() {
-            MobRewind
-                .debug("hive_raid bear={} event=reset raidTime={} travelTime={}", getEntityId(), raidTime, travelTime);
+        public void stop() {
             target = null;
-            raidTime = 0;
-            travelTime = 0;
-            getNavigator().clearPathEntity();
+            raidTime = travelTime = 0;
+            navigation().stop();
         }
 
         @Override
-        public void updateTask() {
-            ++travelTime;
+        public void tick() {
+            travelTime += 2;
             Position position = target.getPosition();
-            getLookHelper().setLookPosition(position.x + 0.5D, position.y + 0.5D, position.z + 0.5D, 30, 30);
-            double horizontalGap = getHorizontalGapSq(position);
-            if (horizontalGap > HIVE_INTERACTION_GAP_SQ || Math.abs(posY - position.y) > 3) {
-                getNavigator().tryMoveToXYZ(position.x + 0.5D, position.y, position.z + 0.5D, 1);
+            lookControl().setLookAt(position.x + 0.5D, position.y + 0.5D, position.z + 0.5D, 30, 30);
+            if (horizontalGapSq(position) > HIVE_INTERACTION_GAP_SQ || Math.abs(mob.posY - position.y) > 3) {
+                navigation().moveTo(position.x + 0.5D, position.y, position.z + 0.5D, 1);
                 return;
             }
-
-            getNavigator().clearPathEntity();
-            if (raidTime == 0) {
-                MobRewind.debug(
-                    "hive_raid bear={} event=reached target=({}, {}, {}) horizontalGapSq={} verticalDistance={}",
-                    getEntityId(),
-                    position.x,
-                    position.y,
-                    position.z,
-                    horizontalGap,
-                    Math.abs(posY - position.y));
-            }
-            if (position.y > posY + 2) {
-                maxStandTime = 60;
-                setStanding(true);
-                if (animation == NO_ANIMATION) startAnimation(ANIMATION_MAUL);
-            } else if (animation == NO_ANIMATION) {
-                startAnimation(rand.nextBoolean() ? ANIMATION_SWIPE_LEFT : ANIMATION_SWIPE_RIGHT);
-            }
-
-            if (++raidTime >= 20) {
-                boolean raided = target.raid(EntityGrizzlyBear.this);
-                MobRewind.debug("hive_raid bear={} event=raid result={}", getEntityId(), raided);
-                resetTask();
+            navigation().stop();
+            if (position.y > mob.posY + 2) {
+                mob.maxStandTime = 60;
+                mob.setStanding(true);
+                if (mob.animation == NO_ANIMATION) mob.startAnimation(ANIMATION_MAUL);
+            } else if (mob.animation == NO_ANIMATION)
+                mob.startAnimation(random().nextBoolean() ? ANIMATION_SWIPE_LEFT : ANIMATION_SWIPE_RIGHT);
+            raidTime += 2;
+            if (raidTime >= 20) {
+                MobRewind.debug("hive_raid bear={} event=raid result={}", mob.getEntityId(), target.raid(mob));
+                target = null;
             }
         }
 
-        private double getHorizontalGapSq(Position position) {
-            double xGap = Math.max(position.x - boundingBox.maxX, boundingBox.minX - (position.x + 1));
-            double zGap = Math.max(position.z - boundingBox.maxZ, boundingBox.minZ - (position.z + 1));
-            xGap = Math.max(0, xGap);
-            zGap = Math.max(0, zGap);
+        private double horizontalGapSq(Position position) {
+            double xGap = Math
+                .max(0, Math.max(position.x - mob.boundingBox.maxX, mob.boundingBox.minX - (position.x + 1)));
+            double zGap = Math
+                .max(0, Math.max(position.z - mob.boundingBox.maxZ, mob.boundingBox.minZ - (position.z + 1)));
             return xGap * xGap + zGap * zGap;
         }
-    }
-
-    private static final class BearGroupData implements IEntityLivingData {
-
-        private int spawned;
     }
 }
