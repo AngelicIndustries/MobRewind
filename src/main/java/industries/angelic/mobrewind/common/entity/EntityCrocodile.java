@@ -5,22 +5,16 @@
  */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
 import java.util.List;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
-import net.minecraft.command.IEntitySelector;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
-import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.entity.monster.IMob;
@@ -41,16 +35,142 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIHurtByTargetNotBaby;
+import industries.angelic.behavioral.compat.alexsmobs.goal.EntityAINearestTarget3D;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreathAirGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MeleeAttackGoal;
+import industries.angelic.behavioral.compat.modern.goal.SitWhenOrderedToGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.nav.Either;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.nav.Ground;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.AquaticMotor;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.SwitchMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.api.crocodile.CrocodileFoodRegistry;
 import industries.angelic.mobrewind.api.crocodile.CrocodilePreyRegistry;
 import industries.angelic.mobrewind.common.block.BlockCrocodileEgg;
 import industries.angelic.mobrewind.common.block.ModBlocks;
-import industries.angelic.mobrewind.common.entity.ai.CrocodileMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.EntityAINearestTarget3D;
 import industries.angelic.mobrewind.common.item.ModItems;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 public final class EntityCrocodile extends EntityTameable implements IAnimatedEntity, IModernBabyGrowthAnimal {
+
+    /** Alex's Mobs' {@code GroundPathNavigatorWide} on land, its {@code SemiAquaticPathNavigator} in water. */
+    private static final NavProfile NAV = NavProfile.of(Either.of(Ground.walker(), Free.swimmer()));
+
+    public static final Behavior<EntityCrocodile> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityCrocodile>targetSelector()
+                    .add(1, "hurtBy", p -> new AnimalAIHurtByTargetNotBaby<>(p, NAV, true))
+                    .add(2, "ownerHurtBy", p -> new TargetGoals.OwnerHurtBy<>(p, NAV))
+                    .add(3, "ownerHurt", p -> new TargetGoals.OwnerHurt<>(p, NAV))
+                    .add(
+                        4,
+                        "players",
+                        p -> ModernGoals.onlyWhen(
+                            mob -> !mob.isChild() && !mob.isTamed()
+                                && mob.worldObj.difficultySetting != EnumDifficulty.PEACEFUL,
+                            new EntityAINearestTarget3D<>(p, NAV, EntityPlayer.class, 80, false, true, e -> true)))
+                    .add(
+                        5,
+                        "prey",
+                        p -> ModernGoals.onlyWhen(
+                            mob -> !mob.isChild() && !mob.isTamed(),
+                            new EntityAINearestTarget3D<>(
+                                p,
+                                NAV,
+                                EntityLivingBase.class,
+                                180,
+                                false,
+                                true,
+                                e -> !(e instanceof EntityCrocodile) && CrocodilePreyRegistry.isPrey(e))))
+                    .add(
+                        6,
+                        "monsters",
+                        p -> ModernGoals.onlyWhen(
+                            mob -> !mob.isChild() && mob.isTamed(),
+                            new EntityAINearestTarget3D<>(
+                                p,
+                                NAV,
+                                EntityLivingBase.class,
+                                180,
+                                false,
+                                true,
+                                e -> e instanceof IMob && !(e instanceof EntityCreeper))))
+                    .build(),
+                ModernGoals.<EntityCrocodile>goalSelector()
+                    .add(0, "sit", p -> new SitWhenOrderedToGoal<>(p, NAV))
+                    .add(1, "mate", MateGoal::new)
+                    .add(1, "layEgg", LayEggGoal::new)
+                    .add(2, "breathAir", p -> new BreathAirGoal<>(p, NAV))
+                    .add(2, "findWater", FindWaterGoal::new)
+                    .add(2, "leaveWater", LeaveWaterGoal::new)
+                    .add(4, "melee", Melee::new)
+                    .add(5, "wander", CrocodileWanderGoal::new)
+                    .add(6, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .add(7, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                    .build(),
+                ModernGoals.controls(EntityCrocodile::isDeathRolling)))
+        // Alex's Mobs' AquaticMoveController in water, its ground move control on land.
+        .motor(SwitchMotor.steering(mob -> mob.isInWater() && !mob.onGround, AquaticMotor.of(1.0F)))
+        .walk(WalkProfile.NATURAL)
+        .build();
+
+    /** In a death roll it holds still. */
+    public boolean isDeathRolling() {
+        return animation == ANIMATION_DEATHROLL;
+    }
+
+    /**
+     * Alex's Mobs' {@code CrocodileAIMelee}: a {@code MeleeAttackGoal}, but with both it and its prey in the water it
+     * swims straight at the prey and bites in reach; not while ridden or stunned.
+     */
+    private static final class Melee extends MeleeAttackGoal<EntityCrocodile> {
+
+        Melee(String path) {
+            super(path, NAV, 1.0D, true);
+        }
+
+        private boolean bothInWater() {
+            EntityLivingBase target = mob.getAttackTarget();
+            return target != null && target.isEntityAlive() && mob.isInWater() && target.isInWater();
+        }
+
+        @Override
+        public boolean canUse() {
+            return mob.riddenByEntity == null && mob.getStunTicks() <= 0 && (bothInWater() || super.canUse());
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return mob.riddenByEntity == null && mob.getStunTicks() <= 0 && (bothInWater() || super.canContinueToUse());
+        }
+
+        @Override
+        public void tick() {
+            EntityLivingBase target = mob.getAttackTarget();
+            if (target != null && bothInWater()) {
+                lookControl().setLookAt(target, 30, 30);
+                navigation().stop();
+                moveControl()
+                    .setWantedPosition(target.posX, target.boundingBox.minY + target.height * 0.5D, target.posZ, 1);
+                double reach = mob.width * 2 * mob.width * 2 + target.width;
+                if (mob.getDistanceSq(target.posX, target.boundingBox.minY, target.posZ) <= reach)
+                    mob.attackEntityAsMob(target);
+                return;
+            }
+            super.tick();
+        }
+    }
 
     public static final Animation ANIMATION_LUNGE = Animation.create(23);
     public static final Animation ANIMATION_DEATHROLL = Animation.create(40);
@@ -87,10 +207,6 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
     public EntityCrocodile(World world) {
         super(world);
         setSize(2.15F, 0.75F);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(new CrocodileMoveHelper(this));
-        getNavigator().setAvoidsWater(false);
-        getNavigator().setCanSwim(true);
-        configureTasks();
         baskingType = 0; // The audited upstream constructor uses nextInt(1), so style zero is the natural default.
     }
 
@@ -110,24 +226,6 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
         getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(0.4D);
         getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(WALK_SPEED);
         getEntityAttribute(SharedMonsterAttributes.attackDamage).setBaseValue(10);
-    }
-
-    private void configureTasks() {
-        tasks.addTask(1, new MateGoal());
-        tasks.addTask(1, new LayEggGoal());
-        tasks.addTask(2, new FindWaterGoal());
-        tasks.addTask(2, new LeaveWaterGoal());
-        tasks.addTask(4, new CrocodileMeleeGoal());
-        tasks.addTask(5, new CrocodileWanderGoal());
-        tasks.addTask(6, new EntityAILookIdle(this));
-        tasks.addTask(7, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-
-        targetTasks.addTask(1, new AdultHurtByTargetGoal());
-        targetTasks.addTask(2, new EntityAIOwnerHurtByTarget(this));
-        targetTasks.addTask(3, new EntityAIOwnerHurtTarget(this));
-        targetTasks.addTask(4, new WildPlayerTargetGoal());
-        targetTasks.addTask(5, new WildPreyTargetGoal());
-        targetTasks.addTask(6, new TamedMonsterTargetGoal());
     }
 
     @Override
@@ -183,7 +281,7 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
                 && !hasEgg()
                 && baskingTimer == 0
                 && getAttackTarget() == null
-                && getNavigator().noPath()) {
+                && motionX * motionX + motionZ * motionZ < 1.0E-4D) {
                 setSitting(true);
                 baskingTimer = 1000 + rand.nextInt(750);
             }
@@ -249,7 +347,6 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
                 target.attackEntityFrom(DamageSource.causeMobDamage(this), 5);
             }
         }
-        if (animation == ANIMATION_DEATHROLL) getNavigator().clearPathEntity();
     }
 
     private float getAttackDamage() {
@@ -647,25 +744,26 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
         return ANIMATIONS;
     }
 
-    private final class MateGoal extends EntityAIBase {
+    private static final class MateGoal extends ModernGoal<EntityCrocodile> {
 
         private EntityCrocodile mate;
         private int delay;
 
-        MateGoal() {
-            setMutexBits(3);
+        MateGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (!isInLove() || hasEgg()) return false;
+        public boolean canUse() {
+            if (!mob.isInLove() || mob.hasEgg()) return false;
             double best = Double.MAX_VALUE;
             @SuppressWarnings("unchecked")
-            List<EntityCrocodile> nearby = worldObj
-                .getEntitiesWithinAABB(EntityCrocodile.class, boundingBox.expand(8, 8, 8));
+            List<EntityCrocodile> nearby = mob.worldObj
+                .getEntitiesWithinAABB(EntityCrocodile.class, mob.boundingBox.expand(8, 8, 8));
             for (EntityCrocodile candidate : nearby) {
-                double distance = getDistanceSqToEntity(candidate);
-                if (canMateWith(candidate) && distance < best) {
+                double distance = mob.getDistanceSqToEntity(candidate);
+                if (mob.canMateWith(candidate) && distance < best) {
                     mate = candidate;
                     best = distance;
                 }
@@ -674,59 +772,60 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
         }
 
         @Override
-        public void startExecuting() {
-            setSitting(false);
-            baskingTimer = -100;
+        public void start() {
+            mob.setSitting(false);
+            mob.baskingTimer = -100;
         }
 
         @Override
-        public boolean continueExecuting() {
-            return mate != null && mate.isEntityAlive() && mate.isInLove() && delay < 60 && !hasEgg();
+        public boolean canContinueToUse() {
+            return mate != null && mate.isEntityAlive() && mate.isInLove() && delay < 60 && !mob.hasEgg();
         }
 
         @Override
-        public void resetTask() {
+        public void stop() {
             mate = null;
             delay = 0;
         }
 
         @Override
-        public void updateTask() {
-            setSitting(false);
-            getLookHelper().setLookPositionWithEntity(mate, 10, getVerticalFaceSpeed());
-            getNavigator().tryMoveToEntityLiving(mate, 1);
+        public void tick() {
+            mob.setSitting(false);
+            lookControl().setLookAt(mate, 10, mob.getVerticalFaceSpeed());
+            navigation().moveTo(mate, 1);
             // 1.7 navigation keeps two 2.15-wide mobs farther apart than modern navigation; four blocks preserves
             // the upstream mating outcome without requiring overlapping collision boxes.
-            if (++delay >= 60 && isWithinMatingDistance(getDistanceSqToEntity(mate))) breed();
+            if (++delay >= 60 && isWithinMatingDistance(mob.getDistanceSqToEntity(mate))) breed();
         }
 
         private void breed() {
-            EntityPlayer breeder = func_146083_cb();
+            EntityPlayer breeder = mob.func_146083_cb();
             if (breeder == null) breeder = mate.func_146083_cb();
             if (breeder != null) breeder.triggerAchievement(net.minecraft.stats.StatList.field_151186_x);
-            setHasEgg(true);
-            setGrowingAge(6000);
+            mob.setHasEgg(true);
+            mob.setGrowingAge(6000);
             mate.setGrowingAge(6000);
-            resetInLove();
+            mob.resetInLove();
             mate.resetInLove();
             for (int i = 0; i < 7; ++i) {
-                worldObj.spawnParticle(
+                mob.worldObj.spawnParticle(
                     "heart",
-                    posX + rand.nextFloat() * width * 2 - width,
-                    posY + 0.5D + rand.nextFloat() * height,
-                    posZ + rand.nextFloat() * width * 2 - width,
-                    rand.nextGaussian() * 0.02D,
-                    rand.nextGaussian() * 0.02D,
-                    rand.nextGaussian() * 0.02D);
+                    mob.posX + random().nextFloat() * mob.width * 2 - mob.width,
+                    mob.posY + 0.5D + random().nextFloat() * mob.height,
+                    mob.posZ + random().nextFloat() * mob.width * 2 - mob.width,
+                    random().nextGaussian() * 0.02D,
+                    random().nextGaussian() * 0.02D,
+                    random().nextGaussian() * 0.02D);
             }
-            if (worldObj.getGameRules()
+            if (mob.worldObj.getGameRules()
                 .getGameRuleBooleanValue("doMobLoot")) {
-                worldObj.spawnEntityInWorld(new EntityXPOrb(worldObj, posX, posY, posZ, rand.nextInt(7) + 1));
+                mob.worldObj.spawnEntityInWorld(
+                    new EntityXPOrb(mob.worldObj, mob.posX, mob.posY, mob.posZ, random().nextInt(7) + 1));
             }
         }
     }
 
-    private final class LayEggGoal extends EntityAIBase {
+    private static final class LayEggGoal extends ModernGoal<EntityCrocodile> {
 
         private int targetX;
         private int targetY;
@@ -734,13 +833,14 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
         private int searchCooldown;
         private int taskTicks;
 
-        LayEggGoal() {
-            setMutexBits(3);
+        LayEggGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (!hasEgg()) return false;
+        public boolean canUse() {
+            if (!mob.hasEgg()) return false;
             if (searchCooldown > 0) {
                 --searchCooldown;
                 return false;
@@ -751,69 +851,69 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
         }
 
         @Override
-        public boolean continueExecuting() {
-            if (!hasEgg() || taskTicks >= 1200 || !isTargetValid()) return false;
-            double reach = width + 0.5D;
-            return getDistanceSq(targetX + 0.5D, targetY + 1, targetZ + 0.5D) <= reach * reach
-                || !getNavigator().noPath();
+        public boolean canContinueToUse() {
+            if (!mob.hasEgg() || taskTicks >= 1200 || !isTargetValid()) return false;
+            double reach = mob.width + 0.5D;
+            return mob.getDistanceSq(targetX + 0.5D, targetY + 1, targetZ + 0.5D) <= reach * reach
+                || !navigation().isDone();
         }
 
         @Override
-        public void startExecuting() {
+        public void start() {
             taskTicks = 0;
-            setSitting(false);
-            baskingTimer = -100;
-            getNavigator().tryMoveToXYZ(targetX + 0.5D, targetY + 1, targetZ + 0.5D, 1);
+            mob.setSitting(false);
+            mob.baskingTimer = -100;
+            navigation().moveTo(targetX + 0.5D, targetY + 1, targetZ + 0.5D, 1);
         }
 
         @Override
-        public void updateTask() {
+        public void tick() {
             ++taskTicks;
-            getNavigator().tryMoveToXYZ(targetX + 0.5D, targetY + 1, targetZ + 0.5D, 1);
-            double reach = width + 0.5D;
-            if (!isInWater() && getDistanceSq(targetX + 0.5D, targetY + 1, targetZ + 0.5D) <= reach * reach) {
-                if (worldObj.isAirBlock(targetX, targetY + 1, targetZ)
-                    && BlockCrocodileEgg.isProperHabitat(worldObj, targetX, targetY, targetZ)) {
-                    worldObj.playSoundEffect(
+            navigation().moveTo(targetX + 0.5D, targetY + 1, targetZ + 0.5D, 1);
+            double reach = mob.width + 0.5D;
+            if (!mob.isInWater() && mob.getDistanceSq(targetX + 0.5D, targetY + 1, targetZ + 0.5D) <= reach * reach) {
+                if (mob.worldObj.isAirBlock(targetX, targetY + 1, targetZ)
+                    && BlockCrocodileEgg.isProperHabitat(mob.worldObj, targetX, targetY, targetZ)) {
+                    mob.worldObj.playSoundEffect(
                         targetX + 0.5D,
                         targetY + 1,
                         targetZ + 0.5D,
                         "dig.sand",
                         0.3F,
-                        0.9F + rand.nextFloat() * 0.2F);
-                    worldObj.setBlock(targetX, targetY + 1, targetZ, ModBlocks.CROCODILE_EGG, 0, 3);
-                    setHasEgg(false);
-                    func_146082_f(null);
+                        0.9F + random().nextFloat() * 0.2F);
+                    mob.worldObj.setBlock(targetX, targetY + 1, targetZ, ModBlocks.CROCODILE_EGG, 0, 3);
+                    mob.setHasEgg(false);
+                    mob.func_146082_f(null);
                 }
-                setDigging(false);
+                mob.setDigging(false);
             }
         }
 
         @Override
-        public void resetTask() {
-            setDigging(false);
+        public void stop() {
+            mob.setDigging(false);
         }
 
         private boolean isTargetValid() {
-            return worldObj.blockExists(targetX, targetY, targetZ)
-                && worldObj.blockExists(targetX, targetY + 1, targetZ)
-                && worldObj.isAirBlock(targetX, targetY + 1, targetZ)
-                && BlockCrocodileEgg.isProperHabitat(worldObj, targetX, targetY, targetZ);
+            return mob.worldObj.blockExists(targetX, targetY, targetZ)
+                && mob.worldObj.blockExists(targetX, targetY + 1, targetZ)
+                && mob.worldObj.isAirBlock(targetX, targetY + 1, targetZ)
+                && BlockCrocodileEgg.isProperHabitat(mob.worldObj, targetX, targetY, targetZ);
         }
 
         private boolean findTarget() {
-            int baseX = MathHelper.floor_double(posX);
-            int baseY = MathHelper.floor_double(boundingBox.minY) - 1;
-            int baseZ = MathHelper.floor_double(posZ);
+            int baseX = MathHelper.floor_double(mob.posX);
+            int baseY = MathHelper.floor_double(mob.boundingBox.minY) - 1;
+            int baseZ = MathHelper.floor_double(mob.posZ);
             double best = Double.MAX_VALUE;
             boolean found = false;
             for (int x = baseX - 16; x <= baseX + 16; ++x) {
                 for (int z = baseZ - 16; z <= baseZ + 16; ++z) {
                     for (int y = baseY - 1; y <= baseY + 1; ++y) {
-                        if (!worldObj.blockExists(x, y, z) || !worldObj.blockExists(x, y + 1, z)
-                            || !worldObj.isAirBlock(x, y + 1, z)
-                            || !BlockCrocodileEgg.isProperHabitat(worldObj, x, y, z)) continue;
-                        double distance = getDistanceSq(x + 0.5D, y + 1, z + 0.5D);
+                        if (!mob.worldObj.blockExists(x, y, z) || !mob.worldObj.blockExists(x, y + 1, z)
+                            || !mob.worldObj.isAirBlock(x, y + 1, z)
+                            || !BlockCrocodileEgg.isProperHabitat(mob.worldObj, x, y, z)) continue;
+                        double distance = mob.getDistanceSq(x + 0.5D, y + 1, z + 0.5D);
                         if (distance < best) {
                             best = distance;
                             targetX = x;
@@ -828,34 +928,36 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
         }
     }
 
-    private final class FindWaterGoal extends EntityAIBase {
+    private static final class FindWaterGoal extends ModernGoal<EntityCrocodile> {
 
         private int x;
         private int y;
         private int z;
         private int travelTicks;
 
-        FindWaterGoal() {
-            setMutexBits(3);
+        FindWaterGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (!onGround || isInWater() || !shouldEnterWater() || getAttackTarget() == null && rand.nextInt(30) != 0)
-                return false;
-            int range = riddenByEntity == null ? 15 : 45;
-            int baseX = MathHelper.floor_double(posX);
-            int baseY = MathHelper.floor_double(posY);
-            int baseZ = MathHelper.floor_double(posZ);
+        public boolean canUse() {
+            if (!mob.onGround || mob.isInWater()
+                || !mob.shouldEnterWater()
+                || mob.getAttackTarget() == null && random().nextInt(30) != 0) return false;
+            int range = mob.riddenByEntity == null ? 15 : 45;
+            int baseX = MathHelper.floor_double(mob.posX);
+            int baseY = MathHelper.floor_double(mob.posY);
+            int baseZ = MathHelper.floor_double(mob.posZ);
             for (int i = 0; i < 15; ++i) {
-                int testX = baseX + rand.nextInt(range) - range / 2;
-                int testZ = baseZ + rand.nextInt(range) - range / 2;
+                int testX = baseX + random().nextInt(range) - range / 2;
+                int testZ = baseZ + random().nextInt(range) - range / 2;
                 int testY = baseY + 3;
-                while (testY > 1 && worldObj.blockExists(testX, testY, testZ)
-                    && worldObj.isAirBlock(testX, testY, testZ)) {
+                while (testY > 1 && mob.worldObj.blockExists(testX, testY, testZ)
+                    && mob.worldObj.isAirBlock(testX, testY, testZ)) {
                     --testY;
                 }
-                if (worldObj.blockExists(testX, testY, testZ) && worldObj.getBlock(testX, testY, testZ)
+                if (mob.worldObj.blockExists(testX, testY, testZ) && mob.worldObj.getBlock(testX, testY, testZ)
                     .getMaterial() == Material.water) {
                     x = testX;
                     y = testY;
@@ -867,87 +969,89 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
         }
 
         @Override
-        public void startExecuting() {
+        public void start() {
             travelTicks = 0;
             navigateTowardWater();
         }
 
         @Override
-        public void updateTask() {
+        public void tick() {
             ++travelTicks;
-            if (getNavigator().noPath() && travelTicks % 10 == 0) navigateTowardWater();
+            if (navigation().isDone() && travelTicks % 10 == 0) navigateTowardWater();
         }
 
         @Override
-        public boolean continueExecuting() {
-            return travelTicks < 1200 && shouldEnterWater() && !isInWater();
+        public boolean canContinueToUse() {
+            return travelTicks < 1200 && mob.shouldEnterWater() && !mob.isInWater();
         }
 
         private void navigateTowardWater() {
             net.minecraft.util.Vec3 water = net.minecraft.util.Vec3.createVectorHelper(x + 0.5D, y, z + 0.5D);
-            if (getDistanceSq(x + 0.5D, y, z + 0.5D) > 196) {
+            if (mob.getDistanceSq(x + 0.5D, y, z + 0.5D) > 196) {
                 net.minecraft.util.Vec3 hop = net.minecraft.entity.ai.RandomPositionGenerator
-                    .findRandomTargetBlockTowards(EntityCrocodile.this, 10, 7, water);
+                    .findRandomTargetBlockTowards(mob, 10, 7, water);
                 if (hop != null) {
-                    getNavigator().tryMoveToXYZ(hop.xCoord, hop.yCoord, hop.zCoord, 1);
+                    navigation().moveTo(hop.xCoord, hop.yCoord, hop.zCoord, 1);
                     return;
                 }
             }
-            getNavigator().tryMoveToXYZ(water.xCoord, water.yCoord, water.zCoord, 1);
+            navigation().moveTo(water.xCoord, water.yCoord, water.zCoord, 1);
         }
     }
 
-    private final class LeaveWaterGoal extends EntityAIBase {
+    private static final class LeaveWaterGoal extends ModernGoal<EntityCrocodile> {
 
         private int x;
         private int y;
         private int z;
 
-        LeaveWaterGoal() {
-            setMutexBits(3);
+        LeaveWaterGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (!isInWater() || !shouldLeaveWater() || getAttackTarget() == null && rand.nextInt(30) != 0) return false;
+        public boolean canUse() {
+            if (!mob.isInWater() || !mob.shouldLeaveWater()
+                || mob.getAttackTarget() == null && random().nextInt(30) != 0) return false;
             return findLand();
         }
 
         @Override
-        public void startExecuting() {
-            getNavigator().tryMoveToXYZ(x + 0.5D, y, z + 0.5D, 1);
+        public void start() {
+            navigation().moveTo(x + 0.5D, y, z + 0.5D, 1);
         }
 
         @Override
-        public void updateTask() {
-            getNavigator().tryMoveToXYZ(x + 0.5D, y, z + 0.5D, 1);
-            if (isCollidedHorizontally && isInWater()) {
-                float yaw = rotationYaw * (float) Math.PI / 180;
-                motionX += -MathHelper.sin(yaw) * 0.2F;
-                motionY += 0.1D;
-                motionZ += MathHelper.cos(yaw) * 0.2F;
+        public void tick() {
+            navigation().moveTo(x + 0.5D, y, z + 0.5D, 1);
+            if (mob.isCollidedHorizontally && mob.isInWater()) {
+                float yaw = mob.rotationYaw * (float) Math.PI / 180;
+                mob.motionX += -MathHelper.sin(yaw) * 0.2F;
+                mob.motionY += 0.1D;
+                mob.motionZ += MathHelper.cos(yaw) * 0.2F;
             }
         }
 
         @Override
-        public boolean continueExecuting() {
-            return shouldLeaveWater() && !getNavigator().noPath();
+        public boolean canContinueToUse() {
+            return mob.shouldLeaveWater() && !navigation().isDone();
         }
 
         private boolean findLand() {
-            int baseX = MathHelper.floor_double(posX);
-            int baseY = MathHelper.floor_double(posY);
-            int baseZ = MathHelper.floor_double(posZ);
+            int baseX = MathHelper.floor_double(mob.posX);
+            int baseY = MathHelper.floor_double(mob.posY);
+            int baseZ = MathHelper.floor_double(mob.posZ);
             for (int i = 0; i < 8; ++i) {
-                int testX = baseX + rand.nextInt(47) - 23;
-                int testZ = baseZ + rand.nextInt(47) - 23;
+                int testX = baseX + random().nextInt(47) - 23;
+                int testZ = baseZ + random().nextInt(47) - 23;
                 for (int testY = baseY + 7; testY >= baseY - 7; --testY) {
-                    if (!worldObj.blockExists(testX, testY, testZ) || !worldObj.blockExists(testX, testY + 2, testZ))
-                        continue;
-                    Block floor = worldObj.getBlock(testX, testY, testZ);
+                    if (!mob.worldObj.blockExists(testX, testY, testZ)
+                        || !mob.worldObj.blockExists(testX, testY + 2, testZ)) continue;
+                    Block floor = mob.worldObj.getBlock(testX, testY, testZ);
                     if (floor.getMaterial()
-                        .isSolid() && worldObj.isAirBlock(testX, testY + 1, testZ)
-                        && worldObj.isAirBlock(testX, testY + 2, testZ)
+                        .isSolid() && mob.worldObj.isAirBlock(testX, testY + 1, testZ)
+                        && mob.worldObj.isAirBlock(testX, testY + 2, testZ)
                         && !hasNearbyWater(testX, testY + 1, testZ)) {
                         x = testX;
                         y = testY + 1;
@@ -963,7 +1067,7 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
             for (int testX = centerX - 2; testX <= centerX + 2; ++testX) {
                 for (int testY = centerY - 1; testY <= centerY; ++testY) {
                     for (int testZ = centerZ - 2; testZ <= centerZ + 2; ++testZ) {
-                        if (worldObj.blockExists(testX, testY, testZ) && worldObj.getBlock(testX, testY, testZ)
+                        if (mob.worldObj.blockExists(testX, testY, testZ) && mob.worldObj.getBlock(testX, testY, testZ)
                             .getMaterial() == Material.water) return true;
                     }
                 }
@@ -972,102 +1076,65 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
         }
     }
 
-    private final class CrocodileMeleeGoal extends net.minecraft.entity.ai.EntityAIAttackOnCollide {
-
-        CrocodileMeleeGoal() {
-            super(EntityCrocodile.this, 1, true);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (riddenByEntity != null || getStunTicks() > 0) return false;
-            EntityLivingBase target = getAttackTarget();
-            return target != null && target.isEntityAlive() && isInWater() && target.isInWater()
-                || super.shouldExecute();
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            if (riddenByEntity != null || getStunTicks() > 0) return false;
-            EntityLivingBase target = getAttackTarget();
-            return target != null && target.isEntityAlive() && isInWater() && target.isInWater()
-                || super.continueExecuting();
-        }
-
-        @Override
-        public void updateTask() {
-            EntityLivingBase target = getAttackTarget();
-            if (target != null && isInWater() && target.isInWater()) {
-                getLookHelper().setLookPositionWithEntity(target, 30, 30);
-                getNavigator().clearPathEntity();
-                getMoveHelper().setMoveTo(target.posX, target.boundingBox.minY + target.height * 0.5D, target.posZ, 1);
-                double distance = getDistanceSq(target.posX, target.boundingBox.minY, target.posZ);
-                double reach = width * 2 * width * 2 + target.width;
-                if (distance <= reach) attackEntityAsMob(target);
-                return;
-            }
-            super.updateTask();
-        }
-    }
-
-    private final class CrocodileWanderGoal extends EntityAIBase {
+    private static final class CrocodileWanderGoal extends ModernGoal<EntityCrocodile> {
 
         private double targetX;
         private double targetY;
         private double targetZ;
         private int directTicks;
 
-        CrocodileWanderGoal() {
-            setMutexBits(1);
+        CrocodileWanderGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (riddenByEntity != null || isSitting()
-                || getAttackTarget() != null
-                || !isInWater() && !shouldEnterWater()
-                || rand.nextInt(7) != 0) return false;
-            if (hasHome() && !isWithinHomeDistanceCurrentPosition()) {
-                net.minecraft.util.ChunkCoordinates home = getHomePosition();
+        public boolean canUse() {
+            if (mob.riddenByEntity != null || mob.isSitting()
+                || mob.getAttackTarget() != null
+                || !mob.isInWater() && !mob.shouldEnterWater()
+                || random().nextInt(7) != 0) return false;
+            if (mob.hasHome() && !mob.isWithinHomeDistanceCurrentPosition()) {
+                net.minecraft.util.ChunkCoordinates home = mob.getHomePosition();
                 net.minecraft.util.Vec3 target = net.minecraft.entity.ai.RandomPositionGenerator
                     .findRandomTargetBlockTowards(
-                        EntityCrocodile.this,
+                        mob,
                         7,
                         3,
                         net.minecraft.util.Vec3.createVectorHelper(home.posX + 0.5D, home.posY, home.posZ + 0.5D));
                 if (target != null) return setTarget(target.xCoord, target.yCoord, target.zCoord);
             }
-            if (isInWater() && rand.nextFloat() < 0.3F && findSurfaceTarget()) return true;
+            if (mob.isInWater() && random().nextFloat() < 0.3F && findSurfaceTarget()) return true;
             return findRandomWaterTarget();
         }
 
         private boolean findSurfaceTarget() {
-            int x = MathHelper.floor_double(posX);
-            int y = MathHelper.floor_double(posY);
-            int z = MathHelper.floor_double(posZ);
-            while (y < 255 && worldObj.blockExists(x, y, z)
-                && worldObj.getBlock(x, y, z)
+            int x = MathHelper.floor_double(mob.posX);
+            int y = MathHelper.floor_double(mob.posY);
+            int z = MathHelper.floor_double(mob.posZ);
+            while (y < 255 && mob.worldObj.blockExists(x, y, z)
+                && mob.worldObj.getBlock(x, y, z)
                     .getMaterial() == Material.water) {
                 ++y;
             }
-            return worldObj.blockExists(x, y + 1, z) && worldObj.isAirBlock(x, y, z)
-                && worldObj.isAirBlock(x, y + 1, z)
-                && worldObj.getBlock(x, y - 1, z)
+            return mob.worldObj.blockExists(x, y + 1, z) && mob.worldObj.isAirBlock(x, y, z)
+                && mob.worldObj.isAirBlock(x, y + 1, z)
+                && mob.worldObj.getBlock(x, y - 1, z)
                     .getMaterial() == Material.water
                 && setTarget(x + 0.5D, y - 1, z + 0.5D);
         }
 
         private boolean findRandomWaterTarget() {
-            int baseX = MathHelper.floor_double(posX);
-            int baseY = MathHelper.floor_double(posY);
-            int baseZ = MathHelper.floor_double(posZ);
+            int baseX = MathHelper.floor_double(mob.posX);
+            int baseY = MathHelper.floor_double(mob.posY);
+            int baseZ = MathHelper.floor_double(mob.posZ);
             for (int i = 0; i < 16; ++i) {
                 int horizontal = i == 0 ? 7 : 10;
                 int vertical = i == 0 ? 3 : 7;
-                int x = baseX + rand.nextInt(horizontal * 2 + 1) - horizontal;
-                int y = baseY + rand.nextInt(vertical * 2 + 1) - vertical;
-                int z = baseZ + rand.nextInt(horizontal * 2 + 1) - horizontal;
-                if (worldObj.blockExists(x, y, z) && worldObj.getBlock(x, y, z)
+                int x = baseX + random().nextInt(horizontal * 2 + 1) - horizontal;
+                int y = baseY + random().nextInt(vertical * 2 + 1) - vertical;
+                int z = baseZ + random().nextInt(horizontal * 2 + 1) - horizontal;
+                if (mob.worldObj.blockExists(x, y, z) && mob.worldObj.getBlock(x, y, z)
                     .getMaterial() == Material.water) return setTarget(x + 0.5D, y + 0.5D, z + 0.5D);
             }
             return false;
@@ -1081,107 +1148,25 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
         }
 
         @Override
-        public void startExecuting() {
+        public void start() {
             directTicks = 0;
-            if (isInWater()) {
-                getNavigator().clearPathEntity();
-                getMoveHelper().setMoveTo(targetX, targetY, targetZ, 1);
-            } else getNavigator().tryMoveToXYZ(targetX, targetY, targetZ, 1);
+            if (mob.isInWater()) {
+                navigation().stop();
+                moveControl().setWantedPosition(targetX, targetY, targetZ, 1);
+            } else navigation().moveTo(targetX, targetY, targetZ, 1);
         }
 
         @Override
-        public void updateTask() {
+        public void tick() {
             ++directTicks;
-            if (isInWater()) getMoveHelper().setMoveTo(targetX, targetY, targetZ, 1);
+            if (mob.isInWater()) moveControl().setWantedPosition(targetX, targetY, targetZ, 1);
         }
 
         @Override
-        public boolean continueExecuting() {
-            if (!isInWater()) return !getNavigator().noPath();
-            return directTicks < 100 && getDistanceSq(targetX, targetY, targetZ) > 2.25D;
+        public boolean canContinueToUse() {
+            if (!mob.isInWater()) return !navigation().isDone();
+            return directTicks < 100 && mob.getDistanceSq(targetX, targetY, targetZ) > 2.25D;
         }
     }
 
-    private final class AdultHurtByTargetGoal extends EntityAIHurtByTarget {
-
-        private int lastBabyRevengeTimer;
-
-        AdultHurtByTargetGoal() {
-            super(EntityCrocodile.this, true);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            boolean hurt = super.shouldExecute();
-            if (!hurt || !isChild()) return hurt;
-            int revengeTimer = func_142015_aE();
-            if (revengeTimer != lastBabyRevengeTimer) {
-                lastBabyRevengeTimer = revengeTimer;
-                EntityLivingBase attacker = getAITarget();
-                if (attacker != null) {
-                    @SuppressWarnings("unchecked")
-                    List<EntityCrocodile> nearby = worldObj
-                        .getEntitiesWithinAABB(EntityCrocodile.class, boundingBox.expand(15, 10, 15));
-                    for (EntityCrocodile crocodile : nearby) {
-                        if (!crocodile.isChild()) crocodile.setRevengeTarget(attacker);
-                    }
-                }
-            }
-            return false;
-        }
-    }
-
-    private final class WildPlayerTargetGoal extends EntityAINearestTarget3D {
-
-        WildPlayerTargetGoal() {
-            super(EntityCrocodile.this, EntityPlayer.class, 80, false, true, null);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            return !isChild() && !isTamed()
-                && worldObj.difficultySetting != EnumDifficulty.PEACEFUL
-                && super.shouldExecute();
-        }
-    }
-
-    private final class WildPreyTargetGoal extends EntityAINearestTarget3D {
-
-        WildPreyTargetGoal() {
-            super(EntityCrocodile.this, EntityLivingBase.class, 180, false, true, new IEntitySelector() {
-
-                @Override
-                public boolean isEntityApplicable(Entity input) {
-                    return input instanceof EntityLivingBase && !(input instanceof EntityCrocodile)
-                        && input.isEntityAlive()
-                        && CrocodilePreyRegistry.isPrey((EntityLivingBase) input);
-                }
-            });
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            return !isChild() && !isTamed() && super.shouldExecute();
-        }
-    }
-
-    private final class TamedMonsterTargetGoal extends EntityAINearestTarget3D {
-
-        TamedMonsterTargetGoal() {
-            super(EntityCrocodile.this, EntityLivingBase.class, 180, false, true, new IEntitySelector() {
-
-                @Override
-                public boolean isEntityApplicable(Entity input) {
-                    return input instanceof EntityLivingBase && input instanceof IMob
-                        && !(input instanceof EntityCreeper)
-                        && input.isEntityAlive();
-                }
-            });
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            return !isChild() && isTamed() && super.shouldExecute();
-        }
-    }
 }
