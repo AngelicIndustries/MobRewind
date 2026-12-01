@@ -254,6 +254,7 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntitySunbird.class, "sunbird", SUNBIRD_ID, MobRewind.MODID, 192, 1, true);
         Replacements.own(MobRewind.MODID + ".sunbird", EntitySunbird.class, EntitySunbird.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityGorilla.class, "gorilla", GORILLA_ID, MobRewind.MODID, 160, 3, true);
+        Replacements.own(MobRewind.MODID + ".gorilla", EntityGorilla.class, EntityGorilla.BEHAVIOR);
         EntityRegistry.registerModEntity(
             EntityCrimsonMosquito.class,
             "crimson_mosquito",

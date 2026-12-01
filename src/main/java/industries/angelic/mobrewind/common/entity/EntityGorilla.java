@@ -6,6 +6,7 @@
 package industries.angelic.mobrewind.common.entity;
 
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -17,15 +18,6 @@ import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAttackOnCollide;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
-import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityTameable;
@@ -46,14 +38,63 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MeleeAttackGoal;
+import industries.angelic.behavioral.compat.modern.goal.RandomStrollGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.gorilla.GorillaBreakableRegistry;
 import industries.angelic.mobrewind.api.gorilla.GorillaFoodRegistry;
 import industries.angelic.mobrewind.api.gorilla.GorillaSpawnHabitatRegistry;
-import industries.angelic.mobrewind.common.entity.ai.ModernRandomStrollGoal;
 import industries.angelic.mobrewind.common.item.ModItems;
 
 public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IModernBabyGrowthAnimal {
+
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    public static final Behavior<EntityGorilla> BEHAVIOR = Behavior.builder(
+        Nodes.parallel(
+            "ai",
+            ModernGoals.<EntityGorilla>targetSelector()
+                .add(1, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, true))
+                .add(1, "ownerHurtBy", p -> new TargetGoals.OwnerHurtBy<>(p, NAV))
+                .add(2, "ownerHurt", p -> new TargetGoals.OwnerHurt<>(p, NAV))
+                .build(),
+            ModernGoals.<EntityGorilla>goalSelector()
+                .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                .add(1, "sit", SitGoal::new)
+                .add(2, "melee", p -> new MeleeAttackGoal<>(p, NAV, 1.2D, true))
+                .add(2, "caravan", p -> new CaravanGoal(p, 0.8D))
+                .add(3, "chargeLooker", p -> new ChargeLookerGoal(p, 1.6D))
+                // Alex's Mobs' CreatureAITargetItems, among the goals here so it doesn't steer beside them.
+                .add(4, "seekFood", SeekFoodGoal::new)
+                .add(4, "tempt", TemptGoal::new)
+                .add(4, "rideParent", p -> new RideParentGoal(p, 1.25D))
+                .add(5, "forage", ForageGoal::new)
+                .add(5, "breed", p -> new BreedGoal<>(p, NAV, 1.0D))
+                // Alex's Mobs' AIWalkIdle: a silverback wanders about every 10 ticks, the rest every 120.
+                .add(6, "walkIdle", p -> new RandomStrollGoal<EntityGorilla>(p, NAV, 0.8D, 120) {
+
+                    @Override
+                    protected int chance() {
+                        return reducedTickDelay(mob.isSilverback() ? 10 : 120);
+                    }
+                })
+                .add(7, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                .add(8, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                .build(),
+            ModernGoals.controls()))
+        .walk(WalkProfile.NATURAL)
+        .build();
 
     public static final Animation ANIMATION_BREAKBLOCK_R = Animation.create(20);
     public static final Animation ANIMATION_BREAKBLOCK_L = Animation.create(20);
@@ -94,15 +135,12 @@ public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IM
     private UUID bananaThrowerID;
     private EntityGorilla caravanHead;
     private EntityGorilla caravanTail;
-    private final ForageGoal forageGoal;
     private boolean qaSuppressRandomPoses;
 
     public EntityGorilla(World world) {
         super(world);
         setSize(1.15F, 1.35F);
         stepHeight = 1.1F;
-        forageGoal = new ForageGoal();
-        configureTasks();
     }
 
     @Override
@@ -120,26 +158,6 @@ public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IM
         getEntityAttribute(SharedMonsterAttributes.attackDamage).setBaseValue(7);
         getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(0.5D);
         getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(0.25D);
-    }
-
-    private void configureTasks() {
-        tasks.addTask(0, new EntityAISwimming(this));
-        tasks.addTask(1, new SitGoal());
-        tasks.addTask(2, new MeleeGoal());
-        tasks.addTask(2, new CaravanGoal(0.8D));
-        tasks.addTask(3, new ChargeLookerGoal(1.6D));
-        tasks.addTask(4, new TemptGoal());
-        tasks.addTask(4, new RideParentGoal(1.25D));
-        tasks.addTask(5, forageGoal);
-        tasks.addTask(5, new EntityAIMate(this, 1));
-        tasks.addTask(6, new GorillaStrollGoal());
-        tasks.addTask(7, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-        tasks.addTask(8, new EntityAILookIdle(this));
-
-        targetTasks.addTask(1, new SeekFoodGoal());
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, true));
-        targetTasks.addTask(1, new EntityAIOwnerHurtByTarget(this));
-        targetTasks.addTask(2, new EntityAIOwnerHurtTarget(this));
     }
 
     @Override
@@ -333,7 +351,6 @@ public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IM
             maxSitTime = 300 + rand.nextInt(250);
             setSitting(true);
         }
-        if (isSitting()) getNavigator().clearPathEntity();
     }
 
     private void updateRandomChestPound() {
@@ -829,287 +846,277 @@ public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IM
         return !inLove;
     }
 
-    private final class SitGoal extends EntityAIBase {
+    private static final class SitGoal extends ModernGoal<EntityGorilla> {
 
-        SitGoal() {
-            setMutexBits(5);
+        SitGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
         }
 
         @Override
-        public boolean shouldExecute() {
-            return isSitting();
+        public boolean canUse() {
+            return mob.isSitting();
         }
 
         @Override
-        public boolean continueExecuting() {
-            return isSitting();
+        public boolean canContinueToUse() {
+            return mob.isSitting();
         }
 
         @Override
-        public void startExecuting() {
-            getNavigator().clearPathEntity();
+        public void start() {
+            navigation().stop();
         }
     }
 
-    private final class MeleeGoal extends EntityAIAttackOnCollide {
-
-        MeleeGoal() {
-            super(EntityGorilla.this, 1.2D, true);
-        }
-    }
-
-    private final class TemptGoal extends EntityAIBase {
+    private static final class TemptGoal extends ModernGoal<EntityGorilla> {
 
         private EntityPlayer player;
 
-        TemptGoal() {
-            setMutexBits(3);
+        TemptGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (!canPursueFoodDistraction(isInLove())) return false;
-            player = worldObj.getClosestPlayerToEntity(EntityGorilla.this, 10);
+        public boolean canUse() {
+            if (!canPursueFoodDistraction(mob.isInLove())) return false;
+            player = mob.worldObj.getClosestPlayerToEntity(mob, 10);
             return player != null && GorillaFoodRegistry.isTamingFood(player.getHeldItem());
         }
 
         @Override
-        public boolean continueExecuting() {
-            return canPursueFoodDistraction(isInLove()) && player != null
+        public boolean canContinueToUse() {
+            return canPursueFoodDistraction(mob.isInLove()) && player != null
                 && player.isEntityAlive()
-                && getDistanceSqToEntity(player) <= 100
+                && mob.getDistanceSqToEntity(player) <= 100
                 && GorillaFoodRegistry.isTamingFood(player.getHeldItem());
         }
 
         @Override
-        public void resetTask() {
+        public void stop() {
             player = null;
-            getNavigator().clearPathEntity();
+            navigation().stop();
         }
 
         @Override
-        public void updateTask() {
-            getLookHelper().setLookPositionWithEntity(player, 30, getVerticalFaceSpeed());
-            if (getDistanceSqToEntity(player) < 6.25D) getNavigator().clearPathEntity();
-            else getNavigator().tryMoveToEntityLiving(player, 1.1D);
+        public void tick() {
+            lookControl().setLookAt(player, 30, mob.getVerticalFaceSpeed());
+            if (mob.getDistanceSqToEntity(player) < 6.25D) navigation().stop();
+            else navigation().moveTo(player, 1.1D);
         }
     }
 
-    private final class SeekFoodGoal extends EntityAIBase {
+    private static final class SeekFoodGoal extends ModernGoal<EntityGorilla> {
 
         private EntityItem target;
 
-        SeekFoodGoal() {
-            setMutexBits(3);
+        SeekFoodGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
         @SuppressWarnings("unchecked")
-        public boolean shouldExecute() {
-            if (!canPursueFoodDistraction(isInLove()) || getHeldItem() != null || isSitting() || rand.nextInt(10) != 0)
-                return false;
-            List<EntityItem> items = worldObj.getEntitiesWithinAABB(EntityItem.class, boundingBox.expand(16, 4, 16));
+        public boolean canUse() {
+            if (!canPursueFoodDistraction(mob.isInLove()) || mob.getHeldItem() != null
+                || mob.isSitting()
+                || random().nextInt(10) != 0) return false;
+            List<EntityItem> items = mob.worldObj
+                .getEntitiesWithinAABB(EntityItem.class, mob.boundingBox.expand(16, 4, 16));
             target = items.stream()
                 .filter(Entity::isEntityAlive)
                 .filter(item -> GorillaFoodRegistry.isFoodstuff(item.getEntityItem()))
-                .min(Comparator.comparingDouble(EntityGorilla.this::getDistanceSqToEntity))
+                .min(Comparator.comparingDouble(mob::getDistanceSqToEntity))
                 .orElse(null);
             return target != null;
         }
 
         @Override
-        public boolean continueExecuting() {
-            return canPursueFoodDistraction(isInLove()) && target != null
+        public boolean canContinueToUse() {
+            return canPursueFoodDistraction(mob.isInLove()) && target != null
                 && target.isEntityAlive()
-                && getHeldItem() == null
+                && mob.getHeldItem() == null
                 && GorillaFoodRegistry.isFoodstuff(target.getEntityItem())
-                && (getDistanceSqToEntity(target) < 2.25D || !getNavigator().noPath());
+                && (mob.getDistanceSqToEntity(target) < 2.25D || !navigation().isDone());
         }
 
         @Override
-        public void resetTask() {
+        public void stop() {
             target = null;
-            getNavigator().clearPathEntity();
+            navigation().stop();
         }
 
         @Override
-        public void updateTask() {
-            getLookHelper().setLookPositionWithEntity(target, 30, getVerticalFaceSpeed());
-            getNavigator().tryMoveToEntityLiving(target, 1.1D);
-            if (getDistanceSqToEntity(target) < 2.25D) takeFood(target);
+        public void tick() {
+            lookControl().setLookAt(target, 30, mob.getVerticalFaceSpeed());
+            navigation().moveTo(target, 1.1D);
+            if (mob.getDistanceSqToEntity(target) < 2.25D) mob.takeFood(target);
         }
     }
 
-    private final class RideParentGoal extends EntityAIBase {
+    private static final class RideParentGoal extends ModernGoal<EntityGorilla> {
 
         private final double speed;
         private EntityGorilla parent;
         private int delay;
 
-        RideParentGoal(double speed) {
+        RideParentGoal(String path, double speed) {
+            super(path, NAV);
             this.speed = speed;
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
         @SuppressWarnings("unchecked")
-        public boolean shouldExecute() {
-            if (!isChild() || ridingEntity != null) return false;
-            List<EntityGorilla> gorillas = worldObj
-                .getEntitiesWithinAABB(EntityGorilla.class, boundingBox.expand(8, 4, 8));
+        public boolean canUse() {
+            if (!mob.isChild() || mob.ridingEntity != null) return false;
+            List<EntityGorilla> gorillas = mob.worldObj
+                .getEntitiesWithinAABB(EntityGorilla.class, mob.boundingBox.expand(8, 4, 8));
             parent = gorillas.stream()
                 .filter(gorilla -> !gorilla.isChild() && gorilla.riddenByEntity == null)
-                .min(Comparator.comparingDouble(EntityGorilla.this::getDistanceSqToEntity))
+                .min(Comparator.comparingDouble(mob::getDistanceSqToEntity))
                 .orElse(null);
-            return parent != null && getDistanceSqToEntity(parent) >= 2;
+            return parent != null && mob.getDistanceSqToEntity(parent) >= 2;
         }
 
         @Override
-        public boolean continueExecuting() {
-            if (!isChild() || parent == null || !parent.isEntityAlive() || parent.riddenByEntity != null) return false;
-            double distance = getDistanceSqToEntity(parent);
-            return distance >= 2 && distance <= 256 && ridingEntity != parent;
+        public boolean canContinueToUse() {
+            if (!mob.isChild() || parent == null || !parent.isEntityAlive() || parent.riddenByEntity != null)
+                return false;
+            double distance = mob.getDistanceSqToEntity(parent);
+            return distance >= 2 && distance <= 256 && mob.ridingEntity != parent;
         }
 
         @Override
-        public void startExecuting() {
+        public void start() {
             delay = 0;
         }
 
         @Override
-        public void resetTask() {
+        public void stop() {
             parent = null;
         }
 
         @Override
-        public void updateTask() {
+        public void tick() {
             if (--delay <= 0) {
                 delay = 10;
-                getNavigator().tryMoveToEntityLiving(parent, speed);
+                navigation().moveTo(parent, speed);
             }
-            if (getDistanceToEntity(parent) < 2) {
-                mountEntity(parent);
-                trace("RIDE_MOUNT", "parent=" + entityId(parent) + " distance=" + getDistanceToEntity(parent));
+            if (mob.getDistanceToEntity(parent) < 2) {
+                mob.mountEntity(parent);
+                mob.trace(
+                    "RIDE_MOUNT",
+                    "parent=" + mob.entityId(parent) + " distance=" + mob.getDistanceToEntity(parent));
                 parent = null;
             }
         }
     }
 
-    private final class GorillaStrollGoal extends ModernRandomStrollGoal {
-
-        GorillaStrollGoal() {
-            super(EntityGorilla.this, 0.8D, 120, 10, 7);
-        }
-
-        @Override
-        protected int getExecutionChance() {
-            // Modern intervals 10/120 translate to legacy goal-selector polling intervals 4/40.
-            return isSilverback() ? 4 : 40;
-        }
-    }
-
-    private final class ChargeLookerGoal extends EntityAIBase {
+    private static final class ChargeLookerGoal extends ModernGoal<EntityGorilla> {
 
         private final double speed;
         private EntityPlayer starer;
         private int runDelay;
 
-        ChargeLookerGoal(double speed) {
+        ChargeLookerGoal(String path, double speed) {
+            super(path, NAV);
             this.speed = speed;
-            setMutexBits(3);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
         @SuppressWarnings("unchecked")
-        public boolean shouldExecute() {
-            if (!isSilverback() || isTamed() || runDelay-- != 0) return false;
-            List<EntityPlayer> players = worldObj
-                .getEntitiesWithinAABB(EntityPlayer.class, boundingBox.expand(20, 20, 20));
+        public boolean canUse() {
+            if (!mob.isSilverback() || mob.isTamed() || runDelay-- != 0) return false;
+            List<EntityPlayer> players = mob.worldObj
+                .getEntitiesWithinAABB(EntityPlayer.class, mob.boundingBox.expand(20, 20, 20));
             starer = players.stream()
-                .filter(player -> player.isEntityAlive() && isLookingAt(player, EntityGorilla.this))
-                .min(Comparator.comparingDouble(EntityGorilla.this::getDistanceSqToEntity))
+                .filter(player -> player.isEntityAlive() && isLookingAt(player, mob))
+                .min(Comparator.comparingDouble(mob::getDistanceSqToEntity))
                 .orElse(null);
             // Both the modern and legacy goal selectors poll can-use goals every three ticks. The reference's
             // 100-299-check delay after a miss therefore leaves a player waiting 15-45 seconds if they begin looking
             // just after the first scan. Keep its long post-display cooldown, but retry a failed acquisition promptly.
-            runDelay = starer == null ? FAILED_STARE_RETRY_CHECKS : 100 + rand.nextInt(200);
-            trace(
+            runDelay = starer == null ? FAILED_STARE_RETRY_CHECKS : 100 + random().nextInt(200);
+            mob.trace(
                 "STARE_SCAN",
                 "players=" + players.size()
                     + " acquired="
                     + (starer == null ? "none" : starer.getCommandSenderName())
                     + " distance="
-                    + (starer == null ? -1 : getDistanceToEntity(starer)));
+                    + (starer == null ? -1 : mob.getDistanceToEntity(starer)));
             return starer != null;
         }
 
         @Override
-        public boolean continueExecuting() {
-            return starer != null && isEntityAlive();
+        public boolean canContinueToUse() {
+            return starer != null && mob.isEntityAlive();
         }
 
         @Override
-        public void resetTask() {
-            trace(
+        public void stop() {
+            mob.trace(
                 "STARE_STOP",
                 "player=" + (starer == null ? "none" : starer.getCommandSenderName())
-                    + " animation="
-                    + animationName()
-                    + " animationTick="
-                    + animationTick);
+                    + " mob.animation="
+                    + mob.animationName()
+                    + " mob.animationTick="
+                    + mob.animationTick);
             starer = null;
-            setSprinting(false);
-            runDelay = 300 + rand.nextInt(200);
+            mob.setSprinting(false);
+            runDelay = 300 + random().nextInt(200);
         }
 
         @Override
-        public void updateTask() {
-            setSitting(false);
-            poundChestCooldown = 50;
-            if (getDistanceToEntity(starer) > 1 + starer.width + width) {
-                getNavigator().tryMoveToEntityLiving(starer, speed);
-                setSprinting(!isSitting() && !isStanding());
+        public void tick() {
+            mob.setSitting(false);
+            mob.poundChestCooldown = 50;
+            if (mob.getDistanceToEntity(starer) > 1 + starer.width + mob.width) {
+                navigation().moveTo(starer, speed);
+                mob.setSprinting(!mob.isSitting() && !mob.isStanding());
                 return;
             }
-            getNavigator().clearPathEntity();
-            getLookHelper().setLookPositionWithEntity(starer, 180, 30);
-            setSprinting(false);
-            if (animation == NO_ANIMATION) startAnimation(ANIMATION_POUNDCHEST);
-            if (animation == ANIMATION_POUNDCHEST && animationTick >= 10) resetTask();
+            navigation().stop();
+            lookControl().setLookAt(starer, 180, 30);
+            mob.setSprinting(false);
+            if (mob.animation == NO_ANIMATION) mob.startAnimation(ANIMATION_POUNDCHEST);
+            if (mob.animation == ANIMATION_POUNDCHEST && mob.animationTick >= 10) stop();
         }
     }
 
-    private final class CaravanGoal extends EntityAIBase {
+    private static final class CaravanGoal extends ModernGoal<EntityGorilla> {
 
         private double speed;
         private int distanceCheck;
 
-        CaravanGoal(double speed) {
+        CaravanGoal(String path, double speed) {
+            super(path, NAV);
             this.speed = speed;
-            setMutexBits(1);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
         @SuppressWarnings("unchecked")
-        public boolean shouldExecute() {
-            if (isSilverback() || inCaravan() || isSitting()) return false;
-            List<EntityGorilla> gorillas = worldObj
-                .getEntitiesWithinAABB(EntityGorilla.class, boundingBox.expand(15, 7.5D, 15));
+        public boolean canUse() {
+            if (mob.isSilverback() || mob.inCaravan() || mob.isSitting()) return false;
+            List<EntityGorilla> gorillas = mob.worldObj
+                .getEntitiesWithinAABB(EntityGorilla.class, mob.boundingBox.expand(15, 7.5D, 15));
             EntityGorilla candidate = nearestCaravanEnd(gorillas);
             if (candidate == null) candidate = nearestFreeSilverback(gorillas);
-            if (candidate == null || getDistanceSqToEntity(candidate) < 2
+            if (candidate == null || mob.getDistanceSqToEntity(candidate) < 2
                 || !candidate.isSilverback() && !firstIsSilverback(candidate, 1)) return false;
-            joinCaravan(candidate);
+            mob.joinCaravan(candidate);
             return true;
         }
 
         @Override
-        public boolean continueExecuting() {
-            if (isSitting() || !inCaravan()
-                || !caravanHead.isEntityAlive()
-                || !firstIsSilverback(EntityGorilla.this, 0)) {
+        public boolean canContinueToUse() {
+            if (mob.isSitting() || !mob.inCaravan() || !mob.caravanHead.isEntityAlive() || !firstIsSilverback(mob, 0)) {
                 return false;
             }
-            double distance = getDistanceSqToEntity(caravanHead);
+            double distance = mob.getDistanceSqToEntity(mob.caravanHead);
             if (distance > 676) {
                 if (speed <= 1.5D) {
                     speed *= 1.2D;
@@ -1123,38 +1130,38 @@ public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IM
         }
 
         @Override
-        public void resetTask() {
-            leaveCaravan();
+        public void stop() {
+            mob.leaveCaravan();
             speed = 1.5D;
         }
 
         @Override
-        public void updateTask() {
-            if (!inCaravan() || isSitting()) return;
-            double distance = getDistanceToEntity(caravanHead);
-            double dx = caravanHead.posX - posX;
-            double dy = caravanHead.posY - posY;
-            double dz = caravanHead.posZ - posZ;
+        public void tick() {
+            if (!mob.inCaravan() || mob.isSitting()) return;
+            double distance = mob.getDistanceToEntity(mob.caravanHead);
+            double dx = mob.caravanHead.posX - mob.posX;
+            double dy = mob.caravanHead.posY - mob.posY;
+            double dz = mob.caravanHead.posZ - mob.posZ;
             double length = MathHelper.sqrt_double(dx * dx + dy * dy + dz * dz);
             if (length < 1.0E-5D) return;
             double scale = Math.max(distance - CARAVAN_TARGET_GAP, 0) / length;
-            double targetX = posX + dx * scale;
-            double targetY = posY + dy * scale;
-            double targetZ = posZ + dz * scale;
+            double targetX = mob.posX + dx * scale;
+            double targetY = mob.posY + dy * scale;
+            double targetZ = mob.posZ + dz * scale;
             if (distance <= CARAVAN_TARGET_GAP) {
-                getNavigator().clearPathEntity();
+                navigation().stop();
                 return;
             }
-            if (distance <= 6 && canEntityBeSeen(caravanHead)) {
-                getNavigator().clearPathEntity();
-                getMoveHelper().setMoveTo(targetX, targetY, targetZ, speed);
-            } else if (getNavigator().noPath()) {
-                getNavigator().tryMoveToXYZ(targetX, targetY, targetZ, speed);
+            if (distance <= 6 && mob.canEntityBeSeen(mob.caravanHead)) {
+                navigation().stop();
+                moveControl().setWantedPosition(targetX, targetY, targetZ, speed);
+            } else if (navigation().isDone()) {
+                navigation().moveTo(targetX, targetY, targetZ, speed);
             }
-            if (ticksExisted <= TRACE_TICKS && ticksExisted % 10 == 0) {
-                trace(
+            if (mob.ticksExisted <= TRACE_TICKS && mob.ticksExisted % 10 == 0) {
+                mob.trace(
                     "CARAVAN_PATH",
-                    "head=" + entityId(caravanHead)
+                    "head=" + mob.entityId(mob.caravanHead)
                         + " distance="
                         + distance
                         + " speed="
@@ -1171,16 +1178,15 @@ public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IM
 
         private EntityGorilla nearestCaravanEnd(List<EntityGorilla> gorillas) {
             return gorillas.stream()
-                .filter(gorilla -> gorilla != EntityGorilla.this && gorilla.inCaravan() && !gorilla.hasCaravanTrail())
-                .min(Comparator.comparingDouble(EntityGorilla.this::getDistanceSqToEntity))
+                .filter(gorilla -> gorilla != mob && gorilla.inCaravan() && !gorilla.hasCaravanTrail())
+                .min(Comparator.comparingDouble(mob::getDistanceSqToEntity))
                 .orElse(null);
         }
 
         private EntityGorilla nearestFreeSilverback(List<EntityGorilla> gorillas) {
             return gorillas.stream()
-                .filter(
-                    gorilla -> gorilla != EntityGorilla.this && gorilla.isSilverback() && !gorilla.hasCaravanTrail())
-                .min(Comparator.comparingDouble(EntityGorilla.this::getDistanceSqToEntity))
+                .filter(gorilla -> gorilla != mob && gorilla.isSilverback() && !gorilla.hasCaravanTrail())
+                .min(Comparator.comparingDouble(mob::getDistanceSqToEntity))
                 .orElse(null);
         }
 
@@ -1192,7 +1198,7 @@ public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IM
         }
     }
 
-    private final class ForageGoal extends EntityAIBase {
+    private static final class ForageGoal extends ModernGoal<EntityGorilla> {
 
         private int targetX;
         private int targetY;
@@ -1202,60 +1208,61 @@ public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IM
         private int travelTicks;
         private boolean hasTarget;
 
-        ForageGoal() {
-            setMutexBits(3);
+        ForageGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public boolean shouldExecute() {
-            if (isChild() || getHeldItem() != null || --searchCooldown > 0) return false;
-            searchCooldown = 200 + rand.nextInt(200);
+        public boolean canUse() {
+            if (mob.isChild() || mob.getHeldItem() != null || --searchCooldown > 0) return false;
+            searchCooldown = 200 + random().nextInt(200);
             hasTarget = findTarget();
             return hasTarget;
         }
 
         @Override
-        public boolean continueExecuting() {
-            return hasTarget && !isChild() && getHeldItem() == null && travelTicks < 1_200 && isTargetValid();
+        public boolean canContinueToUse() {
+            return hasTarget && !mob.isChild() && mob.getHeldItem() == null && travelTicks < 1_200 && isTargetValid();
         }
 
         @Override
-        public void startExecuting() {
+        public void start() {
             idleAtLeaves = 0;
             travelTicks = 0;
-            getNavigator().tryMoveToXYZ(targetX + 0.5D, targetY, targetZ + 0.5D, 1);
-            trace("FORAGE_START", "target=(" + targetX + ',' + targetY + ',' + targetZ + ')');
+            navigation().moveTo(targetX + 0.5D, targetY, targetZ + 0.5D, 1);
+            mob.trace("FORAGE_START", "target=(" + targetX + ',' + targetY + ',' + targetZ + ')');
         }
 
         @Override
-        public void resetTask() {
+        public void stop() {
             hasTarget = false;
             idleAtLeaves = 0;
-            getNavigator().clearPathEntity();
+            navigation().stop();
         }
 
         @Override
-        public void updateTask() {
+        public void tick() {
             ++travelTicks;
-            double dx = targetX + 0.5D - posX;
-            double dz = targetZ + 0.5D - posZ;
+            double dx = targetX + 0.5D - mob.posX;
+            double dz = targetZ + 0.5D - mob.posZ;
             if (dx * dx + dz * dz >= 4) {
-                if (travelTicks % 20 == 0) getNavigator().tryMoveToXYZ(targetX + 0.5D, targetY, targetZ + 0.5D, 1);
+                if (travelTicks % 20 == 0) navigation().moveTo(targetX + 0.5D, targetY, targetZ + 0.5D, 1);
                 return;
             }
-            if (Math.abs(posY - targetY) > 3) return;
+            if (Math.abs(mob.posY - targetY) > 3) return;
 
-            getLookHelper().setLookPosition(targetX + 0.5D, targetY, targetZ + 0.5D, 30, getVerticalFaceSpeed());
-            if (posY + 2 < targetY) {
-                if (animation == NO_ANIMATION) startBreakAnimation();
-                maxStandTime = 60;
-                setStanding(true);
-            } else if (animation == NO_ANIMATION) {
+            lookControl().setLookAt(targetX + 0.5D, targetY, targetZ + 0.5D, 30, mob.getVerticalFaceSpeed());
+            if (mob.posY + 2 < targetY) {
+                if (mob.animation == NO_ANIMATION) startBreakAnimation();
+                mob.maxStandTime = 60;
+                mob.setStanding(true);
+            } else if (mob.animation == NO_ANIMATION) {
                 startBreakAnimation();
             }
             if (idleAtLeaves++ >= FORAGE_BREAK_TICKS) breakTarget();
             else if (idleAtLeaves == 1 || idleAtLeaves == FORAGE_BREAK_TICKS) {
-                trace(
+                mob.trace(
                     "FORAGE_REACHED",
                     "target=(" + targetX
                         + ','
@@ -1265,20 +1272,20 @@ public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IM
                         + ") idle="
                         + idleAtLeaves
                         + " dy="
-                        + Math.abs(posY - targetY));
+                        + Math.abs(mob.posY - targetY));
             }
         }
 
         private void startBreakAnimation() {
-            startAnimation(rand.nextBoolean() ? ANIMATION_BREAKBLOCK_L : ANIMATION_BREAKBLOCK_R);
+            mob.startAnimation(random().nextBoolean() ? ANIMATION_BREAKBLOCK_L : ANIMATION_BREAKBLOCK_R);
         }
 
         private boolean findTarget() {
-            int originX = MathHelper.floor_double(posX);
-            int originY = MathHelper.floor_double(posY);
-            int originZ = MathHelper.floor_double(posZ);
-            int xBias = rand.nextBoolean() ? 1 : -1;
-            int zBias = rand.nextBoolean() ? 1 : -1;
+            int originX = MathHelper.floor_double(mob.posX);
+            int originY = MathHelper.floor_double(mob.posY);
+            int originZ = MathHelper.floor_double(mob.posZ);
+            int xBias = random().nextBoolean() ? 1 : -1;
+            int zBias = random().nextBoolean() ? 1 : -1;
             for (int radius = 0; radius <= 32; ++radius) {
                 for (int xOffset = -radius; xOffset <= radius; ++xOffset) {
                     for (int zEdge = -1; zEdge <= 1; zEdge += 2) {
@@ -1298,8 +1305,8 @@ public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IM
         private boolean validAt(int x, int originY, int z) {
             for (int yOffset = -3; yOffset <= 3; ++yOffset) {
                 int y = originY + yOffset;
-                Block block = worldObj.getBlock(x, y, z);
-                int metadata = worldObj.getBlockMetadata(x, y, z);
+                Block block = mob.worldObj.getBlock(x, y, z);
+                int metadata = mob.worldObj.getBlockMetadata(x, y, z);
                 if (GorillaBreakableRegistry.isBreakable(block, metadata)) {
                     targetX = x;
                     targetY = y;
@@ -1312,21 +1319,21 @@ public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IM
 
         private boolean isTargetValid() {
             return GorillaBreakableRegistry.isBreakable(
-                worldObj.getBlock(targetX, targetY, targetZ),
-                worldObj.getBlockMetadata(targetX, targetY, targetZ));
+                mob.worldObj.getBlock(targetX, targetY, targetZ),
+                mob.worldObj.getBlockMetadata(targetX, targetY, targetZ));
         }
 
         private void breakTarget() {
-            if (!worldObj.getGameRules()
+            if (!mob.worldObj.getGameRules()
                 .getGameRuleBooleanValue("mobGriefing")) return;
-            Block block = worldObj.getBlock(targetX, targetY, targetZ);
-            int metadata = worldObj.getBlockMetadata(targetX, targetY, targetZ);
+            Block block = mob.worldObj.getBlock(targetX, targetY, targetZ);
+            int metadata = mob.worldObj.getBlockMetadata(targetX, targetY, targetZ);
             if (!GorillaBreakableRegistry.isBreakable(block, metadata)) {
-                resetTask();
+                stop();
                 return;
             }
-            worldObj.setBlockToAir(targetX, targetY, targetZ);
-            trace(
+            mob.worldObj.setBlockToAir(targetX, targetY, targetZ);
+            mob.trace(
                 "FORAGE_BREAK",
                 "target=(" + targetX
                     + ','
@@ -1341,21 +1348,21 @@ public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IM
                     + GorillaBreakableRegistry.dropsBananas(block, metadata));
             Item item = Item.getItemFromBlock(block);
             if (item != null) spawnForageDrop(new ItemStack(item, 1, metadata));
-            if (GorillaBreakableRegistry.dropsBananas(block, metadata) && rand.nextInt(30) == 0) {
+            if (GorillaBreakableRegistry.dropsBananas(block, metadata) && random().nextInt(30) == 0) {
                 spawnForageDrop(new ItemStack(ModItems.BANANA));
             }
-            resetTask();
+            stop();
         }
 
         private void spawnForageDrop(ItemStack stack) {
             EntityItem item = new EntityItem(
-                worldObj,
-                targetX + rand.nextFloat(),
-                targetY + rand.nextFloat(),
-                targetZ + rand.nextFloat(),
+                mob.worldObj,
+                targetX + random().nextFloat(),
+                targetY + random().nextFloat(),
+                targetZ + random().nextFloat(),
                 stack);
             item.delayBeforeCanPickup = 10;
-            worldObj.spawnEntityInWorld(item);
+            mob.worldObj.spawnEntityInWorld(item);
         }
     }
 
@@ -1379,19 +1386,6 @@ public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IM
 
     UUID getBananaThrowerForQa() {
         return bananaThrowerID;
-    }
-
-    void forceForageTargetForQa(int x, int y, int z) {
-        tasks.removeTask(forageGoal);
-        forageGoal.targetX = x;
-        forageGoal.targetY = y;
-        forageGoal.targetZ = z;
-        forageGoal.hasTarget = true;
-        forageGoal.startExecuting();
-    }
-
-    void tickForcedForageForQa() {
-        if (forageGoal.hasTarget) forageGoal.updateTask();
     }
 
     private static final class GorillaGroupData implements IEntityLivingData {

@@ -564,22 +564,15 @@ public final class GorillaQaCommand extends CommandBase {
         world.setBlock(leafX, originY + 1, originZ, Blocks.leaves, 3, 3);
         gorilla = spawnGorilla("GorillaQaForage", originX, originY + 1, originZ);
         gorilla.setSilverback(true);
-        // The forage goal is ticked manually below; keep unrelated stroll AI from moving the probe away.
-        gorilla.setSitting(true);
-        gorilla.forceForageTargetForQa(leafX, originY + 1, originZ);
+        // Its brain forages on its own: the leaves beside it are the nearest breakable block.
         log("STAGE FORAGE");
     }
 
     private void tickForage() {
-        if (world.getBlock(originX + 1, originY + 1, originZ) != Blocks.air) {
-            gorilla.tickForcedForageForQa();
-            if (world.getBlock(originX + 1, originY + 1, originZ) == Blocks.air) forageBreakTick = stageTicks;
-        } else if (forageBreakTick < 0) forageBreakTick = stageTicks;
-        if (stageTicks >= 24) {
-            check(
-                "forage_break_timing",
-                forageBreakTick == 21,
-                "leaf removed after 21 reached-target ticks; actual=" + forageBreakTick);
+        if (world.getBlock(originX + 1, originY + 1, originZ) == Blocks.air && forageBreakTick < 0)
+            forageBreakTick = stageTicks;
+        if (forageBreakTick >= 0 && stageTicks >= forageBreakTick + 5 || stageTicks >= 1200) {
+            check("forage_breaks_leaves", forageBreakTick >= 0, "leaf removed after " + forageBreakTick + " ticks");
             check(
                 "forage_block_drop",
                 countDrops(Item.getItemFromBlock(Blocks.leaves)) >= 1,
