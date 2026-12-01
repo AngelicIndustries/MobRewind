@@ -495,6 +495,8 @@ public final class ColossoteusGoals {
         @Override
         public void tick() {
             EntityLivingBase target = mob.getAttackTarget();
+            // Given up last tick: the selector stops it on its next check.
+            if (target == null) return;
             if (mob.ticksExisted % 20 == 0 && random().nextFloat() < .05F) mob.breakFragileBlocks();
             double horizontal = horizontalTo(mob, target);
             if (ColossoteusBoatCombat.aquatic(target)) {
@@ -631,8 +633,13 @@ public final class ColossoteusGoals {
         }
     }
 
-    /** After a flight it comes back for the shooter, from as far as 256 blocks, for thirty seconds. */
+    /**
+     * After a flight it comes back for the shooter, from as far as 256 blocks, for thirty seconds; then it lets them
+     * go, as a target goal does, and its other target goals take over.
+     */
     public static final class Reengage extends ModernGoal<EntityColossoteus> {
+
+        private EntityLivingBase shooter;
 
         public Reengage(String path, NavProfile nav) {
             super(path, nav);
@@ -646,13 +653,21 @@ public final class ColossoteusGoals {
 
         @Override
         public void start() {
-            mob.setAttackTarget(mob.reengageTarget());
+            shooter = mob.reengageTarget();
+            mob.setAttackTarget(shooter);
         }
 
         @Override
         public void tick() {
-            EntityLivingBase shooter = mob.reengageTarget();
+            EntityLivingBase now = mob.reengageTarget();
+            if (now != null) shooter = now;
             if (shooter != null && mob.getAttackTarget() != shooter) mob.setAttackTarget(shooter);
+        }
+
+        @Override
+        public void stop() {
+            if (mob.getAttackTarget() == shooter) mob.setAttackTarget(null);
+            shooter = null;
         }
     }
 
