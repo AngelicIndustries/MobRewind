@@ -42,11 +42,12 @@ public final class PlatypusGoals {
     /**
      * Alex's Mobs' {@code PlatypusAIDigForItems}: while it senses, one check in twenty to forty it looks for a diggable
      * block under water within 7 blocks, swims there and digs for five seconds, turning up two to six rewards; it
-     * stops sensing when done. Alex's Mobs snaps its body toward the spot as it swims; its motor turns it instead.
+     * stops sensing when done. Alex's Mobs snaps its body toward the spot as it swims; its motor turns it instead. As
+     * in Mob Rewind's before, it gives up a block it finds no path to, and any dig after two minutes.
      */
     public static final class Dig extends ModernGoal<EntityPlatypus> {
 
-        private int x, y, z, cooldown;
+        private int x, y, z, cooldown, started;
         private boolean found;
 
         public Dig(String path, NavProfile nav) {
@@ -62,13 +63,19 @@ public final class PlatypusGoals {
                 return false;
             }
             cooldown = 20 + random().nextInt(20);
-            mob.setMaximumRewards(2 + random().nextInt(5));
             return found = digSpot();
+        }
+
+        @Override
+        public void start() {
+            started = mob.ticksExisted;
+            mob.setMaximumRewards(2 + random().nextInt(5));
         }
 
         @Override
         public boolean canContinueToUse() {
             return found && mob.getAttackTarget() == null
+                && mob.ticksExisted - started < 2400
                 && mob.isSensing()
                 && mob.getAITarget() == null
                 && PlatypusRegistry.isDiggable(mob.worldObj, x, y, z)
@@ -83,7 +90,7 @@ public final class PlatypusGoals {
                 mob.advanceDig(x, y, z);
             } else {
                 mob.setDigging(false);
-                navigation().moveTo(x, y + 1, z, 1);
+                if (!navigation().moveTo(x, y + 1, z, 1)) found = false;
             }
         }
 
