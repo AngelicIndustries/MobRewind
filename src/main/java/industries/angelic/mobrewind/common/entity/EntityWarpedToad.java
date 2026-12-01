@@ -1,6 +1,7 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
 import java.util.Locale;
 
 import net.minecraft.block.material.Material;
@@ -8,15 +9,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
-import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
-import net.minecraft.entity.ai.EntityMoveHelper;
-import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityTameable;
@@ -26,24 +18,103 @@ import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
-import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
+import industries.angelic.behavioral.compat.alexsmobs.Follower;
+import industries.angelic.behavioral.compat.alexsmobs.SemiAquatic;
+import industries.angelic.behavioral.compat.alexsmobs.TargetsDroppedItems;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIFindWater;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAILeapRandomly;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAILeaveWater;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIWanderRanged;
+import industries.angelic.behavioral.compat.alexsmobs.goal.CreatureAITargetItems;
+import industries.angelic.behavioral.compat.alexsmobs.goal.SemiAquaticAIRandomSwimming;
+import industries.angelic.behavioral.compat.alexsmobs.goal.TameableAIFollowOwner;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.SitWhenOrderedToGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.compat.modern.goal.TemptGoal;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.nav.Cell;
+import industries.angelic.behavioral.core.nav.Either;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.nav.Ground;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.AquaticMotor;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.SwitchMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.warpedtoad.WarpedToadRegistry;
-import industries.angelic.mobrewind.common.entity.ai.AmphibiousPathNavigator;
-import industries.angelic.mobrewind.common.entity.ai.ModernGroundMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.ModernRandomStrollGoal;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
-public class EntityWarpedToad extends EntityTameable implements IModernBabyGrowthAnimal, IModernKnockbackEntity {
+public class EntityWarpedToad extends EntityTameable
+    implements IModernBabyGrowthAnimal, IModernKnockbackEntity, TargetsDroppedItems, Follower, SemiAquatic {
+
+    /** Alex's Mobs' ground navigation on land; in water or lava its {@code BoneSerpentPathNavigator}. */
+    private static final NavProfile NAV = NavProfile.of(
+        Either.of(
+            Ground.walker(),
+            Free.swimmer()
+                .alsoThrough(Cell.LAVA)));
+
+    public static final Behavior<EntityWarpedToad> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityWarpedToad>targetSelector()
+                    .add(1, "targetItems", p -> new CreatureAITargetItems<>(p, NAV, false))
+                    .add(2, "ownerHurtBy", p -> new TargetGoals.OwnerHurtBy<>(p, NAV))
+                    .add(3, "ownerHurt", p -> new TargetGoals.OwnerHurt<>(p, NAV))
+                    .add(4, "prey", Prey::new)
+                    .add(5, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, false))
+                    .build(),
+                ModernGoals.<EntityWarpedToad>goalSelector()
+                    .add(0, "sit", p -> new SitWhenOrderedToGoal<>(p, NAV))
+                    .add(1, "tongue", Tongue::new)
+                    .add(2, "followOwner", p -> new TameableAIFollowOwner<>(p, NAV, 1.3D, 4.0F, 2.0F, false))
+                    .add(3, "findWater", p -> new AnimalAIFindWater<>(p, NAV))
+                    .add(3, "leaveWater", p -> new AnimalAILeaveWater<>(p, NAV))
+                    .add(3, "breed", p -> ModernGoals.onlyWhile(EntityWarpedToad::free, new BreedGoal<>(p, NAV, 0.8D)))
+                    .add(
+                        4,
+                        "tempt",
+                        p -> ModernGoals.onlyWhile(
+                            EntityWarpedToad::free,
+                            new TemptGoal<>(p, NAV, 1.0D, WarpedToadRegistry::isFood, false)))
+                    .add(
+                        5,
+                        "swim",
+                        p -> ModernGoals.onlyWhile(
+                            mob -> !mob.isSitting() && mob.getAttackTarget() == null,
+                            new SemiAquaticAIRandomSwimming<>(p, NAV, 1.0D, 7)))
+                    .add(
+                        6,
+                        "leap",
+                        p -> ModernGoals.onlyWhile(mob -> !mob.isSitting(), new AnimalAILeapRandomly<>(p, NAV, 50, 7)))
+                    .add(
+                        7,
+                        "wander",
+                        p -> ModernGoals.onlyWhile(
+                            mob -> mob.free() && !mob.shouldSwim() && !mob.shouldEnterWater(),
+                            new AnimalAIWanderRanged<>(p, NAV, 60, 1.0D, 5, 4)))
+                    .add(10, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 10.0F))
+                    .add(11, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                ModernGoals.controls()))
+        // Alex's Mobs' AquaticMoveController(1.2) in water or lava, its ground move control on land.
+        .motor(SwitchMotor.steering(mob -> mob.shouldSwim() && !mob.onGround, AquaticMotor.of(1.2F)))
+        .walk(WalkProfile.NATURAL)
+        .build();
 
     @Override
     public void knockBack(Entity attacker, float damage, double dx, double dz) {
@@ -64,59 +135,15 @@ public class EntityWarpedToad extends EntityTameable implements IModernBabyGrowt
     private static final int LENGTH = 20, OUT = 21, COMMAND = 22, JUMP = 23;
     public float blinkProgress, prevBlinkProgress, attackProgress, prevAttackProgress, sitProgress, prevSitProgress,
         swimProgress, prevSwimProgress, jumpProgress, prevJumpProgress, reboundProgress, prevReboundProgress;
-    private final AmphibiousPathNavigator amphibious;
     private int swimTimer = -100;
     private boolean leaping;
     private EntityLivingBase tongueVictim;
-    private EntityItem activeFood;
 
     public EntityWarpedToad(World world) {
         super(world);
         setSize(.9F, 1.4F);
         stepHeight = 1;
         isImmuneToFire = true;
-        amphibious = new AmphibiousPathNavigator(this, world);
-        ((AccessorEntityLiving) this).mobrewind$setNavigator(amphibious);
-        ((AccessorEntityLiving) this).mobrewind$setMoveHelper(new MoveHelper());
-        tasks.addTask(0, new SitGoal());
-        tasks.addTask(1, new TongueGoal());
-        tasks.addTask(2, new FollowGoal());
-        tasks.addTask(3, new WaterGoal(false));
-        tasks.addTask(3, new WaterGoal(true));
-        tasks.addTask(3, new EntityAIMate(this, .8) {
-
-            @Override
-            public boolean shouldExecute() {
-                return !isSitting() && getAttackTarget() == null && super.shouldExecute();
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return !isSitting() && getAttackTarget() == null && super.continueExecuting();
-            }
-        });
-        tasks.addTask(4, new TemptGoal());
-        tasks.addTask(5, new SwimGoal());
-        tasks.addTask(6, new LeapGoal());
-        tasks.addTask(7, new ModernRandomStrollGoal(this, 1, 60, 5, 4) {
-
-            @Override
-            public boolean shouldExecute() {
-                return free() && !shouldSwim() && !leaping && !shouldEnterWater() && super.shouldExecute();
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return free() && !shouldSwim() && !leaping && super.continueExecuting();
-            }
-        });
-        tasks.addTask(10, new EntityAIWatchClosest(this, EntityPlayer.class, 10));
-        tasks.addTask(11, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new FoodGoal());
-        targetTasks.addTask(2, new EntityAIOwnerHurtByTarget(this));
-        targetTasks.addTask(3, new EntityAIOwnerHurtTarget(this));
-        targetTasks.addTask(4, new PreyGoal());
-        targetTasks.addTask(5, new EntityAIHurtByTarget(this, false));
     }
 
     @Override
@@ -352,7 +379,6 @@ public class EntityWarpedToad extends EntityTameable implements IModernBabyGrowt
         if (!worldObj.isRemote) {
             setCommand((getCommand() + 1) % 3);
             setSitting(getCommand() == 2);
-            getNavigator().clearPathEntity();
             p.addChatMessage(
                 new ChatComponentTranslation("entity.mobrewind.command_" + getCommand(), getCommandSenderName()));
         }
@@ -485,14 +511,8 @@ public class EntityWarpedToad extends EntityTameable implements IModernBabyGrowt
                 abortTongue();
                 return;
             }
-            if (isTongueOut()) {
-                double dx = t.posX - posX, dz = t.posZ - posZ;
-                float targetYaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
-                rotationYaw += MathHelper.wrapAngleTo180_float(targetYaw - rotationYaw);
-                rotationPitch = (float) -Math.toDegrees(
-                    Math.atan2(t.posY + t.getEyeHeight() - posY - getEyeHeight(), Math.sqrt(dx * dx + dz * dz)));
-            } else {
-                rotationPitch = 0;
+            // The tongue goal turns it to its victim while the tongue is out.
+            if (!isTongueOut()) {
                 if (t instanceof EntityCrimsonMosquito) ((EntityCrimsonMosquito) t).setShrinking(true);
                 double radius = attackProgress * .144 * getTongueLength(), yaw = Math.toRadians(rotationYaw);
                 double dx = posX - radius * Math.sin(yaw) - t.posX, dy = posY + getEyeHeight() - t.height - t.posY,
@@ -513,7 +533,6 @@ public class EntityWarpedToad extends EntityTameable implements IModernBabyGrowt
                     trace("TONGUE_HIT", "target=" + t.getEntityId() + " accepted=" + accepted + " damage=" + damage);
                 }
             }
-            renderYawOffset = rotationYawHead = rotationYaw;
         }
         if (!worldObj.isRemote && attackProgress == 5 && isTongueOut()) {
             setTongueOut(false);
@@ -545,11 +564,10 @@ public class EntityWarpedToad extends EntityTameable implements IModernBabyGrowt
         tongueVictim = null;
     }
 
-    private void abortTongue() {
+    void abortTongue() {
         setTongueOut(false);
         releaseVictim();
         attackProgress = prevAttackProgress = 0;
-        rotationPitch = 0;
     }
 
     @Override
@@ -562,7 +580,6 @@ public class EntityWarpedToad extends EntityTameable implements IModernBabyGrowt
     protected float func_110146_f(float yaw, float limb) {
         if (attackProgress > 0 || jumpProgress > 0 || shouldSwim()) {
             renderYawOffset = rotationYaw;
-            rotationYawHead = rotationYaw;
             return limb;
         }
         return super.func_110146_f(yaw, limb);
@@ -570,10 +587,7 @@ public class EntityWarpedToad extends EntityTameable implements IModernBabyGrowt
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
-        if (isSitting()) {
-            getNavigator().clearPathEntity();
-            strafe = forward = 0;
-        }
+        if (isSitting()) strafe = forward = 0;
         if (!isSitting() && shouldSwim()) {
             if (!worldObj.isRemote) moveFlying(strafe, forward, getAIMoveSpeed());
             moveEntity(motionX, motionY, motionZ);
@@ -589,7 +603,7 @@ public class EntityWarpedToad extends EntityTameable implements IModernBabyGrowt
     }
 
     private boolean free() {
-        return !isSitting() && !isInLove() && getAttackTarget() == null && activeFood == null && ridingEntity == null;
+        return !isSitting() && !isInLove() && getAttackTarget() == null && ridingEntity == null;
     }
 
     private void trace(String event, String detail) {
@@ -597,471 +611,135 @@ public class EntityWarpedToad extends EntityTameable implements IModernBabyGrowt
             MobRewind.LOG.info("[ToadTrace17] {} id={} tick={} {}", event, getEntityId(), ticksExisted, detail);
     }
 
-    private final class MoveHelper extends EntityMoveHelper {
-
-        private final ModernGroundMoveHelper ground = new ModernGroundMoveHelper(EntityWarpedToad.this);
-        private double x, y, z, speed;
-        private boolean moving;
-
-        MoveHelper() {
-            super(EntityWarpedToad.this);
-        }
-
-        @Override
-        public void setMoveTo(double x, double y, double z, double speed) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
-            this.speed = speed;
-            moving = speed > 0;
-        }
-
-        @Override
-        public boolean isUpdating() {
-            return moving;
-        }
-
-        @Override
-        public double getSpeed() {
-            return speed;
-        }
-
-        @Override
-        public void onUpdateMoveHelper() {
-            setMoveForward(0);
-            moveStrafing = 0;
-            setAIMoveSpeed(0);
-            boolean wet = shouldSwim();
-            if (wet) motionY += .005;
-            if (isSitting() || leaping) {
-                moving = false;
-                return;
-            }
-            if (!moving) return;
-            moving = false;
-            if (!wet) {
-                ground.setMoveTo(x, y, z, speed);
-                ground.onUpdateMoveHelper();
-                return;
-            }
-            double dx = x - posX, dy = y - posY, dz = z - posZ, r = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (r < .25) return;
-            float desired = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
-            if (dx * dx + dz * dz > .001)
-                rotationYaw += MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(desired - rotationYaw), -3, 3);
-            renderYawOffset = rotationYawHead = rotationYaw;
-            float movement = (float) (speed
-                * getEntityAttribute(SharedMonsterAttributes.movementSpeed).getAttributeValue()
-                * 1.2
-                * .4);
-            setAIMoveSpeed(movement);
-            setMoveForward(movement);
-            motionY += movement * dy / r * .6;
-            // Bounded breach assist, only against a higher dry path node, never repeated additive impulses.
-            if (isCollidedHorizontally && dy > 0
-                && !amphibious
-                    .isFluid(MathHelper.floor_double(x), MathHelper.floor_double(y), MathHelper.floor_double(z)))
-                motionY = Math.max(motionY, .3);
-        }
+    /** Food lying about that it goes for when it is free to: Alex's Mobs' {@code CreatureAITargetItems}. */
+    @Override
+    public boolean canTargetItem(ItemStack stack) {
+        return WarpedToadRegistry.isFood(stack) && !isSitting()
+            && !isInLove()
+            && getAttackTarget() == null
+            && ridingEntity == null;
     }
 
-    private final class SitGoal extends EntityAIBase {
-
-        SitGoal() {
-            setMutexBits(7);
-        }
-
-        public boolean shouldExecute() {
-            return isSitting();
-        }
-
-        public void startExecuting() {
-            getNavigator().clearPathEntity();
-            abortTongue();
-        }
-
-        public void updateTask() {
-            getNavigator().clearPathEntity();
-        }
+    @Override
+    public void onGetItem(EntityItem item) {
+        heal(5);
     }
 
-    private final class TongueGoal extends EntityAIBase {
+    /** It follows its owner when told to. */
+    @Override
+    public boolean shouldFollow() {
+        return getCommand() == 1 && free();
+    }
 
-        int cooldown;
+    @Override
+    public boolean shouldStopMoving() {
+        return isSitting();
+    }
 
-        TongueGoal() {
-            setMutexBits(3);
+    @Override
+    public int getWaterSearchRange() {
+        return 8;
+    }
+
+    /**
+     * Alex's Mobs' {@code TongueAttack}: with prey, it hops after it and shoots out its tongue when within 8 blocks
+     * and in sight, at most every 10 checks.
+     */
+    private static final class Tongue extends ModernGoal<EntityWarpedToad> {
+
+        private int cooldown;
+
+        Tongue(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        public boolean shouldExecute() {
-            EntityLivingBase t = getAttackTarget();
+        @Override
+        public boolean canUse() {
+            EntityLivingBase t = mob.getAttackTarget();
             return t != null && t.isEntityAlive()
-                && !allied(t)
-                && !isSitting()
-                && !isInLove()
-                && riddenByEntity == null;
+                && !mob.allied(t)
+                && !mob.isSitting()
+                && !mob.isInLove()
+                && mob.riddenByEntity == null;
         }
 
-        public boolean continueExecuting() {
-            return shouldExecute();
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
         }
 
-        public void resetTask() {
-            cooldown = 40;
-            getNavigator().clearPathEntity();
-            abortTongue();
+        @Override
+        public void stop() {
+            cooldown = 20;
+            navigation().stop();
+            mob.abortTongue();
         }
 
-        public void updateTask() {
+        @Override
+        public void tick() {
             if (cooldown > 0) cooldown--;
-            if ((ticksExisted & 1) == 0) return;
-            EntityLivingBase t = getAttackTarget();
+            EntityLivingBase t = mob.getAttackTarget();
             if (t == null) return;
-            if (cooldown == 0 && beginTongue(t)) cooldown = 20;
-            getNavigator().tryMoveToEntityLiving(t, 1.4);
+            if (cooldown == 0 && mob.beginTongue(t)) cooldown = 10;
+            lookControl().setLookAt(t, 30, 30);
+            if (mob.isTongueOut()) {
+                // Alex's Mobs snaps it to face its victim while the tongue is out; it turns to it.
+                navigation().stop();
+                moveControl().face((float) Math.toDegrees(Math.atan2(t.posZ - mob.posZ, t.posX - mob.posX)) - 90, 0);
+            } else navigation().moveTo(t, 1.4D);
         }
     }
 
-    private final class FollowGoal extends EntityAIBase {
+    /**
+     * Its {@code EntityAINearestTarget3D} for what the warped toad registry calls prey, one check in 50, within 32
+     * blocks, that it sees within 8 or has a path to.
+     */
+    private static final class Prey extends ModernGoal<EntityWarpedToad> {
 
-        EntityLivingBase owner;
-        int recalc;
+        private EntityLivingBase prey;
 
-        FollowGoal() {
-            setMutexBits(3);
+        Prey(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.TARGET));
         }
 
-        public boolean shouldExecute() {
-            owner = getOwner();
-            return owner != null && getCommand() == 1 && free() && getDistanceSqToEntity(owner) >= 16;
-        }
-
-        public boolean continueExecuting() {
-            return owner != null && owner.isEntityAlive()
-                && getCommand() == 1
-                && free()
-                && getDistanceSqToEntity(owner) > 4;
-        }
-
-        public void startExecuting() {
-            recalc = 0;
-        }
-
-        public void resetTask() {
-            owner = null;
-            getNavigator().clearPathEntity();
-        }
-
-        public void updateTask() {
-            getLookHelper().setLookPositionWithEntity(owner, 10, getVerticalFaceSpeed());
-            if (--recalc > 0) return;
-            recalc = 20;
-            if (getLeashed() || ridingEntity != null) return;
-            if (getDistanceSqToEntity(owner) < 144) {
-                getNavigator().tryMoveToEntityLiving(owner, 1.3);
-                return;
-            }
-            for (int tries = 0; tries < 10; tries++) {
-                int x = MathHelper.floor_double(owner.posX) + rand.nextInt(7) - 3,
-                    y = MathHelper.floor_double(owner.posY) + rand.nextInt(3) - 1,
-                    z = MathHelper.floor_double(owner.posZ) + rand.nextInt(7) - 3;
-                if (Math.abs(x - owner.posX) < 2 && Math.abs(z - owner.posZ) < 2) continue;
-                if (!World.doesBlockHaveSolidTopSurface(worldObj, x, y - 1, z) || worldObj.getBlock(x, y - 1, z)
-                    .isLeaves(worldObj, x, y - 1, z) || !amphibious.clearWater(x, y, z) || amphibious.isFluid(x, y, z))
-                    continue;
-                AxisAlignedBB box = boundingBox.getOffsetBoundingBox(x + .5 - posX, y - posY, z + .5 - posZ);
-                if (!worldObj.checkNoEntityCollision(box)) continue;
-                setPositionAndUpdate(x + .5, y, z + .5);
-                getNavigator().clearPathEntity();
-                return;
-            }
-        }
-    }
-
-    private final class TemptGoal extends EntityAIBase {
-
-        EntityPlayer player;
-        int cooldown;
-
-        TemptGoal() {
-            setMutexBits(3);
-        }
-
-        public boolean shouldExecute() {
-            if (cooldown > 0) {
-                cooldown--;
-                return false;
-            }
-            if (!free() || leaping) return false;
-            player = worldObj.getClosestPlayerToEntity(EntityWarpedToad.this, 10);
-            return player != null && WarpedToadRegistry.isFood(player.getHeldItem());
-        }
-
-        public boolean continueExecuting() {
-            return player != null && player.isEntityAlive()
-                && free()
-                && !leaping
-                && getDistanceSqToEntity(player) < 100
-                && WarpedToadRegistry.isFood(player.getHeldItem());
-        }
-
-        public void resetTask() {
-            player = null;
-            cooldown = 34;
-            getNavigator().clearPathEntity();
-        }
-
-        public void updateTask() {
-            getLookHelper().setLookPositionWithEntity(player, 30, getVerticalFaceSpeed());
-            if (getDistanceSqToEntity(player) < 6.25) getNavigator().clearPathEntity();
-            else getNavigator().tryMoveToEntityLiving(player, 1);
-        }
-    }
-
-    private final class FoodGoal extends EntityAIBase {
-
-        EntityItem food;
-        int repath;
-
-        FoodGoal() {
-            setMutexBits(3);
-        }
-
-        private boolean allowed() {
-            return !isSitting() && !isInLove() && getAttackTarget() == null && ridingEntity == null && !leaping;
-        }
-
-        public boolean shouldExecute() {
-            if (!allowed() || worldObj.getTotalWorldTime() % 10 != 0 && rand.nextInt(10) != 0) return false;
-            food = null;
-            double best = Double.MAX_VALUE;
-            for (Object o : worldObj.getEntitiesWithinAABB(
-                EntityItem.class,
-                AxisAlignedBB.getBoundingBox(posX - 8.5, posY - 8.5, posZ - 8.5, posX + 9.5, posY + 9.5, posZ + 9.5))) {
-                EntityItem e = (EntityItem) o;
-                double d = getDistanceSqToEntity(e);
-                if (!e.isDead && e.ticksExisted > 0 && WarpedToadRegistry.isFood(e.getEntityItem()) && d < best) {
-                    food = e;
-                    best = d;
-                }
-            }
-            return food != null;
-        }
-
-        public void startExecuting() {
-            activeFood = food;
-            repath = 0;
-        }
-
-        public boolean continueExecuting() {
-            return allowed() && food != null
-                && !food.isDead
-                && WarpedToadRegistry.isFood(food.getEntityItem())
-                && getDistanceSqToEntity(food) < 324;
-        }
-
-        public void resetTask() {
-            food = activeFood = null;
-            getNavigator().clearPathEntity();
-        }
-
-        public void updateTask() {
-            if ((ticksExisted & 1) == 0) return;
-            if (--repath <= 0) {
-                getNavigator().tryMoveToXYZ(food.posX, food.posY, food.posZ, 1);
-                repath = 30 + rand.nextInt(40);
-            }
-            if (getDistanceSqToEntity(food) < 2 && canEntityBeSeen(food)) {
-                heal(5);
-                ItemStack s = food.getEntityItem();
-                if (--s.stackSize <= 0) food.setDead();
-                else food.setEntityItemStack(s);
-                resetTask();
-            }
-        }
-    }
-
-    private final class PreyGoal extends EntityAIBase {
-
-        EntityLivingBase prey;
-
-        PreyGoal() {
-            setMutexBits(1);
-        }
-
-        public boolean shouldExecute() {
-            if (!free() || rand.nextInt(50) != 0) return false;
+        @Override
+        public boolean canUse() {
+            if (!mob.free() || random().nextInt(50) != 0) return false;
             prey = null;
             double best = 1024;
-            for (Object o : worldObj.getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(32, 32, 32))) {
+            for (Object o : mob.worldObj
+                .getEntitiesWithinAABB(EntityLivingBase.class, mob.boundingBox.expand(32, 32, 32))) {
                 EntityLivingBase e = (EntityLivingBase) o;
-                double d = getDistanceSqToEntity(e);
-                if (e.isEntityAlive() && !allied(e) && WarpedToadRegistry.isPrey(e) && d < best) {
+                double d = mob.getDistanceSqToEntity(e);
+                if (e.isEntityAlive() && !mob.allied(e) && WarpedToadRegistry.isPrey(e) && d < best) {
                     prey = e;
                     best = d;
                 }
             }
-            return prey != null && (getDistanceSqToEntity(prey) < 64 && canEntityBeSeen(prey)
-                || getNavigator().getPathToEntityLiving(prey) != null);
+            return prey != null && (mob.getDistanceSqToEntity(prey) < 64 && mob.canEntityBeSeen(prey)
+                || navigation().createPath(prey) != null);
         }
 
-        public boolean continueExecuting() {
+        @Override
+        public boolean canContinueToUse() {
             return prey != null && prey.isEntityAlive()
-                && !allied(prey)
-                && !isSitting()
-                && !isInLove()
-                && getDistanceSqToEntity(prey) < 1024;
+                && !mob.allied(prey)
+                && !mob.isSitting()
+                && !mob.isInLove()
+                && mob.getDistanceSqToEntity(prey) < 1024;
         }
 
-        public void startExecuting() {
-            setAttackTarget(prey);
+        @Override
+        public void start() {
+            mob.setAttackTarget(prey);
         }
 
-        public void resetTask() {
-            if (getAttackTarget() == prey) setAttackTarget(null);
+        @Override
+        public void stop() {
+            if (mob.getAttackTarget() == prey) mob.setAttackTarget(null);
             prey = null;
-        }
-    }
-
-    private final class SwimGoal extends EntityAIBase {
-
-        Vec3 point;
-
-        SwimGoal() {
-            setMutexBits(1);
-        }
-
-        public boolean shouldExecute() {
-            if (!free() || leaping || !shouldSwim() && !shouldEnterWater() || rand.nextInt(7) != 0) return false;
-            point = null;
-            int bx = MathHelper.floor_double(posX), by = MathHelper.floor_double(posY),
-                bz = MathHelper.floor_double(posZ);
-            if (rand.nextFloat() < .3) {
-                int y = by;
-                while (y < 253 && amphibious.isFluid(bx, y, bz)) y++;
-                if (y > by && worldObj.isAirBlock(bx, y, bz)
-                    && worldObj.isAirBlock(bx, y + 1, bz)
-                    && amphibious.clearWater(bx, y - 1, bz)) point = Vec3.createVectorHelper(bx + .5, y - 1, bz + .5);
-            }
-            for (int i = 0; point == null && i < 15; i++) {
-                int x = bx + rand.nextInt(21) - 10, y = by + rand.nextInt(15) - 7, z = bz + rand.nextInt(21) - 10;
-                if (amphibious.isFluid(x, y, z) && amphibious.clearWater(x, y, z))
-                    point = Vec3.createVectorHelper(x + .5, y, z + .5);
-            }
-            return point != null;
-        }
-
-        public void startExecuting() {
-            getNavigator().tryMoveToXYZ(point.xCoord, point.yCoord, point.zCoord, 1);
-        }
-
-        public boolean continueExecuting() {
-            return free() && !getNavigator().noPath();
-        }
-
-        public void resetTask() {
-            getNavigator().clearPathEntity();
-        }
-    }
-
-    private final class LeapGoal extends EntityAIBase {
-
-        Vec3 point;
-
-        LeapGoal() {
-            setMutexBits(3);
-        }
-
-        public boolean shouldExecute() {
-            if (!free() || shouldSwim() || !onGround || !getNavigator().noPath() || rand.nextInt(50) != 0) return false;
-            point = RandomPositionGenerator.findRandomTarget(EntityWarpedToad.this, 7, 7);
-            return point != null && getDistanceSq(point.xCoord, point.yCoord, point.zCoord) < 49
-                && worldObj.rayTraceBlocks(Vec3.createVectorHelper(posX, posY + getEyeHeight(), posZ), point) == null;
-        }
-
-        public void startExecuting() {
-            double dx = point.xCoord - posX, dz = point.zCoord - posZ, r = Math.sqrt(dx * dx + dz * dz);
-            if (r < .01) return;
-            motionX = motionX * .8 + dx / r * .9;
-            motionZ = motionZ * .8 + dz / r * .9;
-            motionY = .6;
-            rotationYaw += (float) MathHelper
-                .wrapAngleTo180_double(Math.toDegrees(Math.atan2(dz, dx)) - 90 - rotationYaw);
-            renderYawOffset = rotationYawHead = rotationYaw;
-            leaping = true;
-            onGround = false;
-            isAirBorne = true;
-            getNavigator().clearPathEntity();
-        }
-
-        public boolean continueExecuting() {
-            return leaping && !onGround && !shouldSwim();
-        }
-    }
-
-    private final class WaterGoal extends EntityAIBase {
-
-        final boolean leave;
-        Vec3 point;
-        int repath;
-
-        WaterGoal(boolean leave) {
-            this.leave = leave;
-            setMutexBits(3);
-        }
-
-        public boolean shouldExecute() {
-            if (!free() || leaping
-                || (leave ? !isInWater() || !shouldLeaveWater() : !onGround || isInWater() || !shouldEnterWater())
-                || rand.nextInt(30) != 0) return false;
-            point = null;
-            int bx = MathHelper.floor_double(posX), by = MathHelper.floor_double(posY),
-                bz = MathHelper.floor_double(posZ);
-            if (!leave) {
-                for (int i = 0; i < 15; i++) {
-                    int x = bx + rand.nextInt(8) - 4, z = bz + rand.nextInt(8) - 4, y = by + 3;
-                    while (y > 1 && worldObj.isAirBlock(x, y, z)) y--;
-                    if (worldObj.getBlock(x, y, z)
-                        .getMaterial() == Material.water && amphibious.clearWater(x, y, z))
-                        point = Vec3.createVectorHelper(x + .5, y, z + .5);
-                }
-            } else {
-                for (int i = 0; i < 8 && point == null; i++) {
-                    Vec3 candidate = RandomPositionGenerator.findRandomTarget(EntityWarpedToad.this, 23, 7);
-                    if (candidate == null) continue;
-                    int x = MathHelper.floor_double(candidate.xCoord), y = MathHelper.floor_double(candidate.yCoord),
-                        z = MathHelper.floor_double(candidate.zCoord);
-                    boolean dry = true;
-                    for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
-                        for (int dy = 0; dy < 2; dy++) if (worldObj.getBlock(x + dx, y + dy, z + dz)
-                            .getMaterial() == Material.water) dry = false;
-                    if (dry && World.doesBlockHaveSolidTopSurface(worldObj, x, y - 1, z)
-                        && amphibious.clearWater(x, y, z)) point = Vec3.createVectorHelper(x + .5, y, z + .5);
-                }
-            }
-            return point != null;
-        }
-
-        public void startExecuting() {
-            repath = 0;
-        }
-
-        public boolean continueExecuting() {
-            return free() && (leave ? isInWater() : !isInWater())
-                && point != null
-                && getDistanceSq(point.xCoord, point.yCoord, point.zCoord) > .25;
-        }
-
-        public void updateTask() {
-            if (--repath <= 0) {
-                getNavigator().tryMoveToXYZ(point.xCoord, point.yCoord, point.zCoord, 1);
-                repath = 10;
-            }
-        }
-
-        public void resetTask() {
-            getNavigator().clearPathEntity();
-            point = null;
         }
     }
 }

@@ -178,6 +178,7 @@ public final class ModEntities {
         Replacements.own(MobRewind.MODID + ".moose", EntityMoose.class, EntityMoose.BEHAVIOR);
         EntityRegistry
             .registerModEntity(EntityWarpedToad.class, "warped_toad", WARPED_TOAD_ID, MobRewind.MODID, 160, 1, true);
+        Replacements.own(MobRewind.MODID + ".warped_toad", EntityWarpedToad.class, EntityWarpedToad.BEHAVIOR);
         EntityRegistry.registerModEntity(
             EntityCaveCentipede.class,
             "cave_centipede",

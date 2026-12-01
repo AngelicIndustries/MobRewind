@@ -46,6 +46,7 @@ import industries.angelic.mobrewind.common.entity.EntitySunbird;
 import industries.angelic.mobrewind.common.entity.EntityTasmanianDevil;
 import industries.angelic.mobrewind.common.entity.EntityTiger;
 import industries.angelic.mobrewind.common.entity.EntityWarpedMosco;
+import industries.angelic.mobrewind.common.entity.EntityWarpedToad;
 
 /**
  * The least every mob on Behavioral must do: spawn where it lives, run 600 ticks without its brain failing or
@@ -309,5 +310,10 @@ public final class MobRewindSoakGameTests {
     @GameTest(timeout = 700, description = SOAK)
     public static void komodoDragon(TestContext t) {
         soak(t, EntityKomodoDragon::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void warpedToad(TestContext t) {
+        soak(t, EntityWarpedToad::new, Place.SHORE);
     }
 }
