@@ -204,6 +204,7 @@ public final class ModEntities {
             160,
             3,
             true);
+        Replacements.own(MobRewind.MODID + ".komodo_dragon", EntityKomodoDragon.class, EntityKomodoDragon.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityLobster.class, "lobster", LOBSTER_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".lobster", EntityLobster.class, EntityLobster.BEHAVIOR);
         EntityRegistry.registerModEntity(

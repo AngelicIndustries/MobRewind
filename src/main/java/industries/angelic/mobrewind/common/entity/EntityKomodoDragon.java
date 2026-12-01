@@ -1,21 +1,13 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
 import java.util.Locale;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
-import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
-import net.minecraft.entity.ai.EntityMoveHelper;
-import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.passive.EntityAnimal;
@@ -28,7 +20,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.stats.StatList;
-import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
@@ -36,14 +27,76 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
+import industries.angelic.behavioral.compat.alexsmobs.Follower;
+import industries.angelic.behavioral.compat.alexsmobs.TargetsDroppedItems;
+import industries.angelic.behavioral.compat.alexsmobs.goal.CreatureAITargetItems;
+import industries.angelic.behavioral.compat.alexsmobs.goal.TameableAIFollowOwner;
+import industries.angelic.behavioral.compat.alexsmobs.goal.TameableAITempt;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.RandomPos;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MeleeAttackGoal;
+import industries.angelic.behavioral.compat.modern.goal.RandomStrollGoal;
+import industries.angelic.behavioral.compat.modern.goal.SitWhenOrderedToGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.komodo.KomodoRegistry;
-import industries.angelic.mobrewind.common.entity.ai.ModernRandomStrollGoal;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
 /** Ground movement keeps vanilla's single body-yaw owner; wrestling and riding supply explicit intent. */
-public class EntityKomodoDragon extends EntityTameable implements IModernBabyGrowthAnimal {
+public class EntityKomodoDragon extends EntityTameable
+    implements IModernBabyGrowthAnimal, TargetsDroppedItems, Follower {
+
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    public static final Behavior<EntityKomodoDragon> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityKomodoDragon>targetSelector()
+                    .add(1, "ownerHurtBy", p -> new TargetGoals.OwnerHurtBy<>(p, NAV))
+                    .add(2, "ownerHurt", p -> new TargetGoals.OwnerHurt<>(p, NAV))
+                    .add(3, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, false))
+                    .add(4, "targetItems", p -> new CreatureAITargetItems<>(p, NAV, false))
+                    .add(6, "huntKomodos", p -> new Hunt(p, 0, 50))
+                    .add(7, "huntPlayers", p -> new Hunt(p, 1, 150))
+                    .add(8, "huntPrey", p -> new Hunt(p, 2, 180))
+                    .build(),
+                ModernGoals.<EntityKomodoDragon>goalSelector()
+                    .add(0, "ridden", Ridden::new)
+                    .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(1, "sit", p -> new SitWhenOrderedToGoal<>(p, NAV))
+                    .add(2, "melee", p -> new MeleeAttackGoal<>(p, NAV, 2.0D, false))
+                    .add(3, "followOwner", p -> new TameableAIFollowOwner<>(p, NAV, 1.2D, 6.0F, 3.0F, false))
+                    .add(4, "jostle", Jostle::new)
+                    .add(
+                        5,
+                        "tempt",
+                        p -> ModernGoals.onlyWhile(
+                            mob -> !mob.isTamed(),
+                            new TameableAITempt<>(p, NAV, 1.1D, KomodoRegistry::isTamingFood, false)))
+                    .add(5, "fleeAdult", FleeAdult::new)
+                    .add(6, "breed", Breed::new)
+                    .add(
+                        6,
+                        "stroll",
+                        p -> ModernGoals.onlyWhile(
+                            mob -> mob.freeToWander() && mob.jostlingPartner == null,
+                            new RandomStrollGoal<>(p, NAV, 1.0D, 50)))
+                    .add(7, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                    .add(8, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                ModernGoals.controls(mob -> mob.riddenByEntity instanceof EntityPlayer)))
+        .walk(WalkProfile.NATURAL)
+        .build();
 
     private static final int COMMAND = 20, FLAGS = 21, ANGLE = 22;
     public float prevJostleAngle, prevJostleProgress, jostleProgress, prevSitProgress, sitProgress;
@@ -52,47 +105,12 @@ public class EntityKomodoDragon extends EntityTameable implements IModernBabyGro
     private int riderAttackCooldown;
     private float nextJostleAngle;
     private EntityKomodoDragon jostlingPartner;
-    private EntityItem activeFood;
     private boolean jostleDirection, forceJostle;
-    private final JostleMoveHelper jostleMove;
 
     public EntityKomodoDragon(World world) {
         super(world);
         setSize(1.9F, .9F);
         stepHeight = .6F;
-        jostleMove = new JostleMoveHelper();
-        ((industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving) this)
-            .mobrewind$setMoveHelper(jostleMove);
-        tasks.addTask(0, new RiderGoal());
-        tasks.addTask(0, new EntityAISwimming(this));
-        tasks.addTask(1, new SitGoal());
-        tasks.addTask(2, new MeleeGoal());
-        tasks.addTask(3, new FollowGoal());
-        tasks.addTask(4, new JostleGoal());
-        tasks.addTask(5, new TemptGoal());
-        tasks.addTask(5, new FleeAdultGoal());
-        tasks.addTask(6, new BreedGoal());
-        tasks.addTask(6, new ModernRandomStrollGoal(this, 1, 50, 10, 7) {
-
-            @Override
-            public boolean shouldExecute() {
-                return freeToWander() && jostlingPartner == null && super.shouldExecute();
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return freeToWander() && jostlingPartner == null && super.continueExecuting();
-            }
-        });
-        tasks.addTask(7, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-        tasks.addTask(8, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new EntityAIOwnerHurtByTarget(this));
-        targetTasks.addTask(2, new EntityAIOwnerHurtTarget(this));
-        targetTasks.addTask(3, new EntityAIHurtByTarget(this, false));
-        targetTasks.addTask(4, new FoodGoal());
-        targetTasks.addTask(6, new HuntGoal(0, 50));
-        targetTasks.addTask(7, new HuntGoal(1, 150));
-        targetTasks.addTask(8, new HuntGoal(2, 180));
     }
 
     @Override
@@ -292,7 +310,6 @@ public class EntityKomodoDragon extends EntityTameable implements IModernBabyGro
                             player.getUniqueID()
                                 .toString());
                         setAttackTarget(null);
-                        getNavigator().clearPathEntity();
                     }
                     worldObj.setEntityState(this, (byte) (tame ? 7 : 6));
                     trace("TAME", "count=" + count + " accepted=" + tame);
@@ -325,11 +342,9 @@ public class EntityKomodoDragon extends EntityTameable implements IModernBabyGro
             endJostle(false);
             setSitting(false);
             setAttackTarget(null);
-            getNavigator().clearPathEntity();
             return true;
         }
         setCommand((getCommand() + 1) % 3);
-        getNavigator().clearPathEntity();
         player.addChatMessage(
             new ChatComponentTranslation("entity.mobrewind.command_" + getCommand(), getCommandSenderName()));
         return true;
@@ -412,7 +427,6 @@ public class EntityKomodoDragon extends EntityTameable implements IModernBabyGro
             strafe = player.moveForward != 0 ? player.moveStrafing * .25F : 0;
             forward = player.moveForward * .5F * (player.moveForward < 0 ? .5F : 1);
             if (!worldObj.isRemote) {
-                getNavigator().clearPathEntity();
                 setAttackTarget(null);
                 setAIMoveSpeed(
                     (float) getEntityAttribute(SharedMonsterAttributes.movementSpeed).getAttributeValue() * 2);
@@ -526,7 +540,7 @@ public class EntityKomodoDragon extends EntityTameable implements IModernBabyGro
     }
 
     private boolean freeToWander() {
-        return !isSitting() && riddenByEntity == null && !isInLove() && getAttackTarget() == null && activeFood == null;
+        return !isSitting() && riddenByEntity == null && !isInLove() && getAttackTarget() == null;
     }
 
     private boolean canJostleNow() {
@@ -541,8 +555,26 @@ public class EntityKomodoDragon extends EntityTameable implements IModernBabyGro
         return !isChild() && freeToWander() && jostlingPartner == null;
     }
 
-    private boolean freshSight(Entity entity) {
-        return canEntityBeSeen(entity);
+    /** Dropped food it eats when it is free to: Alex's Mobs' {@code CreatureAITargetItems}. */
+    @Override
+    public boolean canTargetItem(ItemStack stack) {
+        return KomodoRegistry.isDroppedFood(stack) && !isSitting()
+            && riddenByEntity == null
+            && !isInLove()
+            && getAttackTarget() == null
+            && jostlingPartner == null;
+    }
+
+    @Override
+    public void onGetItem(EntityItem item) {
+        heal(10);
+        trace("FOOD", "health=" + getHealth());
+    }
+
+    /** It follows its owner when told to. */
+    @Override
+    public boolean shouldFollow() {
+        return getCommand() == 1 && freeToWander();
     }
 
     void forceJostleWith(EntityKomodoDragon other) {
@@ -559,7 +591,6 @@ public class EntityKomodoDragon extends EntityTameable implements IModernBabyGro
         nextJostleAngle = 0;
         forceJostle = false;
         setJostling(false);
-        if (jostleMove != null) jostleMove.clearStrafe();
         if (cooldown) jostleCooldown = 700 + rand.nextInt(2000);
         if (other != null && other.jostlingPartner == this) {
             other.jostlingPartner = null;
@@ -567,9 +598,6 @@ public class EntityKomodoDragon extends EntityTameable implements IModernBabyGro
             other.nextJostleAngle = 0;
             other.forceJostle = false;
             other.setJostling(false);
-            other.jostleMove.clearStrafe();
-            other.getNavigator()
-                .clearPathEntity();
             if (cooldown) other.jostleCooldown = 700 + other.rand.nextInt(2000);
         }
     }
@@ -594,371 +622,142 @@ public class EntityKomodoDragon extends EntityTameable implements IModernBabyGro
             detail);
     }
 
-    private final class RiderGoal extends EntityAIBase {
+    /** A player riding it steers it: it hunts nothing and stops any jostle. */
+    private static final class Ridden extends ModernGoal<EntityKomodoDragon> {
 
-        RiderGoal() {
-            setMutexBits(7);
+        Ridden(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
         }
 
-        public boolean shouldExecute() {
-            return riddenByEntity instanceof EntityPlayer;
+        @Override
+        public boolean canUse() {
+            return mob.riddenByEntity instanceof EntityPlayer;
         }
 
-        public void startExecuting() {
-            getNavigator().clearPathEntity();
-            endJostle(false);
+        @Override
+        public void start() {
+            mob.endJostle(false);
+            navigation().stop();
         }
 
-        public void updateTask() {
-            getNavigator().clearPathEntity();
-            setAttackTarget(null);
-        }
-    }
-
-    private final class SitGoal extends EntityAIBase {
-
-        SitGoal() {
-            setMutexBits(5);
-        }
-
-        public boolean shouldExecute() {
-            return isSitting() && riddenByEntity == null && !isInWater();
-        }
-
-        public void startExecuting() {
-            getNavigator().clearPathEntity();
-            endJostle(false);
-        }
-
-        public void updateTask() {
-            getNavigator().clearPathEntity();
-            setAIMoveSpeed(0);
+        @Override
+        public void tick() {
+            mob.setAttackTarget(null);
         }
     }
 
-    /** 1.7's melee goal uses attackTick<=20 and attacks every tick: own modern 20-world-tick cooldown. */
-    private final class MeleeGoal extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code KomodoDragonAIJostle}: adults with nothing else to do pair up now and then, one check in 30,
+     * with another within 16 blocks, and wrestle, shoving and circling each other within 2.4 blocks, for at most 25
+     * seconds; then they push apart and won't jostle for 35 seconds to two minutes. Alex's Mobs snaps it to face its
+     * partner; it turns to it.
+     */
+    private static final class Jostle extends ModernGoal<EntityKomodoDragon> {
 
-        private int cooldown, repath;
+        private float angle;
 
-        MeleeGoal() {
-            setMutexBits(3);
+        Jostle(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        public boolean shouldExecute() {
-            EntityLivingBase t = getAttackTarget();
-            return t != null && t.isEntityAlive() && !isSitting() && riddenByEntity == null && !isOnSameTeam(t);
-        }
-
-        public boolean continueExecuting() {
-            return shouldExecute();
-        }
-
-        public void resetTask() {
-            getNavigator().clearPathEntity();
-        }
-
-        public void updateTask() {
-            EntityLivingBase t = getAttackTarget();
-            if (t == null) return;
-            getLookHelper().setLookPositionWithEntity(t, 30, 30);
-            if (--repath <= 0) {
-                getNavigator().tryMoveToEntityLiving(t, 2);
-                repath = 4 + rand.nextInt(7);
-            }
-            if (cooldown > 0) --cooldown;
-            double reach = width * 2 * width * 2 + t.width;
-            if (getDistanceSq(t.posX, t.boundingBox.minY, t.posZ) <= reach && cooldown == 0 && freshSight(t)) {
-                attackEntityAsMob(t);
-                cooldown = 20;
-            }
-        }
-    }
-
-    private final class FollowGoal extends EntityAIBase {
-
-        EntityLivingBase owner;
-        int delay;
-
-        FollowGoal() {
-            setMutexBits(3);
-        }
-
-        public boolean shouldExecute() {
-            owner = getOwner();
-            return owner != null && getCommand() == 1 && freeToWander() && getDistanceSqToEntity(owner) >= 36;
-        }
-
-        public boolean continueExecuting() {
-            return owner != null && owner.isEntityAlive()
-                && getCommand() == 1
-                && freeToWander()
-                && getDistanceSqToEntity(owner) > 9;
-        }
-
-        public void resetTask() {
-            getNavigator().clearPathEntity();
-            owner = null;
-        }
-
-        public void updateTask() {
-            getLookHelper().setLookPositionWithEntity(owner, 10, getVerticalFaceSpeed());
-            if (--delay > 0) return;
-            delay = 10;
-            getNavigator().tryMoveToEntityLiving(owner, 1.2);
-            if (getDistanceSqToEntity(owner) < 144 || getLeashed() || riddenByEntity != null) return;
-            int ox = MathHelper.floor_double(owner.posX), oy = MathHelper.floor_double(owner.boundingBox.minY),
-                oz = MathHelper.floor_double(owner.posZ);
-            for (int i = 0; i < 10; i++) {
-                int dx = rand.nextInt(7) - 3, dz = rand.nextInt(7) - 3;
-                if (Math.abs(dx) < 2 && Math.abs(dz) < 2) continue;
-                double px = ox + dx + .5, pz = oz + dz + .5;
-                AxisAlignedBB box = boundingBox.copy()
-                    .offset(px - posX, oy - posY, pz - posZ);
-                if (World.doesBlockHaveSolidTopSurface(worldObj, ox + dx, oy - 1, oz + dz)
-                    && worldObj.getCollidingBoundingBoxes(EntityKomodoDragon.this, box)
-                        .isEmpty()
-                    && !worldObj.isAnyLiquid(box)) {
-                    setPosition(px, oy, pz);
-                    getNavigator().clearPathEntity();
-                    break;
-                }
-            }
-        }
-    }
-
-    private final class TemptGoal extends EntityAIBase {
-
-        EntityPlayer player;
-
-        TemptGoal() {
-            setMutexBits(3);
-        }
-
-        public boolean shouldExecute() {
-            if (isTamed() || !freeToWander()) return false;
-            player = worldObj.getClosestPlayerToEntity(EntityKomodoDragon.this, 10);
-            return player != null && KomodoRegistry.isTamingFood(player.getHeldItem());
-        }
-
-        public boolean continueExecuting() {
-            return player != null && player.isEntityAlive()
-                && !isTamed()
-                && freeToWander()
-                && getDistanceSqToEntity(player) < 100
-                && KomodoRegistry.isTamingFood(player.getHeldItem());
-        }
-
-        public void resetTask() {
-            player = null;
-            getNavigator().clearPathEntity();
-        }
-
-        public void updateTask() {
-            getLookHelper().setLookPositionWithEntity(player, 30, getVerticalFaceSpeed());
-            if (getDistanceSqToEntity(player) < 6.25) getNavigator().clearPathEntity();
-            else getNavigator().tryMoveToEntityLiving(player, 1.1);
-        }
-    }
-
-    private final class FoodGoal extends EntityAIBase {
-
-        EntityItem food;
-        int delay;
-
-        FoodGoal() {
-            setMutexBits(3);
-        }
-
-        private boolean allowed() {
-            return !isSitting() && riddenByEntity == null
-                && !isInLove()
-                && getAttackTarget() == null
-                && jostlingPartner == null;
-        }
-
-        public boolean shouldExecute() {
-            if (!allowed() || rand.nextInt(10) != 0) return false;
-            double best = Double.MAX_VALUE;
-            food = null;
-            for (Object o : worldObj.getEntitiesWithinAABB(
-                EntityItem.class,
-                AxisAlignedBB.getBoundingBox(posX - 8.5, posY - 8.5, posZ - 8.5, posX + 9.5, posY + 9.5, posZ + 9.5))) {
-                EntityItem item = (EntityItem) o;
-                double d = getDistanceSqToEntity(item);
-                if (!item.isDead && KomodoRegistry.isDroppedFood(item.getEntityItem())
-                    && d < best
-                    && freshSight(item)) {
-                    best = d;
-                    food = item;
-                }
-            }
-            return food != null;
-        }
-
-        public void startExecuting() {
-            activeFood = food;
-            delay = 0;
-        }
-
-        public boolean continueExecuting() {
-            return allowed() && food != null
-                && !food.isDead
-                && KomodoRegistry.isDroppedFood(food.getEntityItem())
-                && getDistanceSqToEntity(food) < 400;
-        }
-
-        public void resetTask() {
-            food = null;
-            activeFood = null;
-            getNavigator().clearPathEntity();
-        }
-
-        public void updateTask() {
-            if (--delay <= 0) {
-                getNavigator().tryMoveToXYZ(food.posX, food.posY, food.posZ, 1);
-                delay = 10;
-            }
-            // Same broad-body final-waypoint gap as wrestling; preserve source sqrt(2) item contact range.
-            if (getDistanceSqToEntity(food) < 16 && worldObj
-                .getCollidingBoundingBoxes(
-                    EntityKomodoDragon.this,
-                    boundingBox.addCoord(food.posX - posX, 0, food.posZ - posZ))
-                .isEmpty()) {
-                getNavigator().clearPathEntity();
-                getMoveHelper().setMoveTo(food.posX, food.posY, food.posZ, 1);
-            }
-            getLookHelper().setLookPositionWithEntity(food, 30, 30);
-            if (getDistanceSqToEntity(food) < 2 && freshSight(food)) {
-                ItemStack stack = food.getEntityItem();
-                if (--stack.stackSize <= 0) food.setDead();
-                else food.setEntityItemStack(stack);
-                heal(10);
-                trace("FOOD", "health=" + getHealth());
-                food = null;
-                activeFood = null;
-                getNavigator().clearPathEntity();
-            }
-        }
-    }
-
-    private final class HuntGoal extends EntityAIBase {
-
-        final int kind, chance;
-        EntityLivingBase prey;
-
-        HuntGoal(int kind, int chance) {
-            this.kind = kind;
-            this.chance = chance;
-            setMutexBits(1);
-        }
-
-        private boolean candidate(EntityLivingBase e) {
-            if (e == EntityKomodoDragon.this || !e.isEntityAlive()
-                || isOnSameTeam(e)
-                || e instanceof EntityPlayer && ((EntityPlayer) e).capabilities.disableDamage) return false;
-            if (kind == 0)
-                return e instanceof EntityKomodoDragon && (e.isChild() || e.getHealth() <= e.getMaxHealth() * .7F);
-            if (kind == 1) return e instanceof EntityPlayer;
-            return KomodoRegistry.isPrey(e);
-        }
-
-        public boolean shouldExecute() {
-            if (!canHunt() || rand.nextInt(chance) != 0) return false;
+        @Override
+        public boolean canUse() {
+            if (!mob.canJostleNow()) return false;
+            if (mob.jostlingPartner != null) return true;
+            if (!mob.forceJostle && random().nextInt(30) != 0) return false;
+            EntityKomodoDragon nearest = null;
             double best = 256;
-            prey = null;
-            for (Object o : worldObj
-                .getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(16, kind == 2 ? 16 : 4, 16))) {
-                EntityLivingBase e = (EntityLivingBase) o;
-                double d = getDistanceSqToEntity(e);
-                if (candidate(e) && d < best && (kind == 2 || freshSight(e))) {
-                    best = d;
-                    prey = e;
-                }
-            }
-            return prey != null;
-        }
-
-        public void startExecuting() {
-            setAttackTarget(prey);
-        }
-
-        public boolean continueExecuting() {
-            return !isInLove() && !isSitting()
-                && riddenByEntity == null
-                && prey != null
-                && getAttackTarget() == prey
-                && candidate(prey)
-                && getDistanceSqToEntity(prey) < 1024;
-        }
-
-        public void resetTask() {
-            if (getAttackTarget() == prey) setAttackTarget(null);
-            prey = null;
-        }
-    }
-
-    private final class FleeAdultGoal extends EntityAIBase {
-
-        EntityKomodoDragon adult;
-        Vec3 away;
-
-        FleeAdultGoal() {
-            setMutexBits(1);
-        }
-
-        public boolean shouldExecute() {
-            if (!isChild() || !freeToWander()) return false;
-            adult = null;
-            double best = Double.MAX_VALUE;
-            for (Object o : worldObj.getEntitiesWithinAABB(EntityKomodoDragon.class, boundingBox.expand(32, 4, 32))) {
+            for (Object o : mob.worldObj
+                .getEntitiesWithinAABB(EntityKomodoDragon.class, mob.boundingBox.expand(16, 16, 16))) {
                 EntityKomodoDragon e = (EntityKomodoDragon) o;
-                double d = getDistanceSqToEntity(e);
-                if (!e.isChild() && e.isEntityAlive() && d < best) {
+                double d = mob.getDistanceSqToEntity(e);
+                if (e != mob && e.canJostleNow() && e.jostlingPartner == null && d < best) {
+                    nearest = e;
                     best = d;
-                    adult = e;
                 }
             }
-            if (adult == null || best > 19) return false;
-            away = RandomPositionGenerator.findRandomTargetBlockAwayFrom(
-                EntityKomodoDragon.this,
-                32,
-                7,
-                Vec3.createVectorHelper(adult.posX, adult.posY, adult.posZ));
-            return away != null && adult.getDistanceSq(away.xCoord, away.yCoord, away.zCoord) > best;
+            if (nearest != null) mob.forceJostleWith(nearest);
+            return mob.jostlingPartner != null;
         }
 
-        public void startExecuting() {
-            getNavigator().tryMoveToXYZ(away.xCoord, away.yCoord, away.zCoord, 1.25);
+        @Override
+        public boolean canContinueToUse() {
+            return mob.canJostleNow() && mob.jostlingPartner != null && mob.jostlingPartner.canJostleNow();
         }
 
-        public boolean continueExecuting() {
-            return isChild() && adult != null && adult.isEntityAlive() && !getNavigator().noPath();
+        @Override
+        public void start() {
+            mob.jostleTimer = 0;
+            angle = 0;
+            mob.forceJostle = false;
+            mob.jostleDirection = random().nextBoolean();
+            if (mob.jostlingPartner != null) mob.jostlingPartner.jostleDirection = mob.jostleDirection;
         }
 
-        public void resetTask() {
-            adult = null;
-            getNavigator().clearPathEntity();
+        @Override
+        public void stop() {
+            mob.endJostle(false);
+            navigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            EntityKomodoDragon other = mob.jostlingPartner;
+            if (other == null) return;
+            double dx = mob.posX - other.posX, dz = mob.posZ - other.posZ, d = Math.sqrt(dx * dx + dz * dz);
+            lookControl().setLookAt(other, 30, 30);
+            mob.setJostling(d <= 2.4);
+            if (d < 1.8) {
+                navigation().stop();
+                moveControl().strafe(-.5F, 0, other);
+            } else if (d > 2.4) navigation().moveTo(other, 1);
+            else {
+                navigation().stop();
+                angle += mob.jostleDirection ? 1 : -1;
+                if (angle >= 10) mob.jostleDirection = false;
+                if (angle <= -10) mob.jostleDirection = true;
+                moveControl().strafe(random().nextFloat() - .5F, mob.jostleDirection ? -.4F : .4F, other);
+                if (random().nextInt(15) == 0) mob.pushFrom(other, .1F);
+                mob.nextJostleAngle = angle;
+                ++mob.jostleTimer;
+                ++other.jostleTimer;
+                if (mob.jostleTimer > 500 || Math.abs(mob.posY - other.posY) > 2) {
+                    mob.pushFrom(other, .4F);
+                    other.pushFrom(mob, .4F);
+                    mob.trace("JOSTLE_END", "timer=" + mob.jostleTimer);
+                    mob.endJostle(true);
+                }
+            }
         }
     }
 
-    private final class BreedGoal extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code KomodoDragonAIBreed}: in love, it goes to a mate in love within 8 blocks and after three
+     * seconds together has two or three young; with no mate, it has them alone after six seconds, as komodo dragons
+     * can.
+     */
+    private static final class Breed extends ModernGoal<EntityKomodoDragon> {
 
-        EntityKomodoDragon mate;
-        int time;
+        private EntityKomodoDragon mate;
+        private int time;
 
-        BreedGoal() {
-            setMutexBits(3);
+        Breed(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        public boolean shouldExecute() {
-            if (!isInLove() || isSitting() || riddenByEntity != null) return false;
+        @Override
+        public boolean canUse() {
+            if (!mob.isInLove() || mob.isSitting() || mob.riddenByEntity != null) return false;
             mate = null;
             double best = 64;
-            for (Object o : worldObj.getEntitiesWithinAABB(EntityKomodoDragon.class, boundingBox.expand(8, 8, 8))) {
+            for (Object o : mob.worldObj
+                .getEntitiesWithinAABB(EntityKomodoDragon.class, mob.boundingBox.expand(8, 8, 8))) {
                 EntityKomodoDragon e = (EntityKomodoDragon) o;
-                double d = getDistanceSqToEntity(e);
-                if (canMateWith(e) && d < best) {
+                double d = mob.getDistanceSqToEntity(e);
+                if (mob.canMateWith(e) && d < best) {
                     best = d;
                     mate = e;
                 }
@@ -966,31 +765,35 @@ public class EntityKomodoDragon extends EntityTameable implements IModernBabyGro
             return true;
         }
 
-        public boolean continueExecuting() {
-            return isInLove() && !isSitting()
-                && riddenByEntity == null
+        @Override
+        public boolean canContinueToUse() {
+            return mob.isInLove() && !mob.isSitting()
+                && mob.riddenByEntity == null
                 && time < (mate == null ? 120 : 60)
                 && (mate == null || mate.isEntityAlive() && mate.isInLove());
         }
 
-        public void startExecuting() {
+        @Override
+        public void start() {
             time = 0;
         }
 
-        public void resetTask() {
+        @Override
+        public void stop() {
             time = 0;
             mate = null;
-            getNavigator().clearPathEntity();
+            navigation().stop();
         }
 
-        public void updateTask() {
+        @Override
+        public void tick() {
             time++;
             if (mate != null) {
-                getLookHelper().setLookPositionWithEntity(mate, 10, getVerticalFaceSpeed());
-                getNavigator().tryMoveToEntityLiving(mate, 1);
-            } else getNavigator().clearPathEntity();
-            if (time >= (mate == null ? 120 : 60) && (mate == null || getDistanceSqToEntity(mate) < 9))
-                spawnBabies(mate == null ? EntityKomodoDragon.this : mate);
+                lookControl().setLookAt(mate, 10, 30);
+                navigation().moveTo(mate, 1);
+            } else navigation().stop();
+            if (time >= (mate == null ? 120 : 60) && (mate == null || mob.getDistanceSqToEntity(mate) < 9))
+                mob.spawnBabies(mate == null ? mob : mate);
         }
     }
 
@@ -1022,130 +825,117 @@ public class EntityKomodoDragon extends EntityTameable implements IModernBabyGro
         return spawned;
     }
 
-    private final class JostleMoveHelper extends EntityMoveHelper {
+    /**
+     * Its three {@code NearestAttackableTargetGoal}s, as Mob Rewind's searched them: hurt or young komodo dragons
+     * within 16 blocks (one check in 50), players (one in 150) and what the komodo registry calls prey (one in 180,
+     * seen or not), while it is free to hunt.
+     */
+    private static final class Hunt extends ModernGoal<EntityKomodoDragon> {
 
-        boolean strafe;
-        float forward, side;
+        private final int kind, chance;
+        private EntityLivingBase prey;
 
-        JostleMoveHelper() {
-            super(EntityKomodoDragon.this);
+        Hunt(String path, int kind, int chance) {
+            super(path, NAV);
+            this.kind = kind;
+            this.chance = chance;
+            setFlags(EnumSet.of(Flag.TARGET));
         }
 
-        void strafe(float f, float s) {
-            strafe = true;
-            forward = f;
-            side = s;
-        }
-
-        void clearStrafe() {
-            strafe = false;
-            setMoveForward(0);
-            moveStrafing = 0;
+        private boolean candidate(EntityLivingBase e) {
+            if (e == mob || !e.isEntityAlive()
+                || mob.isOnSameTeam(e)
+                || e instanceof EntityPlayer && ((EntityPlayer) e).capabilities.disableDamage) return false;
+            if (kind == 0)
+                return e instanceof EntityKomodoDragon && (e.isChild() || e.getHealth() <= e.getMaxHealth() * .7F);
+            if (kind == 1) return e instanceof EntityPlayer;
+            return KomodoRegistry.isPrey(e);
         }
 
         @Override
-        public void onUpdateMoveHelper() {
-            if (strafe && jostlingPartner != null) {
-                strafe = false;
-                setAIMoveSpeed(
-                    (float) getEntityAttribute(SharedMonsterAttributes.movementSpeed).getAttributeValue() * .25F);
-                setMoveForward(forward);
-                moveStrafing = side;
-            } else {
-                moveStrafing = 0;
-                super.onUpdateMoveHelper();
-            }
-        }
-    }
-
-    private final class JostleGoal extends EntityAIBase {
-
-        float angle;
-
-        JostleGoal() {
-            setMutexBits(3);
-        }
-
-        public boolean shouldExecute() {
-            if (!canJostleNow()) return false;
-            if (jostlingPartner != null) return true;
-            if (!forceJostle && rand.nextInt(30) != 0) return false;
-            EntityKomodoDragon nearest = null;
+        public boolean canUse() {
+            if (!mob.canHunt() || random().nextInt(chance) != 0) return false;
             double best = 256;
-            for (Object o : worldObj.getEntitiesWithinAABB(EntityKomodoDragon.class, boundingBox.expand(16, 16, 16))) {
-                EntityKomodoDragon e = (EntityKomodoDragon) o;
-                double d = getDistanceSqToEntity(e);
-                if (e != EntityKomodoDragon.this && e.canJostleNow() && e.jostlingPartner == null && d < best) {
-                    nearest = e;
+            prey = null;
+            for (Object o : mob.worldObj
+                .getEntitiesWithinAABB(EntityLivingBase.class, mob.boundingBox.expand(16, kind == 2 ? 16 : 4, 16))) {
+                EntityLivingBase e = (EntityLivingBase) o;
+                double d = mob.getDistanceSqToEntity(e);
+                if (candidate(e) && d < best && (kind == 2 || mob.canEntityBeSeen(e))) {
                     best = d;
+                    prey = e;
                 }
             }
-            if (nearest != null) forceJostleWith(nearest);
-            return jostlingPartner != null;
+            return prey != null;
         }
 
-        public boolean continueExecuting() {
-            return canJostleNow() && jostlingPartner != null && jostlingPartner.canJostleNow();
+        @Override
+        public void start() {
+            mob.setAttackTarget(prey);
         }
 
-        public void startExecuting() {
-            jostleTimer = 0;
-            angle = 0;
-            forceJostle = false;
-            jostleDirection = rand.nextBoolean();
-            if (jostlingPartner != null) jostlingPartner.jostleDirection = jostleDirection;
+        @Override
+        public boolean canContinueToUse() {
+            return !mob.isInLove() && !mob.isSitting()
+                && mob.riddenByEntity == null
+                && prey != null
+                && mob.getAttackTarget() == prey
+                && candidate(prey)
+                && mob.getDistanceSqToEntity(prey) < 1024;
         }
 
-        public void resetTask() {
-            endJostle(false);
-            getNavigator().clearPathEntity();
-        }
-
-        public void updateTask() {
-            EntityKomodoDragon other = jostlingPartner;
-            if (other == null) return;
-            double dx = posX - other.posX, dz = posZ - other.posZ, d = Math.sqrt(dx * dx + dz * dz);
-            // A legacy broad-body path may finish >3 blocks from its target. Close that final gap using
-            // collision-checked movement intent; never teleport or steer from recoil velocity.
-            if (d > 2.4 && d < 4
-                && Math.abs(posY - other.posY) < .5
-                && worldObj.getCollidingBoundingBoxes(EntityKomodoDragon.this, boundingBox.addCoord(-dx, 0, -dz))
-                    .isEmpty()) {
-                // Raise before contact: two 1.9-wide horizontal boxes cannot reach a 2.4 diagonal gap.
-                setJostling(d < 3);
-                getNavigator().clearPathEntity();
-                getMoveHelper().setMoveTo(other.posX, other.posY, other.posZ, 1);
-                return;
-            }
-            if ((ticksExisted & 1) == 0) return;
-            if (d <= 2.4) {
-                faceEntity(other, 30, 30);
-                rotationYawHead = rotationYaw;
-            }
-            setJostling(d <= 2.4);
-            if (d < 1.8) {
-                getNavigator().clearPathEntity();
-                jostleMove.strafe(-.5F, 0);
-            } else if (d > 2.4) {
-                setJostling(false);
-                getNavigator().tryMoveToEntityLiving(other, 1);
-            } else {
-                getNavigator().clearPathEntity();
-                angle += jostleDirection ? 1 : -1;
-                if (angle >= 10) jostleDirection = false;
-                if (angle <= -10) jostleDirection = true;
-                jostleMove.strafe(rand.nextFloat() - .5F, jostleDirection ? -.4F : .4F);
-                if (rand.nextInt(15) == 0) pushFrom(other, .1F);
-                nextJostleAngle = angle;
-                ++jostleTimer;
-                ++other.jostleTimer;
-                if (jostleTimer > 500 || Math.abs(posY - other.posY) > 2) {
-                    pushFrom(other, .4F);
-                    other.pushFrom(EntityKomodoDragon.this, .4F);
-                    trace("JOSTLE_END", "timer=" + jostleTimer);
-                    endJostle(true);
-                }
-            }
+        @Override
+        public void stop() {
+            if (mob.getAttackTarget() == prey) mob.setAttackTarget(null);
+            prey = null;
         }
     }
+
+    /** Alex's Mobs' {@code AnimalAIFleeAdult}: young, it runs from an adult within about 4 blocks, as far as 32. */
+    private static final class FleeAdult extends ModernGoal<EntityKomodoDragon> {
+
+        private EntityKomodoDragon adult;
+        private Vec3 away;
+
+        FleeAdult(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!mob.isChild() || !mob.freeToWander()) return false;
+            adult = null;
+            double best = Double.MAX_VALUE;
+            for (Object o : mob.worldObj
+                .getEntitiesWithinAABB(EntityKomodoDragon.class, mob.boundingBox.expand(32, 4, 32))) {
+                EntityKomodoDragon e = (EntityKomodoDragon) o;
+                double d = mob.getDistanceSqToEntity(e);
+                if (!e.isChild() && e.isEntityAlive() && d < best) {
+                    best = d;
+                    adult = e;
+                }
+            }
+            if (adult == null || best > 19) return false;
+            away = RandomPos.away(mob, navProfile(), 32, 7, RandomPos.Where.LAND, adult.posX, adult.posZ);
+            return away != null && adult.getDistanceSq(away.xCoord, away.yCoord, away.zCoord) > best;
+        }
+
+        @Override
+        public void start() {
+            navigation().moveTo(away.xCoord, away.yCoord, away.zCoord, 1.25);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return mob.isChild() && adult != null && adult.isEntityAlive() && !navigation().isDone();
+        }
+
+        @Override
+        public void stop() {
+            adult = null;
+            navigation().stop();
+        }
+    }
+
 }
