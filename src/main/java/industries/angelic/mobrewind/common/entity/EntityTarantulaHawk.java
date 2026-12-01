@@ -1,6 +1,7 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
 import java.util.UUID;
 
 import net.minecraft.entity.Entity;
@@ -9,11 +10,6 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
-import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -25,21 +21,80 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.FlightMotor;
+import industries.angelic.behavioral.entity.SwitchMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.tarantulahawk.TarantulaHawkActionEvent.Kind;
 import industries.angelic.mobrewind.api.tarantulahawk.TarantulaHawkRegistry;
 import industries.angelic.mobrewind.common.effect.ModEffects;
-import industries.angelic.mobrewind.common.entity.ai.SteppingGroundNavigator;
-import industries.angelic.mobrewind.common.entity.ai.TarantulaHawkMoveHelper;
 import industries.angelic.mobrewind.config.MobConfig;
 import industries.angelic.mobrewind.mixins.early.minecraft.AccessorAnimalLove;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Server-owned wasp state machine; paid brood survives interrupted pursuit, unlike the source reset bug. */
 public final class EntityTarantulaHawk extends EntityTameable implements IModernKnockbackEntity {
 
+    /** Its ground navigation on foot; flying, its brain flies it straight at its spots. */
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    /**
+     * Mob Rewind's tarantula hawk brain, in the order it had: a catch to bury, sitting, fleeing roadrunners, breeding,
+     * hunting, following its owner, a tempting player, wandering. Alex's Mobs' AIBury, AIFleeRoadrunners, AIMelee and
+     * AIWalkIdle in all but name.
+     */
+    public static final Behavior<EntityTarantulaHawk> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityTarantulaHawk>targetSelector()
+                    .add(1, "ownerHurtBy", p -> new TargetGoals.OwnerHurtBy<>(p, NAV))
+                    .add(2, "ownerHurt", p -> new TargetGoals.OwnerHurt<>(p, NAV))
+                    .add(4, "prey", PreyTarget::new)
+                    .build(),
+                ModernGoals.<EntityTarantulaHawk>goalSelector()
+                    .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(1, "bury", Bury::new)
+                    .add(2, "sit", Sit::new)
+                    .add(3, "fleeRoadrunners", FleeRoadrunners::new)
+                    .add(4, "breed", Breed::new)
+                    .add(5, "hunt", Hunt::new)
+                    .add(6, "followOwner", FollowOwner::new)
+                    .add(7, "tempt", Tempt::new)
+                    .add(8, "walkIdle", WalkIdle::new)
+                    .add(
+                        9,
+                        "lookAtPlayer",
+                        p -> new LookGoals.LookAtPlayer<EntityTarantulaHawk>(p, NAV, EntityPlayer.class, 6.0F)
+                            .onlyWhile(EntityTarantulaHawk::hasAI))
+                    .add(
+                        10,
+                        "lookAround",
+                        p -> new LookGoals.RandomLookAround<EntityTarantulaHawk>(p, NAV)
+                            .onlyWhile(EntityTarantulaHawk::hasAI))
+                    .build(),
+                // Its flight controller arrives within 0.6 blocks, as Mob Rewind's did.
+                ModernGoals.controls(mob -> mob.noAI || mob.ridingEntity != null, 0.6D)))
+        // Alex's Mobs' own flight controller is a FlightMoveController with a wobble; it turns 15 degrees a tick.
+        .motor(
+            SwitchMotor.flying(
+                EntityTarantulaHawk::isFlying,
+                FlightMotor.Profile.thrust(1.0F)
+                    .withTurnRate(15F)))
+        .walk(WalkProfile.NATURAL)
+        .build();
+
     public static final int STING_DURATION = 2400;
-    private final TarantulaHawkMoveHelper movement;
+    /** How its brain moves it: the controls of the goal running it this tick, or nothing outside a goal. */
+    private Steer steer = Steer.NONE;
     private boolean noAI, acting, breedingCommit, brood, attackUsed, destination, landing;
     private int feedings, timeFlying, attackTimer, orbitCooldown, digTime, dragTime, idleTime, searchTime, repathTime,
         mateTime, forcedAge, growthParticles, flightStuck, followTeleportTime;
@@ -58,31 +113,6 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
         setScaleForAge(false);
         stepHeight = .6F;
         experienceValue = 5;
-        movement = new TarantulaHawkMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(movement);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new SteppingGroundNavigator(this, w, 1));
-        tasks.addTask(0, new EntityAIBase() {
-
-            {
-                setMutexBits(1);
-            }
-
-            public boolean shouldExecute() {
-                return !noAI;
-            }
-
-            public void updateTask() {
-                brain();
-            }
-
-            public void resetTask() {
-                stopMoving();
-            }
-        });
-        tasks.addTask(9, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-        tasks.addTask(10, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new EntityAIOwnerHurtByTarget(this));
-        targetTasks.addTask(2, new EntityAIOwnerHurtTarget(this));
     }
 
     protected void entityInit() {
@@ -113,10 +143,6 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
 
     public boolean isAIEnabled() {
         return true;
-    }
-
-    protected void updateAITasks() {
-        if (!noAI) super.updateAITasks();
     }
 
     private boolean flag(int bit) {
@@ -195,6 +221,10 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
 
     public boolean isNoAI() {
         return noAI;
+    }
+
+    private boolean hasAI() {
+        return !noAI;
     }
 
     public void setNoAI(boolean b) {
@@ -288,8 +318,7 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
 
     public void stopMoving() {
         destination = false;
-        if (movement != null) movement.stop();
-        if (getNavigator() != null) getNavigator().clearPathEntity();
+        steer.halt();
     }
 
     protected float func_110146_f(float yaw, float limb) {
@@ -358,25 +387,26 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
         return hit;
     }
 
-    private void brain() {
-        if (noAI) return;
+    /** A catch to drag off and bury, or one saved with it that it must find again first. */
+    private boolean hasCatch() {
+        return !noAI && (captured != null || capturedUUID != null);
+    }
+
+    private void buryTick() {
         if (capturedUUID != null && captured == null) {
             resolveCapture();
-            if (capturedUUID != null) return;
+            if (capturedUUID != null && captured == null) return;
         }
-        if (captured != null) {
-            buryBrain();
-            return;
-        }
-        if (isSitting() || ridingEntity != null) {
-            stopMoving();
-            return;
-        }
+        if (captured != null) buryBrain();
+    }
+
+    /** A roadrunner within 15 blocks, looked for every 200 to 400 ticks, kept while it is within 32. */
+    private boolean fleeing() {
         if (fear != null
             && (!fear.isEntityAlive() || fear.worldObj != worldObj || getDistanceSqToEntity(fear) >= 32 * 32))
             fear = null;
-        if (--searchTime <= 0) {
-            searchTime = 200 + rand.nextInt(200);
+        if (ticksExisted >= searchTime) {
+            searchTime = ticksExisted + 200 + rand.nextInt(200);
             double nearest = Double.MAX_VALUE;
             for (Object o : worldObj.getEntitiesWithinAABB(EntityRoadrunner.class, boundingBox.expand(15, 32, 15))) {
                 EntityRoadrunner r = (EntityRoadrunner) o;
@@ -388,46 +418,39 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
             }
         }
         flag(16, fear != null);
-        if (fear != null) {
-            setAttackTarget(null);
-            if (!destination || distanceToDestination() < 4) {
-                double dx = posX - fear.posX, dz = posZ - fear.posZ, len = Math.max(1, Math.sqrt(dx * dx + dz * dz));
-                airDestination(posX + dx / len * 20, Math.min(250, posY + 4), posZ + dz / len * 20, 1.1);
+        return fear != null;
+    }
+
+    private void fleeTick() {
+        setAttackTarget(null);
+        if (!destination || distanceToDestination() < 4) {
+            double dx = posX - fear.posX, dz = posZ - fear.posZ, len = Math.max(1, Math.sqrt(dx * dx + dz * dz));
+            airDestination(posX + dx / len * 20, Math.min(250, posY + 4), posZ + dz / len * 20, 1.1);
+        }
+        drive(1.1);
+    }
+
+    /** Prey of the tarantula hawk registry within 32 blocks in sight, for an adult with none. */
+    private EntityLivingBase findPrey() {
+        EntityLivingBase target = null;
+        double best = 32 * 32;
+        for (Object o : worldObj.getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(32, 32, 32))) {
+            EntityLivingBase v = (EntityLivingBase) o;
+            double d = getDistanceSqToEntity(v);
+            if (d < best && TarantulaHawkRegistry.prey(v)
+                && validVictim(v)
+                && !v.noClip
+                && v.ridingEntity == null
+                && canEntityBeSeen(v)) {
+                best = d;
+                target = v;
             }
-            drive(1.1);
-            return;
         }
-        if (isInLove()) {
-            setAttackTarget(null);
-            breedBrain();
-            return;
-        }
-        EntityLivingBase target = getAttackTarget();
-        if (!validVictim(target)) {
-            setAttackTarget(null);
-            target = null;
-        }
-        if (target == null && !isChild() && (ticksExisted & 1) == 0 && rand.nextInt(15) == 0) {
-            double best = 32 * 32;
-            for (Object o : worldObj.getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(32, 32, 32))) {
-                EntityLivingBase v = (EntityLivingBase) o;
-                double d = getDistanceSqToEntity(v);
-                if (d < best && TarantulaHawkRegistry.prey(v)
-                    && validVictim(v)
-                    && !v.noClip
-                    && v.ridingEntity == null
-                    && canEntityBeSeen(v)) {
-                    best = d;
-                    target = v;
-                }
-            }
-            if (target != null) setAttackTarget(target);
-        }
-        if (target != null && !isChild()) {
-            hunt(target);
-            return;
-        }
-        if (getCommand() == 1 && followOwner()) return;
+        return target;
+    }
+
+    /** A player within 10 blocks holding something that tempts it. */
+    private EntityPlayer tempter() {
         EntityPlayer tempting = null;
         double best = 100;
         for (Object o : worldObj.playerEntities) {
@@ -441,16 +464,16 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
                 tempting = p;
             }
         }
-        if (tempting != null) {
-            getLookHelper().setLookPositionWithEntity(tempting, 20, 30);
-            if (best < 6.25) {
-                stopMoving();
-                if (onGround || hasFloor(.15)) setFlying(false);
-            } else if (isFlying()) airDestination(tempting.posX, tempting.posY + 1, tempting.posZ, 1.1);
-            else walkTo(tempting.posX, tempting.posY, tempting.posZ, 1.1);
-            return;
-        }
-        wander();
+        return tempting;
+    }
+
+    private void temptTick(EntityPlayer tempting) {
+        steer.look(tempting);
+        if (getDistanceSqToEntity(tempting) < 6.25) {
+            stopMoving();
+            if (onGround || hasFloor(.15)) setFlying(false);
+        } else if (isFlying()) airDestination(tempting.posX, tempting.posY + 1, tempting.posZ, 1.1);
+        else walkTo(tempting.posX, tempting.posY, tempting.posZ, 1.1);
     }
 
     private double distanceToDestination() {
@@ -513,29 +536,33 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
         }
         if (!clearPoint(x, y, z)) return;
         setFlying(true);
-        getNavigator().clearPathEntity();
         landing = false;
         destination = true;
         destX = x;
         destY = y;
         destZ = z;
-        movement.setMoveTo(x, y, z, speed);
+        steer.fly(x, y, z, speed);
     }
 
     private void drive(double speed) {
-        if (destination && isFlying()) movement.setMoveTo(destX, destY, destZ, speed);
+        if (destination && isFlying()) steer.fly(destX, destY, destZ, speed);
     }
 
     private void walkTo(double x, double y, double z, double speed) {
-        if (--repathTime <= 0 || getNavigator().noPath()) {
-            getNavigator().tryMoveToXYZ(x, y, z, speed);
+        if (--repathTime <= 0 || steer.pathDone()) {
+            steer.walk(x, y, z, speed);
             repathTime = 10;
         }
     }
 
-    private boolean followOwner() {
+    private boolean ownerHere() {
         EntityLivingBase p = getOwner();
-        if (p == null || !p.isEntityAlive() || p.worldObj != worldObj) return false;
+        return p != null && p.isEntityAlive() && p.worldObj == worldObj;
+    }
+
+    private boolean followOwner() {
+        if (!ownerHere()) return false;
+        EntityLivingBase p = getOwner();
         double d = getDistanceSqToEntity(p);
         if (d > 144 && --followTeleportTime <= 0) {
             followTeleportTime = 20;
@@ -552,7 +579,10 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
 
     private void land() {
         landing = true;
-        if (onGround || hasFloor(.15) && motionY <= .05) {
+        // Within a block of the ground it stops flying and drops the rest: its controls count a spot within 0.6
+        // blocks as reached, and a flier with nothing to fly to hovers.
+        int below = ground(posX, posY, posZ);
+        if (onGround || hasFloor(.15) && motionY <= .05 || below >= 0 && posY - below < 1) {
             setFlying(false);
             landing = false;
             stopMoving();
@@ -590,7 +620,7 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
             drive(1);
             return;
         }
-        if (!getNavigator().noPath()) return;
+        if (!steer.pathDone()) return;
         if (--idleTime > 0 && !isFlying()) return;
         idleTime = 20 + rand.nextInt(40);
         if (!isChild() && (isFlying() || rand.nextBoolean())) {
@@ -632,7 +662,7 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
         }
         if (orbitCooldown > 0) {
             if ((ticksExisted & 1) == 0) orbitCooldown--;
-            if (!destination || distanceToDestination() < 4 || !movement.isUpdating()) {
+            if (!destination || distanceToDestination() < 4 || !steer.flying()) {
                 double angle = Math.toRadians(ticksExisted * 2), radius = 10 + rand.nextInt(2);
                 airDestination(
                     v.posX + radius * Math.sin(angle),
@@ -1244,7 +1274,7 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
             return;
         }
         if (isFlying()) {
-            if (mayMove() && isCollidedHorizontally && movement.isUpdating()) motionY = Math.min(.3, motionY + .1);
+            if (mayMove() && isCollidedHorizontally && destination) motionY = Math.min(.3, motionY + .1);
             double speed = Math.sqrt(motionX * motionX + motionY * motionY + motionZ * motionZ);
             if (speed > .9) {
                 motionX *= .9 / speed;
@@ -1399,5 +1429,307 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
             orbitCooldown,
             brood,
             getAttackTarget() == null ? -1 : getAttackTarget().getEntityId());
+    }
+
+    /** How a goal moves the hawk; its brain's helpers steer through whichever goal is running them. */
+    private interface Steer {
+
+        /** Outside a goal nothing steers it. */
+        Steer NONE = new Steer() {
+
+            @Override
+            public void fly(double x, double y, double z, double speed) {}
+
+            @Override
+            public void walk(double x, double y, double z, double speed) {}
+
+            @Override
+            public void halt() {}
+
+            @Override
+            public boolean pathDone() {
+                return true;
+            }
+
+            @Override
+            public boolean flying() {
+                return false;
+            }
+
+            @Override
+            public void look(Entity e) {}
+        };
+
+        void fly(double x, double y, double z, double speed);
+
+        void walk(double x, double y, double z, double speed);
+
+        void halt();
+
+        boolean pathDone();
+
+        /** Its flight controller still has a spot to fly to. */
+        boolean flying();
+
+        void look(Entity e);
+    }
+
+    /** A goal running part of the hawk's brain every tick, as its brain ran, while its AI is on. */
+    private abstract static class HawkGoal extends ModernGoal<EntityTarantulaHawk> implements Steer {
+
+        HawkGoal(String path, EnumSet<Flag> flags) {
+            super(path, NAV);
+            setFlags(flags);
+        }
+
+        abstract boolean when();
+
+        abstract void act();
+
+        @Override
+        public final boolean canUse() {
+            return !mob.noAI && when();
+        }
+
+        @Override
+        public final boolean canContinueToUse() {
+            return !mob.noAI && when();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public final void tick() {
+            mob.steer = this;
+            try {
+                act();
+            } finally {
+                mob.steer = Steer.NONE;
+            }
+        }
+
+        @Override
+        public void stop() {
+            halt();
+        }
+
+        @Override
+        public void fly(double x, double y, double z, double speed) {
+            navigation().stop();
+            moveControl().setWantedPosition(x, y, z, speed);
+        }
+
+        @Override
+        public void walk(double x, double y, double z, double speed) {
+            navigation().moveTo(x, y, z, speed);
+        }
+
+        @Override
+        public void halt() {
+            navigation().stop();
+            moveControl().stop();
+        }
+
+        @Override
+        public boolean pathDone() {
+            return navigation().isDone();
+        }
+
+        @Override
+        public boolean flying() {
+            return moveControl().hasWanted();
+        }
+
+        @Override
+        public void look(Entity e) {
+            lookControl().setLookAt(e, 20, 30);
+        }
+    }
+
+    /** Alex's Mobs' {@code AIBury}: it drags its catch to sand and buries it, or first finds a catch it saved with. */
+    private static final class Bury extends HawkGoal {
+
+        Bury(String path) {
+            super(path, EnumSet.of(Flag.MOVE, Flag.JUMP));
+        }
+
+        @Override
+        boolean when() {
+            return mob.hasCatch();
+        }
+
+        @Override
+        void act() {
+            mob.buryTick();
+        }
+    }
+
+    /** Its own sit command, or riding something: it stays put. */
+    private static final class Sit extends HawkGoal {
+
+        Sit(String path) {
+            super(path, EnumSet.of(Flag.MOVE, Flag.JUMP));
+        }
+
+        @Override
+        boolean when() {
+            return mob.isSitting() || mob.ridingEntity != null;
+        }
+
+        @Override
+        void act() {
+            mob.stopMoving();
+        }
+    }
+
+    /** Alex's Mobs' {@code AIFleeRoadrunners}: it flies 20 blocks away from a roadrunner, upward. */
+    private static final class FleeRoadrunners extends HawkGoal {
+
+        FleeRoadrunners(String path) {
+            super(path, EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        boolean when() {
+            return mob.fleeing();
+        }
+
+        @Override
+        void act() {
+            mob.fleeTick();
+        }
+    }
+
+    /** Two tamed hawks in love walk to each other; the brood is the egg it lays in its next sting. */
+    private static final class Breed extends HawkGoal {
+
+        Breed(String path) {
+            super(path, EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        boolean when() {
+            return mob.isInLove();
+        }
+
+        @Override
+        void act() {
+            mob.setAttackTarget(null);
+            mob.breedBrain();
+        }
+    }
+
+    /**
+     * Alex's Mobs' {@code AIMelee}: it flies at its prey and stings it, circles above it after a sting, and drags a
+     * paralysed arthropod off to bury.
+     */
+    private static final class Hunt extends HawkGoal {
+
+        Hunt(String path) {
+            super(path, EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        boolean when() {
+            return !mob.isChild() && mob.validVictim(mob.getAttackTarget());
+        }
+
+        @Override
+        void act() {
+            mob.hunt(mob.getAttackTarget());
+        }
+    }
+
+    /** Its follow command: it flies to its owner from beyond 5 blocks, lands near them, and teleports from 12. */
+    private static final class FollowOwner extends HawkGoal {
+
+        FollowOwner(String path) {
+            super(path, EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        boolean when() {
+            return mob.getCommand() == 1 && mob.ownerHere();
+        }
+
+        @Override
+        void act() {
+            mob.followOwner();
+        }
+    }
+
+    /** A player within 10 blocks holding its taming, breeding or healing food: it comes to them and lands. */
+    private static final class Tempt extends HawkGoal {
+
+        private EntityPlayer player;
+
+        Tempt(String path) {
+            super(path, EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        boolean when() {
+            return (player = mob.tempter()) != null;
+        }
+
+        @Override
+        void act() {
+            if (player != null) mob.temptTick(player);
+        }
+    }
+
+    /** Alex's Mobs' {@code AIWalkIdle}: it walks about, or flies to spots up to 16 blocks off and lands after. */
+    private static final class WalkIdle extends HawkGoal {
+
+        WalkIdle(String path) {
+            super(path, EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        boolean when() {
+            return true;
+        }
+
+        @Override
+        void act() {
+            mob.wander();
+        }
+    }
+
+    /**
+     * Prey of the tarantula hawk registry within 32 blocks in sight, one check in 15, for an adult without a
+     * target; a target that is no longer fair game is dropped first.
+     */
+    private static final class PreyTarget extends ModernGoal<EntityTarantulaHawk> {
+
+        private EntityLivingBase candidate;
+
+        PreyTarget(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.TARGET));
+        }
+
+        @Override
+        public boolean canUse() {
+            EntityLivingBase target = mob.getAttackTarget();
+            if (target != null && !mob.validVictim(target)) mob.setAttackTarget(null);
+            if (mob.noAI || mob.isChild() || mob.getAttackTarget() != null || random().nextInt(15) != 0) return false;
+            candidate = mob.findPrey();
+            return candidate != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return false;
+        }
+
+        @Override
+        public void start() {
+            mob.setAttackTarget(candidate);
+            candidate = null;
+        }
     }
 }

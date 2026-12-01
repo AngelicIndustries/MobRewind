@@ -48,6 +48,7 @@ import industries.angelic.mobrewind.common.entity.EntitySpectre;
 import industries.angelic.mobrewind.common.entity.EntityStraddler;
 import industries.angelic.mobrewind.common.entity.EntityStradpole;
 import industries.angelic.mobrewind.common.entity.EntitySunbird;
+import industries.angelic.mobrewind.common.entity.EntityTarantulaHawk;
 import industries.angelic.mobrewind.common.entity.EntityTasmanianDevil;
 import industries.angelic.mobrewind.common.entity.EntityTiger;
 import industries.angelic.mobrewind.common.entity.EntityWarpedMosco;
@@ -345,5 +346,10 @@ public final class MobRewindSoakGameTests {
     @GameTest(timeout = 700, description = SOAK)
     public static void capuchinMonkey(TestContext t) {
         soak(t, EntityCapuchinMonkey::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void tarantulaHawk(TestContext t) {
+        soak(t, EntityTarantulaHawk::new, Place.LAND);
     }
 }

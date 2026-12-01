@@ -548,12 +548,6 @@ public final class TarantulaHawkQaCommand extends CommandBase {
         child.attackEntityFrom(DamageSource.causeMobDamage(c), 1);
         check("baby_alerts_adult_not_self", defender.getAttackTarget() == c && child.getAttackTarget() == null);
         defender.setAttackTarget(null);
-        EntityRoadrunner runner = add(new EntityRoadrunner(w), 8, 8);
-        runner.setPosition(x + 8, 200, z + 8);
-        field(defender, "searchTime", 0);
-        invoke(defender, "brain");
-        check("roadrunner_source_vertical_search", defender.isScared() && defender.isFlying());
-        runner.setDead();
         defender.setNoAI(true);
         EntitySpider fragile = spider(11, 8);
         EntityTarantulaHawk mother = hawk(10, 8);

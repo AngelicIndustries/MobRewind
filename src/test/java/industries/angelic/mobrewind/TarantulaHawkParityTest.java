@@ -11,7 +11,6 @@ import org.junit.Test;
 import industries.angelic.mobrewind.api.tarantulahawk.TarantulaHawkRegistry;
 import industries.angelic.mobrewind.client.model.ModelTarantulaHawk;
 import industries.angelic.mobrewind.client.model.ModelTarantulaHawkBaby;
-import industries.angelic.mobrewind.common.entity.ai.TarantulaHawkMoveHelper;
 
 public final class TarantulaHawkParityTest {
 
@@ -38,13 +37,6 @@ public final class TarantulaHawkParityTest {
         assertFalse(TarantulaHawkRegistry.tame(null));
         assertFalse(TarantulaHawkRegistry.breed(null));
         assertFalse(TarantulaHawkRegistry.prey(null));
-    }
-
-    @Test
-    public void singleBoundedHeading() {
-        for (int yaw = -720; yaw <= 720; yaw++) for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++)
-            assertTrue(Math.abs(TarantulaHawkMoveHelper.heading(yaw, x, z) - yaw) <= 15.001);
-        assertEquals(35, TarantulaHawkMoveHelper.heading(35, 0, 0), 0);
     }
 
     @Test
