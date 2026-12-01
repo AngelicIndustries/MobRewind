@@ -13,6 +13,8 @@ tasks.withType<JavaExec>().configureEach {
         // exits with their result.
         val gameTests = providers.gradleProperty("gameTests").orNull
         val gameTestDir = layout.projectDirectory.dir("run/gametest").asFile
+        // -PgameTestPort=N when another mod's game tests hold the default port
+        val gameTestPort = providers.gradleProperty("gameTestPort").getOrElse("25567")
         if (gameTests != null) {
             systemProperty("behavioral.gametest", gameTests.ifEmpty { "all" })
             dependsOn(gameTest.classesTaskName)
@@ -34,7 +36,7 @@ tasks.withType<JavaExec>().configureEach {
                     listOf(
                         "online-mode=false",
                         "server-ip=127.0.0.1",
-                        "server-port=25567",
+                        "server-port=$gameTestPort",
                         "level-type=FLAT",
                         "generate-structures=false",
                     ).joinToString("\n", postfix = "\n")
