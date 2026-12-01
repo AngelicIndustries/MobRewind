@@ -213,6 +213,9 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         updateSegmentPositions();
         if (!worldObj.isRemote) {
             if (diveTicks > 0) --diveTicks;
+            // Swimming it steps up nothing, so pressing against a bank can't lift it out onto it; on land it crawls
+            // over small rises.
+            stepHeight = isInLiquid() ? 0 : 0.5F;
             updateDraggedVictim();
             updateMouthAnimationState();
             pushEntitiesFromSegments();

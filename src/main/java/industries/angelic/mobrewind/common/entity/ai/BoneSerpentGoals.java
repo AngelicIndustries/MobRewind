@@ -110,7 +110,7 @@ public final class BoneSerpentGoals {
     }
 
     /**
-     * Its leap: with prey out of the liquid 2.5 to 10 blocks off and the way clear, it waits under the surface for one
+     * Its leap: with prey out of the liquid 1 to 10 blocks off and the way clear, it waits under the surface for one
      * to three seconds, then leaps on an arc through the prey, bites once as it passes and falls back in. It leaps at
      * most every 8 to 16 seconds. A bitten player may be caught and dragged under.
      */
@@ -148,7 +148,8 @@ public final class BoneSerpentGoals {
                 return false;
             double dx = target.posX - mob.posX, dz = target.posZ - mob.posZ, dy = target.posY - mob.posY;
             double horizontal = dx * dx + dz * dz;
-            return horizontal >= 2.5 * 2.5 && horizontal <= 10 * 10 && dy >= -2 && dy <= 6;
+            // From right below a bank too: its lurking ends there when prey stands at the edge.
+            return horizontal >= 1 && horizontal <= 10 * 10 && dy >= -2 && dy <= 6;
         }
 
         @Override
