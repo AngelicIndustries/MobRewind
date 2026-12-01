@@ -1,15 +1,13 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
 import java.util.UUID;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
-import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
 import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.projectile.EntityArrow;
@@ -25,21 +23,73 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.EnderTeleportEvent;
 
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.FlightMotor;
+import industries.angelic.behavioral.entity.SwitchMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.baldeagle.BaldEagleActionEvent;
 import industries.angelic.mobrewind.api.baldeagle.BaldEagleActionEvent.Kind;
 import industries.angelic.mobrewind.api.baldeagle.BaldEagleRegistry;
-import industries.angelic.mobrewind.common.entity.ai.BaldEagleMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.SteppingGroundNavigator;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 import industries.angelic.mobrewind.mixins.early.minecraft.AccessorAnimalLove;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Server-owned flight, capture and falconry. Perching never overwrites a player's native vehicle passenger. */
 public final class EntityBaldEagle extends EntityTameable implements IModernKnockbackEntity, IModernBabyGrowthAnimal {
 
-    private final BaldEagleMoveHelper movement;
+    /** Its ground navigation on foot; flying, its brain flies it straight at its spots. */
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    /**
+     * Mob Rewind's bald eagle brain, in the order it had: resting (perched, sitting, hooded or riding), hooded flight
+     * under its owner's control, courting, carrying a catch, returning to the glove, following its owner, hunting, a
+     * tempting player, wandering and circling. Alex's Mobs' AIHurtByTarget, AITackle, AILandOnGlove, FollowOwner,
+     * AIWanderIdle and its falconry flight in all but name. On a glove it faces where its owner faces.
+     */
+    public static final Behavior<EntityBaldEagle> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityBaldEagle>targetSelector()
+                    .add(1, "ownerHurtBy", p -> new TargetGoals.OwnerHurtBy<>(p, NAV))
+                    .add(2, "ownerHurt", p -> new TargetGoals.OwnerHurt<>(p, NAV))
+                    .add(3, "prey", PreyTarget::new)
+                    .build(),
+                ModernGoals.<EntityBaldEagle>goalSelector()
+                    .add(1, "rest", Rest::new)
+                    .add(2, "hoodedFlight", HoodedFlight::new)
+                    .add(3, "court", Court::new)
+                    .add(4, "carry", Carry::new)
+                    .add(5, "returnToGlove", ReturnToGlove::new)
+                    .add(6, "followOwner", FollowOwner::new)
+                    .add(7, "hunt", Hunt::new)
+                    .add(8, "tempt", Tempt::new)
+                    .add(9, "wander", Wander::new)
+                    .build(),
+                // Its flight controller arrives within 0.4 blocks, as Mob Rewind's did.
+                ModernGoals.controls(mob -> mob.noAI || mob.isPerched() || mob.ridingEntity != null, 0.4D)))
+        // Mob Rewind's flight controller pushed it a twentieth of its speed a tick and turned it 15 degrees a tick.
+        .motor(
+            SwitchMotor.flying(
+                EntityBaldEagle::isFlying,
+                FlightMotor.Profile.thrust(1.0F)
+                    .withTurnRate(15F)))
+        .walk(WalkProfile.NATURAL)
+        .headAlongBody()
+        .rotationOwnedByMobWhile(EntityBaldEagle::isPerched)
+        .build();
+
+    /** How its brain moves it: the controls of the goal running it this tick, or nothing outside a goal. */
+    private Steer steer = Steer.NONE;
+    /** The goal running it has a spot it is flying to, which its flight climbs over walls toward. */
+    private boolean flyingTo;
     private final FalconryChunkLease lease = new FalconryChunkLease();
     private boolean noAI, acting, breeding, destination, landing, dropping, perching, following;
     private int timeFlying, launchTime, controlTime, attackTimer, carryTimer, tackleCooldown, circleTime, idleTime,
@@ -66,29 +116,6 @@ public final class EntityBaldEagle extends EntityTameable implements IModernKnoc
         setScaleForAge(false);
         stepHeight = .6F;
         experienceValue = 3;
-        movement = new BaldEagleMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(movement);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new SteppingGroundNavigator(this, w, 1));
-        tasks.addTask(0, new EntityAIBase() {
-
-            {
-                setMutexBits(3);
-            }
-
-            public boolean shouldExecute() {
-                return !noAI;
-            }
-
-            public void updateTask() {
-                brain();
-            }
-
-            public void resetTask() {
-                stopMoving();
-            }
-        });
-        targetTasks.addTask(1, new EntityAIOwnerHurtByTarget(this));
-        targetTasks.addTask(2, new EntityAIOwnerHurtTarget(this));
     }
 
     protected void entityInit() {
@@ -231,10 +258,6 @@ public final class EntityBaldEagle extends EntityTameable implements IModernKnoc
         return true;
     }
 
-    protected void updateAITasks() {
-        if (!noAI) super.updateAITasks();
-    }
-
     public boolean mayMove() {
         return !noAI && !isPerched() && !isSitting() && (!hasCap() || !isTamed() || isLaunched());
     }
@@ -267,9 +290,8 @@ public final class EntityBaldEagle extends EntityTameable implements IModernKnoc
 
     private void stopMoving() {
         destination = false;
-        if (movement != null) movement.stop();
-        getNavigator().clearPathEntity();
-        moveForward = moveStrafing = 0;
+        flyingTo = false;
+        steer.halt();
     }
 
     public void setGrowingAge(int age) {
@@ -853,6 +875,7 @@ public final class EntityBaldEagle extends EntityTameable implements IModernKnoc
     }
 
     public void onLivingUpdate() {
+        if (!worldObj.isRemote && !noAI) dropLostTarget();
         prevAttackProgress = attackProgress;
         prevFlyProgress = flyProgress;
         prevTackleProgress = tackleProgress;
@@ -876,6 +899,8 @@ public final class EntityBaldEagle extends EntityTameable implements IModernKnoc
             dataWatcher.updateObject(26, resolvedOwner == null ? -1 : resolvedOwner.getEntityId());
             if (boardingCooldown > 0) boardingCooldown--;
             if (tackleCooldown > 0) tackleCooldown--;
+            if (searchTime > 0) searchTime--;
+            if (temptTime > 0) temptTime--;
             if (isFlying()) timeFlying++;
             else timeFlying = 0;
             if (isLaunched()) launchTime++;
@@ -980,7 +1005,7 @@ public final class EntityBaldEagle extends EntityTameable implements IModernKnoc
             return;
         }
         if (isFlying()) {
-            if (!noAI && isCollidedHorizontally && movement.isUpdating()) motionY = Math.min(.3, motionY + .1);
+            if (!noAI && isCollidedHorizontally && flyingTo) motionY = Math.min(.3, motionY + .1);
             double speed = Math.sqrt(motionX * motionX + motionY * motionY + motionZ * motionZ);
             if (speed > .75) {
                 motionX *= .75 / speed;
@@ -1011,124 +1036,133 @@ public final class EntityBaldEagle extends EntityTameable implements IModernKnoc
     }
 
     private void navigate(double x, double y, double z, double speed) {
-        if (isFlying()) {
-            getNavigator().clearPathEntity();
-            movement.setMoveTo(x, y, z, speed);
-        } else if (--repathTime <= 0) {
+        if (isFlying()) steer.fly(x, y, z, speed);
+        else if (--repathTime <= 0) {
             repathTime = 10;
-            getNavigator().tryMoveToXYZ(x, y, z, speed);
+            steer.walk(x, y, z, speed);
         }
     }
 
-    private void brain() {
-        if (isPerched() || ridingEntity != null || isSitting()) {
-            stopMoving();
-            setTackling(false);
-            return;
+    /** Perched, sitting, riding, or hooded on its owner's arm without a launch: it stays put. */
+    private boolean resting() {
+        return isPerched() || ridingEntity != null || isSitting() || !mayMove();
+    }
+
+    private void restTick() {
+        stopMoving();
+        setTackling(false);
+    }
+
+    /** Hooded and launched, it flies where its owner looks and tackles what it passes. */
+    private void hoodedTick() {
+        setAttackTarget(null);
+        setSitting(false);
+        setFlying(true);
+        double yaw = Math.toRadians(controlYaw + 90), pitch = Math.toRadians(controlPitch);
+        navigate(posX + 4.5 * Math.cos(yaw), posY - 3 * Math.sin(pitch), posZ + 3 * Math.sin(yaw), 1.2);
+        EntityLivingBase victim = null;
+        for (Object o : worldObj.getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(3, 3, 3))) {
+            EntityLivingBase e = (EntityLivingBase) o;
+            if (validVictim(e) && contact(e, 4)
+                && (victim == null || getDistanceSqToEntity(e) < getDistanceSqToEntity(victim))) victim = e;
         }
-        if (isControlled()) {
-            setAttackTarget(null);
-            setSitting(false);
-            setFlying(true);
-            double yaw = Math.toRadians(controlYaw + 90), pitch = Math.toRadians(controlPitch);
-            navigate(posX + 4.5 * Math.cos(yaw), posY - 3 * Math.sin(pitch), posZ + 3 * Math.sin(yaw), 1.2);
-            EntityLivingBase victim = null;
-            for (Object o : worldObj.getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(3, 3, 3))) {
-                EntityLivingBase e = (EntityLivingBase) o;
-                if (validVictim(e) && contact(e, 4)
-                    && (victim == null || getDistanceSqToEntity(e) < getDistanceSqToEntity(victim))) victim = e;
-            }
-            setTackling(victim != null && tackleCooldown == 0);
-            if (victim != null && tackleCooldown == 0 && contact(victim, 2)) {
-                float speed = (float) Math.sqrt(motionX * motionX + motionY * motionY + motionZ * motionZ);
-                strike(
-                    victim,
-                    5 + (float) Math.ceil(MathHelper.clamp_float(speed + .2F, 0, 1.2F) * 3.333F) + rand.nextInt(2),
-                    2);
-                tackleCooldown = 22;
-            }
-            return;
+        setTackling(victim != null && tackleCooldown == 0);
+        if (victim != null && tackleCooldown == 0 && contact(victim, 2)) {
+            float speed = (float) Math.sqrt(motionX * motionX + motionY * motionY + motionZ * motionZ);
+            strike(
+                victim,
+                5 + (float) Math.ceil(MathHelper.clamp_float(speed + .2F, 0, 1.2F) * 3.333F) + rand.nextInt(2),
+                2);
+            tackleCooldown = 22;
         }
-        if (!mayMove()) {
-            stopMoving();
-            setTackling(false);
-            return;
-        }
+    }
+
+    /** A target gone, no longer fair game or beyond 64 blocks is dropped. */
+    private void dropLostTarget() {
         EntityLivingBase target = getAttackTarget();
         if (target != null && (!validVictim(target) || getDistanceSqToEntity(target) > 64 * 64)) {
             setAttackTarget(null);
-            target = null;
             circleTime = 0;
         }
-        if (isInLove() && target == null && riddenByEntity == null) {
-            court();
-            return;
+    }
+
+    private boolean courting() {
+        return isInLove() && getAttackTarget() == null && riddenByEntity == null;
+    }
+
+    private void carryTick() {
+        setFlying(true);
+        setTackling(true);
+        wander();
+    }
+
+    /** Its follow command: it follows its owner from beyond 25 blocks until within 2. */
+    private boolean following() {
+        EntityLivingBase p = owner();
+        if (getAttackTarget() != null || getCommand() != 1 || p == null || !p.isEntityAlive()) return false;
+        double d = getDistanceSqToEntity(p);
+        if (d >= 625) following = true;
+        if (d <= 4) following = false;
+        return following;
+    }
+
+    private void followTick() {
+        EntityLivingBase p = owner();
+        double d = getDistanceSqToEntity(p);
+        if (d >= 144 && !getLeashed() && ticksExisted % 10 == 0 && teleportToOwner()) return;
+        if (d > 225) setFlying(true);
+        if (isFlying() && d < 100 && !overWater()) {
+            Vec3 ground = groundAt(posX, posZ);
+            if (ground != null) navigate(ground.xCoord, ground.yCoord, ground.zCoord, 1);
+            if (onGround) setFlying(false);
+        } else navigate(p.posX, p.posY + (isFlying() ? p.height : 0), p.posZ, 1);
+    }
+
+    /** Prey of the bald eagle registry within 32 blocks in sight, looked for every 55 ticks by a free wild hunter. */
+    private EntityLivingBase findPrey() {
+        if (getAttackTarget() != null || isLaunched()
+            || getCommand() != 0
+            || isChild()
+            || resting()
+            || isControlled()
+            || isInLove()
+            || riddenByEntity != null
+            || searchTime > 0) return null;
+        searchTime = 55;
+        EntityLivingBase target = null;
+        for (Object o : worldObj.getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(32, 32, 32))) {
+            EntityLivingBase e = (EntityLivingBase) o;
+            if (BaldEagleRegistry.prey(e) && validVictim(e)
+                && canEntityBeSeen(e)
+                && (target == null || getDistanceSqToEntity(e) < getDistanceSqToEntity(target))) target = e;
         }
-        mate = null;
-        mateTime = 0;
-        if (riddenByEntity != null) {
-            setFlying(true);
-            setTackling(true);
-            wander();
-            return;
+        return target;
+    }
+
+    /** On foot, a player within 10 blocks holding its taming item or food, looked for every 15 ticks. */
+    private EntityPlayer tempter() {
+        if (isFlying()) return null;
+        if (temptTime <= 0) {
+            temptTime = 15;
+            tempting = worldObj.getClosestPlayerToEntity(this, 10);
         }
-        if (target == null && isLaunched()) {
-            returnToGlove();
-            return;
-        }
-        if (target == null && getCommand() == 1 && owner() != null && owner().isEntityAlive()) {
-            EntityLivingBase p = owner();
-            double d = getDistanceSqToEntity(p);
-            if (d >= 625) following = true;
-            if (d <= 4) following = false;
-            if (following) {
-                if (d >= 144 && !getLeashed() && ticksExisted % 10 == 0 && teleportToOwner()) return;
-                if (d > 225) setFlying(true);
-                if (isFlying() && d < 100 && !overWater()) {
-                    Vec3 ground = groundAt(posX, posZ);
-                    if (ground != null) navigate(ground.xCoord, ground.yCoord, ground.zCoord, 1);
-                    if (onGround) setFlying(false);
-                } else navigate(p.posX, p.posY + (isFlying() ? p.height : 0), p.posZ, 1);
-                return;
-            }
-            // The original permits nearby orbiting/idle behavior until the 25-block follow threshold.
-        }
-        if (target == null && !isLaunched() && getCommand() == 0 && !isChild() && --searchTime <= 0) {
-            searchTime = 55;
-            for (Object o : worldObj.getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(32, 32, 32))) {
-                EntityLivingBase e = (EntityLivingBase) o;
-                if (BaldEagleRegistry.prey(e) && validVictim(e)
-                    && canEntityBeSeen(e)
-                    && (target == null || getDistanceSqToEntity(e) < getDistanceSqToEntity(target))) target = e;
-            }
-            if (target != null) {
-                setAttackTarget(target);
-                destination = false;
-                circleTime = 0;
-            }
-        }
-        if (target != null) {
-            idleOrbitCenter = null;
-            hunt(target);
-            return;
-        }
+        EntityPlayer p = tempting;
+        if (p != null && p.isEntityAlive()
+            && p.worldObj == worldObj
+            && getDistanceSqToEntity(p) <= 100
+            && (BaldEagleRegistry.tameable(p.getHeldItem()) || BaldEagleRegistry.food(p.getHeldItem()))) return p;
+        tempting = null;
+        return null;
+    }
+
+    private void temptTick(EntityPlayer p) {
         setTackling(false);
-        if (!isFlying()) {
-            if (--temptTime <= 0) {
-                temptTime = 15;
-                tempting = worldObj.getClosestPlayerToEntity(this, 10);
-            }
-            EntityPlayer p = tempting;
-            if (p != null && p.isEntityAlive()
-                && p.worldObj == worldObj
-                && getDistanceSqToEntity(p) <= 100
-                && (BaldEagleRegistry.tameable(p.getHeldItem()) || BaldEagleRegistry.food(p.getHeldItem()))) {
-                if (getDistanceSqToEntity(p) > 6.25) navigate(p.posX, p.posY, p.posZ, 1.1);
-                else stopMoving();
-                return;
-            }
-            tempting = null;
-        }
+        if (getDistanceSqToEntity(p) > 6.25) navigate(p.posX, p.posY, p.posZ, 1.1);
+        else stopMoving();
+    }
+
+    private void wanderTick() {
+        setTackling(false);
         if (isInWater() && !isChild()) {
             setFlying(true);
             motionY += .05;
@@ -1461,5 +1495,313 @@ public final class EntityBaldEagle extends EntityTameable implements IModernKnoc
                 attackTimer,
                 tackleCooldown,
                 leasedChunks());
+    }
+
+    /** How a goal moves the eagle; its brain's helpers steer through whichever goal is running them. */
+    private interface Steer {
+
+        /** Outside a goal nothing steers it. */
+        Steer NONE = new Steer() {
+
+            @Override
+            public void fly(double x, double y, double z, double speed) {}
+
+            @Override
+            public void walk(double x, double y, double z, double speed) {}
+
+            @Override
+            public void halt() {}
+        };
+
+        void fly(double x, double y, double z, double speed);
+
+        void walk(double x, double y, double z, double speed);
+
+        void halt();
+    }
+
+    /**
+     * A goal running part of the eagle's brain every tick, as its brain ran, while its AI is on. Its selector checks
+     * whether it may go on every other tick only, so what it acts on can be gone in between.
+     */
+    private abstract static class EagleGoal extends ModernGoal<EntityBaldEagle> implements Steer {
+
+        EagleGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+        }
+
+        abstract boolean when();
+
+        abstract void act();
+
+        @Override
+        public final boolean canUse() {
+            return !mob.noAI && when();
+        }
+
+        @Override
+        public final boolean canContinueToUse() {
+            return !mob.noAI && when();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public final void tick() {
+            mob.steer = this;
+            try {
+                act();
+                mob.flyingTo = mob.isFlying() && moveControl().hasWanted();
+            } finally {
+                mob.steer = Steer.NONE;
+            }
+        }
+
+        @Override
+        public void stop() {
+            mob.steer = this;
+            try {
+                mob.stopMoving();
+            } finally {
+                mob.steer = Steer.NONE;
+            }
+        }
+
+        @Override
+        public void fly(double x, double y, double z, double speed) {
+            navigation().stop();
+            moveControl().setWantedPosition(x, y, z, speed);
+        }
+
+        @Override
+        public void walk(double x, double y, double z, double speed) {
+            navigation().moveTo(x, y, z, speed);
+        }
+
+        @Override
+        public void halt() {
+            navigation().stop();
+            moveControl().stop();
+        }
+    }
+
+    /** Perched on a glove, sitting, riding, or hooded and not launched: it stays put. */
+    private static final class Rest extends EagleGoal {
+
+        Rest(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return mob.resting();
+        }
+
+        @Override
+        void act() {
+            mob.restTick();
+        }
+    }
+
+    /** Hooded and launched, its owner steers its flight with their look and it tackles what it passes. */
+    private static final class HoodedFlight extends EagleGoal {
+
+        HoodedFlight(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return mob.isControlled();
+        }
+
+        @Override
+        void act() {
+            mob.hoodedTick();
+        }
+    }
+
+    /** Two eagles in love walk to each other and lay a chick. */
+    private static final class Court extends EagleGoal {
+
+        Court(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return mob.courting();
+        }
+
+        @Override
+        void act() {
+            mob.court();
+        }
+
+        @Override
+        public void stop() {
+            mob.mate = null;
+            mob.mateTime = 0;
+            super.stop();
+        }
+    }
+
+    /** With a catch in its talons it keeps flying about, tackling. */
+    private static final class Carry extends EagleGoal {
+
+        Carry(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return mob.riddenByEntity != null;
+        }
+
+        @Override
+        void act() {
+            mob.carryTick();
+        }
+    }
+
+    /** Alex's Mobs' {@code AILandOnGlove}: launched without prey, it flies back to its owner's glove and perches. */
+    private static final class ReturnToGlove extends EagleGoal {
+
+        ReturnToGlove(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return mob.getAttackTarget() == null && mob.isLaunched();
+        }
+
+        @Override
+        void act() {
+            mob.returnToGlove();
+        }
+    }
+
+    /** Its follow command: it flies after its owner, lands near them, and teleports from 12 blocks. */
+    private static final class FollowOwner extends EagleGoal {
+
+        FollowOwner(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return mob.following();
+        }
+
+        @Override
+        void act() {
+            if (mob.owner() != null) mob.followTick();
+        }
+    }
+
+    /**
+     * Alex's Mobs' {@code AITackle}: it flies at its prey, grabs small prey and carries it off, and circles above
+     * bigger prey after a slash.
+     */
+    private static final class Hunt extends EagleGoal {
+
+        Hunt(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return mob.validVictim(mob.getAttackTarget());
+        }
+
+        @Override
+        public void start() {
+            mob.idleOrbitCenter = null;
+        }
+
+        @Override
+        void act() {
+            EntityLivingBase target = mob.getAttackTarget();
+            if (mob.validVictim(target)) mob.hunt(target);
+        }
+
+        @Override
+        public void stop() {
+            mob.setTackling(false);
+            super.stop();
+        }
+    }
+
+    /** On foot, it walks to a player within 10 blocks holding its taming item or food. */
+    private static final class Tempt extends EagleGoal {
+
+        private EntityPlayer player;
+
+        Tempt(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return (player = mob.tempter()) != null;
+        }
+
+        @Override
+        void act() {
+            if (player != null) mob.temptTick(player);
+        }
+    }
+
+    /** Alex's Mobs' {@code AIWanderIdle}: it walks or flies to spots up to 12 blocks off, circles, and lands. */
+    private static final class Wander extends EagleGoal {
+
+        Wander(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return true;
+        }
+
+        @Override
+        void act() {
+            mob.wanderTick();
+        }
+    }
+
+    /** Prey of the bald eagle registry within 32 blocks in sight, every 55 ticks, for a free wild hunter. */
+    private static final class PreyTarget extends ModernGoal<EntityBaldEagle> {
+
+        private EntityLivingBase candidate;
+
+        PreyTarget(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.TARGET));
+        }
+
+        @Override
+        public boolean canUse() {
+            candidate = mob.noAI ? null : mob.findPrey();
+            return candidate != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return false;
+        }
+
+        @Override
+        public void start() {
+            mob.setAttackTarget(candidate);
+            mob.destination = false;
+            mob.circleTime = 0;
+            candidate = null;
+        }
     }
 }

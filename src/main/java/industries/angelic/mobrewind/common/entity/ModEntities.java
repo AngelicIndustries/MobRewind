@@ -91,6 +91,7 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntityEnderiophage.class, "enderiophage", 55, MobRewind.MODID, 160, 1, true);
         Replacements.own(MobRewind.MODID + ".enderiophage", EntityEnderiophage.class, EntityEnderiophage.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityBaldEagle.class, "bald_eagle", 57, MobRewind.MODID, 224, 1, true);
+        Replacements.own(MobRewind.MODID + ".bald_eagle", EntityBaldEagle.class, EntityBaldEagle.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityTiger.class, "tiger", 58, MobRewind.MODID, 160, 1, true);
         Replacements.own(MobRewind.MODID + ".tiger", EntityTiger.class, EntityTiger.BEHAVIOR);
         EntityRegistry
