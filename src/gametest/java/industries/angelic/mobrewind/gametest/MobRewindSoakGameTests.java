@@ -12,6 +12,7 @@ import industries.angelic.behavioral.gametest.TestContext;
 import industries.angelic.mobrewind.common.entity.EntityAlligatorSnappingTurtle;
 import industries.angelic.mobrewind.common.entity.EntityBlobfish;
 import industries.angelic.mobrewind.common.entity.EntityBoneSerpent;
+import industries.angelic.mobrewind.common.entity.EntityCapuchinMonkey;
 import industries.angelic.mobrewind.common.entity.EntityCockroach;
 import industries.angelic.mobrewind.common.entity.EntityColossoteus;
 import industries.angelic.mobrewind.common.entity.EntityCrimsonMosquito;
@@ -339,5 +340,10 @@ public final class MobRewindSoakGameTests {
     @GameTest(timeout = 700, description = SOAK)
     public static void crocodile(TestContext t) {
         soak(t, EntityCrocodile::new, Place.SHORE);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void capuchinMonkey(TestContext t) {
+        soak(t, EntityCapuchinMonkey::new, Place.LAND);
     }
 }

@@ -1,20 +1,13 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIFollowOwner;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
-import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.passive.EntityAnimal;
@@ -35,16 +28,77 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.alexsmobs.Follower;
+import industries.angelic.behavioral.compat.alexsmobs.goal.TameableAIFollowOwner;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.RandomStrollGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.capuchin.CapuchinRegistry;
 import industries.angelic.mobrewind.common.block.ModBlocks;
-import industries.angelic.mobrewind.common.entity.ai.ModernGroundMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.ModernRandomStrollGoal;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
-public class EntityCapuchinMonkey extends EntityTameable implements IAnimatedEntity, IModernBabyGrowthAnimal {
+public class EntityCapuchinMonkey extends EntityTameable implements IAnimatedEntity, IModernBabyGrowthAnimal, Follower {
+
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    public static final Behavior<EntityCapuchinMonkey> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityCapuchinMonkey>targetSelector()
+                    .add(2, "ownerHurtBy", p -> new TargetGoals.OwnerHurtBy<>(p, NAV))
+                    .add(3, "ownerHurt", p -> new TargetGoals.OwnerHurt<>(p, NAV))
+                    .add(
+                        4,
+                        "hurtBy",
+                        p -> ModernGoals.onlyWhen(
+                            mob -> !(mob.getAITarget() instanceof EntityCapuchinMonkey),
+                            new TargetGoals.HurtBy<>(p, NAV, true, EntityCapuchinMonkey.class, EntityTossedItem.class)))
+                    .add(5, "balloons", BalloonGoal::new)
+                    .build(),
+                ModernGoals.<EntityCapuchinMonkey>goalSelector()
+                    .add(1, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(2, "sit", SitGoal::new)
+                    .add(3, "melee", MeleeGoal::new)
+                    .add(3, "ranged", RangedGoal::new)
+                    // Alex's Mobs' CreatureAITargetItems, among the goals here so it doesn't steer beside them.
+                    .add(4, "food", FoodGoal::new)
+                    .add(4, "tempt", TemptGoal::new)
+                    .add(6, "followOwner", p -> new TameableAIFollowOwner<>(p, NAV, 1.0D, 10.0F, 2.0F, false))
+                    .add(
+                        7,
+                        "breed",
+                        p -> ModernGoals.onlyWhile(
+                            mob -> mob.ridingEntity == null && !mob.isSitting(),
+                            new BreedGoal<>(p, NAV, 1.0D)))
+                    .add(
+                        8,
+                        "stroll",
+                        p -> ModernGoals
+                            .onlyWhile(EntityCapuchinMonkey::free, new RandomStrollGoal<>(p, NAV, 1.0D, 60)))
+                    .add(10, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 8.0F))
+                    .add(10, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .build(),
+                ModernGoals.controls(mob -> mob.ridingEntity != null)))
+        .walk(WalkProfile.NATURAL)
+        .build();
+
+    /** It follows its owner when told to. */
+    @Override
+    public boolean shouldFollow() {
+        return getCommand() == 1 && free();
+    }
 
     public static final Animation ANIMATION_THROW = Animation.create(12), ANIMATION_HEADTILT = Animation.create(15),
         ANIMATION_SCRATCH = Animation.create(20);
@@ -55,68 +109,11 @@ public class EntityCapuchinMonkey extends EntityTameable implements IAnimatedEnt
     private int animationTick, sittingTime, maxSitTime = 75, rideCooldown;
     private Animation animation = NO_ANIMATION;
     private EntityItem activeFood;
-    private final ModernGroundMoveHelper groundMove;
 
     public EntityCapuchinMonkey(World world) {
         super(world);
         setSize(.65F, .75F);
         stepHeight = 2;
-        groundMove = new ModernGroundMoveHelper(this);
-        ((AccessorEntityLiving) this).mobrewind$setMoveHelper(groundMove);
-        tasks.addTask(1, new EntityAISwimming(this));
-        tasks.addTask(2, new SitGoal());
-        tasks.addTask(3, new MeleeGoal());
-        tasks.addTask(3, new RangedGoal());
-        tasks.addTask(4, new TemptGoal());
-        tasks.addTask(6, new EntityAIFollowOwner(this, 1, 10, 2) {
-
-            @Override
-            public boolean shouldExecute() {
-                return getCommand() == 1 && free() && super.shouldExecute();
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return getCommand() == 1 && free() && super.continueExecuting();
-            }
-        });
-        tasks.addTask(7, new EntityAIMate(this, 1) {
-
-            @Override
-            public boolean shouldExecute() {
-                return ridingEntity == null && !isSitting() && super.shouldExecute();
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return ridingEntity == null && !isSitting() && super.continueExecuting();
-            }
-        });
-        tasks.addTask(8, new ModernRandomStrollGoal(this, 1, 60, 10, 7) {
-
-            @Override
-            public boolean shouldExecute() {
-                return free() && super.shouldExecute();
-            }
-
-            @Override
-            public boolean continueExecuting() {
-                return free() && super.continueExecuting();
-            }
-        });
-        tasks.addTask(10, new EntityAIWatchClosest(this, EntityPlayer.class, 8));
-        tasks.addTask(10, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new FoodGoal());
-        targetTasks.addTask(2, new EntityAIOwnerHurtByTarget(this));
-        targetTasks.addTask(3, new EntityAIOwnerHurtTarget(this));
-        targetTasks.addTask(4, new EntityAIHurtByTarget(this, true) {
-
-            @Override
-            public boolean shouldExecute() {
-                return !(getAITarget() instanceof EntityCapuchinMonkey) && super.shouldExecute();
-            }
-        });
-        targetTasks.addTask(5, new BalloonGoal());
     }
 
     @Override
@@ -363,11 +360,9 @@ public class EntityCapuchinMonkey extends EntityTameable implements IAnimatedEnt
             mountEntity(p);
             rideCooldown = 20;
             attackDecision = true;
-            getNavigator().clearPathEntity();
             return true;
         }
         setCommand((getCommand() + 1) % 3);
-        getNavigator().clearPathEntity();
         p.addChatMessage(
             new ChatComponentTranslation("entity.mobrewind.command_" + getCommand(), getCommandSenderName()));
         return true;
@@ -398,7 +393,6 @@ public class EntityCapuchinMonkey extends EntityTameable implements IAnimatedEnt
                 setSitting(true);
             }
             if (getAnimation() == NO_ANIMATION && rand.nextInt(300) == 0) setAnimation(ANIMATION_HEADTILT);
-            if (isSitting() || ridingEntity != null) getNavigator().clearPathEntity();
             if (getAnimation() == ANIMATION_SCRATCH && animationTick == 10) scratch();
             if (getAnimation() == ANIMATION_THROW && animationTick == 5) throwAtTarget();
         }
@@ -513,10 +507,7 @@ public class EntityCapuchinMonkey extends EntityTameable implements IAnimatedEnt
             limbSwing += limbSwingAmount;
             return;
         }
-        if (isSitting()) {
-            strafe = forward = 0;
-            groundMove.stop();
-        }
+        if (isSitting()) strafe = forward = 0;
         super.moveEntityWithHeading(strafe, forward);
     }
 
@@ -645,147 +636,169 @@ public class EntityCapuchinMonkey extends EntityTameable implements IAnimatedEnt
         }
     }
 
-    private final class SitGoal extends EntityAIBase {
+    private static final class SitGoal extends ModernGoal<EntityCapuchinMonkey> {
 
-        SitGoal() {
-            setMutexBits(5);
+        SitGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
         }
 
-        public boolean shouldExecute() {
-            return isSitting() && ridingEntity == null && !isInWater();
+        @Override
+        public boolean canUse() {
+            return mob.isSitting() && mob.ridingEntity == null && !mob.isInWater();
         }
 
-        public void startExecuting() {
-            getNavigator().clearPathEntity();
-            groundMove.stop();
+        @Override
+        public void start() {
+            navigation().stop();
+            moveControl().stop();
         }
 
-        public void updateTask() {
-            getNavigator().clearPathEntity();
-            groundMove.stop();
+        @Override
+        public void tick() {
+            navigation().stop();
+            moveControl().stop();
         }
     }
 
-    private final class MeleeGoal extends EntityAIBase {
+    private static final class MeleeGoal extends ModernGoal<EntityCapuchinMonkey> {
 
         int repath;
 
-        MeleeGoal() {
-            setMutexBits(3);
+        MeleeGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        public boolean shouldExecute() {
-            EntityLivingBase t = getAttackTarget();
+        @Override
+        public boolean canUse() {
+            EntityLivingBase t = mob.getAttackTarget();
             return t != null && t.isEntityAlive()
-                && !allied(t)
-                && !attackDecision
-                && !isSitting()
-                && ridingEntity == null
-                && !isInLove();
+                && !mob.allied(t)
+                && !mob.attackDecision
+                && !mob.isSitting()
+                && mob.ridingEntity == null
+                && !mob.isInLove();
         }
 
-        public boolean continueExecuting() {
-            return shouldExecute();
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
         }
 
-        public void resetTask() {
-            getNavigator().clearPathEntity();
+        @Override
+        public void stop() {
+            navigation().stop();
         }
 
-        public void updateTask() {
-            EntityLivingBase t = getAttackTarget();
-            getLookHelper().setLookPositionWithEntity(t, 30, 30);
+        @Override
+        public void tick() {
+            EntityLivingBase t = mob.getAttackTarget();
+            lookControl().setLookAt(t, 30, 30);
             if (--repath <= 0) {
-                getNavigator().tryMoveToEntityLiving(t, 1);
-                repath = 4 + rand.nextInt(7);
+                navigation().moveTo(t, 1);
+                repath = 4 + random().nextInt(7);
             }
-            if (getDistanceSqToEntity(t) <= width * 2 * width * 2 + t.width && canEntityBeSeen(t)) attackEntityAsMob(t);
+            if (mob.getDistanceSqToEntity(t) <= mob.width * 2 * mob.width * 2 + t.width && mob.canEntityBeSeen(t))
+                mob.attackEntityAsMob(t);
         }
     }
 
-    private final class RangedGoal extends EntityAIBase {
+    private static final class RangedGoal extends ModernGoal<EntityCapuchinMonkey> {
 
         int seen, strafeTime = -1;
         boolean clockwise, backward;
         double maxDistance;
 
-        RangedGoal() {
-            setMutexBits(3);
+        RangedGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        public boolean shouldExecute() {
-            Entity t = getDartTarget();
-            return t != null && t.isEntityAlive() && !allied(t) && attackDecision && !isSitting() && !isInLove();
+        @Override
+        public boolean canUse() {
+            Entity t = mob.getDartTarget();
+            return t != null && t.isEntityAlive()
+                && !mob.allied(t)
+                && mob.attackDecision
+                && !mob.isSitting()
+                && !mob.isInLove();
         }
 
-        public boolean continueExecuting() {
-            return shouldExecute();
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
         }
 
-        public void startExecuting() {
-            maxDistance = 225 * (hasDart() ? 2 : 1);
+        @Override
+        public void start() {
+            maxDistance = 225 * (mob.hasDart() ? 2 : 1);
         }
 
-        public void resetTask() {
+        @Override
+        public void stop() {
             seen = 0;
             strafeTime = -1;
-            getNavigator().clearPathEntity();
-            groundMove.stop();
-            if (getAnimation() == ANIMATION_THROW) setAnimation(NO_ANIMATION);
+            navigation().stop();
+            moveControl().stop();
+            if (mob.getAnimation() == ANIMATION_THROW) mob.setAnimation(NO_ANIMATION);
         }
 
-        public void updateTask() {
-            if ((ticksExisted & 1) == 0) return;
-            Entity t = getDartTarget();
+        @Override
+        public void tick() {
+            if ((mob.ticksExisted & 1) == 0) return;
+            Entity t = mob.getDartTarget();
             if (t == null) return;
-            double distance = getDistanceSqToEntity(t);
-            boolean visible = canEntityBeSeen(t);
+            double distance = mob.getDistanceSqToEntity(t);
+            boolean visible = mob.canEntityBeSeen(t);
             if (visible != (seen > 0)) seen = 0;
             seen += visible ? 1 : -1;
             if (distance <= maxDistance && seen >= 20) {
-                getNavigator().clearPathEntity();
+                navigation().stop();
                 strafeTime++;
             } else {
-                if (ridingEntity == null) getNavigator().tryMoveToXYZ(t.posX, t.posY, t.posZ, 1);
+                if (mob.ridingEntity == null) navigation().moveTo(t.posX, t.posY, t.posZ, 1);
                 strafeTime = -1;
             }
             if (strafeTime >= 20) {
-                if (rand.nextFloat() < .3) clockwise = !clockwise;
-                if (rand.nextFloat() < .3) backward = !backward;
+                if (random().nextFloat() < .3) clockwise = !clockwise;
+                if (random().nextFloat() < .3) backward = !backward;
                 strafeTime = 0;
             }
-            if (strafeTime > -1 && ridingEntity == null) {
+            if (strafeTime > -1 && mob.ridingEntity == null) {
                 if (distance > maxDistance * .75) backward = false;
                 else if (distance < maxDistance * .25) backward = true;
-                groundMove.strafe(backward ? -.5F : .5F, clockwise ? .5F : -.5F);
-                faceEntity(t, 30, 30);
-            } else getLookHelper().setLookPositionWithEntity(t, 30, 30);
-            if (visible) setAnimation(ANIMATION_THROW);
+                moveControl().strafe(backward ? -.5F : .5F, clockwise ? .5F : -.5F, t);
+            } else lookControl().setLookAt(t, 30, 30);
+            if (visible) mob.setAnimation(ANIMATION_THROW);
         }
     }
 
-    private final class TemptGoal extends EntityAIBase {
+    private static final class TemptGoal extends ModernGoal<EntityCapuchinMonkey> {
 
         EntityPlayer player;
         double x, y, z;
         float yaw, pitch;
         int cooldown;
 
-        TemptGoal() {
-            setMutexBits(3);
+        TemptGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        public boolean shouldExecute() {
+        @Override
+        public boolean canUse() {
             if (cooldown > 0) {
                 cooldown--;
                 return false;
             }
-            if (!free()) return false;
-            player = worldObj.getClosestPlayerToEntity(EntityCapuchinMonkey.this, 10);
+            if (!mob.free()) return false;
+            player = mob.worldObj.getClosestPlayerToEntity(mob, 10);
             return player != null && CapuchinRegistry.isTamingFood(player.getHeldItem());
         }
 
-        public void startExecuting() {
+        @Override
+        public void start() {
             x = player.posX;
             y = player.posY;
             z = player.posZ;
@@ -793,12 +806,13 @@ public class EntityCapuchinMonkey extends EntityTameable implements IAnimatedEnt
             pitch = player.rotationPitch;
         }
 
-        public boolean continueExecuting() {
+        @Override
+        public boolean canContinueToUse() {
             if (player == null || !player.isEntityAlive()
-                || !free()
+                || !mob.free()
                 || !CapuchinRegistry.isTamingFood(player.getHeldItem())
-                || getDistanceSqToEntity(player) > 100) return false;
-            if (getDistanceSqToEntity(player) < 36) {
+                || mob.getDistanceSqToEntity(player) > 100) return false;
+            if (mob.getDistanceSqToEntity(player) < 36) {
                 if (player.getDistanceSq(x, y, z) > .01 || Math.abs(player.rotationPitch - pitch) > 5
                     || Math.abs(MathHelper.wrapAngleTo180_float(player.rotationYaw - yaw)) > 5) return false;
             } else {
@@ -811,44 +825,56 @@ public class EntityCapuchinMonkey extends EntityTameable implements IAnimatedEnt
             return true;
         }
 
-        public void resetTask() {
+        @Override
+        public void stop() {
             player = null;
-            getNavigator().clearPathEntity();
+            navigation().stop();
             cooldown = 34;
         }
 
-        public void updateTask() {
-            getLookHelper().setLookPositionWithEntity(player, 30, getVerticalFaceSpeed());
-            if (getDistanceSqToEntity(player) < 6.25) {
-                getNavigator().clearPathEntity();
-                if ((ticksExisted & 1) == 1 && rand.nextInt(14) == 0) setAnimation(ANIMATION_HEADTILT);
-            } else getNavigator().tryMoveToEntityLiving(player, 1.1);
+        @Override
+        public void tick() {
+            lookControl().setLookAt(player, 30, mob.getVerticalFaceSpeed());
+            if (mob.getDistanceSqToEntity(player) < 6.25) {
+                navigation().stop();
+                if ((mob.ticksExisted & 1) == 1 && random().nextInt(14) == 0) mob.setAnimation(ANIMATION_HEADTILT);
+            } else navigation().moveTo(player, 1.1);
         }
     }
 
-    private final class FoodGoal extends EntityAIBase {
+    private static final class FoodGoal extends ModernGoal<EntityCapuchinMonkey> {
 
         EntityItem food;
         int repath;
 
-        FoodGoal() {
-            setMutexBits(3);
+        FoodGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         private boolean allowed() {
-            return !isSitting() && ridingEntity == null && !isInLove() && getDartTarget() == null;
+            return !mob.isSitting() && mob.ridingEntity == null && !mob.isInLove() && mob.getDartTarget() == null;
         }
 
-        public boolean shouldExecute() {
-            if (!allowed() || rand.nextInt(10) != 0) return false;
+        @Override
+        public boolean canUse() {
+            if (!allowed() || random().nextInt(10) != 0) return false;
             food = null;
             double best = Double.MAX_VALUE;
-            for (Object o : worldObj.getEntitiesWithinAABB(
+            for (Object o : mob.worldObj.getEntitiesWithinAABB(
                 EntityItem.class,
-                AxisAlignedBB.getBoundingBox(posX - 8.5, posY - 8.5, posZ - 8.5, posX + 9.5, posY + 9.5, posZ + 9.5))) {
+                AxisAlignedBB.getBoundingBox(
+                    mob.posX - 8.5,
+                    mob.posY - 8.5,
+                    mob.posZ - 8.5,
+                    mob.posX + 9.5,
+                    mob.posY + 9.5,
+                    mob.posZ + 9.5))) {
                 EntityItem e = (EntityItem) o;
-                double d = getDistanceSqToEntity(e);
-                if (!e.isDead && CapuchinRegistry.isDroppedFood(e.getEntityItem()) && d < best && canEntityBeSeen(e)) {
+                double d = mob.getDistanceSqToEntity(e);
+                if (!e.isDead && CapuchinRegistry.isDroppedFood(e.getEntityItem())
+                    && d < best
+                    && mob.canEntityBeSeen(e)) {
                     best = d;
                     food = e;
                 }
@@ -856,57 +882,65 @@ public class EntityCapuchinMonkey extends EntityTameable implements IAnimatedEnt
             return food != null;
         }
 
-        public void startExecuting() {
-            activeFood = food;
+        @Override
+        public void start() {
+            mob.activeFood = food;
             repath = 0;
         }
 
-        public boolean continueExecuting() {
+        @Override
+        public boolean canContinueToUse() {
             return allowed() && food != null
                 && !food.isDead
                 && CapuchinRegistry.isDroppedFood(food.getEntityItem())
-                && getDistanceSqToEntity(food) < 324;
+                && mob.getDistanceSqToEntity(food) < 324;
         }
 
-        public void resetTask() {
-            food = activeFood = null;
-            getNavigator().clearPathEntity();
+        @Override
+        public void stop() {
+            food = mob.activeFood = null;
+            navigation().stop();
         }
 
-        public void updateTask() {
+        @Override
+        public void tick() {
             if (--repath <= 0) {
-                getNavigator().tryMoveToXYZ(food.posX, food.posY, food.posZ, 1);
+                navigation().moveTo(food.posX, food.posY, food.posZ, 1);
                 repath = 10;
             }
-            if (getDistanceSqToEntity(food) < 2 && canEntityBeSeen(food)) {
-                eatDroppedItem(food);
-                food = activeFood = null;
-                getNavigator().clearPathEntity();
+            if (mob.getDistanceSqToEntity(food) < 2 && mob.canEntityBeSeen(food)) {
+                mob.eatDroppedItem(food);
+                food = mob.activeFood = null;
+                navigation().stop();
             }
         }
     }
 
-    private final class BalloonGoal extends EntityAIBase {
+    private static final class BalloonGoal extends ModernGoal<EntityCapuchinMonkey> {
 
         Entity target;
         int unseen;
 
-        BalloonGoal() {
-            setMutexBits(1);
+        BalloonGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.TARGET));
         }
 
-        public boolean shouldExecute() {
-            if (!hasDart() || isInLove() || isSitting() || getAttackTarget() != null || rand.nextInt(40) != 0)
-                return false;
+        @Override
+        public boolean canUse() {
+            if (!mob.hasDart() || mob.isInLove()
+                || mob.isSitting()
+                || mob.getAttackTarget() != null
+                || random().nextInt(40) != 0) return false;
             target = null;
             double best = 256;
-            for (Object o : worldObj.getEntitiesWithinAABB(Entity.class, boundingBox.expand(16, 16, 16))) {
+            for (Object o : mob.worldObj.getEntitiesWithinAABB(Entity.class, mob.boundingBox.expand(16, 16, 16))) {
                 Entity e = (Entity) o;
-                double d = getDistanceSqToEntity(e);
-                if (e.isEntityAlive() && !allied(e)
+                double d = mob.getDistanceSqToEntity(e);
+                if (e.isEntityAlive() && !mob.allied(e)
                     && CapuchinRegistry.isDartTarget(e)
                     && d < best
-                    && canEntityBeSeen(e)) {
+                    && mob.canEntityBeSeen(e)) {
                     target = e;
                     best = d;
                 }
@@ -914,26 +948,29 @@ public class EntityCapuchinMonkey extends EntityTameable implements IAnimatedEnt
             return target != null;
         }
 
-        public void startExecuting() {
+        @Override
+        public void start() {
             unseen = 0;
-            setDartTarget(target);
-            attackDecision = true;
+            mob.setDartTarget(target);
+            mob.attackDecision = true;
         }
 
-        public boolean continueExecuting() {
+        @Override
+        public boolean canContinueToUse() {
             if (target == null || !target.isEntityAlive()
-                || !hasDart()
-                || isInLove()
-                || isSitting()
-                || allied(target)
-                || getDistanceSqToEntity(target) > 256) return false;
-            if (canEntityBeSeen(target)) unseen = 0;
+                || !mob.hasDart()
+                || mob.isInLove()
+                || mob.isSitting()
+                || mob.allied(target)
+                || mob.getDistanceSqToEntity(target) > 256) return false;
+            if (mob.canEntityBeSeen(target)) unseen = 0;
             return ++unseen <= 60;
         }
 
-        public void resetTask() {
-            if (getDartTarget() == target) setAttackTarget(null);
-            setDartTarget(null);
+        @Override
+        public void stop() {
+            if (mob.getDartTarget() == target) mob.setAttackTarget(null);
+            mob.setDartTarget(null);
             target = null;
         }
     }

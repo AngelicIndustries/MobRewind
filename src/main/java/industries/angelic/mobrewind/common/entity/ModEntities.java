@@ -196,6 +196,8 @@ public final class ModEntities {
             160,
             3,
             true);
+        Replacements
+            .own(MobRewind.MODID + ".capuchin_monkey", EntityCapuchinMonkey.class, EntityCapuchinMonkey.BEHAVIOR);
         EntityRegistry
             .registerModEntity(EntityTossedItem.class, "tossed_item", TOSSED_ITEM_ID, MobRewind.MODID, 80, 1, true);
         EntityRegistry.registerModEntity(
