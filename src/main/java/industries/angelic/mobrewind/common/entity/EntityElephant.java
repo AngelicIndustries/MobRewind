@@ -11,14 +11,6 @@ import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIFollowParent;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
-import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
@@ -40,18 +32,70 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIWanderRanged;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.compat.modern.goal.FollowParentGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.SitWhenOrderedToGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.elephant.ElephantOfferingEvent;
 import industries.angelic.mobrewind.api.elephant.ElephantRegistry;
 import industries.angelic.mobrewind.common.entity.ai.ElephantGoals;
-import industries.angelic.mobrewind.common.entity.ai.ElephantMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.ModernRandomStrollGoal;
-import industries.angelic.mobrewind.common.entity.ai.SteppingGroundNavigator;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 public class EntityElephant extends EntityTameable
     implements IAnimatedEntity, IModernBabyGrowthAnimal, IModernKnockbackEntity, IInventory {
+
+    /** Alex's Mobs' {@code GroundPathNavigatorWide}, swimming at the surface. */
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    public static final Behavior<EntityElephant> BEHAVIOR = Behavior.builder(
+        Nodes.parallel(
+            "ai",
+            ModernGoals.<EntityElephant>targetSelector()
+                .add(
+                    1,
+                    "hurtBy",
+                    p -> ModernGoals
+                        .onlyWhen(mob -> mob.isTusked() && !mob.isChild(), new TargetGoals.HurtBy<>(p, NAV, true)))
+                .add(2, "ownerHurtBy", p -> new TargetGoals.OwnerHurtBy<>(p, NAV))
+                .add(3, "ownerHurt", p -> new TargetGoals.OwnerHurt<>(p, NAV))
+                .build(),
+            ModernGoals.<EntityElephant>goalSelector()
+                .add(0, "swim", p -> new ElephantGoals.Swim(p, NAV))
+                .add(1, "sit", p -> new SitWhenOrderedToGoal<>(p, NAV))
+                .add(2, "panic", p -> new ElephantGoals.Panic(p, NAV))
+                .add(2, "villagerRide", p -> new ElephantGoals.VillagerRide(p, NAV))
+                .add(2, "melee", p -> new ElephantGoals.Melee(p, NAV))
+                .add(3, "breed", p -> ModernGoals.onlyWhile(EntityElephant::available, new BreedGoal<>(p, NAV, 1.0D)))
+                .add(4, "tempt", p -> new ElephantGoals.Tempt(p, NAV))
+                // Alex's Mobs' CreatureAITargetItems, among the goals here so it doesn't steer beside them.
+                .add(4, "food", p -> new ElephantGoals.Food(p, NAV))
+                .add(5, "forage", p -> new ElephantGoals.Forage(p, NAV))
+                .add(
+                    6,
+                    "followParent",
+                    p -> ModernGoals.onlyWhile(EntityElephant::available, new FollowParentGoal<>(p, NAV, 1.0D)))
+                .add(7, "caravan", p -> new ElephantGoals.Caravan(p, NAV))
+                .add(8, "avoidBee", p -> new ElephantGoals.AvoidBee(p, NAV))
+                .add(
+                    9,
+                    "walkIdle",
+                    p -> ModernGoals.onlyWhile(
+                        mob -> mob.wantsFood() && !mob.inCaravan(),
+                        new AnimalAIWanderRanged<>(p, NAV, 50, 0.5D, 25, 7)))
+                .add(10, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                .add(10, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                .build(),
+            ModernGoals.controls(mob -> mob.riddenByEntity instanceof EntityPlayer)))
+        .walk(WalkProfile.NATURAL)
+        .build();
 
     public static final Animation ANIMATION_TRUMPET_0 = Animation.create(20),
         ANIMATION_TRUMPET_1 = Animation.create(30), ANIMATION_CHARGE_PREPARE = Animation.create(25),
@@ -71,83 +115,12 @@ public class EntityElephant extends EntityTameable
     private final List<ItemStack> pendingReturns = new ArrayList<>();
     private final List<industries.angelic.mobrewind.common.item.ElephantTraderLoot.Selection> pendingTraderLoot = new ArrayList<>();
     private boolean traderLootInitialized;
-    private final ElephantMoveHelper groundMove;
-    public final ElephantGoals.Forage forageGoal;
 
     public EntityElephant(World world) {
         super(world);
         setSize(3.1F, 3.5F);
         setScale(isChild() ? .5F : 1);
         stepHeight = 1.1F;
-        groundMove = new ElephantMoveHelper(this);
-        ((AccessorEntityLiving) this).mobrewind$setMoveHelper(groundMove);
-        SteppingGroundNavigator navigator = new SteppingGroundNavigator(this, world);
-        navigator.setSurfaceSwimming(true);
-        ((AccessorEntityLiving) this).mobrewind$setNavigator(navigator);
-        tasks.addTask(0, new ElephantGoals.Swim(this));
-        tasks.addTask(1, new EntityAIBase() {
-
-            {
-                setMutexBits(3);
-            }
-
-            public boolean shouldExecute() {
-                return isSitting();
-            }
-
-            public void updateTask() {
-                stopMoving();
-            }
-        });
-        tasks.addTask(2, new ElephantGoals.Panic(this));
-        tasks.addTask(2, new ElephantGoals.VillagerRide(this));
-        tasks.addTask(2, new ElephantGoals.Melee(this));
-        tasks.addTask(3, new EntityAIMate(this, 1) {
-
-            public boolean shouldExecute() {
-                return available() && super.shouldExecute();
-            }
-
-            public boolean continueExecuting() {
-                return available() && super.continueExecuting();
-            }
-        });
-        tasks.addTask(4, new ElephantGoals.Tempt(this));
-        forageGoal = new ElephantGoals.Forage(this);
-        tasks.addTask(5, forageGoal);
-        tasks.addTask(6, new EntityAIFollowParent(this, 1) {
-
-            public boolean shouldExecute() {
-                return available() && super.shouldExecute();
-            }
-
-            public boolean continueExecuting() {
-                return available() && super.continueExecuting();
-            }
-        });
-        tasks.addTask(7, new ElephantGoals.Caravan(this));
-        tasks.addTask(8, new ElephantGoals.AvoidBee(this));
-        tasks.addTask(4, new ElephantGoals.Food(this));
-        tasks.addTask(9, new ModernRandomStrollGoal(this, .5, 50, 25, 7) {
-
-            public boolean shouldExecute() {
-                return wantsFood() && !inCaravan() && super.shouldExecute();
-            }
-
-            public boolean continueExecuting() {
-                return wantsFood() && !inCaravan() && super.continueExecuting();
-            }
-        });
-        tasks.addTask(10, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-        tasks.addTask(10, new EntityAILookIdle(this));
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, false) {
-
-            public boolean shouldExecute() {
-                return isTusked() && !isChild() && super.shouldExecute();
-            }
-        });
-        targetTasks.addTask(2, new EntityAIOwnerHurtByTarget(this));
-        targetTasks.addTask(3, new EntityAIOwnerHurtTarget(this));
     }
 
     @Override
@@ -276,9 +249,9 @@ public class EntityElephant extends EntityTameable
         return available() && getAttackTarget() == null && !isInLove() && getHeldItem() == null;
     }
 
+    /** Drops its walking inputs; its goals stop their own navigation. */
     public void stopMoving() {
-        getNavigator().clearPathEntity();
-        if (groundMove != null) groundMove.stop();
+        moveForward = moveStrafing = 0;
     }
 
     public boolean isOwner(EntityLivingBase e) {

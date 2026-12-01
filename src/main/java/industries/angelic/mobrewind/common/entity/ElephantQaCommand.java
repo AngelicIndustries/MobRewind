@@ -36,6 +36,7 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.elephant.ElephantOfferingEvent;
+import industries.angelic.mobrewind.common.entity.ai.ElephantGoals;
 import industries.angelic.mobrewind.common.item.ModItems;
 
 /** Explicit debug-only, leased arena with real server ticks and transaction vetoes. */
@@ -352,20 +353,20 @@ public final class ElephantQaCommand extends CommandBase {
         cancelBlock = true;
         check(
             "forage_protection",
-            !forager.forageGoal.breakFood(leaves)
+            !ElephantGoals.Forage.breakFood(forager, leaves)
                 && world.getBlock(leaves.posX, leaves.posY, leaves.posZ) == Blocks.leaves2,
             "BreakEvent");
         cancelBlock = false;
         cancelItems = true;
         check(
             "forage_spawn_veto",
-            !forager.forageGoal.breakFood(leaves)
+            !ElephantGoals.Forage.breakFood(forager, leaves)
                 && world.getBlock(leaves.posX, leaves.posY, leaves.posZ) == Blocks.leaves2,
             "rollback");
         cancelItems = false;
         check(
             "forage_success",
-            forager.forageGoal.breakFood(leaves) && world.isAirBlock(leaves.posX, leaves.posY, leaves.posZ),
+            ElephantGoals.Forage.breakFood(forager, leaves) && world.isAirBlock(leaves.posX, leaves.posY, leaves.posZ),
             "whole acacia leaf");
         EntityElephant head = elephant(0, 20, true), tail = elephant(8, 20, true);
         head.setTusked(true);

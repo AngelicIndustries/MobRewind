@@ -1,14 +1,12 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity.ai;
 
+import java.util.EnumSet;
 import java.util.List;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIPanic;
-import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -20,6 +18,12 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.world.BlockEvent;
 
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.RandomPos;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.PanicGoal;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.api.elephant.ElephantRegistry;
 import industries.angelic.mobrewind.common.entity.EntityElephant;
 import industries.angelic.mobrewind.common.entity.StraddlerLiquids;
@@ -28,13 +32,10 @@ import industries.angelic.mobrewind.common.item.ModItems;
 public final class ElephantGoals {
 
     /** Float with the torso immersed, instead of treating an elephant like a half-block-tall mob. */
-    public static final class Swim extends net.minecraft.entity.ai.EntityAISwimming {
+    public static final class Swim extends FloatGoal<EntityElephant> {
 
-        private final EntityElephant elephant;
-
-        public Swim(EntityElephant elephant) {
-            super(elephant);
-            this.elephant = elephant;
+        public Swim(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         public static double targetDepth(float height) {
@@ -42,249 +43,253 @@ public final class ElephantGoals {
         }
 
         @Override
-        public boolean shouldExecute() {
-            return elephant.isInWater()
-                && StraddlerLiquids.depth(elephant, Material.water) > targetDepth(elephant.height)
-                || elephant.handleLavaMovement();
+        public boolean canUse() {
+            return mob.isInWater() && StraddlerLiquids.depth(mob, Material.water) > targetDepth(mob.height)
+                || mob.handleLavaMovement();
         }
     }
 
-    public static final class VillagerRide extends EntityAIBase {
+    public static final class VillagerRide extends ModernGoal<EntityElephant> {
 
-        private final EntityElephant e;
         private int nextPath;
 
-        public VillagerRide(EntityElephant e) {
-            this.e = e;
-            setMutexBits(3);
+        public VillagerRide(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        public boolean shouldExecute() {
-            return !e.isSitting() && (e.riddenByEntity instanceof net.minecraft.entity.passive.EntityVillager
-                || industries.angelic.mobrewind.api.elephant.ElephantTraderRegistry.provider(e.riddenByEntity) != null);
+        @Override
+        public boolean canUse() {
+            return !mob.isSitting() && (mob.riddenByEntity instanceof net.minecraft.entity.passive.EntityVillager
+                || industries.angelic.mobrewind.api.elephant.ElephantTraderRegistry.provider(mob.riddenByEntity)
+                    != null);
         }
 
-        public void updateTask() {
-            if (e.ticksExisted < nextPath || !(e.riddenByEntity instanceof net.minecraft.entity.EntityLiving)) return;
-            nextPath = e.ticksExisted + 10;
-            net.minecraft.pathfinding.PathEntity path = ((net.minecraft.entity.EntityLiving) e.riddenByEntity)
+        @Override
+        public void tick() {
+            if (mob.ticksExisted < nextPath || !(mob.riddenByEntity instanceof net.minecraft.entity.EntityLiving))
+                return;
+            nextPath = mob.ticksExisted + 10;
+            net.minecraft.pathfinding.PathEntity path = ((net.minecraft.entity.EntityLiving) mob.riddenByEntity)
                 .getNavigator()
                 .getPath();
             if (path == null || path.isFinished()) {
-                e.stopMoving();
+                navigation().stop();
                 return;
             }
             net.minecraft.pathfinding.PathPoint goal = path.getFinalPathPoint();
-            if (goal != null) e.getNavigator()
-                .tryMoveToXYZ(goal.xCoord + .5, goal.yCoord, goal.zCoord + .5, 1.6);
+            if (goal != null) navigation().moveTo(goal.xCoord + .5, goal.yCoord, goal.zCoord + .5, 1.6);
         }
 
-        public void resetTask() {
-            e.stopMoving();
-        }
-    }
-
-    public static final class Panic extends EntityAIPanic {
-
-        private final EntityElephant e;
-
-        public Panic(EntityElephant e) {
-            super(e, 1);
-            this.e = e;
-        }
-
-        public boolean shouldExecute() {
-            return e.riddenByEntity == null && !e.isSitting()
-                && (e.panicTicks > 0 || e.isBurning())
-                && super.shouldExecute();
-        }
-
-        public boolean continueExecuting() {
-            return e.riddenByEntity == null && !e.isSitting() && super.continueExecuting();
+        @Override
+        public void stop() {
+            navigation().stop();
         }
     }
 
-    public static final class Melee extends EntityAIBase {
+    public static final class Panic extends PanicGoal<EntityElephant> {
 
-        private final EntityElephant e;
+        public Panic(String path, NavProfile nav) {
+            super(path, nav, 1);
+        }
+
+        @Override
+        public boolean canUse() {
+            return mob.riddenByEntity == null && !mob.isSitting()
+                && (mob.panicTicks > 0 || mob.isBurning())
+                && super.canUse();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return mob.riddenByEntity == null && !mob.isSitting() && super.canContinueToUse();
+        }
+    }
+
+    public static final class Melee extends ModernGoal<EntityElephant> {
+
         private int pathDelay, attackDelay;
 
-        public Melee(EntityElephant e) {
-            this.e = e;
-            setMutexBits(3);
+        public Melee(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        public boolean shouldExecute() {
-            return e.available() && e.getAttackTarget() != null
-                && e.getAttackTarget()
+        @Override
+        public boolean canUse() {
+            return mob.available() && mob.getAttackTarget() != null
+                && mob.getAttackTarget()
                     .isEntityAlive();
         }
 
-        public boolean continueExecuting() {
-            return !e.isSitting() && e.riddenByEntity == null
-                && e.panicTicks == 0
-                && e.getAttackTarget() != null
-                && e.getAttackTarget()
+        @Override
+        public boolean canContinueToUse() {
+            return !mob.isSitting() && mob.riddenByEntity == null
+                && mob.panicTicks == 0
+                && mob.getAttackTarget() != null
+                && mob.getAttackTarget()
                     .isEntityAlive();
         }
 
-        public void resetTask() {
-            e.stopMoving();
+        @Override
+        public void stop() {
+            navigation().stop();
         }
 
-        public void updateTask() {
-            EntityLivingBase target = e.getAttackTarget();
+        @Override
+        public void tick() {
+            EntityLivingBase target = mob.getAttackTarget();
             if (target == null) return;
             if (--pathDelay <= 0) {
                 pathDelay = 10;
-                e.getNavigator()
-                    .tryMoveToEntityLiving(target, 1);
+                navigation().moveTo(target, 1);
             }
-            if (--attackDelay <= 0 && e.getDistanceSqToEntity(target) < e.width * e.width * 4 + target.width) {
+            if (--attackDelay <= 0 && mob.getDistanceSqToEntity(target) < mob.width * mob.width * 4 + target.width) {
                 attackDelay = 20;
-                e.attackEntityAsMob(target);
+                mob.attackEntityAsMob(target);
             }
         }
     }
 
-    public static final class Tempt extends EntityAIBase {
+    public static final class Tempt extends ModernGoal<EntityElephant> {
 
-        private final EntityElephant e;
         private EntityPlayer player;
         private int pathDelay;
 
-        public Tempt(EntityElephant e) {
-            this.e = e;
-            setMutexBits(3);
+        public Tempt(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        public boolean shouldExecute() {
-            if (!e.wantsFood()) return false;
-            player = e.worldObj.getClosestPlayerToEntity(e, 10);
+        @Override
+        public boolean canUse() {
+            if (!mob.wantsFood()) return false;
+            player = mob.worldObj.getClosestPlayerToEntity(mob, 10);
             return player != null && ElephantRegistry.isBlossom(player.getCurrentEquippedItem());
         }
 
-        public boolean continueExecuting() {
-            return e.wantsFood() && player != null
+        @Override
+        public boolean canContinueToUse() {
+            return mob.wantsFood() && player != null
                 && player.isEntityAlive()
-                && e.getDistanceSqToEntity(player) < 100
+                && mob.getDistanceSqToEntity(player) < 100
                 && ElephantRegistry.isBlossom(player.getCurrentEquippedItem());
         }
 
-        public void updateTask() {
+        @Override
+        public void tick() {
             if (player == null) return;
-            e.getLookHelper()
-                .setLookPositionWithEntity(player, 10, 30);
-            if (e.getDistanceSqToEntity(player) < 6.25) e.stopMoving();
+            lookControl().setLookAt(player, 10, 30);
+            if (mob.getDistanceSqToEntity(player) < 6.25) navigation().stop();
             else if (--pathDelay <= 0) {
                 pathDelay = 10;
-                e.getNavigator()
-                    .tryMoveToEntityLiving(player, 1);
+                navigation().moveTo(player, 1);
             }
         }
 
-        public void resetTask() {
+        @Override
+        public void stop() {
             player = null;
-            e.stopMoving();
+            navigation().stop();
         }
     }
 
-    public static final class Food extends EntityAIBase {
+    public static final class Food extends ModernGoal<EntityElephant> {
 
-        private final EntityElephant e;
         private EntityItem target;
         private int time, pathDelay;
 
-        public Food(EntityElephant e) {
-            this.e = e;
-            setMutexBits(3);
+        public Food(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        public boolean shouldExecute() {
-            if (!e.wantsFood() || e.worldObj.getTotalWorldTime() % 10 != 0 && e.getRNG()
-                .nextInt(10) != 0) return false;
+        @Override
+        public boolean canUse() {
+            if (!mob.wantsFood() || mob.worldObj.getTotalWorldTime() % 10 != 0 && random().nextInt(10) != 0)
+                return false;
             double nearest = Double.MAX_VALUE;
             target = null;
-            for (Object o : e.worldObj.getEntitiesWithinAABB(EntityItem.class, e.boundingBox.expand(9, 9, 9))) {
+            for (Object o : mob.worldObj.getEntitiesWithinAABB(EntityItem.class, mob.boundingBox.expand(9, 9, 9))) {
                 EntityItem item = (EntityItem) o;
-                if (!item.isDead && e.canTargetItem(item.getEntityItem())
-                    && e.getEntitySenses()
+                if (!item.isDead && mob.canTargetItem(item.getEntityItem())
+                    && mob.getEntitySenses()
                         .canSee(item)
-                    && e.getDistanceSqToEntity(item) < nearest) {
-                    nearest = e.getDistanceSqToEntity(item);
+                    && mob.getDistanceSqToEntity(item) < nearest) {
+                    nearest = mob.getDistanceSqToEntity(item);
                     target = item;
                 }
             }
             return target != null;
         }
 
-        public boolean continueExecuting() {
-            return e.wantsFood() && target != null
+        @Override
+        public boolean canContinueToUse() {
+            return mob.wantsFood() && target != null
                 && !target.isDead
                 && time < 400
-                && e.canTargetItem(target.getEntityItem())
-                && e.getDistanceSqToEntity(target) < 400;
+                && mob.canTargetItem(target.getEntityItem())
+                && mob.getDistanceSqToEntity(target) < 400;
         }
 
-        public void startExecuting() {
-            e.aiItemFlag = true;
+        @Override
+        public void start() {
+            mob.aiItemFlag = true;
             time = pathDelay = 0;
         }
 
-        public void resetTask() {
-            e.aiItemFlag = false;
+        @Override
+        public void stop() {
+            mob.aiItemFlag = false;
             target = null;
-            e.stopMoving();
+            navigation().stop();
         }
 
-        public void updateTask() {
+        @Override
+        public void tick() {
             time++;
             if (target == null) return;
-            if (e.consumeOffering(target)) {
-                resetTask();
+            if (mob.consumeOffering(target)) {
+                stop();
                 return;
             }
             if (--pathDelay <= 0) {
-                pathDelay = 30 + e.getRNG()
-                    .nextInt(40);
-                e.getNavigator()
-                    .tryMoveToXYZ(target.posX, target.posY, target.posZ, 1);
+                pathDelay = 30 + random().nextInt(40);
+                navigation().moveTo(target.posX, target.posY, target.posZ, 1);
             }
-            if (e.onGround && e.getEntitySenses()
-                .canSee(target))
-                e.getMoveHelper()
-                    .setMoveTo(target.posX, target.posY, target.posZ, 1);
+            if (mob.onGround && mob.getEntitySenses()
+                .canSee(target)) moveControl().setWantedPosition(target.posX, target.posY, target.posZ, 1);
         }
     }
 
-    public static final class Caravan extends EntityAIBase {
+    public static final class Caravan extends ModernGoal<EntityElephant> {
 
-        private final EntityElephant e;
         private EntityElephant candidate;
         private double speed = .5;
         private int catchup, nextUpdate;
 
-        public Caravan(EntityElephant e) {
-            this.e = e;
-            setMutexBits(1);
+        public Caravan(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         private boolean free() {
-            return e.wantsFood() && !e.aiItemFlag && !e.isTusked();
+            return mob.wantsFood() && !mob.aiItemFlag && !mob.isTusked();
         }
 
-        public boolean shouldExecute() {
-            if (!free() || e.inCaravan()) return false;
+        @Override
+        public boolean canUse() {
+            if (!free() || mob.inCaravan()) return false;
             candidate = null;
             double nearest = Double.MAX_VALUE;
-            List list = e.worldObj.getEntitiesWithinAABB(EntityElephant.class, e.boundingBox.expand(32, 16, 32));
+            List list = mob.worldObj.getEntitiesWithinAABB(EntityElephant.class, mob.boundingBox.expand(32, 16, 32));
             for (int stage = 0; stage < 2 && candidate == null; stage++) for (Object o : list) {
                 EntityElephant head = (EntityElephant) o;
-                if (head == e || !head.isEntityAlive()
+                if (head == mob || !head.isEntityAlive()
                     || head.hasCaravanTrail()
                     || !head.chainHasLeader()
                     || (stage == 0 ? !head.inCaravan() : !head.isTusked() || head.isChild())) continue;
-                double distance = e.getDistanceSqToEntity(head);
+                double distance = mob.getDistanceSqToEntity(head);
                 if (distance >= 5 && distance < nearest) {
                     nearest = distance;
                     candidate = head;
@@ -293,137 +298,142 @@ public final class ElephantGoals {
             return candidate != null;
         }
 
-        public void startExecuting() {
-            e.joinCaravan(candidate);
+        @Override
+        public void start() {
+            mob.joinCaravan(candidate);
             candidate = null;
             speed = .5;
             catchup = 0;
             nextUpdate = 0;
         }
 
-        public boolean continueExecuting() {
-            return free() && e.inCaravan()
-                && e.chainHasLeader()
-                && e.getCaravanHead()
+        @Override
+        public boolean canContinueToUse() {
+            return free() && mob.inCaravan()
+                && mob.chainHasLeader()
+                && mob.getCaravanHead()
                     .isEntityAlive();
         }
 
-        public void resetTask() {
-            e.leaveCaravan();
-            e.stopMoving();
+        @Override
+        public void stop() {
+            mob.leaveCaravan();
+            navigation().stop();
             speed = .5;
         }
 
-        public void updateTask() {
-            if (e.ticksExisted < nextUpdate || !e.inCaravan()) return;
-            nextUpdate = e.ticksExisted + 2;
-            EntityElephant head = e.getCaravanHead();
-            double dx = head.posX - e.posX, dz = head.posZ - e.posZ, dy = head.posY - e.posY;
+        @Override
+        public void tick() {
+            if (mob.ticksExisted < nextUpdate || !mob.inCaravan()) return;
+            nextUpdate = mob.ticksExisted + 2;
+            EntityElephant head = mob.getCaravanHead();
+            double dx = head.posX - mob.posX, dz = head.posZ - mob.posZ, dy = head.posY - mob.posY;
             double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (distance > 26) {
                 if (speed <= 1) {
                     speed *= 1.2;
                     catchup = 40;
                 } else if (catchup <= 0) {
-                    resetTask();
+                    stop();
                     return;
                 }
             }
             if (catchup > 0) catchup--;
             double fraction = distance < 1E-5 ? 0 : Math.max(0, distance - 4) / distance;
-            if (fraction == 0) e.stopMoving();
-            else e.getNavigator()
-                .tryMoveToXYZ(e.posX + dx * fraction, e.posY + dy * fraction, e.posZ + dz * fraction, speed);
+            if (fraction == 0) navigation().stop();
+            else navigation()
+                .moveTo(mob.posX + dx * fraction, mob.posY + dy * fraction, mob.posZ + dz * fraction, speed);
         }
     }
 
-    public static final class AvoidBee extends EntityAIBase {
+    public static final class AvoidBee extends ModernGoal<EntityElephant> {
 
-        private final EntityElephant e;
         private EntityLivingBase bee;
         private Vec3 destination;
 
-        public AvoidBee(EntityElephant e) {
-            this.e = e;
-            setMutexBits(1);
+        public AvoidBee(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
-        public boolean shouldExecute() {
-            if (!e.available()) return false;
+        @Override
+        public boolean canUse() {
+            if (!mob.available()) return false;
             bee = null;
-            for (Object o : e.worldObj.getEntitiesWithinAABB(EntityLivingBase.class, e.boundingBox.expand(6, 3, 6))) {
+            for (Object o : mob.worldObj
+                .getEntitiesWithinAABB(EntityLivingBase.class, mob.boundingBox.expand(6, 3, 6))) {
                 EntityLivingBase b = (EntityLivingBase) o;
                 if (b.isEntityAlive() && ElephantRegistry.isBee(b)
-                    && e.getEntitySenses()
+                    && mob.getEntitySenses()
                         .canSee(b)) {
                     bee = b;
                     break;
                 }
             }
             if (bee == null) return false;
-            destination = RandomPositionGenerator
-                .findRandomTargetBlockAwayFrom(e, 16, 7, Vec3.createVectorHelper(bee.posX, bee.posY, bee.posZ));
+            destination = RandomPos.away(mob, navProfile(), 16, 7, RandomPos.Where.LAND, bee.posX, bee.posZ);
             return destination != null && bee.getDistanceSq(destination.xCoord, destination.yCoord, destination.zCoord)
-                > e.getDistanceSqToEntity(bee);
+                > mob.getDistanceSqToEntity(bee);
         }
 
-        public void startExecuting() {
-            e.getNavigator()
-                .tryMoveToXYZ(destination.xCoord, destination.yCoord, destination.zCoord, 1);
+        @Override
+        public void start() {
+            navigation().moveTo(destination.xCoord, destination.yCoord, destination.zCoord, 1);
         }
 
-        public boolean continueExecuting() {
-            return e.available() && bee != null
-                && bee.isEntityAlive()
-                && !e.getNavigator()
-                    .noPath();
+        @Override
+        public boolean canContinueToUse() {
+            return mob.available() && bee != null && bee.isEntityAlive() && !navigation().isDone();
         }
 
-        public void updateTask() {
-            e.getNavigator()
-                .setSpeed(e.getDistanceSqToEntity(bee) < 49 ? 1.2 : 1);
+        @Override
+        public void tick() {
+            navigation().setSpeedModifier(mob.getDistanceSqToEntity(bee) < 49 ? 1.2 : 1);
         }
 
-        public void resetTask() {
+        @Override
+        public void stop() {
             bee = null;
             destination = null;
-            e.stopMoving();
+            navigation().stop();
         }
     }
 
-    public static final class Forage extends EntityAIBase {
+    public static final class Forage extends ModernGoal<EntityElephant> {
 
-        private final EntityElephant e;
         private ChunkCoordinates target;
         private int cooldown, pathDelay, time, nextUpdate;
         public int idleUpdates;
 
-        public Forage(EntityElephant e) {
-            this.e = e;
-            setMutexBits(3);
+        public Forage(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         private boolean free() {
-            return e.wantsFood() && !e.isChild()
-                && !e.aiItemFlag
-                && e.worldObj.getGameRules()
+            return free(mob);
+        }
+
+        private static boolean free(EntityElephant mob) {
+            return mob.wantsFood() && !mob.isChild()
+                && !mob.aiItemFlag
+                && mob.worldObj.getGameRules()
                     .getGameRuleBooleanValue("mobGriefing");
         }
 
-        public boolean shouldExecute() {
-            if (!free() || e.ticksExisted < cooldown) return false;
-            cooldown = e.ticksExisted + 100
-                + e.getRNG()
-                    .nextInt(200);
-            int x = MathHelper.floor_double(e.posX), y = MathHelper.floor_double(e.posY),
-                z = MathHelper.floor_double(e.posZ);
+        @Override
+        public boolean canUse() {
+            if (!free() || mob.ticksExisted < cooldown) return false;
+            cooldown = mob.ticksExisted + 100 + random().nextInt(200);
+            int x = MathHelper.floor_double(mob.posX), y = MathHelper.floor_double(mob.posY),
+                z = MathHelper.floor_double(mob.posZ);
             target = null;
             for (int radius = 0; radius <= 32 && target == null; radius++)
                 for (int dx = -radius; dx <= radius && target == null; dx++)
                     for (int dz = -radius; dz <= radius && target == null; dz++) {
                         if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
-                        for (int dy = -5; dy <= 5; dy++) if (e.worldObj.blockExists(x + dx, y + dy, z + dz)
-                            && ElephantRegistry.forageDrop(e.worldObj, x + dx, y + dy, z + dz) != null) {
+                        for (int dy = -5; dy <= 5; dy++) if (mob.worldObj.blockExists(x + dx, y + dy, z + dz)
+                            && ElephantRegistry.forageDrop(mob.worldObj, x + dx, y + dy, z + dz) != null) {
                                 target = new ChunkCoordinates(x + dx, y + dy, z + dz);
                                 break;
                             }
@@ -431,59 +441,63 @@ public final class ElephantGoals {
             return target != null;
         }
 
-        public boolean continueExecuting() {
+        @Override
+        public boolean canContinueToUse() {
             return free() && target != null
                 && time < 600
-                && ElephantRegistry.forageDrop(e.worldObj, target.posX, target.posY, target.posZ) != null;
+                && ElephantRegistry.forageDrop(mob.worldObj, target.posX, target.posY, target.posZ) != null;
         }
 
-        public void startExecuting() {
+        @Override
+        public void start() {
             idleUpdates = time = pathDelay = nextUpdate = 0;
         }
 
-        public void resetTask() {
+        @Override
+        public void stop() {
             target = null;
             idleUpdates = 0;
-            e.stopMoving();
+            navigation().stop();
         }
 
-        public void updateTask() {
-            if (target == null || e.ticksExisted < nextUpdate) return;
+        @Override
+        public void tick() {
+            if (target == null || mob.ticksExisted < nextUpdate) return;
             // Measured OG MoveToBlockGoal: first idle at1, break at11. This goal runs every wall tick.
-            nextUpdate = e.ticksExisted + 1;
+            nextUpdate = mob.ticksExisted + 1;
             time++;
             double x = target.posX + .5, y = target.posY + .5, z = target.posZ + .5;
-            if (Math.hypot(e.posX - x, e.posZ - z) < 4 && Math.abs(e.posY - y) <= 3) {
-                e.stopMoving();
-                e.rotationYaw = ElephantMoveHelper.intentYaw(e.rotationYaw, x - e.posX, z - e.posZ);
-                e.rotationYawHead = e.renderYawOffset = e.rotationYaw;
-                if (y > e.posY + 2) {
-                    e.setStanding(true);
-                    e.maxStandTime = 15;
+            if (Math.hypot(mob.posX - x, mob.posZ - z) < 4 && Math.abs(mob.posY - y) <= 3) {
+                navigation().stop();
+                mob.rotationYaw = ElephantMoveHelper.intentYaw(mob.rotationYaw, x - mob.posX, z - mob.posZ);
+                mob.rotationYawHead = mob.renderYawOffset = mob.rotationYaw;
+                if (y > mob.posY + 2) {
+                    mob.setStanding(true);
+                    mob.maxStandTime = 15;
                 }
-                if (e.getAnimation() == EntityElephant.NO_ANIMATION)
-                    e.setAnimation(EntityElephant.ANIMATION_BREAKLEAVES);
+                if (mob.getAnimation() == EntityElephant.NO_ANIMATION)
+                    mob.setAnimation(EntityElephant.ANIMATION_BREAKLEAVES);
                 if (++idleUpdates >= 11) {
-                    breakFood(target);
-                    resetTask();
+                    breakFood(mob, target);
+                    stop();
                 }
             } else if (--pathDelay <= 0) {
                 pathDelay = 10;
-                e.getNavigator()
-                    .tryMoveToXYZ(x, Math.min(e.posY, target.posY), z, .7);
+                navigation().moveTo(x, Math.min(mob.posY, target.posY), z, .7);
             }
         }
 
-        public boolean breakFood(ChunkCoordinates p) {
-            if (!free() || !(e.worldObj instanceof WorldServer)
-                || Math.hypot(e.posX - p.posX - .5, e.posZ - p.posZ - .5) >= 4
-                || Math.abs(e.posY - p.posY - .5) > 3) return false;
-            Block block = e.worldObj.getBlock(p.posX, p.posY, p.posZ);
-            int meta = e.worldObj.getBlockMetadata(p.posX, p.posY, p.posZ);
-            ItemStack drop = ElephantRegistry.forageDrop(e.worldObj, p.posX, p.posY, p.posZ);
-            if (drop == null || e.worldObj.getTileEntity(p.posX, p.posY, p.posZ) != null) return false;
-            net.minecraft.util.MovingObjectPosition ray = e.worldObj.rayTraceBlocks(
-                Vec3.createVectorHelper(e.posX, e.posY + e.height * .6, e.posZ),
+        /** Breaks the forage block at {@code p} for the elephant within reach of it, as its goal does there. */
+        public static boolean breakFood(EntityElephant mob, ChunkCoordinates p) {
+            if (!free(mob) || !(mob.worldObj instanceof WorldServer)
+                || Math.hypot(mob.posX - p.posX - .5, mob.posZ - p.posZ - .5) >= 4
+                || Math.abs(mob.posY - p.posY - .5) > 3) return false;
+            Block block = mob.worldObj.getBlock(p.posX, p.posY, p.posZ);
+            int meta = mob.worldObj.getBlockMetadata(p.posX, p.posY, p.posZ);
+            ItemStack drop = ElephantRegistry.forageDrop(mob.worldObj, p.posX, p.posY, p.posZ);
+            if (drop == null || mob.worldObj.getTileEntity(p.posX, p.posY, p.posZ) != null) return false;
+            net.minecraft.util.MovingObjectPosition ray = mob.worldObj.rayTraceBlocks(
+                Vec3.createVectorHelper(mob.posX, mob.posY + mob.height * .6, mob.posZ),
                 Vec3.createVectorHelper(p.posX + .5, p.posY + .5, p.posZ + .5));
             if (ray != null && (ray.blockX != p.posX || ray.blockY != p.posY || ray.blockZ != p.posZ)) return false;
             if (MinecraftForge.EVENT_BUS.post(
@@ -491,24 +505,24 @@ public final class ElephantGoals {
                     p.posX,
                     p.posY,
                     p.posZ,
-                    e.worldObj,
+                    mob.worldObj,
                     block,
                     meta,
-                    FakePlayerFactory.getMinecraft((WorldServer) e.worldObj))))
+                    FakePlayerFactory.getMinecraft((WorldServer) mob.worldObj))))
                 return false;
-            if (!free() || e.worldObj.getBlock(p.posX, p.posY, p.posZ) != block
-                || e.worldObj.getBlockMetadata(p.posX, p.posY, p.posZ) != meta) return false;
-            boolean acacia = ElephantRegistry.isAcacia(e.worldObj, p.posX, p.posY, p.posZ);
-            if (!e.worldObj.setBlockToAir(p.posX, p.posY, p.posZ)) return false;
-            EntityItem item = new EntityItem(e.worldObj, p.posX + .5, p.posY + .5, p.posZ + .5, drop.copy());
+            if (!free(mob) || mob.worldObj.getBlock(p.posX, p.posY, p.posZ) != block
+                || mob.worldObj.getBlockMetadata(p.posX, p.posY, p.posZ) != meta) return false;
+            boolean acacia = ElephantRegistry.isAcacia(mob.worldObj, p.posX, p.posY, p.posZ);
+            if (!mob.worldObj.setBlockToAir(p.posX, p.posY, p.posZ)) return false;
+            EntityItem item = new EntityItem(mob.worldObj, p.posX + .5, p.posY + .5, p.posZ + .5, drop.copy());
             item.delayBeforeCanPickup = 10;
-            if (!e.worldObj.spawnEntityInWorld(item)) {
-                e.worldObj.setBlock(p.posX, p.posY, p.posZ, block, meta, 3);
+            if (!mob.worldObj.spawnEntityInWorld(item)) {
+                mob.worldObj.setBlock(p.posX, p.posY, p.posZ, block, meta, 3);
                 return false;
             }
-            if (acacia && e.getRNG()
-                .nextInt(30) == 0) e.queueReturn(new ItemStack(ModItems.ACACIA_BLOSSOM));
-            e.trace("FORAGE");
+            if (acacia && mob.getRNG()
+                .nextInt(30) == 0) mob.queueReturn(new ItemStack(ModItems.ACACIA_BLOSSOM));
+            mob.trace("FORAGE");
             return true;
         }
     }
