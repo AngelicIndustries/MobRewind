@@ -53,7 +53,7 @@ public final class ColossoteusMotor implements Motor {
         boolean moving = move != null && move.isTowardPoint() && move.speed() > 0f && !move.isArriving();
         boolean facing = move != null && !move.isTowardPoint();
         if (!moving && !facing) {
-            mob.rotationPitch = approachAngle(mob.rotationPitch, 0, 2);
+            pitch(0, 2);
             stuckTicks = 0;
             submerge();
             return;
@@ -66,7 +66,7 @@ public final class ColossoteusMotor implements Motor {
             turn(move.yawFrom(mob.posX, mob.posZ));
             // It may rear up steeply, a fish poised nose-out of the water, but only once deep enough.
             float pitch = Math.max(-70, Math.min(25, move.pitchFrom(mob.posX, mob.posY, mob.posZ)));
-            mob.rotationPitch = approachAngle(mob.rotationPitch, submergedPitch(pitch, surface - mob.posY), 2);
+            pitch(submergedPitch(pitch, surface - mob.posY), 2);
             submerge();
             return;
         }
@@ -80,18 +80,19 @@ public final class ColossoteusMotor implements Motor {
         }
 
         float desiredYaw = horizontal < 1E-4 ? mob.rotationYaw : (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
-        turn(desiredYaw);
+        boolean turned = turn(desiredYaw);
         float alignment = turnThrust(MathHelper.wrapAngleTo180_float(desiredYaw - mob.rotationYaw));
         boolean breach = mob.swimDepth() == Depth.BREACH;
-        // A breach erupts at full power whatever its heading: the leap must not wait to be on course.
-        mob.swimThrust = breach ? 1 : arrivalThrust(horizontal, dy) * alignment;
+        // A breach erupts at full power whatever its heading: the leap must not wait to be on course. Hemmed in so its
+        // tail can't swing round, it swims on ahead to make room.
+        mob.swimThrust = breach ? 1 : turned ? arrivalThrust(horizontal, dy) * alignment : .35F;
         // A slow turn commands no thrust on purpose; only a collision while trying to move is a stall.
         stuckTicks = breach ? 0
             : nextStuckTicks(stuckTicks, mob.isCollidedHorizontally || mob.isCollidedVertically, mob.swimThrust, moved);
         if (stuckTicks > 20) {
             mob.waterCeiling = Double.isFinite(surface) ? Math.max(mob.waterCeiling, surface - mob.height - .5)
                 : mob.posY + 8;
-            mob.rotationPitch = approachAngle(mob.rotationPitch, -20, 3);
+            pitch(-20, 3);
             mob.swimThrust = 1;
             mob.setAIMoveSpeed(base);
             mob.setMoveForward(base * .3F);
@@ -105,7 +106,7 @@ public final class ColossoteusMotor implements Motor {
         } else {
             Float aim = mob.aimPitch();
             float pitch = aim != null ? aim : ColossoteusCombatRules.bodyPitch(dy, horizontal, false);
-            mob.rotationPitch = approachAngle(mob.rotationPitch, submergedPitch(pitch, surface - mob.posY), 2);
+            pitch(submergedPitch(pitch, surface - mob.posY), 2);
         }
         // An overhead or underfoot point still needs thrust, but no forward drive once there is no way left across.
         double length = Math.max(1, Math.sqrt(horizontal * horizontal + dy * dy));
@@ -116,9 +117,30 @@ public final class ColossoteusMotor implements Motor {
         submerge();
     }
 
-    private void turn(float yaw) {
-        mob.rotationYaw = approachAngle(mob.rotationYaw, yaw, ColossoteusCombatRules.YAW_SPEED);
+    /**
+     * Turns toward a heading, as far as its tail stays out of blocks: no step that puts a part in blocks that isn't
+     * already, a half step if the whole one does. Returns false when it can't turn at all.
+     */
+    /** Tilts toward a pitch, unless the step swings a part of it into blocks that isn't already. */
+    private void pitch(float target, float step) {
+        float next = approachAngle(mob.rotationPitch, target, step);
+        if (next == mob.rotationPitch) return;
+        int now = mob.partsInBlocks(mob.rotationYaw, mob.rotationPitch);
+        if ((mob.partsInBlocks(mob.rotationYaw, next) & ~now) == 0) mob.rotationPitch = next;
+    }
+
+    private boolean turn(float yaw) {
+        float next = approachAngle(mob.rotationYaw, yaw, ColossoteusCombatRules.YAW_SPEED);
+        if (next != mob.rotationYaw) {
+            int now = mob.partsInBlocks(mob.rotationYaw);
+            if ((mob.partsInBlocks(next) & ~now) != 0) {
+                next = approachAngle(mob.rotationYaw, yaw, ColossoteusCombatRules.YAW_SPEED / 2);
+                if ((mob.partsInBlocks(next) & ~now) != 0) return false;
+            }
+        }
+        mob.rotationYaw = next;
         mob.renderYawOffset = mob.rotationYawHead = mob.rotationYaw;
+        return true;
     }
 
     @Override

@@ -74,6 +74,16 @@ public final class ColossoteusGoals {
                 && navigation().moveTo(mob.posX + dx * scale, mob.posY + dy * scale, mob.posZ + dz * scale, 1);
         }
 
+        /** Water that fits its body at a point, with open water 8 blocks out all round, room for its long body. */
+        boolean roomy(int x, int y, int z) {
+            if (!clearWater(x, y, z)) return false;
+            for (int[] d : new int[][] { { 8, 0 }, { -8, 0 }, { 0, 8 }, { 0, -8 }, { 6, 6 }, { 6, -6 }, { -6, 6 },
+                { -6, -6 } })
+                if (mob.worldObj.getBlock(x + d[0], y + 2, z + d[1])
+                    .getMaterial() != Material.water) return false;
+            return true;
+        }
+
         /** Water that fits its body at a point. */
         boolean clearWater(int x, int y, int z) {
             int w = MathHelper.ceiling_float_int(mob.width / 2), h = MathHelper.ceiling_float_int(mob.height);
@@ -608,7 +618,7 @@ public final class ColossoteusGoals {
             for (int attempt = 0; attempt < 10; attempt++) {
                 double x = mob.posX + random().nextInt(49) - 24, z = mob.posZ + random().nextInt(49) - 24;
                 double y = mob.posY + random().nextInt(13) - 6;
-                if (!clearWater(MathHelper.floor_double(x), MathHelper.floor_double(y), MathHelper.floor_double(z)))
+                if (!roomy(MathHelper.floor_double(x), MathHelper.floor_double(y), MathHelper.floor_double(z)))
                     continue;
                 if (!navigation().moveTo(x, y, z, 1)) wanderTicks = 1;
                 break;

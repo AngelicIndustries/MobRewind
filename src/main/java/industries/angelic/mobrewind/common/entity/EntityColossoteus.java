@@ -9,10 +9,12 @@ import net.minecraft.entity.IEntityMultiPart;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.boss.EntityDragonPart;
 import net.minecraft.entity.monster.EntityMob;
+import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.passive.EntityWaterMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
@@ -89,8 +91,10 @@ public final class EntityColossoteus extends EntityMob
                             return retaining ? Math.max(64, super.getFollowDistance()) : super.getFollowDistance();
                         }
                     })
+                // Not in the original: it takes villagers as it takes players.
+                .add(3, "villagers", p -> new EntityAINearestTarget3D<>(p, NAV, EntityVillager.class, false))
                 .add(
-                    3,
+                    4,
                     "swimmers",
                     p -> new EntityAINearestTarget3D<EntityColossoteus, EntityLivingBase>(
                         p,
@@ -335,6 +339,50 @@ public final class EntityColossoteus extends EntityMob
             .animationTime(animationServerAnchor, animationClientAnchor, ticksExisted, partial);
     }
 
+    /**
+     * Which of its parts would sit in blocks at this heading, where its root is, one bit each: its body is far longer
+     * than the box it moves by, and a turn sweeps the tail through whatever is beside it.
+     */
+    public int partsInBlocks(float yaw) {
+        return partsInBlocks(yaw, rotationPitch);
+    }
+
+    /** {@link #partsInBlocks(float)} at a pitch too, which swings its tail up or down. */
+    public int partsInBlocks(float yaw, float pitch) {
+        ColossoteusRig rig = ColossoteusRig.get();
+        if (rig == null) return 0;
+        float oldPitch = rotationPitch, oldPrevPitch = prevRotationPitch;
+        rotationPitch = prevRotationPitch = pitch;
+        double[][] bounds;
+        try {
+            bounds = rig.bounds(rig.pose(this, 1), yaw);
+        } finally {
+            rotationPitch = oldPitch;
+            prevRotationPitch = oldPrevPitch;
+        }
+        int inside = 0;
+        for (int i = 0; i < bounds.length; i++) {
+            double[] b = bounds[i];
+            if (b == null || !Double.isFinite(b[0]) || !Double.isFinite(b[5])) continue;
+            AxisAlignedBB box = AxisAlignedBB
+                .getBoundingBox(posX + b[0], posY + b[1], posZ + b[2], posX + b[3], posY + b[4], posZ + b[5]);
+            if (!worldObj.func_147461_a(box)
+                .isEmpty()) inside |= 1 << i;
+        }
+        return inside;
+    }
+
+    /** Which of its parts, where they are now, would sit in blocks moved by this much, one bit each. */
+    private int partsInBlocksMoved(double dx, double dy, double dz) {
+        int inside = 0;
+        for (int i = 0; i < bodyParts.length; i++) {
+            EntityColossoteusPart part = bodyParts[i];
+            if (part.canBeCollidedWith() && !worldObj.func_147461_a(part.boundingBox.getOffsetBoundingBox(dx, dy, dz))
+                .isEmpty()) inside |= 1 << i;
+        }
+        return inside;
+    }
+
     public boolean isLunging() {
         return swimDepth == ColossoteusMotor.Depth.BREACH;
     }
@@ -466,6 +514,12 @@ public final class EntityColossoteus extends EntityMob
             motionY += up * acceleration;
             if (!noAI && motionY > 0) motionY = Math.min(motionY, Math.max(0, waterCeiling - posY));
             if (!noAI && motionY < 0) motionY = Math.max(motionY, Math.min(0, waterFloor - posY));
+            // Its body is far bigger than the box it moves by: a move along an axis that would put a part in blocks
+            // that isn't already is dropped, so its head and tail don't pass through walls.
+            int inside = partsInBlocksMoved(0, 0, 0);
+            if (motionX != 0 && (partsInBlocksMoved(motionX, 0, 0) & ~inside) != 0) motionX = 0;
+            if (motionY != 0 && (partsInBlocksMoved(0, motionY, 0) & ~inside) != 0) motionY = 0;
+            if (motionZ != 0 && (partsInBlocksMoved(0, 0, motionZ) & ~inside) != 0) motionZ = 0;
             moveEntity(motionX, motionY, motionZ);
             // A bank may cancel only one world axis. Do not retain the other axis as a sideways wall-slide.
             if (isCollidedHorizontally) motionX = motionZ = 0;
