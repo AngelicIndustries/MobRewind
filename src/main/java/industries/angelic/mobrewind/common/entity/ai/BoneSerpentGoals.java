@@ -11,8 +11,10 @@ import industries.angelic.behavioral.compat.modern.Flag;
 import industries.angelic.behavioral.compat.modern.ModernGoal;
 import industries.angelic.behavioral.compat.modern.RandomPos;
 import industries.angelic.behavioral.compat.modern.goal.RandomStrollGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.common.entity.EntityBoneSerpent;
+import industries.angelic.mobrewind.common.entity.EntityStraddleboard;
 
 /**
  * The bone serpent's goals on Behavioral. It stays hidden in lava or water and only breaks the surface to leap at its
@@ -21,14 +23,17 @@ import industries.angelic.mobrewind.common.entity.EntityBoneSerpent;
 public final class BoneSerpentGoals {
 
     /**
-     * Stranded on land, it crawls to the nearest liquid within 16 blocks as fast as it can, or wanders until it finds
-     * some.
+     * Out of liquid, it crawls to the nearest liquid within 16 blocks as fast as it can, or wanders until it finds
+     * some. When the path doesn't bring it nearer, or there is none, it crawls straight there; after five seconds
+     * without moving it is pushed.
      */
     public static final class EscapeLand extends ModernGoal<EntityBoneSerpent> {
 
         private static final int RANGE = 16;
         private double[] spot, liquid;
-        private int age, lastSearch = -100;
+        private int age, lastSearch = -100, stalled;
+        private double nearest;
+        private boolean direct, pushed;
 
         public EscapeLand(String path, NavProfile nav) {
             super(path, nav);
@@ -37,7 +42,7 @@ public final class BoneSerpentGoals {
 
         @Override
         public boolean canUse() {
-            if (!mob.isStranded()) return false;
+            if (mob.isInLiquid()) return false;
             // The search reads a few thousand blocks, so it waits a second between tries and keeps what it found.
             if (mob.ticksExisted - lastSearch >= 20) {
                 lastSearch = mob.ticksExisted;
@@ -53,20 +58,41 @@ public final class BoneSerpentGoals {
 
         @Override
         public boolean canContinueToUse() {
-            return mob.isStranded() && age < 200;
+            return !mob.isInLiquid() && age < 200;
         }
 
         @Override
         public void start() {
-            age = 0;
-            navigation().moveTo(spot[0], spot[1], spot[2], 0.6D);
+            age = stalled = 0;
+            nearest = Double.MAX_VALUE;
+            pushed = false;
+            direct = !navigation().moveTo(spot[0], spot[1], spot[2], 0.6D);
         }
 
         @Override
         public void tick() {
             age++;
-            // At the bank the path ends short of the liquid: it crawls straight in.
-            if (navigation().isDone()) moveControl().setWantedPosition(spot[0], spot[1], spot[2], 0.6D);
+            double dx = spot[0] - mob.posX, dz = spot[2] - mob.posZ, distance = dx * dx + dz * dz;
+            if (distance < nearest - 0.01D) {
+                nearest = distance;
+                stalled = 0;
+            } else stalled++;
+            // At the bank the path ends short of the liquid, and a search may find no way or one it can't follow:
+            // it crawls straight in.
+            if (!direct && (navigation().isDone() || stalled > 10)) {
+                direct = true;
+                navigation().stop();
+            }
+            if (mob.isStuckOnLand()) pushed = true;
+            if (pushed && distance > 0.01D) {
+                double d = Math.sqrt(distance);
+                moveControl().launch(dx / d * 0.15D, mob.motionY, dz / d * 0.15D);
+            } else if (direct) {
+                // Aimed again from where it lies, past the middle of the liquid and level with it: a walker counts
+                // as there within about a block of a wanted position, drop included, and would stop on the bank.
+                double[] to = liquid != null ? pastBank(liquid) : spot;
+                moveControl().setWantedPosition(to[0], mob.posY, to[2], 0.6D);
+            }
         }
 
         @Override
@@ -75,10 +101,36 @@ public final class BoneSerpentGoals {
             moveControl().stop();
         }
 
-        /** Two blocks past the liquid's edge from where it lies, so it ends in the liquid rather than at the bank. */
+        /**
+         * A block past the middle of the liquid surface within 3 blocks of its edge, away from where it lies, so it
+         * ends in the liquid. Not from the edge block itself: lying on the bank with its middle over that block, the
+         * way past it can point back onto the bank.
+         */
         private double[] pastBank(double[] edge) {
-            double dx = edge[0] - mob.posX, dz = edge[2] - mob.posZ, d = Math.max(0.01D, Math.sqrt(dx * dx + dz * dz));
-            return new double[] { edge[0] + dx / d * 2, edge[1], edge[2] + dz / d * 2 };
+            int ex = MathHelper.floor_double(edge[0]), y = (int) edge[1], ez = MathHelper.floor_double(edge[2]);
+            double sumX = 0, sumZ = 0;
+            int count = 0;
+            for (int x = ex - 3; x <= ex + 3; x++) {
+                for (int z = ez - 3; z <= ez + 3; z++) {
+                    if (!surface(x, y, z)) continue;
+                    sumX += x + 0.5D;
+                    sumZ += z + 0.5D;
+                    count++;
+                }
+            }
+            double middleX = sumX / count, middleZ = sumZ / count;
+            double dx = middleX - mob.posX, dz = middleZ - mob.posZ, d = Math.max(0.01D, Math.sqrt(dx * dx + dz * dz));
+            return new double[] { middleX + dx / d, y, middleZ + dz / d };
+        }
+
+        /** Liquid with open space above it. */
+        private boolean surface(int x, int y, int z) {
+            return mob.worldObj.getBlock(x, y, z)
+                .getMaterial()
+                .isLiquid()
+                && !mob.worldObj.getBlock(x, y + 1, z)
+                    .getMaterial()
+                    .blocksMovement();
         }
 
         /** The nearest liquid with open space above it: where its surface is. */
@@ -91,12 +143,7 @@ public final class BoneSerpentGoals {
                 for (int dz = -RANGE; dz <= RANGE; dz++) {
                     for (int dy = -4; dy <= 1; dy++) {
                         int x = x0 + dx, y = y0 + dy, z = z0 + dz;
-                        if (!mob.worldObj.getBlock(x, y, z)
-                            .getMaterial()
-                            .isLiquid() || mob.worldObj.getBlock(x, y + 1, z)
-                                .getMaterial()
-                                .blocksMovement())
-                            continue;
+                        if (!surface(x, y, z)) continue;
                         double distance = dx * dx + dy * dy + dz * dz;
                         if (distance < bestDistance) {
                             bestDistance = distance;
@@ -227,7 +274,7 @@ public final class BoneSerpentGoals {
                 if (Double.isNaN(speed)) continue;
                 if (speed > 0.9D) break;
                 double[] launch = { dx / distance * speed, up, dz / distance * speed };
-                if (clearArc(launch, y)) return launch;
+                if (clearArc(mob, launch, y)) return launch;
             }
             return null;
         }
@@ -236,7 +283,7 @@ public final class BoneSerpentGoals {
         private double speedFor(double up, double y, double distance) {
             double height = mob.posY + mob.height * 0.5D, vertical = up, carry = 1, reach = 0, apex = height;
             for (int tick = 0; tick < 60; tick++) {
-                boolean liquid = liquidAt(mob.posX, height, mob.posZ);
+                boolean liquid = liquidAt(mob, mob.posX, height, mob.posZ);
                 height += vertical;
                 reach += carry;
                 apex = Math.max(apex, height);
@@ -245,38 +292,6 @@ public final class BoneSerpentGoals {
                 if (vertical < 0 && height <= y) return apex < y + 0.3D ? Double.NaN : distance / reach;
             }
             return Double.NaN;
-        }
-
-        /** Nothing solid at its middle or its top along the arc until it comes down to the point. */
-        private boolean clearArc(double[] launch, double y) {
-            double px = mob.posX, py = mob.posY + mob.height * 0.5D, pz = mob.posZ;
-            double mx = launch[0], my = launch[1], mz = launch[2];
-            for (int tick = 0; tick < 60; tick++) {
-                boolean liquid = liquidAt(px, py, pz);
-                px += mx;
-                py += my;
-                pz += mz;
-                if (solidAt(px, py, pz) || solidAt(px, py + mob.height * 0.5D, pz)) return false;
-                my = liquid ? my * 0.9D : (my - 0.08D) * 0.98D;
-                mx *= liquid ? 0.9D : 0.91D;
-                mz *= liquid ? 0.9D : 0.91D;
-                if (my < 0 && py <= y) return true;
-            }
-            return true;
-        }
-
-        private boolean liquidAt(double x, double y, double z) {
-            return mob.worldObj
-                .getBlock(MathHelper.floor_double(x), MathHelper.floor_double(y), MathHelper.floor_double(z))
-                .getMaterial()
-                .isLiquid();
-        }
-
-        private boolean solidAt(double x, double y, double z) {
-            return mob.worldObj
-                .getBlock(MathHelper.floor_double(x), MathHelper.floor_double(y), MathHelper.floor_double(z))
-                .getMaterial()
-                .blocksMovement();
         }
     }
 
@@ -364,6 +379,113 @@ public final class BoneSerpentGoals {
         }
     }
 
+    /**
+     * Alex's Mobs' escort of a friend: with no prey and a ridden serpent-friend straddleboard within 100 blocks, it
+     * swims after the board under the surface, holds still within 5 blocks of it, and breaks the surface beside it
+     * every 5 to 20 seconds.
+     */
+    public static final class Escort extends ModernGoal<EntityBoneSerpent> {
+
+        private EntityStraddleboard board;
+        private int repath, nextBreach, breachAge;
+        private boolean breaching, leftLiquid;
+
+        public Escort(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!mob.isInLiquid() || mob.getAttackTarget() != null) return false;
+            board = mob.getFriendlyBoard();
+            return board != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return breaching || canUse();
+        }
+
+        @Override
+        public boolean isInterruptable() {
+            return !breaching;
+        }
+
+        @Override
+        public void start() {
+            repath = 0;
+            nextBreach = mob.ticksExisted + 100 + random().nextInt(300);
+        }
+
+        @Override
+        public void tick() {
+            if (breaching) {
+                breachAge++;
+                if (!mob.isInLiquid()) leftLiquid = true;
+                if (leftLiquid && mob.isInLiquid() || mob.isStranded() || breachAge > 60) endBreach();
+                return;
+            }
+            double dx = board.posX - mob.posX, dz = board.posZ - mob.posZ;
+            if (dx * dx + dz * dz < 5 * 5) navigation().stop();
+            else if (--repath <= 0 || navigation().isDone()) {
+                repath = adjustedTickDelay(20);
+                // A partial path: the board floats on the surface, it keeps under it.
+                navigation().moveTo(board, 0.8D);
+            }
+            if (mob.ticksExisted >= nextBreach && mob.isSubmerged()) breach();
+        }
+
+        /** A breach just under the surface, along its swim, if nothing is in the way. */
+        private void breach() {
+            nextBreach = mob.ticksExisted + 100 + random().nextInt(300);
+            if (!liquidAt(mob, mob.posX, mob.boundingBox.maxY + 0.1D, mob.posZ)
+                || liquidAt(mob, mob.posX, mob.boundingBox.maxY + 2.1D, mob.posZ)) return;
+            double horizontal = Math.sqrt(mob.motionX * mob.motionX + mob.motionZ * mob.motionZ), dirX, dirZ;
+            if (horizontal > 1.0E-5D) {
+                dirX = mob.motionX / horizontal;
+                dirZ = mob.motionZ / horizontal;
+            } else {
+                double yaw = Math.toRadians(mob.rotationYaw);
+                dirX = -Math.sin(yaw);
+                dirZ = Math.cos(yaw);
+            }
+            double[] launch = { dirX * 0.55D, 0.8D + random().nextDouble() * 0.35D, dirZ * 0.55D };
+            if (!clearArc(mob, launch, mob.posY + mob.height * 0.5D)) return;
+            navigation().stop();
+            moveControl().launch(launch[0], launch[1], launch[2]);
+            mob.breached();
+            breaching = true;
+            leftLiquid = false;
+            breachAge = 0;
+        }
+
+        private void endBreach() {
+            breaching = false;
+            mob.fellBack();
+        }
+
+        @Override
+        public void stop() {
+            if (breaching) endBreach();
+            board = null;
+            navigation().stop();
+        }
+    }
+
+    /** Vanilla's hurt-by target, except that a serpent friend who hits it is forgiven. */
+    public static final class HurtBy extends TargetGoals.HurtBy<EntityBoneSerpent> {
+
+        public HurtBy(String path, NavProfile nav) {
+            super(path, nav, true);
+        }
+
+        @Override
+        public boolean canUse() {
+            return super.canUse() && !EntityBoneSerpent.isSerpentFriend(mob.getAITarget());
+        }
+    }
+
     /** With nothing to hunt, it swims about now and then, its whole body under the surface. */
     public static final class Wander extends RandomStrollGoal<EntityBoneSerpent> {
 
@@ -380,6 +502,36 @@ public final class BoneSerpentGoals {
         protected Vec3 getPosition() {
             return RandomPos.find(mob, navProfile(), 12, 6, RandomPos.Where.ANY);
         }
+    }
+
+    /** Nothing solid at its middle or its top along a leap's arc until it comes down to {@code y}. */
+    private static boolean clearArc(EntityBoneSerpent mob, double[] launch, double y) {
+        double px = mob.posX, py = mob.posY + mob.height * 0.5D, pz = mob.posZ;
+        double mx = launch[0], my = launch[1], mz = launch[2];
+        for (int tick = 0; tick < 60; tick++) {
+            boolean liquid = liquidAt(mob, px, py, pz);
+            px += mx;
+            py += my;
+            pz += mz;
+            if (solidAt(mob, px, py, pz) || solidAt(mob, px, py + mob.height * 0.5D, pz)) return false;
+            my = liquid ? my * 0.9D : (my - 0.08D) * 0.98D;
+            mx *= liquid ? 0.9D : 0.91D;
+            mz *= liquid ? 0.9D : 0.91D;
+            if (my < 0 && py <= y) return true;
+        }
+        return true;
+    }
+
+    private static boolean liquidAt(EntityBoneSerpent mob, double x, double y, double z) {
+        return mob.worldObj.getBlock(MathHelper.floor_double(x), MathHelper.floor_double(y), MathHelper.floor_double(z))
+            .getMaterial()
+            .isLiquid();
+    }
+
+    private static boolean solidAt(EntityBoneSerpent mob, double x, double y, double z) {
+        return mob.worldObj.getBlock(MathHelper.floor_double(x), MathHelper.floor_double(y), MathHelper.floor_double(z))
+            .getMaterial()
+            .blocksMovement();
     }
 
     private BoneSerpentGoals() {}

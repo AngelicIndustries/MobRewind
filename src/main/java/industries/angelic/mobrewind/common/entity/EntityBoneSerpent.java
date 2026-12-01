@@ -37,7 +37,6 @@ import cpw.mods.fml.relauncher.SideOnly;
 import industries.angelic.behavioral.compat.alexsmobs.goal.EntityAINearestTarget3D;
 import industries.angelic.behavioral.compat.modern.ModernGoals;
 import industries.angelic.behavioral.compat.modern.goal.LookGoals;
-import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
 import industries.angelic.behavioral.core.motion.WalkProfile;
 import industries.angelic.behavioral.core.nav.Cell;
 import industries.angelic.behavioral.core.nav.Free;
@@ -47,6 +46,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.DolphinMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.common.entity.ai.BoneSerpentGoals;
 import industries.angelic.mobrewind.common.item.BoneSerpentLoot;
@@ -74,7 +74,7 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
             Nodes.parallel(
                 "ai",
                 ModernGoals.<EntityBoneSerpent>targetSelector()
-                    .add(1, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, true))
+                    .add(1, "hurtBy", p -> new BoneSerpentGoals.HurtBy(p, NAV))
                     .add(
                         2,
                         "players",
@@ -115,9 +115,10 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
                     .add(1, "leap", p -> new BoneSerpentGoals.Leap(p, NAV))
                     .add(2, "dive", p -> new BoneSerpentGoals.Dive(p, NAV))
                     .add(3, "lurk", p -> new BoneSerpentGoals.Lurk(p, NAV))
-                    .add(4, "wander", p -> new BoneSerpentGoals.Wander(p, NAV))
-                    .add(5, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
-                    .add(6, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                    .add(4, "escort", p -> new BoneSerpentGoals.Escort(p, NAV))
+                    .add(5, "wander", p -> new BoneSerpentGoals.Wander(p, NAV))
+                    .add(6, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .add(7, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
                     .build(),
                 ModernGoals.controls()))
         // Alex's Mobs' bone serpent swims by a copy of the dolphin's move control, and walks on land.
@@ -156,6 +157,10 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     private int soundMouthOpenTicks;
     private boolean attackLunging;
     private int diveTicks;
+    private EntityStraddleboard friendlyBoard;
+    private int nextBoardSearch;
+    private int stillOnLandTicks;
+    private double stillX, stillY, stillZ;
 
     public EntityBoneSerpent(World world) {
         super(world);
@@ -184,16 +189,39 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(1.45D);
     }
 
-    @Override
-    protected void updateAITasks() {
-        super.updateAITasks();
-        if (isSerpentFriend(getAttackTarget())) setAttackTarget(null);
-    }
-
     public static boolean isSerpentFriend(Entity entity) {
         return entity != null && entity.ridingEntity instanceof EntityStraddleboard
             && !((EntityStraddleboard) entity.ridingEntity).isRemoveLogic()
             && ((EntityStraddleboard) entity.ridingEntity).shouldSerpentFriend();
+    }
+
+    /**
+     * The nearest ridden serpent-friend straddleboard within 100 blocks, which it escorts; loaded entities only,
+     * searched every 100 to 249 calls as Alex's Mobs does.
+     */
+    public EntityStraddleboard getFriendlyBoard() {
+        if (friendlyBoard != null && (friendlyBoard.isRemoveLogic() || friendlyBoard.worldObj != worldObj
+            || friendlyBoard.riddenByEntity == null
+            || !friendlyBoard.riddenByEntity.isEntityAlive()
+            || !friendlyBoard.shouldSerpentFriend()
+            || getDistanceSqToEntity(friendlyBoard) > 40000)) friendlyBoard = null;
+        if (--nextBoardSearch <= 0) {
+            nextBoardSearch = 100 + rand.nextInt(150);
+            double nearest = Double.MAX_VALUE;
+            for (Object value : worldObj
+                .getEntitiesWithinAABB(EntityStraddleboard.class, boundingBox.expand(100, 15, 100))) {
+                EntityStraddleboard board = (EntityStraddleboard) value;
+                double distance = getDistanceSqToEntity(board);
+                if (!board.isRemoveLogic() && board.riddenByEntity != null
+                    && board.riddenByEntity.isEntityAlive()
+                    && board.shouldSerpentFriend()
+                    && distance < nearest) {
+                    nearest = distance;
+                    friendlyBoard = board;
+                }
+            }
+        }
+        return friendlyBoard;
     }
 
     @Override
@@ -216,10 +244,48 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
             // Swimming it steps up nothing, so pressing against a bank can't lift it out onto it; on land it crawls
             // over small rises.
             stepHeight = isInLiquid() ? 0 : 0.5F;
+            // A friend who boards after being targeted, or who hit it, is let go.
+            if (isSerpentFriend(getAttackTarget())) setAttackTarget(null);
             updateDraggedVictim();
             updateMouthAnimationState();
             pushEntitiesFromSegments();
+            watchStranding();
         }
+    }
+
+    /**
+     * Counts the ticks it has lain out of liquid without moving half a block, and says so in the log once it has for
+     * five seconds: it should be crawling back by then.
+     */
+    private void watchStranding() {
+        if (isInLiquid() || ridingEntity != null) {
+            stillOnLandTicks = 0;
+            return;
+        }
+        double dx = posX - stillX, dy = posY - stillY, dz = posZ - stillZ;
+        if (stillOnLandTicks == 0 || dx * dx + dy * dy + dz * dz > 0.25D) {
+            stillX = posX;
+            stillY = posY;
+            stillZ = posZ;
+            stillOnLandTicks = 1;
+            return;
+        }
+        if (++stillOnLandTicks == 100) MobRewind.LOG.warn(
+            "Bone serpent {} has lain out of liquid at {} {} {} for 5 s (on ground {}, collided {}): {}",
+            getEntityId(),
+            String.format("%.2f", posX),
+            String.format("%.2f", posY),
+            String.format("%.2f", posZ),
+            onGround,
+            isCollidedHorizontally,
+            Hosts.brainOf(this) == null ? "no brain"
+                : Hosts.brainOf(this)
+                    .describe());
+    }
+
+    /** It has lain out of liquid without moving for five seconds. */
+    public boolean isStuckOnLand() {
+        return stillOnLandTicks >= 100;
     }
 
     /**
@@ -413,7 +479,11 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     }
 
     private void updateDraggedVictim() {
-        if (draggedVictimTicks <= 0) return;
+        if (draggedVictimTicks <= 0) {
+            // Only a catch rides it. One that logged out held comes back with it, the hold forgotten: let go.
+            if (riddenByEntity != null) riddenByEntity.mountEntity(null);
+            return;
+        }
         if (!(riddenByEntity instanceof EntityPlayer) || riddenByEntity.isDead) {
             draggedVictimTicks = 0;
             return;
@@ -531,16 +601,26 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
 
     /** It leaps: mouth open, pitched along its flight. */
     public void leapt() {
-        jumpCooldown = 40;
+        breached();
         setAttackLunging(true);
+    }
+
+    /** It breaks the surface, pitched along its flight. */
+    public void breached() {
+        jumpCooldown = 40;
     }
 
     /** Its leap is over: it shuts its mouth and dives out of sight. */
     public void landed() {
+        fellBack();
+        diveTicks = 80;
+    }
+
+    /** It is back in the liquid from a breach. */
+    public void fellBack() {
         jumpCooldown = 0;
         rotationPitch = 0;
         setAttackLunging(false);
-        diveTicks = 80;
     }
 
     public boolean isDiving() {
