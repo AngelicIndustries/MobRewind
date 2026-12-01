@@ -19,6 +19,7 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.EntityAINearestTarget3D;
 import industries.angelic.behavioral.compat.modern.ModernGoals;
 import industries.angelic.behavioral.compat.modern.goal.LookGoals;
 import industries.angelic.behavioral.compat.modern.goal.RandomStrollGoal;
@@ -51,8 +52,9 @@ public final class EntityStraddler extends EntityMob implements IAnimatedEntity 
                 "ai",
                 ModernGoals.<EntityStraddler>targetSelector()
                     .add(1, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, false))
-                    .add(2, "players", p -> new TargetGoals.NearestAttackable<>(p, NAV, EntityPlayer.class, true))
-                    .add(3, "villagers", p -> new TargetGoals.NearestAttackable<>(p, NAV, EntityVillager.class, true))
+                    // Alex's Mobs' EntityAINearestTarget3D: a box as tall as it is wide, so it sees prey up on a ledge.
+                    .add(2, "players", p -> new EntityAINearestTarget3D<>(p, NAV, EntityPlayer.class, true))
+                    .add(3, "villagers", p -> new EntityAINearestTarget3D<>(p, NAV, EntityVillager.class, true))
                     .build(),
                 ModernGoals.<EntityStraddler>goalSelector()
                     .add(1, "shoot", p -> new StraddlerGoals.Shoot(p, NAV))
