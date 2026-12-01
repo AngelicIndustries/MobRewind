@@ -4,7 +4,7 @@ import static org.junit.Assert.*;
 
 import org.junit.Test;
 
-import industries.angelic.mobrewind.common.entity.ai.LeafcutterMoveHelper;
+import industries.angelic.mobrewind.common.entity.EntityLeafcutterAnt;
 
 public class LeafcutterClimbingTest {
 
@@ -15,13 +15,13 @@ public class LeafcutterClimbingTest {
         for (int i = 0; i < starts.length; i++) {
             double y = starts[i], target = 181 + i;
             for (int tick = 0; tick < 10; tick++) {
-                double step = LeafcutterMoveHelper.climbingStep(target - y);
+                double step = EntityLeafcutterAnt.climbingStep(target - y);
                 assertTrue(step >= 0 && step <= .14);
                 y += step;
                 assertTrue(y <= target);
             }
             assertEquals(target, y, 0);
-            assertEquals(0, LeafcutterMoveHelper.climbingStep(target - y), 0);
+            assertEquals(0, EntityLeafcutterAnt.climbingStep(target - y), 0);
         }
     }
 
@@ -29,7 +29,7 @@ public class LeafcutterClimbingTest {
     public void descentAlsoConvergesWithoutReversals() {
         double y = 182.03;
         for (int tick = 0; tick < 30; tick++) {
-            double step = LeafcutterMoveHelper.climbingStep(180 - y);
+            double step = EntityLeafcutterAnt.climbingStep(180 - y);
             assertTrue(step <= 0 && step >= -.14);
             y += step;
             assertTrue(y >= 180);
@@ -39,8 +39,8 @@ public class LeafcutterClimbingTest {
 
     @Test
     public void invalidInputCannotBecomeMotion() {
-        assertEquals(0, LeafcutterMoveHelper.climbingStep(Double.NaN), 0);
-        assertEquals(0, LeafcutterMoveHelper.climbingStep(Double.POSITIVE_INFINITY), 0);
-        assertEquals(0, LeafcutterMoveHelper.climbingStep(Double.NEGATIVE_INFINITY), 0);
+        assertEquals(0, EntityLeafcutterAnt.climbingStep(Double.NaN), 0);
+        assertEquals(0, EntityLeafcutterAnt.climbingStep(Double.POSITIVE_INFINITY), 0);
+        assertEquals(0, EntityLeafcutterAnt.climbingStep(Double.NEGATIVE_INFINITY), 0);
     }
 }

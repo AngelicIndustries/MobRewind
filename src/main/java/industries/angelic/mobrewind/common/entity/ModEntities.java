@@ -103,6 +103,7 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntityCachalotEcho.class, "cachalot_echo", 53, MobRewind.MODID, 160, 1, true);
         EntityRegistry
             .registerModEntity(EntityLeafcutterAnt.class, "leafcutter_ant", 54, MobRewind.MODID, 160, 1, true);
+        Replacements.own(MobRewind.MODID + ".leafcutter_ant", EntityLeafcutterAnt.class, EntityLeafcutterAnt.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityKangaroo.class, "kangaroo", 51, MobRewind.MODID, 160, 1, true);
         Replacements.own(MobRewind.MODID + ".kangaroo", EntityKangaroo.class, EntityKangaroo.BEHAVIOR);
         EntityRegistry
