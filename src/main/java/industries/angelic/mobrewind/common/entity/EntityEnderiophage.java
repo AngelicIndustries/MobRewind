@@ -527,6 +527,14 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
                 }
             }
             if (fleeTime > 0) {
+                // Loaded again mid-flight, it finds the enderman it angered by its saved id, once a second.
+                if (angryEnderman == null && angryUuid != null && ticksExisted % 20 == 0)
+                    for (Object o : worldObj.loadedEntityList)
+                        if (o instanceof EntityEnderman && ((Entity) o).getUniqueID()
+                            .equals(angryUuid)) {
+                                angryEnderman = (EntityLivingBase) o;
+                                break;
+                            }
                 fleeTime--;
                 if (fleeTime == 0) clearOwnEndermanAnger();
             }
@@ -893,18 +901,20 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
         @Override
         public boolean canContinueToUse() {
             EntityLivingBase target = mob.getAttackTarget();
+            // Alex's Mobs' holds only while it flies, so on foot it began again every check.
             return target != null && mob.attachedCount(target) <= 3
-                && !mob.isCollidedHorizontally
                 && !mob.isAttached()
-                && mob.isFlying()
-                && moveControl().hasWanted()
                 && mob.fleeTime == 0
-                && (target instanceof EntityEnderman || !mob.isMissingEye());
+                && (target instanceof EntityEnderman || !mob.isMissingEye())
+                && (mob.isFlying() ? !mob.isCollidedHorizontally && moveControl().hasWanted()
+                    : !navigation().isDone() || moveControl().hasWanted());
         }
 
         @Override
         public void stop() {
             mob.flightIntent = false;
+            navigation().stop();
+            moveControl().stop();
         }
 
         @Override
@@ -926,12 +936,13 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
     /**
      * Its {@code AIWalkIdle}: one check in thirty on foot it walks to a spot within 10 blocks, or one time in twelve
      * takes off; in the air it flies on to spots it can see four times in five while it has flown under 100 of its
-     * ticks, and after 50 heads down to the ground below to land.
+     * ticks, and after 50 heads down to the ground below to land. A flight leg lasts at most 100 ticks.
      */
     private static final class WalkIdleGoal extends ModernGoal<EntityEnderiophage> {
 
         private double x, y, z;
         private boolean flightTarget;
+        private int age;
 
         WalkIdleGoal(String path) {
             super(path, NAV);
@@ -963,12 +974,16 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
 
         @Override
         public boolean canContinueToUse() {
-            return flightTarget ? mob.isFlying() && mob.getDistanceSq(x, y, z) > 2.0D
+            // Not in Alex's Mobs: a flight leg ends at a wall or after 100 ticks, as Mob Rewind's did, so it can't
+            // push on for good toward a spot it can't reach.
+            return flightTarget
+                ? mob.isFlying() && mob.getDistanceSq(x, y, z) > 2.0D && !mob.isCollidedHorizontally && age < 50
                 : !navigation().isDone() && mob.riddenByEntity == null;
         }
 
         @Override
         public void start() {
+            age = 0;
             if (flightTarget) {
                 mob.setFlying(true);
                 mob.flightIntent = true;
@@ -978,6 +993,7 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
 
         @Override
         public void tick() {
+            age++;
             if (flightTarget) moveControl().setWantedPosition(x, y, z, mob.fleeTime == 0 ? 1.3D : 1.0D);
             else navigation().moveTo(x, y, z, mob.fleeTime == 0 ? 1.3D : 1.0D);
             if (!flightTarget && mob.isFlying() && mob.onGround) mob.setFlying(false);
@@ -987,6 +1003,7 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
         @Override
         public void stop() {
             navigation().stop();
+            moveControl().stop();
             mob.flightIntent = false;
         }
     }
