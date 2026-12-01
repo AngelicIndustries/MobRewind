@@ -1,0 +1,289 @@
+package industries.angelic.mobrewind.gametest;
+
+import java.util.function.Function;
+
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.init.Blocks;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldSettings;
+
+import industries.angelic.behavioral.gametest.GameTest;
+import industries.angelic.behavioral.gametest.TestContext;
+import industries.angelic.mobrewind.common.entity.EntityAlligatorSnappingTurtle;
+import industries.angelic.mobrewind.common.entity.EntityBlobfish;
+import industries.angelic.mobrewind.common.entity.EntityBoneSerpent;
+import industries.angelic.mobrewind.common.entity.EntityCockroach;
+import industries.angelic.mobrewind.common.entity.EntityColossoteus;
+import industries.angelic.mobrewind.common.entity.EntityCrimsonMosquito;
+import industries.angelic.mobrewind.common.entity.EntityCrow;
+import industries.angelic.mobrewind.common.entity.EntityEmu;
+import industries.angelic.mobrewind.common.entity.EntityEndergrade;
+import industries.angelic.mobrewind.common.entity.EntityEnderiophage;
+import industries.angelic.mobrewind.common.entity.EntityFly;
+import industries.angelic.mobrewind.common.entity.EntityGazelle;
+import industries.angelic.mobrewind.common.entity.EntityGuster;
+import industries.angelic.mobrewind.common.entity.EntityHammerheadShark;
+import industries.angelic.mobrewind.common.entity.EntityHummingbird;
+import industries.angelic.mobrewind.common.entity.EntityKangaroo;
+import industries.angelic.mobrewind.common.entity.EntityLobster;
+import industries.angelic.mobrewind.common.entity.EntityMimicube;
+import industries.angelic.mobrewind.common.entity.EntityMoose;
+import industries.angelic.mobrewind.common.entity.EntityMungus;
+import industries.angelic.mobrewind.common.entity.EntityPlatypus;
+import industries.angelic.mobrewind.common.entity.EntityRattlesnake;
+import industries.angelic.mobrewind.common.entity.EntityRoadrunner;
+import industries.angelic.mobrewind.common.entity.EntitySeal;
+import industries.angelic.mobrewind.common.entity.EntityShoebill;
+import industries.angelic.mobrewind.common.entity.EntitySnowLeopard;
+import industries.angelic.mobrewind.common.entity.EntitySoulVulture;
+import industries.angelic.mobrewind.common.entity.EntitySpectre;
+import industries.angelic.mobrewind.common.entity.EntityStraddler;
+import industries.angelic.mobrewind.common.entity.EntityStradpole;
+import industries.angelic.mobrewind.common.entity.EntitySunbird;
+import industries.angelic.mobrewind.common.entity.EntityTasmanianDevil;
+import industries.angelic.mobrewind.common.entity.EntityWarpedMosco;
+
+/**
+ * The least every mob on Behavioral must do: spawn where it lives, run 600 ticks without its brain failing or
+ * anything outside its motor turning it, and come through a save and load halfway.
+ */
+public final class MobRewindSoakGameTests {
+
+    private static final String SOAK = "spawns, runs 600 ticks with its brain working and no foreign writes, saves and loads";
+
+    private MobRewindSoakGameTests() {}
+
+    /** Where a mob lives, and where it is spawned there. */
+    enum Place {
+        /** On the arena floor. */
+        LAND,
+        /** On the floor beside a pond 3 deep. */
+        SHORE,
+        /** In a glass-walled pool 8 deep. */
+        WATER,
+        /** In a lava pool 3 deep, flush with the floor. */
+        LAVA,
+        /** On the floor beside that lava pool. */
+        LAVA_SHORE,
+        /** Three blocks above the floor. */
+        AIR
+    }
+
+    private static <E extends EntityLiving> void soak(TestContext t, Function<World, E> factory, Place place) {
+        t.player("Watcher", 0, -14)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        EntityLiving[] mob = new EntityLiving[1];
+        switch (place) {
+            case SHORE:
+                t.fill(3, -3, -4, 9, -1, 4, Blocks.water);
+                mob[0] = t.spawn(factory, -2, 0);
+                break;
+            case WATER:
+                t.fill(-12, 0, -12, 12, 8, 12, Blocks.glass);
+                t.fill(-11, 0, -11, 11, 7, 11, Blocks.water);
+                t.fill(-11, 8, -11, 11, 8, 11, Blocks.air);
+                mob[0] = t.spawnAt(factory, 0, 3, 0, false);
+                break;
+            case LAVA:
+            case LAVA_SHORE:
+                t.fill(-7, -3, -7, 7, -1, 7, Blocks.lava);
+                mob[0] = place == Place.LAVA ? t.spawnAt(factory, 0, -2, 0, false) : t.spawn(factory, -9, 0);
+                break;
+            case AIR:
+                mob[0] = t.spawnAt(factory, 0, 3, 0, false);
+                break;
+            default:
+                mob[0] = t.spawn(factory, 0, 0);
+        }
+        check(t, mob);
+    }
+
+    private static void check(TestContext t, EntityLiving[] mob) {
+        t.always(
+            "its brain runs",
+            () -> !t.brain(mob[0])
+                .hasFailed());
+        t.always(
+            "nothing but its motor turns or moves it",
+            () -> t.brain(mob[0])
+                .foreignWrites() == 0);
+        t.sequence()
+            .waitTicks(300)
+            .then(() -> mob[0] = Reload.of(t, mob[0]))
+            .waitTicks(300)
+            .then(() -> t.check(mob[0].isEntityAlive(), "it died"))
+            .succeed();
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void colossoteus(TestContext t) {
+        // Stone, not glass, which it breaks; as big a pool as the arena holds, for a body 28 blocks long.
+        t.player("Watcher", 0, 0)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        t.fill(-24, -3, -24, 24, 9, 24, Blocks.stone);
+        t.fill(-23, -3, -23, 23, 8, 23, Blocks.water);
+        t.fill(-23, 9, -23, 23, 9, 23, Blocks.air);
+        EntityLiving[] mob = { t.spawnAt(EntityColossoteus::new, 0, 2, 0, false) };
+        check(t, mob);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void kangaroo(TestContext t) {
+        soak(t, EntityKangaroo::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void tasmanianDevil(TestContext t) {
+        soak(t, EntityTasmanianDevil::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void emu(TestContext t) {
+        soak(t, EntityEmu::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void mungus(TestContext t) {
+        soak(t, EntityMungus::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void cockroach(TestContext t) {
+        soak(t, EntityCockroach::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void snowLeopard(TestContext t) {
+        soak(t, EntitySnowLeopard::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void moose(TestContext t) {
+        soak(t, EntityMoose::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void mimicube(TestContext t) {
+        soak(t, EntityMimicube::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void rattlesnake(TestContext t) {
+        soak(t, EntityRattlesnake::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void roadrunner(TestContext t) {
+        soak(t, EntityRoadrunner::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void gazelle(TestContext t) {
+        soak(t, EntityGazelle::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void crow(TestContext t) {
+        soak(t, EntityCrow::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void enderiophage(TestContext t) {
+        soak(t, EntityEnderiophage::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void platypus(TestContext t) {
+        soak(t, EntityPlatypus::new, Place.SHORE);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void alligatorSnappingTurtle(TestContext t) {
+        soak(t, EntityAlligatorSnappingTurtle::new, Place.SHORE);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void seal(TestContext t) {
+        soak(t, EntitySeal::new, Place.SHORE);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void shoebill(TestContext t) {
+        soak(t, EntityShoebill::new, Place.SHORE);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void blobfish(TestContext t) {
+        soak(t, EntityBlobfish::new, Place.WATER);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void lobster(TestContext t) {
+        soak(t, EntityLobster::new, Place.WATER);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void hammerheadShark(TestContext t) {
+        soak(t, EntityHammerheadShark::new, Place.WATER);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void boneSerpent(TestContext t) {
+        soak(t, EntityBoneSerpent::new, Place.LAVA);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void stradpole(TestContext t) {
+        soak(t, EntityStradpole::new, Place.LAVA);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void straddler(TestContext t) {
+        soak(t, EntityStraddler::new, Place.LAVA_SHORE);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void fly(TestContext t) {
+        soak(t, EntityFly::new, Place.AIR);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void hummingbird(TestContext t) {
+        soak(t, EntityHummingbird::new, Place.AIR);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void sunbird(TestContext t) {
+        soak(t, EntitySunbird::new, Place.AIR);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void spectre(TestContext t) {
+        soak(t, EntitySpectre::new, Place.AIR);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void soulVulture(TestContext t) {
+        soak(t, EntitySoulVulture::new, Place.AIR);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void guster(TestContext t) {
+        soak(t, EntityGuster::new, Place.AIR);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void warpedMosco(TestContext t) {
+        soak(t, EntityWarpedMosco::new, Place.AIR);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void crimsonMosquito(TestContext t) {
+        soak(t, EntityCrimsonMosquito::new, Place.AIR);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void endergrade(TestContext t) {
+        soak(t, EntityEndergrade::new, Place.AIR);
+    }
+}
