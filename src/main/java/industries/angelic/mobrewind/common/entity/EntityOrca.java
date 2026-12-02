@@ -5,18 +5,15 @@
  */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
-import net.minecraft.command.IEntitySelector;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -35,17 +32,27 @@ import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import industries.angelic.behavioral.compat.alexsmobs.goal.EntityAINearestTarget3D;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.BreathAirGoal;
+import industries.angelic.behavioral.compat.modern.goal.FollowBoatGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MeleeAttackGoal;
+import industries.angelic.behavioral.compat.modern.goal.RandomSwimmingGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.DolphinMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.boat.BoatRegistry;
 import industries.angelic.mobrewind.api.orca.OrcaBreakableRegistry;
 import industries.angelic.mobrewind.api.orca.OrcaPreyRegistry;
 import industries.angelic.mobrewind.common.effect.ModEffects;
-import industries.angelic.mobrewind.common.entity.ai.EntityAINearestTarget3D;
-import industries.angelic.mobrewind.common.entity.ai.OrcaLookHelper;
-import industries.angelic.mobrewind.common.entity.ai.OrcaMoveHelper;
 import industries.angelic.mobrewind.common.item.ModItems;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Faithful 1.7.10 adaptation of Alex's Mobs' Orca. */
 public final class EntityOrca extends EntityTameable implements IAnimatedEntity, IModernBabyGrowthAnimal {
@@ -70,18 +77,56 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
     private static final int SHORE_WATER_VERTICAL_RADIUS = 8;
     private static final double MOVEMENT_SPEED = 1.35D;
 
+    /** Its navigator keeps to water. */
+    private static final NavProfile NAV = NavProfile.of(Free.swimmer());
+
+    /**
+     * Alex's Mobs' orca goals. Its own TryFindWaterGoal is Mob Rewind's shore hops, which turn it while it is beached;
+     * meanwhile its brain holds it still.
+     */
+    public static final Behavior<EntityOrca> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityOrca>targetSelector()
+                    .add(1, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, true))
+                    .add(
+                        3,
+                        "prey",
+                        p -> new EntityAINearestTarget3D<>(
+                            p,
+                            NAV,
+                            EntityLivingBase.class,
+                            200,
+                            false,
+                            true,
+                            OrcaPreyRegistry::isPrey))
+                    .build(),
+                ModernGoals.<EntityOrca>goalSelector()
+                    .add(0, "breathAir", p -> new BreathAirGoal<>(p, NAV))
+                    .add(2, "swimWithPlayer", SwimWithPlayer::new)
+                    .add(4, "swim", Swim::new)
+                    .add(4, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .add(5, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                    .add(5, "jump", Jump::new)
+                    .add(6, "meleeJump", MeleeJump::new)
+                    .add(6, "melee", Melee::new)
+                    .add(8, "followBoat", FollowBoat::new)
+                    .build(),
+                ModernGoals.controls(EntityOrca::isBeached)))
+        // Alex's Mobs' orca swims by a copy of the dolphin's move control.
+        .motor(DolphinMotor.of(DolphinMotor.Profile.dolphin()))
+        // Its breaches pitch it along its arc, and beached its head is its body.
+        .headOwnedByMob()
+        .rotationOwnedByMobWhile(EntityOrca::isBeached)
+        .build();
+
     public int jumpCooldown;
 
-    private final OrcaMoveHelper orcaMoveHelper;
     private Animation animation = NO_ANIMATION;
     private int animationTick;
     private int blockBreakCounter;
     private boolean qaBoatTest;
-    private boolean qaMoveOverride;
-    private double qaMoveX;
-    private double qaMoveY;
-    private double qaMoveZ;
-    private double qaMoveSpeed;
     private boolean hasShoreWaterTarget;
     private int shoreWaterX;
     private int shoreWaterY;
@@ -91,16 +136,6 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
     public EntityOrca(World world) {
         super(world);
         setSize(3.75F, 1.75F);
-        orcaMoveHelper = new OrcaMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(orcaMoveHelper);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setLookHelper(new OrcaLookHelper(this, orcaMoveHelper));
-        // Modern Mob runs a full goal-selector pass every other entity tick. Legacy scans every third tick and
-        // updates active goals every tick, so scan at the modern cadence and gate ordinary-goal updates below.
-        ((AccessorEntityAITasks) (Object) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) (Object) targetTasks).mobrewind$setTickRate(2);
-        getNavigator().setAvoidsWater(false);
-        getNavigator().setCanSwim(true);
-        configureTasks();
     }
 
     @Override
@@ -119,29 +154,6 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
         getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(0.7D);
         getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(MOVEMENT_SPEED);
         getEntityAttribute(SharedMonsterAttributes.attackDamage).setBaseValue(ATTACK_DAMAGE);
-    }
-
-    private void configureTasks() {
-        tasks.addTask(0, new BreathAirGoal());
-        tasks.addTask(2, new SwimWithPlayerGoal(4));
-        tasks.addTask(4, new RandomSwimGoal(1, 10));
-        tasks.addTask(4, new EntityAILookIdle(this));
-        tasks.addTask(5, new LookAtPlayerGoal());
-        tasks.addTask(5, new IdleJumpGoal(10));
-        tasks.addTask(6, new MeleeJumpGoal());
-        tasks.addTask(6, new MeleeGoal(1.2D));
-        tasks.addTask(8, new FollowBoatGoal());
-
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, true));
-        targetTasks.addTask(
-            3,
-            new EntityAINearestTarget3D(this, EntityLivingBase.class, 200, false, true, new IEntitySelector() {
-
-                @Override
-                public boolean isEntityApplicable(Entity entity) {
-                    return entity instanceof EntityLivingBase && OrcaPreyRegistry.isPrey((EntityLivingBase) entity);
-                }
-            }));
     }
 
     @Override
@@ -221,6 +233,11 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
         return !isInWater() && jumpCooldown == 0;
     }
 
+    /** Out of the water and not breaching: its shore hops move and turn it, and its brain holds it still. */
+    public boolean isBeached() {
+        return isDryRenderYawLocked();
+    }
+
     @Override
     public int getVerticalFaceSpeed() {
         return 1;
@@ -251,6 +268,7 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
 
         if (!worldObj.isRemote) {
             updateMoistureAndLandHop();
+            breakBlocks();
             performAnimatedCombat();
             removeMightFromHostilePlayer();
         } else if (isInWater() && getMotionLengthSquared() > 0.03D) {
@@ -308,25 +326,7 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
                 + " animationTick="
                 + animationTick
                 + " target="
-                + (getAttackTarget() == null ? -1 : getAttackTarget().getEntityId())
-                + " wanted="
-                + orcaMoveHelper.isUpdating()
-                + " intent="
-                + orcaMoveHelper.getIntentSource()
-                + " wantedPos=("
-                + orcaMoveHelper.getTargetX()
-                + ","
-                + orcaMoveHelper.getTargetY()
-                + ","
-                + orcaMoveHelper.getTargetZ()
-                + ")");
-    }
-
-    @Override
-    protected void updateAITasks() {
-        super.updateAITasks();
-        breakBlocks();
-        if (qaMoveOverride) setSwimTarget(qaMoveX, qaMoveY, qaMoveZ, qaMoveSpeed);
+                + (getAttackTarget() == null ? -1 : getAttackTarget().getEntityId()));
     }
 
     private void updateMoistureAndLandHop() {
@@ -629,19 +629,8 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
-        if (!worldObj.isRemote && isInWater()) {
-            moveFlying(strafe, forward, getAIMoveSpeed());
-            moveEntity(motionX, motionY, motionZ);
-            motionX *= 0.9D;
-            motionY *= 0.9D;
-            motionZ *= 0.9D;
-            if (getAttackTarget() == null) motionY -= 0.005D;
-            prevLimbSwingAmount = limbSwingAmount;
-            float moved = MathHelper.sqrt_double(motionX * motionX + motionZ * motionZ) * 4;
-            if (moved > 1) moved = 1;
-            limbSwingAmount += (moved - limbSwingAmount) * 0.4F;
-            limbSwing += limbSwingAmount;
-        } else {
+        if (!worldObj.isRemote && isInWater()) DolphinMotor.travel(this, getAttackTarget() == null);
+        else {
             boolean traceLandTravel = isTraceOrca() && ticksExisted <= 600 && !isInWater();
             if (traceLandTravel) trace(
                 "LAND_TRAVEL_BEGIN",
@@ -967,30 +956,6 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
         return motionX * motionX + motionY * motionY + motionZ * motionZ;
     }
 
-    private boolean isModernGoalTick() {
-        return (ticksExisted & 1) != 0;
-    }
-
-    private void setSwimTarget(double x, double y, double z, double speed) {
-        orcaMoveHelper.setMoveTo(x, y, z, speed);
-    }
-
-    void setQaMoveOverride(double x, double y, double z, double speed) {
-        requireQaMode();
-        qaMoveOverride = true;
-        qaMoveX = x;
-        qaMoveY = y;
-        qaMoveZ = z;
-        qaMoveSpeed = speed;
-        setSwimTarget(x, y, z, speed);
-    }
-
-    void clearQaMoveOverride() {
-        requireQaMode();
-        qaMoveOverride = false;
-        orcaMoveHelper.stop();
-    }
-
     void enableQaBoatTest() {
         requireQaMode();
         qaBoatTest = true;
@@ -1080,345 +1045,6 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
         }
     }
 
-    private final class BreathAirGoal extends EntityAIBase {
-
-        private int airX;
-        private int airY;
-        private int airZ;
-
-        BreathAirGoal() {
-            setMutexBits(3);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            return !qaMoveOverride && getAir() < 140;
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            if (!isModernGoalTick()) return true;
-            return !qaMoveOverride && getAir() < 140 && isEntityAlive();
-        }
-
-        @Override
-        public boolean isInterruptible() {
-            return false;
-        }
-
-        @Override
-        public void startExecuting() {
-            findAir();
-        }
-
-        @Override
-        public void updateTask() {
-            if (!isModernGoalTick()) return;
-            findAir();
-            setSwimTarget(airX, airY + 1, airZ, 1);
-            moveFlying(moveStrafing, moveForward, 0.02F);
-            moveEntity(motionX, motionY, motionZ);
-        }
-
-        private void findAir() {
-            int minX = MathHelper.floor_double(posX - 1);
-            int baseY = MathHelper.floor_double(boundingBox.minY);
-            int minZ = MathHelper.floor_double(posZ - 1);
-            int maxX = MathHelper.floor_double(posX + 1);
-            int maxY = MathHelper.floor_double(posY + 8);
-            int maxZ = MathHelper.floor_double(posZ + 1);
-            airX = MathHelper.floor_double(posX);
-            airY = baseY + 8;
-            airZ = MathHelper.floor_double(posZ);
-            for (int z = minZ; z <= maxZ; ++z) {
-                for (int y = baseY; y <= maxY; ++y) {
-                    for (int x = minX; x <= maxX; ++x) {
-                        Block block = worldObj.getBlock(x, y, z);
-                        if (!isWater(x, y, z) && block.getCollisionBoundingBoxFromPool(worldObj, x, y, z) == null) {
-                            airX = x;
-                            airY = y;
-                            airZ = z;
-                            return;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private final class SwimWithPlayerGoal extends EntityAIBase {
-
-        private final double speed;
-        private EntityPlayer player;
-
-        SwimWithPlayerGoal(double speed) {
-            this.speed = speed;
-            setMutexBits(3);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (qaMoveOverride) return false;
-            player = worldObj.getClosestPlayerToEntity(EntityOrca.this, 24);
-            return isActivelySwimming(player) && getAttackTarget() != player;
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            if (!isModernGoalTick()) return true;
-            return !qaMoveOverride && isActivelySwimming(player)
-                && getAttackTarget() != player
-                && getDistanceSqToEntity(player) < 256;
-        }
-
-        @Override
-        public void updateTask() {
-            if (!isModernGoalTick()) return;
-            getLookHelper().setLookPositionWithEntity(player, 21, 1);
-            if (getDistanceSqToEntity(player) < 10) orcaMoveHelper.stop();
-            else setSwimTarget(player.posX, player.posY, player.posZ, speed);
-            if (player.worldObj.rand.nextInt(6) == 0 && ModEffects.ORCAS_MIGHT != null) {
-                player.addPotionEffect(new PotionEffect(ModEffects.ORCAS_MIGHT.id, 1000));
-                trace("MIGHT", "player=" + player.getEntityId() + " duration=1000");
-            }
-        }
-
-        @Override
-        public void resetTask() {
-            player = null;
-            orcaMoveHelper.stop();
-        }
-
-        private boolean isActivelySwimming(EntityPlayer candidate) {
-            // Sprint-swimming is the closest legacy equivalent of the source's dedicated swimming pose.
-            return candidate != null && candidate.isEntityAlive() && candidate.isInWater() && candidate.isSprinting();
-        }
-    }
-
-    private final class RandomSwimGoal extends EntityAIBase {
-
-        private final double speed;
-        private final int interval;
-        private double targetX;
-        private double targetY;
-        private double targetZ;
-
-        RandomSwimGoal(double speed, int interval) {
-            this.speed = speed;
-            this.interval = Math.max(1, (interval + 1) / 2);
-            setMutexBits(1);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (qaMoveOverride || qaBoatTest || !isInWater() || rand.nextInt(interval) != 0) return false;
-            int baseX = MathHelper.floor_double(posX);
-            int baseY = MathHelper.floor_double(posY);
-            int baseZ = MathHelper.floor_double(posZ);
-            for (int i = 0; i < 10; ++i) {
-                int x = baseX + rand.nextInt(21) - 10;
-                int y = baseY + rand.nextInt(15) - 7;
-                int z = baseZ + rand.nextInt(21) - 10;
-                if (isWater(x, y, z)) {
-                    targetX = x + 0.5D;
-                    targetY = y + 0.5D;
-                    targetZ = z + 0.5D;
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            if (!isModernGoalTick()) return true;
-            // Modern RandomStroll follows the navigator's CURRENT path, which boat following may replace.
-            return !qaMoveOverride && orcaMoveHelper.isUpdating()
-                && getDistanceSq(orcaMoveHelper.getTargetX(), orcaMoveHelper.getTargetY(), orcaMoveHelper.getTargetZ())
-                    > 2;
-        }
-
-        @Override
-        public void startExecuting() {
-            orcaMoveHelper.setMoveTo(targetX, targetY, targetZ, speed, "random_swim");
-        }
-
-        // No per-tick destination write: upstream RandomSwimming/RandomStroll has no tick override.
-
-        @Override
-        public void resetTask() {
-            orcaMoveHelper.stop();
-        }
-    }
-
-    private final class IdleJumpGoal extends EntityAIBase {
-
-        private final int interval;
-        private boolean enteredWater;
-
-        IdleJumpGoal(int interval) {
-            this.interval = interval;
-            setMutexBits(3);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            if (qaMoveOverride || qaBoatTest
-                || rand.nextInt(interval) != 0
-                || getAttackTarget() != null
-                || jumpCooldown != 0) return false;
-            int[] direction = movementDirection();
-            int x = MathHelper.floor_double(posX);
-            int y = MathHelper.floor_double(boundingBox.minY);
-            int z = MathHelper.floor_double(posZ);
-            for (int distance : JUMP_DISTANCES) {
-                int testX = x + direction[0] * distance;
-                int testZ = z + direction[1] * distance;
-                if (!isWater(testX, y, testZ) || !worldObj.isAirBlock(testX, y + 1, testZ)
-                    || !worldObj.isAirBlock(testX, y + 2, testZ)) return false;
-            }
-            trace("IDLE_JUMP_CAN_USE", "direction=(" + direction[0] + "," + direction[1] + ")");
-            return true;
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            if (!isModernGoalTick()) return true;
-            return !qaMoveOverride && continueJumping();
-        }
-
-        @Override
-        public boolean isInterruptible() {
-            return false;
-        }
-
-        @Override
-        public void startExecuting() {
-            int[] direction = movementDirection();
-            float up = 0.7F + rand.nextFloat() * 0.8F;
-            motionX += direction[0] * 0.6D;
-            motionY += up;
-            motionZ += direction[1] * 0.6D;
-            getNavigator().clearPathEntity();
-            orcaMoveHelper.stop();
-            jumpCooldown = rand.nextInt(256) + 256;
-            trace(
-                "IDLE_JUMP_START",
-                "direction=(" + direction[0] + "," + direction[1] + ") up=" + up + " cooldown=" + jumpCooldown);
-        }
-
-        @Override
-        public void updateTask() {
-            if (!isModernGoalTick()) return;
-            boolean wasInWater = enteredWater;
-            if (!enteredWater) enteredWater = isInWater();
-            if (enteredWater && !wasInWater) playSound("random.splash", 1, 1);
-            updateJumpPitch();
-        }
-
-        @Override
-        public void resetTask() {
-            rotationPitch = 0;
-            trace("IDLE_JUMP_STOP", "inWater=" + enteredWater);
-        }
-    }
-
-    private final class MeleeJumpGoal extends EntityAIBase {
-
-        private int attackCooldown;
-        private boolean enteredWater;
-
-        MeleeJumpGoal() {
-            setMutexBits(3);
-        }
-
-        @Override
-        public boolean shouldExecute() {
-            EntityLivingBase target = getAttackTarget();
-            return !qaMoveOverride && target != null
-                && shouldUseJumpAttack(target)
-                && !onGround
-                && isInWater()
-                && jumpCooldown == 0;
-        }
-
-        @Override
-        public boolean continueExecuting() {
-            if (!isModernGoalTick()) return true;
-            return !qaMoveOverride && getAttackTarget() != null && continueJumping();
-        }
-
-        @Override
-        public boolean isInterruptible() {
-            return false;
-        }
-
-        @Override
-        public void startExecuting() {
-            EntityLivingBase target = getAttackTarget();
-            if (target == null) return;
-            double dx = target.posX - posX;
-            double dz = target.posZ - posZ;
-            double distanceXZ = dx * dx + dz * dz;
-            if (distanceXZ < 150) {
-                getLookHelper().setLookPositionWithEntity(target, 260, 30);
-                double impulseX = meleeJumpHorizontalImpulse(dx);
-                double impulseZ = meleeJumpHorizontalImpulse(dz);
-                float up = 1 + rand.nextFloat() * 0.8F;
-                motionX += impulseX;
-                motionY += up;
-                motionZ += impulseZ;
-                getNavigator().clearPathEntity();
-                orcaMoveHelper.stop();
-                jumpCooldown = rand.nextInt(32) + 64;
-                trace(
-                    "MELEE_JUMP_START",
-                    "target=" + target.getEntityId()
-                        + " distanceXZ="
-                        + distanceXZ
-                        + " impulse=("
-                        + impulseX
-                        + ","
-                        + up
-                        + ","
-                        + impulseZ
-                        + ") cooldown="
-                        + jumpCooldown);
-            } else {
-                setSwimTarget(target.posX, target.posY, target.posZ, 1);
-                trace("MELEE_JUMP_APPROACH", "target=" + target.getEntityId() + " distanceXZ=" + distanceXZ);
-            }
-        }
-
-        @Override
-        public void updateTask() {
-            if (!isModernGoalTick()) return;
-            boolean wasInWater = enteredWater;
-            if (!enteredWater) enteredWater = isInWater();
-            if (attackCooldown > 0) --attackCooldown;
-            if (enteredWater && !wasInWater) playSound("random.splash", 1, 1);
-            EntityLivingBase target = getAttackTarget();
-            if (target != null) {
-                float distance = getDistanceToEntity(target);
-                if (distance < 3 && attackCooldown <= 0) {
-                    onJumpHit(target);
-                    attackCooldown = 20;
-                    trace("MELEE_JUMP_CONTACT", "target=" + target.getEntityId() + " cooldown=20");
-                } else if (distance < 5) {
-                    AnimationHandler.INSTANCE.sendAnimationMessage(EntityOrca.this, ANIMATION_BITE);
-                }
-            }
-            updateJumpPitch();
-        }
-
-        @Override
-        public void resetTask() {
-            rotationPitch = 0;
-            attackCooldown = 0;
-            trace("MELEE_JUMP_STOP", "inWater=" + enteredWater);
-        }
-    }
-
     private boolean continueJumping() {
         double ySquared = motionY * motionY;
         return jumpCooldown > 0
@@ -1426,186 +1052,244 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
             && !onGround;
     }
 
-    private final class MeleeGoal extends EntityAIBase {
+    /**
+     * Alex's Mobs' {@code SwimWithPlayerGoal(4.0)}: it swims beside the nearest player within 24 blocks who swims
+     * (sprint-swims, in 1.7.10), giving them Orca's Might now and then.
+     */
+    private static final class SwimWithPlayer extends ModernGoal<EntityOrca> {
 
-        private final double speed;
-        private int attackTick;
+        private EntityPlayer player;
 
-        MeleeGoal(double speed) {
-            this.speed = speed;
-            setMutexBits(3);
+        SwimWithPlayer(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        private static boolean swimming(EntityPlayer p) {
+            return p != null && p.isEntityAlive() && p.isInWater() && p.isSprinting();
         }
 
         @Override
-        public boolean shouldExecute() {
-            EntityLivingBase target = getAttackTarget();
-            return !qaMoveOverride && target != null && target.isEntityAlive() && !shouldUseJumpAttack(target);
+        public boolean canUse() {
+            player = mob.worldObj.getClosestPlayerToEntity(mob, 24);
+            return swimming(player) && mob.getAttackTarget() != player;
         }
 
         @Override
-        public boolean continueExecuting() {
-            if (!isModernGoalTick()) return true;
-            return shouldExecute();
+        public boolean canContinueToUse() {
+            return swimming(player) && mob.getAttackTarget() != player && mob.getDistanceSqToEntity(player) < 256;
         }
 
         @Override
-        public void updateTask() {
-            EntityLivingBase target = getAttackTarget();
+        public void stop() {
+            player = null;
+            navigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            lookControl().setLookAt(player, 21, 1);
+            if (mob.getDistanceSqToEntity(player) < 10) navigation().stop();
+            else navigation().moveTo(player, 4);
+            if (player.worldObj.rand.nextInt(6) == 0 && ModEffects.ORCAS_MIGHT != null) {
+                player.addPotionEffect(new PotionEffect(ModEffects.ORCAS_MIGHT.id, 1000));
+                mob.trace("MIGHT", "player=" + player.getEntityId() + " duration=1000");
+            }
+        }
+    }
+
+    /** Modern's {@code RandomSwimmingGoal(1.0, 10)}, but not while a boat test runs. */
+    private static final class Swim extends RandomSwimmingGoal<EntityOrca> {
+
+        Swim(String path) {
+            super(path, NAV, 1.0D, 10);
+        }
+
+        @Override
+        public boolean canUse() {
+            return !mob.qaBoatTest && super.canUse();
+        }
+    }
+
+    /** The breach both of Alex's Mobs' jump goals make, pitching along its arc and splashing back in. */
+    private abstract static class Breach extends ModernGoal<EntityOrca> {
+
+        private boolean enteredWater;
+
+        Breach(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+        }
+
+        @Override
+        public boolean isInterruptable() {
+            return false;
+        }
+
+        /** Leaps with this much added motion, turning its body along it; vanilla's {@code JumpGoal} stops its path. */
+        void leap(double x, double y, double z) {
+            enteredWater = false;
+            navigation().stop();
+            moveControl().launch(mob.motionX + x, mob.motionY + y, mob.motionZ + z);
+        }
+
+        @Override
+        public void tick() {
+            boolean wasInWater = enteredWater;
+            if (!enteredWater) enteredWater = mob.isInWater();
+            if (enteredWater && !wasInWater) mob.playSound("random.splash", 1, 1);
+            mob.updateJumpPitch();
+        }
+
+        @Override
+        public void stop() {
+            mob.rotationPitch = 0;
+        }
+    }
+
+    /**
+     * Alex's Mobs' {@code OrcaAIJump(10)}: one check in 10, with no target, it breaches ahead where there is open
+     * water up to 10 blocks on with air above, and keeps from it for 256 to 511 ticks.
+     */
+    private static final class Jump extends Breach {
+
+        Jump(String path) {
+            super(path);
+        }
+
+        @Override
+        public boolean canUse() {
+            if (mob.qaBoatTest || random().nextInt(10) != 0 || mob.getAttackTarget() != null || mob.jumpCooldown != 0)
+                return false;
+            int[] direction = mob.movementDirection();
+            int x = MathHelper.floor_double(mob.posX);
+            int y = MathHelper.floor_double(mob.boundingBox.minY);
+            int z = MathHelper.floor_double(mob.posZ);
+            for (int distance : JUMP_DISTANCES) {
+                int testX = x + direction[0] * distance;
+                int testZ = z + direction[1] * distance;
+                if (!mob.isWater(testX, y, testZ) || !mob.worldObj.isAirBlock(testX, y + 1, testZ)
+                    || !mob.worldObj.isAirBlock(testX, y + 2, testZ)) return false;
+            }
+            return true;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return mob.continueJumping();
+        }
+
+        @Override
+        public void start() {
+            int[] direction = mob.movementDirection();
+            float up = 0.7F + random().nextFloat() * 0.8F;
+            leap(direction[0] * 0.6D, up, direction[1] * 0.6D);
+            mob.jumpCooldown = random().nextInt(256) + 256;
+            mob.trace(
+                "IDLE_JUMP_START",
+                "direction=(" + direction[0] + "," + direction[1] + ") up=" + up + " cooldown=" + mob.jumpCooldown);
+        }
+    }
+
+    /**
+     * Alex's Mobs' {@code OrcaAIMeleeJump}: at a target out of the water, or in water too shallow to swim over, it
+     * breaches at it from within 12 blocks and hits it on contact, biting near it; from further it swims closer.
+     */
+    private static final class MeleeJump extends Breach {
+
+        private int attackCooldown;
+
+        MeleeJump(String path) {
+            super(path);
+        }
+
+        @Override
+        public boolean canUse() {
+            EntityLivingBase target = mob.getAttackTarget();
+            return target != null && mob.shouldUseJumpAttack(target)
+                && !mob.onGround
+                && mob.isInWater()
+                && mob.jumpCooldown <= 0;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return mob.getAttackTarget() != null && mob.continueJumping();
+        }
+
+        @Override
+        public void start() {
+            EntityLivingBase target = mob.getAttackTarget();
             if (target == null) return;
-            getLookHelper().setLookPositionWithEntity(target, 10, 1);
-            setSwimTarget(target.posX, target.posY, target.posZ, speed);
-            if (attackTick > 0) --attackTick;
-            double reachSquared = meleeAttackReachSquared(width, target.width);
-            if (attackTick <= 0 && getDistanceSqToEntity(target) <= reachSquared) {
-                attackTick = 20;
-                attackEntityAsMob(target);
-            }
+            double dx = target.posX - mob.posX, dz = target.posZ - mob.posZ, distanceXZ = dx * dx + dz * dz;
+            if (distanceXZ < 150) {
+                lookControl().setLookAt(target, 260, 30);
+                float up = 1 + random().nextFloat() * 0.8F;
+                leap(meleeJumpHorizontalImpulse(dx), up, meleeJumpHorizontalImpulse(dz));
+                mob.jumpCooldown = random().nextInt(32) + 64;
+                mob.trace("MELEE_JUMP_START", "target=" + target.getEntityId() + " distanceXZ=" + distanceXZ);
+            } else navigation().moveTo(target, 1);
         }
 
         @Override
-        public void resetTask() {
-            orcaMoveHelper.stop();
+        public void tick() {
+            if (attackCooldown > 0) --attackCooldown;
+            EntityLivingBase target = mob.getAttackTarget();
+            if (target != null) {
+                float distance = mob.getDistanceToEntity(target);
+                if (distance < 3 && attackCooldown <= 0) {
+                    mob.onJumpHit(target);
+                    attackCooldown = 20;
+                } else if (distance < 5) AnimationHandler.INSTANCE.sendAnimationMessage(mob, ANIMATION_BITE);
+            }
+            super.tick();
+        }
+
+        @Override
+        public void stop() {
+            super.stop();
+            attackCooldown = 0;
         }
     }
 
-    private final class FollowBoatGoal extends EntityAIBase {
+    /** Alex's Mobs' {@code OrcaAIMelee(1.2, true)}: a melee attack, for targets it doesn't leap at. */
+    private static final class Melee extends MeleeAttackGoal<EntityOrca> {
 
-        private static final int GO_TO_BOAT = 0;
-        private static final int GO_IN_BOAT_DIRECTION = 1;
-
-        private EntityPlayer following;
-        private Entity boat;
-        private int currentGoal;
-        private int timeToRecalculatePath;
-
-        FollowBoatGoal() {}
-
-        @Override
-        public boolean shouldExecute() {
-            if (qaMoveOverride) return false;
-            boat = BoatRegistry.findMovingBoat(worldObj, boundingBox.expand(5, 5, 5));
-            following = BoatRegistry.getPlayerDriver(boat);
-            if (qaBoatTest) {
-                trace(
-                    "BOAT_SCAN",
-                    "boat=" + (boat == null ? "none"
-                        : boat.getClass()
-                            .getName())
-                        + " driver="
-                        + (following == null ? -1 : following.getEntityId()));
-            }
-            return following != null;
+        Melee(String path) {
+            super(path, NAV, 1.2D, true);
         }
 
         @Override
-        public boolean continueExecuting() {
-            if (qaMoveOverride || following == null || BoatRegistry.getPlayerDriver(boat) != following) return false;
-            if (!isModernGoalTick()) return true;
-            return BoatRegistry.hasMovementInput(following);
-        }
-
-        @Override
-        public void startExecuting() {
-            timeToRecalculatePath = 0;
-            currentGoal = GO_TO_BOAT;
-            trace(
-                "BOAT_START",
-                "following=" + (following == null ? -1 : following.getEntityId())
-                    + " boat="
-                    + (boat == null ? "none"
-                        : boat.getClass()
-                            .getName()));
-        }
-
-        @Override
-        public void updateTask() {
-            if (!isModernGoalTick() || following == null || BoatRegistry.getPlayerDriver(boat) != following) return;
-            boolean moving = BoatRegistry.hasMovementInput(following);
-            float impulse = currentGoal == GO_IN_BOAT_DIRECTION ? moving ? 0.01F : 0 : 0.015F;
-            moveFlying(moveStrafing, moveForward, impulse);
-            moveEntity(motionX, motionY, motionZ);
-            if (--timeToRecalculatePath > 0) return;
-            timeToRecalculatePath = 5;
-
-            int[] direction;
-            int x = MathHelper.floor_double(following.posX);
-            int y = MathHelper.floor_double(following.posY);
-            int z = MathHelper.floor_double(following.posZ);
-            if (currentGoal == GO_TO_BOAT) {
-                direction = horizontalDirection(following.rotationYaw);
-                orcaMoveHelper.setMoveTo(x - direction[0], y - 1, z - direction[1], 1, "boat");
-                if (getDistanceToEntity(following) < 4) {
-                    timeToRecalculatePath = 0;
-                    currentGoal = GO_IN_BOAT_DIRECTION;
-                }
-            } else {
-                direction = boatMotionDirection(boat, following.rotationYaw);
-                orcaMoveHelper.setMoveTo(x + direction[0] * 10, y - 1, z + direction[1] * 10, 1, "boat");
-                if (getDistanceToEntity(following) > 12) {
-                    timeToRecalculatePath = 0;
-                    currentGoal = GO_TO_BOAT;
-                }
-            }
-            trace(
-                "BOAT_TARGET",
-                "goal=" + currentGoal
-                    + " player="
-                    + following.getEntityId()
-                    + " distance="
-                    + getDistanceToEntity(following)
-                    + " boatPos=("
-                    + boat.posX
-                    + ","
-                    + boat.posY
-                    + ","
-                    + boat.posZ
-                    + ")"
-                    + " requested=("
-                    + orcaMoveHelper.getTargetX()
-                    + ","
-                    + orcaMoveHelper.getTargetY()
-                    + ","
-                    + orcaMoveHelper.getTargetZ()
-                    + ")");
-        }
-
-        @Override
-        public void resetTask() {
-            trace("BOAT_STOP", "following=" + (following == null ? -1 : following.getEntityId()));
-            following = null;
-            boat = null;
-        }
-
-        private int[] boatMotionDirection(Entity boat, float fallbackYaw) {
-            if (Math.abs(boat.motionX) > Math.abs(boat.motionZ) && Math.abs(boat.motionX) > 1.0E-4D)
-                return new int[] { boat.motionX > 0 ? 1 : -1, 0 };
-            if (Math.abs(boat.motionZ) > 1.0E-4D) return new int[] { 0, boat.motionZ > 0 ? 1 : -1 };
-            return horizontalDirection(fallbackYaw);
+        public boolean canUse() {
+            EntityLivingBase target = mob.getAttackTarget();
+            return target != null && !mob.shouldUseJumpAttack(target) && super.canUse();
         }
     }
 
-    private final class LookAtPlayerGoal extends EntityAIWatchClosest {
+    /** Modern's {@code FollowBoatGoal}, for boats Mob Rewind's boat registry knows. */
+    private static final class FollowBoat extends FollowBoatGoal<EntityOrca> {
 
-        LookAtPlayerGoal() {
-            super(EntityOrca.this, EntityPlayer.class, 6);
+        FollowBoat(String path) {
+            super(path, NAV);
         }
 
         @Override
-        public boolean continueExecuting() {
-            return !isModernGoalTick() || super.continueExecuting();
+        protected EntityPlayer rowerNearby() {
+            Entity boat = BoatRegistry.findMovingBoat(mob.worldObj, mob.boundingBox.expand(5, 5, 5));
+            EntityPlayer driver = BoatRegistry.getPlayerDriver(boat);
+            if (mob.qaBoatTest) mob.trace(
+                "BOAT_SCAN",
+                "boat=" + (boat == null ? "none"
+                    : boat.getClass()
+                        .getName())
+                    + " driver="
+                    + (driver == null ? -1 : driver.getEntityId()));
+            return driver;
         }
 
         @Override
-        public void updateTask() {
-            if (isModernGoalTick()) super.updateTask();
+        protected Entity boatOf(EntityPlayer player) {
+            return BoatRegistry.getPassengerBoat(player);
         }
-    }
-
-    private static int[] horizontalDirection(float yaw) {
-        int direction = MathHelper.floor_double(yaw * 4 / 360 + 0.5D) & 3;
-        if (direction == 0) return new int[] { 0, 1 };
-        if (direction == 1) return new int[] { -1, 0 };
-        if (direction == 2) return new int[] { 0, -1 };
-        return new int[] { 1, 0 };
     }
 }

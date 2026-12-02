@@ -29,7 +29,6 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.boat.BoatRegistry;
-import industries.angelic.mobrewind.common.entity.ai.OrcaMoveHelper;
 import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
 
 /** Actual vanilla/EFR boat entities, with isolated production goals and unchanged movement controllers. */
@@ -46,7 +45,6 @@ public final class BoatQaCommand extends CommandBase {
     private double startDistance, minimumDistance;
     private boolean ran;
     private boolean retained;
-    private int intentSamples, boatIntentSamples;
     private int escortSamples, nearBoatSamples;
     private double startZ, escortDistanceSum, maxEscortDistance;
 
@@ -117,7 +115,6 @@ public final class BoatQaCommand extends CommandBase {
         ticks = 0;
         ran = false;
         retained = true;
-        intentSamples = boatIntentSamples = 0;
         escortSamples = nearBoatSamples = 0;
         escortDistanceSum = maxEscortDistance = 0;
         if (stage >= 7) {
@@ -271,21 +268,10 @@ public final class BoatQaCommand extends CommandBase {
                 ran |= running();
                 if (ticks > 4) retained &= running();
                 minimumDistance = Math.min(minimumDistance, mob.getDistanceSqToEntity(boat));
-                if (ticks > 12 && mob instanceof EntityOrca
-                    && running()
-                    && mob.getMoveHelper()
-                        .isUpdating()) {
-                    intentSamples++;
-                    if ("boat".equals(((OrcaMoveHelper) mob.getMoveHelper()).getIntentSource())) boatIntentSamples++;
-                }
             }
             if (ticks == 80) {
                 check("production_goal_acquired", ran, "actual selector started boat goal");
                 check("production_goal_retained", retained, "no random-swim eviction while driver has input");
-                if (mob instanceof EntityOrca) check(
-                    "boat_intent_controls_motion",
-                    intentSamples >= 40 && boatIntentSamples >= intentSamples * .9,
-                    "boat=" + boatIntentSamples + "/" + intentSamples + " active controller samples");
                 check(
                     "production_controller_approach",
                     minimumDistance < startDistance - 4,
@@ -321,13 +307,6 @@ public final class BoatQaCommand extends CommandBase {
     }
 
     private void movingEscort() throws ReflectiveOperationException {
-        if (ticks > 20 && running()
-            && mob.isInWater()
-            && mob.getMoveHelper()
-                .isUpdating()) {
-            intentSamples++;
-            if ("boat".equals(((OrcaMoveHelper) mob.getMoveHelper()).getIntentSource())) boatIntentSamples++;
-        }
         if (ticks > 40) {
             double distance = mob.getDistanceToEntity(boat);
             escortSamples++;
@@ -337,10 +316,6 @@ public final class BoatQaCommand extends CommandBase {
         }
         if (ticks != 300) return;
         check("moving_boat_retained", running(), "full movement goals; deep or two-block water");
-        check(
-            "moving_boat_intent",
-            intentSamples >= 150 && boatIntentSamples >= intentSamples * .9,
-            "boat=" + boatIntentSamples + "/" + intentSamples);
         check(
             "sustained_moving_escort",
             nearBoatSamples >= escortSamples * .9 && mob.posZ - startZ > 20,

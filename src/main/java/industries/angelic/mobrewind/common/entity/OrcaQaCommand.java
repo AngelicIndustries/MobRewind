@@ -45,7 +45,6 @@ public final class OrcaQaCommand extends CommandBase {
 
     private enum Stage {
         IDLE,
-        SWIM,
         BREATH,
         BREACH,
         SHORE,
@@ -157,7 +156,7 @@ public final class OrcaQaCommand extends CommandBase {
         log("START arena=(%d,%d,%d)", originX, originY, originZ);
         sender.addChatMessage(new ChatComponentText(PREFIX + "started; watch server log for assertions"));
         runImmediateChecks();
-        beginSwim();
+        beginBreath();
     }
 
     private void beach(ICommandSender sender) {
@@ -216,8 +215,7 @@ public final class OrcaQaCommand extends CommandBase {
         }
         try {
             ++stageTicks;
-            if (stage == Stage.SWIM) tickSwim();
-            else if (stage == Stage.BREATH) tickBreath();
+            if (stage == Stage.BREATH) tickBreath();
             else if (stage == Stage.BREACH) tickBreach();
             else if (stage == Stage.SHORE) tickShore();
             else if (stage == Stage.MIGHT) tickMight();
@@ -437,37 +435,6 @@ public final class OrcaQaCommand extends CommandBase {
         tailTarget.setDead();
     }
 
-    private void beginSwim() {
-        cleanupArenaEntities();
-        stage = Stage.SWIM;
-        stageTicks = 0;
-        player.setPosition(originX, originY + 10, originZ + 10);
-        player.setSprinting(false);
-        orca = spawnOrca(originX - 12, originY + 2, originZ, "OrcaTrace");
-        double targetX = originX + 12.5D;
-        double targetY = originY + 4.5D;
-        double targetZ = originZ + 0.5D;
-        orca.setQaMoveOverride(targetX, targetY, targetZ, 1);
-        stageStartDistance = distanceTo(orca, targetX, targetY, targetZ);
-        minimumDistance = stageStartDistance;
-        log("STAGE swim orca=%d startDistance=%.3f", orca.getEntityId(), stageStartDistance);
-    }
-
-    private void tickSwim() {
-        double distance = distanceTo(orca, originX + 12.5D, originY + 4.5D, originZ + 0.5D);
-        minimumDistance = Math.min(minimumDistance, distance);
-        if (stageTicks < 220 && minimumDistance > 2) return;
-        check(
-            "direct_3d_swim_reaches_target",
-            orca.isEntityAlive() && minimumDistance < 2 && minimumDistance < stageStartDistance - 15,
-            String.format(Locale.ROOT, "distance %.3f->%.3f", stageStartDistance, minimumDistance));
-        check(
-            "swim_retains_air_and_moisture",
-            orca.getAir() < 4800 && orca.getAir() > 4500 && orca.getMoistness() == 2400,
-            "air=" + orca.getAir() + " moisture=" + orca.getMoistness());
-        beginBreath();
-    }
-
     private void beginBreath() {
         cleanupArenaEntities();
         stage = Stage.BREATH;
@@ -532,11 +499,6 @@ public final class OrcaQaCommand extends CommandBase {
         orca.rotationYaw = -90;
         orca.renderYawOffset = -90;
         orca.rotationYawHead = -90;
-        // Keep an incompatible swim target active inland for the entire stage. Before dry-land move-helper
-        // isolation, it pulled yaw back toward +X every airborne tick while the shore controller only corrected yaw
-        // on landing, producing real server-side reversals. This is intentionally separate from the client-only
-        // head-packet interpolation regression covered by EntityOrcaContractTest.
-        orca.setQaMoveOverride(originX + 20.5D, originY + 6, originZ + 0.5D, 1);
         shoreStartHealth = orca.getHealth();
         shoreStartX = orca.posX;
         shoreMaximumX = shoreStartX;

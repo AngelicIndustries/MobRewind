@@ -258,6 +258,7 @@ public final class ModEntities {
             .registerModEntity(EntityHummingbird.class, "hummingbird", HUMMINGBIRD_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".hummingbird", EntityHummingbird.class, EntityHummingbird.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityOrca.class, "orca", ORCA_ID, MobRewind.MODID, 160, 3, true);
+        Replacements.own(MobRewind.MODID + ".orca", EntityOrca.class, EntityOrca.BEHAVIOR);
         EntityRegistry.registerModEntity(EntitySunbird.class, "sunbird", SUNBIRD_ID, MobRewind.MODID, 192, 1, true);
         Replacements.own(MobRewind.MODID + ".sunbird", EntitySunbird.class, EntitySunbird.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityGorilla.class, "gorilla", GORILLA_ID, MobRewind.MODID, 160, 3, true);
