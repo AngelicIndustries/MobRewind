@@ -311,14 +311,19 @@ public final class TileEntityLeafcutterAnthill extends TileEntity {
         if (!present() || acting || ants.isEmpty()) return false;
         acting = true;
         try {
-            return changeFungus(true);
+            return changeFungus(true) >= 0;
         } finally {
             acting = false;
         }
     }
 
     public boolean shrinkFungus() {
-        if (!present() || acting) return false;
+        return shrinkFungusLevel() >= 0;
+    }
+
+    /** {@link #shrinkFungus()}, telling how much fungus the chamber had before, or -1 if none shrank. */
+    public int shrinkFungusLevel() {
+        if (!present() || acting) return -1;
         acting = true;
         try {
             return changeFungus(false);
@@ -327,8 +332,9 @@ public final class TileEntityLeafcutterAnthill extends TileEntity {
         }
     }
 
-    private boolean changeFungus(boolean grow) {
-        if (!present() || grow && ants.isEmpty()) return false;
+    /** The chamber's fungus before the change, or -1 if none changed. */
+    private int changeFungus(boolean grow) {
+        if (!present() || grow && ants.isEmpty()) return -1;
         int bottom = yCoord - 1;
         while (bottom > 0 && worldObj.blockExists(xCoord, bottom - 1, zCoord)
             && worldObj.getBlock(xCoord, bottom - 1, zCoord) == ModBlocks.LEAFCUTTER_ANT_CHAMBER) bottom--;
@@ -342,15 +348,15 @@ public final class TileEntityLeafcutterAnthill extends TileEntity {
                         chosen = new ChunkCoordinates(xCoord + dx, y, zCoord + dz);
             }
         }
-        if (chosen == null) return false;
+        if (chosen == null) return -1;
         int x = chosen.posX, y = chosen.posY, z = chosen.posZ, meta = worldObj.getBlockMetadata(x, y, z);
         long before = revision;
         if (!LeafcutterRegistry
             .permit(grow ? Kind.GROW_FUNGUS : Kind.SHRINK_FUNGUS, worldObj, null, null, x, y, z, null) || !present()
             || revision != before
             || !chamber(x, y, z, grow)
-            || worldObj.getBlockMetadata(x, y, z) != meta) return false;
-        return worldObj.setBlockMetadataWithNotify(x, y, z, meta + (grow ? 1 : -1), 3);
+            || worldObj.getBlockMetadata(x, y, z) != meta) return -1;
+        return worldObj.setBlockMetadataWithNotify(x, y, z, meta + (grow ? 1 : -1), 3) ? meta : -1;
     }
 
     private boolean chamber(int x, int y, int z, boolean grow) {

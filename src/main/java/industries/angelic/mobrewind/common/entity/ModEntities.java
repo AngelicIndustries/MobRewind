@@ -34,7 +34,8 @@ public final class ModEntities {
     private static final int KOMODO_DRAGON_ID = 17;
     private static final int CAPUCHIN_MONKEY_ID = 18, TOSSED_ITEM_ID = 19;
     private static final int CAVE_CENTIPEDE_ID = 20;
-    private static final int BANANA_SLUG_ID = 65, MANED_WOLF_ID = 66, RAIN_FROG_ID = 67, RHINOCEROS_ID = 68;
+    private static final int BANANA_SLUG_ID = 65, MANED_WOLF_ID = 66, RAIN_FROG_ID = 67, RHINOCEROS_ID = 68,
+        ANTEATER_ID = 69;
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
@@ -222,6 +223,10 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityBananaSlug.class, "banana_slug", BANANA_SLUG_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".banana_slug", EntityBananaSlug.class, EntityBananaSlug.BEHAVIOR);
+        EntityRegistry.registerModEntity(EntityAnteater.class, "anteater", ANTEATER_ID, MobRewind.MODID, 80, 3, true);
+        Replacements.own(MobRewind.MODID + ".anteater", EntityAnteater.class, EntityAnteater.BEHAVIOR);
+        industries.angelic.mobrewind.api.leafcutter.LeafcutterRegistry
+            .registerAnteater(e -> e instanceof EntityAnteater);
         EntityRegistry
             .registerModEntity(EntityRhinoceros.class, "rhinoceros", RHINOCEROS_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".rhinoceros", EntityRhinoceros.class, EntityRhinoceros.BEHAVIOR);
@@ -628,6 +633,20 @@ public final class ModEntities {
                 MobConfig.rhinocerosSpawnWeight,
                 3,
                 5,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableAnteaterSpawning && MobConfig.anteaterSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.JUNGLE)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityAnteater.class,
+                MobConfig.anteaterSpawnWeight,
+                1,
+                3,
                 EnumCreatureType.creature,
                 biomes.toArray(new BiomeGenBase[biomes.size()]));
         }

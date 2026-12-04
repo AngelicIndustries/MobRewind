@@ -261,4 +261,10 @@ public class ModelLeafcutterAnt extends AdvancedEntityModel<EntityLeafcutterAnt>
             GL11.glPopMatrix();
         }
     }
+
+    /** Alex's Mobs' {@code animateAnteater}: the ant struggling on an anteater's tongue. */
+    public void animateStruggling(float ageInTicks) {
+        resetToDefaultPose();
+        swing(root, 0.5F, 0.8F, false, 0.0F, 0.0F, ageInTicks, 1.0F);
+    }
 }

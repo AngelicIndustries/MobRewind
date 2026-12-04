@@ -10,6 +10,7 @@ import net.minecraft.world.WorldSettings;
 import industries.angelic.behavioral.gametest.GameTest;
 import industries.angelic.behavioral.gametest.TestContext;
 import industries.angelic.mobrewind.common.entity.EntityAlligatorSnappingTurtle;
+import industries.angelic.mobrewind.common.entity.EntityAnteater;
 import industries.angelic.mobrewind.common.entity.EntityBaldEagle;
 import industries.angelic.mobrewind.common.entity.EntityBananaSlug;
 import industries.angelic.mobrewind.common.entity.EntityBlobfish;
@@ -402,6 +403,11 @@ public final class MobRewindSoakGameTests {
     @GameTest(timeout = 700, description = SOAK)
     public static void bananaSlug(TestContext t) {
         soak(t, EntityBananaSlug::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void anteater(TestContext t) {
+        soak(t, EntityAnteater::new, Place.LAND);
     }
 
     @GameTest(timeout = 700, description = SOAK)

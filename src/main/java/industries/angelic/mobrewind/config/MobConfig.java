@@ -777,6 +777,20 @@ public final class MobConfig {
     @Config.RangeInt(min = 0, max = 1000)
     public static int rhinocerosSpawnRolls = 0;
 
+    @Config.Comment("Enable Anteaters in jungle biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableAnteaterSpawning = true;
+    @Config.Comment("Anteater natural spawn weight; groups 1-3.")
+    @Config.DefaultInt(7)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int anteaterSpawnWeight = 7;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int anteaterSpawnRolls = 0;
+
     @Config.Comment("Allow Mob Rewind to add Grizzly Bears to its built-in natural spawn biomes.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

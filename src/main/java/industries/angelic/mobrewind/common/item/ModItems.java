@@ -480,6 +480,11 @@ public final class ModItems {
         0xA19594,
         0x827474,
         industries.angelic.mobrewind.common.entity.EntityRhinoceros::new);
+    public static final Item ANTEATER_SPAWN_EGG = new ItemMobSpawnEgg(
+        "anteater",
+        0x4C3F3A,
+        0xCCBCB4,
+        industries.angelic.mobrewind.common.entity.EntityAnteater::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -919,6 +924,8 @@ public final class ModItems {
         ((ItemMobSpawnEgg) RAIN_FROG_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(RHINOCEROS_SPAWN_EGG, "spawn_egg_rhinoceros");
         ((ItemMobSpawnEgg) RHINOCEROS_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(ANTEATER_SPAWN_EGG, "spawn_egg_anteater");
+        ((ItemMobSpawnEgg) ANTEATER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");
