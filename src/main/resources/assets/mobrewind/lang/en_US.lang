@@ -478,6 +478,7 @@ item.mudskipper_bucket.name=Bucket of Mudskipper
 entity.mobrewind.mud_ball.name=Mud Ball
 item.triops_bucket.name=Bucket of Triops
 item.flying_fish_bucket.name=Bucket of Flying Fish
+item.flying_fish.name=Flying Fish
 item.frilled_shark_bucket.name=Bucket of Frilled Shark
 item.comb_jelly_bucket.name=Bucket of Comb Jelly
 item.bison_fur.name=Bison Fur

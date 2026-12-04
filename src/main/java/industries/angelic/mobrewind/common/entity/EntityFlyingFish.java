@@ -8,6 +8,7 @@ import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.passive.EntityWaterMob;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
@@ -158,6 +159,13 @@ public final class EntityFlyingFish extends EntityWaterMob implements Bucketable
 
     @Override
     protected void fall(float distance) {}
+
+    /** One flying fish, and now and then bone meal. */
+    @Override
+    protected void dropFewItems(boolean byPlayer, int looting) {
+        dropItem(ModItems.FLYING_FISH, 1);
+        if (rand.nextFloat() < .05F) entityDropItem(new ItemStack(Items.dye, 1, 15), 0);
+    }
 
     @Override
     public ItemStack getPickedResult(MovingObjectPosition hit) {

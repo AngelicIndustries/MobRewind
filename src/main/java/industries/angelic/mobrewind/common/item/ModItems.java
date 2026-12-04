@@ -619,6 +619,8 @@ public final class ModItems {
     public static final Item FLYING_FISH_BUCKET = new ItemMobBucket(
         "flying_fish_bucket",
         industries.angelic.mobrewind.common.entity.EntityFlyingFish::new);
+    public static final Item FLYING_FISH = new ItemFood(3, .4F, true).setUnlocalizedName("flying_fish")
+        .setTextureName("mobrewind:flying_fish");
     public static final Item TRIOPS_SPAWN_EGG = new ItemMobSpawnEgg(
         "triops",
         0x967954,
@@ -1145,6 +1147,7 @@ public final class ModItems {
         ((ItemMobSpawnEgg) FLYING_FISH_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(FLYING_FISH_BUCKET, "flying_fish_bucket");
         ((ItemMobBucket) FLYING_FISH_BUCKET).registerDispenserBehavior();
+        GameRegistry.registerItem(FLYING_FISH, "flying_fish");
         GameRegistry.registerItem(TRIOPS_SPAWN_EGG, "spawn_egg_triops");
         ((ItemMobSpawnEgg) TRIOPS_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(TRIOPS_BUCKET, "triops_bucket");
