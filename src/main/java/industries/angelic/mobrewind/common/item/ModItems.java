@@ -637,6 +637,24 @@ public final class ModItems {
     public static final Item MUDSKIPPER_BUCKET = new ItemMobBucket(
         "mudskipper_bucket",
         industries.angelic.mobrewind.common.entity.EntityMudskipper::new);
+    public static final Item CATFISH_SPAWN_EGG = new ItemMobSpawnEgg(
+        "catfish",
+        0x807757,
+        0x8A7466,
+        industries.angelic.mobrewind.common.entity.EntityCatfish::new);
+    public static final Item SMALL_CATFISH_BUCKET = new ItemMobBucket(
+        "small_catfish_bucket",
+        industries.angelic.mobrewind.common.entity.EntityCatfish::new);
+    public static final Item MEDIUM_CATFISH_BUCKET = new ItemMobBucket(
+        "medium_catfish_bucket",
+        industries.angelic.mobrewind.common.entity.EntityCatfish::new);
+    public static final Item LARGE_CATFISH_BUCKET = new ItemMobBucket(
+        "large_catfish_bucket",
+        industries.angelic.mobrewind.common.entity.EntityCatfish::new);
+    public static final Item RAW_CATFISH = new ItemFood(2, .3F, true).setUnlocalizedName("raw_catfish")
+        .setTextureName("mobrewind:raw_catfish");
+    public static final Item COOKED_CATFISH = new ItemFood(5, .5F, true).setUnlocalizedName("cooked_catfish")
+        .setTextureName("mobrewind:cooked_catfish");
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1156,6 +1174,18 @@ public final class ModItems {
         ((ItemMobSpawnEgg) MUDSKIPPER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(MUDSKIPPER_BUCKET, "mudskipper_bucket");
         ((ItemMobBucket) MUDSKIPPER_BUCKET).registerDispenserBehavior();
+        GameRegistry.registerItem(CATFISH_SPAWN_EGG, "spawn_egg_catfish");
+        ((ItemMobSpawnEgg) CATFISH_SPAWN_EGG).registerDispenserBehavior();
+        for (Item bucket : new Item[] { SMALL_CATFISH_BUCKET, MEDIUM_CATFISH_BUCKET, LARGE_CATFISH_BUCKET }) {
+            GameRegistry.registerItem(
+                bucket,
+                bucket.getUnlocalizedName()
+                    .substring("item.".length()));
+            ((ItemMobBucket) bucket).registerDispenserBehavior();
+        }
+        GameRegistry.registerItem(RAW_CATFISH, "raw_catfish");
+        GameRegistry.registerItem(COOKED_CATFISH, "cooked_catfish");
+        GameRegistry.addSmelting(RAW_CATFISH, new ItemStack(COOKED_CATFISH), .15F);
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

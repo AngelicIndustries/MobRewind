@@ -1113,6 +1113,29 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int mudskipperSpawnRolls = 0;
+
+    @Config.Comment("Enable Catfish in swamps and rivers.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCatfishSpawning = true;
+    @Config.Comment("Catfish natural spawn weight; groups 1-3.")
+    @Config.DefaultInt(4)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int catfishSpawnWeight = 4;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(2)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int catfishSpawnRolls = 2;
+    @Config.Comment("Blocks that fascinate Catfish, placed or held; 1.7.10 has no sea lanterns without Et Futurum.")
+    @Config.DefaultStringList({ "minecraft:glowstone", "etfuturum:sea_lantern" })
+    public static String[] catfishFascinations = { "minecraft:glowstone", "etfuturum:sea_lantern" };
+    @Config.Comment("Blocks that make Catfish spit up what they swallowed, touched or used on them, as Alex's Mobs' sea pickles do.")
+    @Config.DefaultStringList({ "minecraft:sponge", "etfuturum:sponge" })
+    public static String[] catfishSpitBlocks = { "minecraft:sponge", "etfuturum:sponge" };
+    @Config.Comment("Registry names of mobs a large Catfish never swallows, such as Chicken.")
+    @Config.DefaultStringList({})
+    public static String[] catfishIgnoreEating = {};
     @Config.Comment("Fruits Toucans eat and the saplings they plant for them, as item[@meta]|block[@meta]; an item without a meta matches any.")
     @Config.DefaultStringList({ "minecraft:apple|minecraft:sapling@0", "minecraft:golden_apple|minecraft:sapling@0",
         "mobrewind:banana|minecraft:sapling@3" })

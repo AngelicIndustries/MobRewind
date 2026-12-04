@@ -107,6 +107,11 @@ final class EtFuturumIntegration {
                 new ItemStack(industries.angelic.mobrewind.common.item.ModItems.EMU_EGG),
                 new ItemStack(industries.angelic.mobrewind.common.item.ModItems.BOILED_EMU_EGG),
                 .15F);
+        ganymedes01.etfuturum.recipes.SmokerRecipes.smelting()
+            .addRecipe(
+                new ItemStack(industries.angelic.mobrewind.common.item.ModItems.RAW_CATFISH),
+                new ItemStack(industries.angelic.mobrewind.common.item.ModItems.COOKED_CATFISH),
+                .15F);
         if (ModBlocks.BANNER.isEnabled()) try {
             ganymedes01.etfuturum.api.BannerPatternHelper.addPattern(
                 "mobrewind_new_mexico",
