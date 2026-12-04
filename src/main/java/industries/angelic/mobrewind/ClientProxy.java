@@ -82,6 +82,19 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public void spawnStaticSpark(double x, double y, double z, double mx, double my, double mz) {
+        Minecraft.getMinecraft().effectRenderer.addEffect(
+            new industries.angelic.mobrewind.client.particle.StaticSparkFX(
+                Minecraft.getMinecraft().theWorld,
+                x,
+                y,
+                z,
+                mx,
+                my,
+                mz));
+    }
+
+    @Override
     public void spawnInkParticle(double x, double y, double z, double mx, double my, double mz) {
         Minecraft.getMinecraft().effectRenderer.addEffect(
             new industries.angelic.mobrewind.client.particle.InkFX(
@@ -404,6 +417,9 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(
             industries.angelic.mobrewind.common.entity.EntityBananaSlug.class,
             new industries.angelic.mobrewind.client.render.RenderBananaSlug());
+        RenderingRegistry.registerEntityRenderingHandler(
+            industries.angelic.mobrewind.common.entity.EntityFarseer.class,
+            new industries.angelic.mobrewind.client.render.RenderFarseer());
         RenderingRegistry.registerEntityRenderingHandler(
             industries.angelic.mobrewind.common.entity.EntityMurmur.class,
             new industries.angelic.mobrewind.client.render.RenderMurmur());

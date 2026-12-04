@@ -387,5 +387,9 @@
   "entity.murmur.idle": {"category":"neutral","sounds":["mobrewind:murmur_idle_0","mobrewind:murmur_idle_1","mobrewind:murmur_idle_2"]},
   "entity.murmur.neck": {"category":"neutral","sounds":["mobrewind:murmur_neck_0","mobrewind:murmur_neck_1","mobrewind:murmur_neck_2","mobrewind:murmur_neck_3"]},
   "entity.murmur.anger": {"category":"neutral","sounds":["mobrewind:murmur_anger_0","mobrewind:murmur_anger_1","mobrewind:murmur_anger_2"]},
-  "entity.murmur.attack": {"category":"neutral","sounds":["mobrewind:murmur_attack_0","mobrewind:murmur_attack_1","mobrewind:murmur_attack_2"]}
+  "entity.murmur.attack": {"category":"neutral","sounds":["mobrewind:murmur_attack_0","mobrewind:murmur_attack_1","mobrewind:murmur_attack_2"]},
+  "entity.farseer.idle": {"category":"neutral","sounds":["mobrewind:farseer_idle_0","mobrewind:farseer_idle_1","mobrewind:farseer_idle_2","mobrewind:farseer_idle_3"]},
+  "entity.farseer.hurt": {"category":"neutral","sounds":["mobrewind:farseer_hurt_0","mobrewind:farseer_hurt_1","mobrewind:farseer_hurt_2"]},
+  "entity.farseer.emerge": {"category":"neutral","sounds":["mobrewind:farseer_emerge_0"]},
+  "entity.farseer.beam": {"category":"neutral","sounds":["mobrewind:farseer_beam_0","mobrewind:farseer_beam_1"]}
 }

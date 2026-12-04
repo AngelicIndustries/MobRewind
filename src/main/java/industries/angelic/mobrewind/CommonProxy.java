@@ -342,6 +342,8 @@ public class CommonProxy {
 
     public void spawnInkParticle(double x, double y, double z, double mx, double my, double mz) {}
 
+    public void spawnStaticSpark(double x, double y, double z, double mx, double my, double mz) {}
+
     public void spawnGusterParticle(boolean spin, int variant, double x, double y, double z, double mx, double my,
         double mz) {}
 

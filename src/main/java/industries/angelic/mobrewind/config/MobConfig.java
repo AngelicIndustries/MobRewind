@@ -1226,6 +1226,27 @@ public final class MobConfig {
     @Config.RangeInt(min = 0, max = 1000)
     public static int cosmawSpawnRolls = 0;
 
+    @Config.Comment("Enable Farseers near the edge of the world.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableFarseerSpawning = true;
+    @Config.Comment("Farseer natural spawn weight; alone.")
+    @Config.DefaultInt(30)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int farseerSpawnWeight = 30;
+    @Config.Comment("Extra 1-in-N spawn roll; 0/1 always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int farseerSpawnRolls = 0;
+    @Config.Comment("Let Farseers spawn only near the edge of the world, 29999984 blocks out on x or z, where modern's world border lies.")
+    @Config.DefaultBoolean(true)
+    public static boolean restrictFarseerSpawns = true;
+    @Config.Comment("How near the edge of the world, in blocks, Farseers spawn.")
+    @Config.DefaultInt(100)
+    @Config.RangeInt(min = 0, max = 30000000)
+    public static int farseerBorderSpawnDistance = 100;
+
     @Config.Comment("Enable Murmurs deep in overworld caves but oceans and mushroom islands.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

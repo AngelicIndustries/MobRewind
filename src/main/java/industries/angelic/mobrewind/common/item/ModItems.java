@@ -728,6 +728,14 @@ public final class ModItems {
         0x804448,
         0xB5AF9C,
         industries.angelic.mobrewind.common.entity.EntityMurmur::new);
+    public static final Item FARSEER_ARM = new Item().setUnlocalizedName("farseer_arm")
+        .setTextureName("mobrewind:farseer_arm")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item FARSEER_SPAWN_EGG = new ItemMobSpawnEgg(
+        "farseer",
+        0x33374F,
+        0x91FF59,
+        industries.angelic.mobrewind.common.entity.EntityFarseer::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1307,6 +1315,9 @@ public final class ModItems {
         GameRegistry.registerItem(MURMUR_SPAWN_EGG, "spawn_egg_murmur");
         GameRegistry.registerItem(ELASTIC_TENDON, "elastic_tendon");
         ((ItemMobSpawnEgg) MURMUR_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(FARSEER_SPAWN_EGG, "spawn_egg_farseer");
+        GameRegistry.registerItem(FARSEER_ARM, "farseer_arm");
+        ((ItemMobSpawnEgg) FARSEER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");
