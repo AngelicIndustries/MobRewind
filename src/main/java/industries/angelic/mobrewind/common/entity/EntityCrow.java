@@ -18,12 +18,10 @@ import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
-import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 
@@ -613,16 +611,7 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
     protected void func_145780_a(int x, int y, int z, Block block) {}
 
     public boolean clearLine(double x, double y, double z) {
-        double eye = posY + getEyeHeight();
-        return worldObj.func_147461_a(
-            AxisAlignedBB.getBoundingBox(posX - .001, eye - .001, posZ - .001, posX + .001, eye + .001, posZ + .001))
-            .isEmpty()
-            && worldObj.func_147447_a(
-                Vec3.createVectorHelper(posX, eye, posZ),
-                Vec3.createVectorHelper(x, y, z),
-                false,
-                true,
-                false) == null;
+        return industries.angelic.mobrewind.common.entity.ai.BirdFlight.clearLine(this, x, y, z);
     }
 
     @Override

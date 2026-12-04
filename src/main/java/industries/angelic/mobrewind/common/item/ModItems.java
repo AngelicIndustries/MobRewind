@@ -564,6 +564,11 @@ public final class ModItems {
         0xD6E2FF,
         0x6C84C4,
         industries.angelic.mobrewind.common.entity.EntityUnderminer::new);
+    public static final Item BLUE_JAY_SPAWN_EGG = new ItemMobSpawnEgg(
+        "blue_jay",
+        0x5FB7FE,
+        0x293B42,
+        industries.angelic.mobrewind.common.entity.EntityBlueJay::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1049,6 +1054,8 @@ public final class ModItems {
         ((ItemMobSpawnEgg) ANACONDA_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(UNDERMINER_SPAWN_EGG, "spawn_egg_underminer");
         ((ItemMobSpawnEgg) UNDERMINER_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(BLUE_JAY_SPAWN_EGG, "spawn_egg_blue_jay");
+        ((ItemMobSpawnEgg) BLUE_JAY_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

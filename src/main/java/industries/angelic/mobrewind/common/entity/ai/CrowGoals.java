@@ -8,7 +8,6 @@ import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityItemFrame;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
@@ -233,7 +232,7 @@ public final class CrowGoals {
                 int x = MathHelper.floor_double(owner.posX) + dx, y = MathHelper.floor_double(owner.posY) + mob.getRNG()
                     .nextInt(3) - 1, z = MathHelper.floor_double(owner.posZ) + dz;
                 if (mob.worldObj.blockExists(x, y, z) && World.doesBlockHaveSolidTopSurface(mob.worldObj, x, y - 1, z)
-                    && clearPosition(mob, x + .5, y, z + .5)) {
+                    && BirdFlight.clearPosition(mob, x + .5, y, z + .5)) {
                     mob.setPosition(x + .5, y, z + .5);
                     mob.motionX = mob.motionY = mob.motionZ = 0;
                     halt();
@@ -308,7 +307,7 @@ public final class CrowGoals {
             if (!mob.isChild() && (mob.getDistanceSqToEntity(item) > 64 || mob.isFlying())) {
                 double dx = mob.posX - item.posX, dz = mob.posZ - item.posZ;
                 Vec3 p = Vec3.createVectorHelper(item.posX, item.posY + (dx * dx + dz * dz < 25 ? .1 : 1.8), item.posZ);
-                fly(approach(mob, p), 1);
+                fly(BirdFlight.approach(mob, p), 1);
             } else if (repath++ % 10 == 0) go(item.posX, item.posY, item.posZ, 1);
         }
 
@@ -379,7 +378,7 @@ public final class CrowGoals {
                 return;
             }
             if (mob.isChild()) go(frame.posX, frame.posY, frame.posZ, 1);
-            else fly(approach(mob, Vec3.createVectorHelper(frame.posX, frame.posY, frame.posZ)), 1);
+            else fly(BirdFlight.approach(mob, Vec3.createVectorHelper(frame.posX, frame.posY, frame.posZ)), 1);
         }
 
         @Override
@@ -438,7 +437,7 @@ public final class CrowGoals {
         protected void tickGoal() {
             elapsed++;
             if (target == null || distance(mob, target) < 3 || repath++ % 30 == 0)
-                target = escape(mob, threat.posX, threat.posZ, 12);
+                target = BirdFlight.escape(mob, threat.posX, threat.posZ, 12);
             fly(target, 1);
         }
     }
@@ -497,7 +496,7 @@ public final class CrowGoals {
             elapsed++;
             mob.fleePumpkinFlag = 200;
             if (target == null || distance(mob, target) < 4)
-                target = escape(mob, pumpkin.posX + .5, pumpkin.posZ + .5, 20);
+                target = BirdFlight.escape(mob, pumpkin.posX + .5, pumpkin.posZ + .5, 20);
             fly(target, 1);
         }
     }
@@ -576,7 +575,7 @@ public final class CrowGoals {
             }
             Vec3 p = Vec3.createVectorHelper(crop.posX + .5, crop.posY + .05, crop.posZ + .5);
             if (distance(mob, p) > .64) {
-                fly(approach(mob, p), 1);
+                fly(BirdFlight.approach(mob, p), 1);
                 return;
             }
             halt();
@@ -630,18 +629,19 @@ public final class CrowGoals {
                     mob.ticksExisted,
                     false);
             } else if (flight) {
-                if (mob.getTimeFlying() < 50) target = randomFlight(mob);
+                if (mob.getTimeFlying() < 50) target = BirdFlight.randomFlight(mob);
                 else {
-                    target = grounding(mob, mob.posX, mob.posZ);
+                    target = BirdFlight.grounding(mob, mob.posX, mob.posZ);
                     landing = target != null;
-                    if (target == null) target = randomFlight(mob);
+                    if (target == null) target = BirdFlight.randomFlight(mob);
                 }
             } else if (mob.isFlying()) {
                 flight = true;
                 landing = true;
-                target = grounding(mob, mob.posX, mob.posZ);
+                target = BirdFlight.grounding(mob, mob.posX, mob.posZ);
             } else target = RandomPositionGenerator.findRandomTarget(mob, 10, 7);
-            return target != null && (!flight || clearPosition(mob, target.xCoord, target.yCoord, target.zCoord));
+            return target != null
+                && (!flight || BirdFlight.clearPosition(mob, target.xCoord, target.yCoord, target.zCoord));
         }
 
         @Override
@@ -686,79 +686,6 @@ public final class CrowGoals {
 
     private static double distance(EntityCrow b, Vec3 p) {
         return b.getDistanceSq(p.xCoord, p.yCoord, p.zCoord);
-    }
-
-    public static boolean clearPosition(EntityCrow b, double x, double y, double z) {
-        if (y < 1 || y > 254
-            || !b.worldObj
-                .blockExists(MathHelper.floor_double(x), MathHelper.floor_double(y), MathHelper.floor_double(z)))
-            return false;
-        AxisAlignedBB box = b.boundingBox.copy()
-            .offset(x - b.posX, y - b.posY, z - b.posZ);
-        return !b.worldObj.isAnyLiquid(box) && b.worldObj.getCollidingBoundingBoxes(b, box)
-            .isEmpty();
-    }
-
-    public static Vec3 grounding(EntityCrow b, double x, double z) {
-        int bx = MathHelper.floor_double(x), bz = MathHelper.floor_double(z);
-        for (int y = MathHelper.clamp_int(MathHelper.floor_double(b.posY), 1, 253); y > 0; y--) {
-            if (!b.worldObj.blockExists(bx, y, bz)) return null;
-            AxisAlignedBB block = b.worldObj.getBlock(bx, y, bz)
-                .getCollisionBoundingBoxFromPool(b.worldObj, bx, y, bz);
-            if (block != null && block.maxY <= b.posY + .1 && clearPosition(b, bx + .5, block.maxY + .05, bz + .5))
-                return Vec3.createVectorHelper(bx + .5, block.maxY + .05, bz + .5);
-            if (b.worldObj.getBlock(bx, y, bz)
-                .getMaterial()
-                .isLiquid()) return null;
-        }
-        return null;
-    }
-
-    private static Vec3 randomFlight(EntityCrow b) {
-        for (int i = 0; i < 12; i++) {
-            double radius = 9.45 + b.getRNG()
-                .nextInt(24), a = Math.toRadians(b.renderYawOffset)
-                    + b.getRNG()
-                        .nextFloat() * 2
-                    - 1;
-            double x = b.posX - radius * Math.sin(a), z = b.posZ + radius * Math.cos(a);
-            Vec3 ground = grounding(b, x, z);
-            double y = ground == null ? b.posY + 1
-                + b.getRNG()
-                    .nextInt(4)
-                : ground.yCoord + (b.posY - ground.yCoord > 8 ? 4 + b.getRNG()
-                    .nextInt(10)
-                    : 1 + b.getRNG()
-                        .nextInt(6));
-            if (clearPosition(b, x, y, z) && b.clearLine(x, y + b.getEyeHeight(), z))
-                return Vec3.createVectorHelper(x, y, z);
-        }
-        return null;
-    }
-
-    private static Vec3 escape(EntityCrow b, double threatX, double threatZ, double radius) {
-        double a = Math.atan2(b.posZ - threatZ, b.posX - threatX);
-        for (int i = 0; i < 12; i++) {
-            double turn = a + (b.getRNG()
-                .nextDouble() - .5) * 1.5, x = b.posX + Math.cos(turn) * radius, z = b.posZ + Math.sin(turn) * radius,
-                y = b.posY + 2
-                    + b.getRNG()
-                        .nextInt(5);
-            if (clearPosition(b, x, y, z) && b.clearLine(x, y + b.getEyeHeight(), z))
-                return Vec3.createVectorHelper(x, y, z);
-        }
-        return null;
-    }
-
-    private static Vec3 approach(EntityCrow b, Vec3 target) {
-        if (b.clearLine(target.xCoord, target.yCoord + b.getEyeHeight(), target.zCoord)) return target;
-        // A bounded detour above the target; never continually increment the mob's current altitude.
-        for (int up = 1; up <= 4; up++) {
-            Vec3 p = Vec3.createVectorHelper(target.xCoord, target.yCoord + up, target.zCoord);
-            if (clearPosition(b, p.xCoord, p.yCoord, p.zCoord)
-                && b.clearLine(p.xCoord, p.yCoord + b.getEyeHeight(), p.zCoord)) return p;
-        }
-        return null;
     }
 
     private CrowGoals() {}

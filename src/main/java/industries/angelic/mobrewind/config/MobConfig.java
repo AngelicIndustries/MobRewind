@@ -968,6 +968,20 @@ public final class MobConfig {
     @Config.DefaultInt(1)
     @Config.RangeInt(min = 0, max = 1000)
     public static int underminerSpawnRolls = 1;
+
+    @Config.Comment("Enable Blue Jays in forests and taigas.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableBlueJaySpawning = true;
+    @Config.Comment("Blue Jay natural spawn weight; groups 2-4.")
+    @Config.DefaultInt(16)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int blueJaySpawnWeight = 16;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int blueJaySpawnRolls = 0;
     @Config.Comment("How near a player in survival comes before an underminer fades from sight.")
     @Config.DefaultDouble(8)
     @Config.RangeDouble(min = 0, max = 64)

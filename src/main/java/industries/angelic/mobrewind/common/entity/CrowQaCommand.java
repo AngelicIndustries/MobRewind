@@ -511,11 +511,12 @@ public final class CrowQaCommand extends CommandBase {
         b.moveEntityWithHeading(0, 0);
         check("native_drag", Math.abs(b.motionX - .182) < 1E-6 && Math.abs(b.motionY - .098) < 1E-6, ".91XZ .98Y");
 
-        Vec3 landing = CrowGoals.grounding(b, b.posX, b.posZ);
+        Vec3 landing = industries.angelic.mobrewind.common.entity.ai.BirdFlight.grounding(b, b.posX, b.posZ);
         check(
             "supported_landing",
             landing != null && landing.yCoord >= 180
-                && CrowGoals.clearPosition(b, landing.xCoord, landing.yCoord, landing.zCoord),
+                && industries.angelic.mobrewind.common.entity.ai.BirdFlight
+                    .clearPosition(b, landing.xCoord, landing.yCoord, landing.zCoord),
             "above support");
         b.setFlying(false);
         b.setPosition(x + .5, 180, z + .5);
