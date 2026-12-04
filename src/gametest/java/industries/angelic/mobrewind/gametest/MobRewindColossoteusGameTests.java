@@ -50,13 +50,20 @@ public final class MobRewindColossoteusGameTests {
         EntityVillager villager = t.spawnAt(EntityVillager::new, -20, 22, 0, true);
         villager.getEntityAttribute(SharedMonsterAttributes.movementSpeed)
             .setBaseValue(0);
-        EntityColossoteus colossoteus = t.spawnAt(EntityColossoteus::new, 20, 6, 0, false);
+        // It takes prey within its 40-block follow range only. From 34 blocks off, held from wandering until it has
+        // the villager, the breach is what this tests, not whether its wander first brings it in range.
+        EntityColossoteus colossoteus = t.spawnAt(EntityColossoteus::new, 10, 6, 0, false);
+        t.turnOff(colossoteus, "wander");
         runs(t, colossoteus);
         t.sequence()
+            .waitUntil("it takes the villager", () -> colossoteus.getAttackTarget() == villager, 200)
+            .then(
+                () -> t.brain(colossoteus)
+                    .toggleActivity("wander"))
             .waitUntil(
                 "the villager is bitten",
                 () -> villager.getHealth() < villager.getMaxHealth() || !villager.isEntityAlive(),
-                1400)
+                1200)
             .waitUntil(
                 "its head is out of the ledge",
                 () -> (colossoteus.partsInBlocks(colossoteus.rotationYaw) & FRONT) == 0,
