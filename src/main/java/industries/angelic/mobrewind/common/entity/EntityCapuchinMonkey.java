@@ -92,6 +92,8 @@ public class EntityCapuchinMonkey extends EntityTameable implements IAnimatedEnt
                     .build(),
                 ModernGoals.controls(mob -> mob.ridingEntity != null)))
         .walk(WalkProfile.NATURAL)
+        // On its owner's head it turns with them.
+        .rotationOwnedByMobWhile(mob -> mob.ridingEntity != null)
         .build();
 
     /** It follows its owner when told to. */
@@ -524,7 +526,8 @@ public class EntityCapuchinMonkey extends EntityTameable implements IAnimatedEnt
             if (ridingEntity != null) {
                 rotationYaw = vehicle.rotationYaw;
                 rotationYawHead = renderYawOffset = ((EntityLivingBase) vehicle).rotationYawHead;
-                setPosition(vehicle.posX, vehicle.posY + vehicle.height + .1, vehicle.posZ);
+                // A player's posY is at its eyes on clients and its feet on the server; its box is the same on both.
+                setPosition(vehicle.posX, vehicle.boundingBox.maxY + .1, vehicle.posZ);
                 limbSwing = limbSwingAmount = prevLimbSwingAmount = 0;
                 if (!worldObj.isRemote && rideCooldown == 0 && vehicle.isSneaking()) {
                     mountEntity(null);
