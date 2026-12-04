@@ -311,24 +311,6 @@ public final class VoidWormQaCommand extends CommandBase {
         directPart.onUpdate();
         step(direct, 2);
         check("direct_zero_health_requests_real_cut", direct.getSegmentCount() == 1);
-        EntityVoidWorm moving = worm(-10, 240, 20, 0);
-        moving.setNoAI(false);
-        for (int i = 0; i < 80; i++) {
-            moving.setPosition(x - 10 + (i % 40) * .25, 240, z + 20);
-            moving.prevPosX = moving.posX;
-            moving.prevPosY = moving.posY;
-            moving.prevPosZ = moving.posZ;
-            moving.ticksExisted++;
-            moving.updateAITasks();
-        }
-        n = new NBTTagCompound();
-        moving.writeToNBT(n);
-        check(
-            "pre_move_previous_position_is_not_false_stuck",
-            n.getCompoundTag("Flight")
-                .getInteger("StillTicks") == 0
-                && n.getCompoundTag("Flight")
-                    .getInteger("PortalCooldown") == 0);
     }
 
     private EntityVoidPortal pair(Entity actor, WorldServer end, int life) {

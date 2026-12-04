@@ -21,7 +21,10 @@ import industries.angelic.mobrewind.api.voidworm.VoidWormRegistry;
 import industries.angelic.mobrewind.config.MobConfig;
 import industries.angelic.mobrewind.mixins.early.minecraft.AccessorVoidWormDragonDamage;
 
-/** Half-rate original attack decisions and full-rate single-owner flight steering. All queries are loaded-only. */
+/**
+ * The void worm's flight, for its brain: half-rate original attack decisions and full-rate single-owner flight
+ * steering. All queries are loaded-only.
+ */
 final class VoidWormFlight {
 
     enum Mode {
@@ -69,8 +72,17 @@ final class VoidWormFlight {
         destination = null;
     }
 
-    void tick() {
-        if (acting || !head.isEntityAlive() || head.isNoAI() || head.getPortalTicks() > 0) return;
+    /** Whether its brain may act this tick: alive, its AI on, and not passing through a portal. */
+    boolean mayAct() {
+        return head.isEntityAlive() && !head.isNoAI() && head.getPortalTicks() <= 0;
+    }
+
+    /**
+     * Its upkeep each tick, before its goals: it drops a target that is gone, looks for one every second, starts its
+     * attack over when its target changes, opens portals, and out of a portal rises a little and breaks foliage.
+     */
+    void upkeep() {
+        if (acting || !mayAct()) return;
         acting = true;
         try {
             if (breakTime > 0) breakTime--;
@@ -90,27 +102,59 @@ final class VoidWormFlight {
                 previousTarget = target;
             }
             tickPortals(target);
-            if (portalTarget != null) {
-                head.noClip = true;
-                double dx = portalTarget.posX - head.posX, dy = portalTarget.posY - (head.posY + head.height * .5),
-                    dz = portalTarget.posZ - head.posZ;
-                double length = Math.max(1, Math.sqrt(dx * dx + dy * dy + dz * dz));
-                head.motionX += dx / length * .4;
-                head.motionY += dy / length * .4;
-                head.motionZ += dz / length * .4;
-                return;
-            }
-            head.noClip = false;
-            if (target != null && head.ticksExisted % 2 == 0) attack(target);
-            if (target == null && (--wanderTime <= 0 || destination != null && distance(destination) < 20)) {
-                wanderTime = 20;
-                destination = pointAround(head, 1);
-            }
-            if (destination != null) drive(destination, mode == Mode.SLAM_FALL && target != null ? 2 : 1);
-            if (head.isEntityAlive() && !head.isNoAI()) {
+            if (portalTarget == null) {
+                head.noClip = false;
                 head.motionY += .01;
                 breakFoliage();
             }
+        } finally {
+            acting = false;
+        }
+    }
+
+    boolean inPortal() {
+        return portalTarget != null;
+    }
+
+    boolean hasTarget() {
+        return validTarget(head.getAttackTarget());
+    }
+
+    /** Alex's Mobs' {@code AIEnterPortal}: it flies straight into the portal it opened, through blocks. */
+    void enterPortal() {
+        if (portalTarget == null) return;
+        head.noClip = true;
+        double dx = portalTarget.posX - head.posX, dy = portalTarget.posY - (head.posY + head.height * .5),
+            dz = portalTarget.posZ - head.posZ;
+        double length = Math.max(1, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        head.motionX += dx / length * .4;
+        head.motionY += dy / length * .4;
+        head.motionZ += dz / length * .4;
+    }
+
+    /** Alex's Mobs' {@code AIAttack}: its circling, spitting and slams, decided every other tick, and its drive. */
+    void attack() {
+        EntityLivingBase target = head.getAttackTarget();
+        if (acting || !validTarget(target)) return;
+        acting = true;
+        try {
+            if (head.ticksExisted % 2 == 0) attack(target);
+            if (destination != null) drive(destination, mode == Mode.SLAM_FALL ? 2 : 1);
+        } finally {
+            acting = false;
+        }
+    }
+
+    /** Alex's Mobs' {@code AIFlyIdle}: it flies to spots around it, the next every second or within 20 blocks. */
+    void idle() {
+        if (acting) return;
+        acting = true;
+        try {
+            if (--wanderTime <= 0 || destination != null && distance(destination) < 20) {
+                wanderTime = 20;
+                destination = pointAround(head, 1);
+            }
+            if (destination != null) drive(destination, 1);
         } finally {
             acting = false;
         }

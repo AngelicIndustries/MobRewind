@@ -81,6 +81,7 @@ public final class ModEntities {
             1,
             true);
         EntityRegistry.registerModEntity(EntityVoidWorm.class, "void_worm", 60, MobRewind.MODID, 320, 1, true);
+        Replacements.own(MobRewind.MODID + ".void_worm", EntityVoidWorm.class, EntityVoidWorm.BEHAVIOR);
         EntityRegistry
             .registerModEntity(EntityVoidWormPart.class, "void_worm_part", 61, MobRewind.MODID, 320, 1, false);
         EntityRegistry

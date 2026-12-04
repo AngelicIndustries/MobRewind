@@ -1,6 +1,7 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity;
 
+import java.util.EnumSet;
 import java.util.UUID;
 
 import net.minecraft.enchantment.EnchantmentHelper;
@@ -19,6 +20,15 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.ForgeHooks;
 
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.core.motion.Move;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.Motor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.voidworm.VoidWormActionEvent.Kind;
 import industries.angelic.mobrewind.api.voidworm.VoidWormRegistry;
@@ -28,6 +38,64 @@ import industries.angelic.mobrewind.config.MobConfig;
 /** Head-owned multipart lifecycle with native damage hooks and saved portal/death choreography. */
 public final class EntityVoidWorm extends EntityMob
     implements IBossDisplayData, IVoidWormEntity, IModernKnockbackEntity {
+
+    private static final NavProfile NAV = NavProfile.of(Free.flyer());
+
+    /**
+     * Alex's Mobs' void worm goals. Its flight keeps its target and portals each tick before them; it moves by the
+     * motion its goals give it, and turns itself along its flight.
+     */
+    public static final Behavior<EntityVoidWorm> BEHAVIOR = Behavior.builder(
+        Nodes.parallel(
+            "ai",
+            ModernGoals.<EntityVoidWorm>goalSelector()
+                .add(1, "enterPortal", p -> new FlightGoal(p, VoidWormFlight::inPortal, VoidWormFlight::enterPortal))
+                .add(2, "attack", p -> new FlightGoal(p, VoidWormFlight::hasTarget, VoidWormFlight::attack))
+                .add(3, "flyIdle", p -> new FlightGoal(p, flight -> true, VoidWormFlight::idle))
+                .build(),
+            ModernGoals.controls(EntityVoidWorm::isNoAI)))
+        .sensor(agent -> agent.host().flight.upkeep())
+        .motor((body, behavior) -> new Motor() {
+
+            @Override
+            public void commit(Move move) {}
+
+            @Override
+            public void rest() {}
+        })
+        .rotationOwnedByMob()
+        .headAlongBody()
+        .build();
+
+    /** One of its flight goals, running every tick, as its flight did, while its brain may act. */
+    private static final class FlightGoal extends ModernGoal<EntityVoidWorm> {
+
+        private final java.util.function.Predicate<VoidWormFlight> when;
+        private final java.util.function.Consumer<VoidWormFlight> act;
+
+        FlightGoal(String path, java.util.function.Predicate<VoidWormFlight> when,
+            java.util.function.Consumer<VoidWormFlight> act) {
+            super(path, NAV);
+            this.when = when;
+            this.act = act;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return mob.flight.mayAct() && when.test(mob.flight);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            if (mob.flight.mayAct()) act.accept(mob.flight);
+        }
+    }
 
     private VoidWormChain chain;
     private final VoidWormFlight flight;
@@ -296,11 +364,6 @@ public final class EntityVoidWorm extends EntityMob
     @Override
     protected boolean isAIEnabled() {
         return true;
-    }
-
-    @Override
-    protected void updateAITasks() {
-        flight.tick();
     }
 
     @Override
