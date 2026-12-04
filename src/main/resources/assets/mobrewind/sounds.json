@@ -391,5 +391,7 @@
   "entity.farseer.idle": {"category":"neutral","sounds":["mobrewind:farseer_idle_0","mobrewind:farseer_idle_1","mobrewind:farseer_idle_2","mobrewind:farseer_idle_3"]},
   "entity.farseer.hurt": {"category":"neutral","sounds":["mobrewind:farseer_hurt_0","mobrewind:farseer_hurt_1","mobrewind:farseer_hurt_2"]},
   "entity.farseer.emerge": {"category":"neutral","sounds":["mobrewind:farseer_emerge_0"]},
-  "entity.farseer.beam": {"category":"neutral","sounds":["mobrewind:farseer_beam_0","mobrewind:farseer_beam_1"]}
+  "entity.farseer.beam": {"category":"neutral","sounds":["mobrewind:farseer_beam_0","mobrewind:farseer_beam_1"]},
+  "entity.laviathan.idle": {"category":"neutral","sounds":["mobrewind:laviathan_idle_0","mobrewind:laviathan_idle_1","mobrewind:laviathan_idle_2"]},
+  "entity.laviathan.hurt": {"category":"neutral","sounds":["mobrewind:laviathan_hurt_0","mobrewind:laviathan_hurt_1"]}
 }

@@ -78,6 +78,7 @@ public class EntityCrimsonMosquito extends EntityMob {
                         CrimsonMosquitoTargetRegistry::isTarget))
                 .build(),
             ModernGoals.<EntityCrimsonMosquito>goalSelector()
+                .add(1, "luredByLaviathan", LuredGoal::new)
                 .add(2, "flyTowardsTarget", FlyTowardsTargetGoal::new)
                 .add(2, "flyAwayFromTarget", FlyAwayFromTargetGoal::new)
                 .add(3, "randomFly", RandomFlyGoal::new)
@@ -183,6 +184,7 @@ public class EntityCrimsonMosquito extends EntityMob {
         updatePoseProgress();
         updateRandomWingFlap();
         if (!worldObj.isRemote) {
+            followLure();
             updateDrinking();
             updateTakeoffAndLanding();
             updateShooting();
@@ -920,6 +922,48 @@ public class EntityCrimsonMosquito extends EntityMob {
             double z = target.posZ + radius * MathHelper.cos(angle);
             if (mob.distanceSq(x, y, z) > 30 && mob.isFlightRouteOpen(x, y, z)) return Vec3.createVectorHelper(x, y, z);
             return Vec3.createVectorHelper(mob.posX, mob.posY, mob.posZ);
+        }
+    }
+
+    /** The resting laviathan whose smoke draws it in, if any. */
+    EntityLaviathan luringLaviathan() {
+        Entity entity = worldObj.getEntityByID(getLuringLaviathan());
+        return entity instanceof EntityLaviathan && ((EntityLaviathan) entity).isChilling() ? (EntityLaviathan) entity
+            : null;
+    }
+
+    /** Drawn to a laviathan's smoke, it forgets what it hunts and takes wing; the smoke gone, it is free. */
+    private void followLure() {
+        if (getLuringLaviathan() == -1) return;
+        if (luringLaviathan() == null) {
+            setLuringLaviathan(-1);
+            return;
+        }
+        setAttackTarget(null);
+        setRevengeTarget(null);
+        setFlying(true);
+    }
+
+    /** Alex's Mobs' mosquito drawn to a resting laviathan: it flies at 0.7 into the laviathan's beak. */
+    private static final class LuredGoal extends ModernGoal<EntityCrimsonMosquito> {
+
+        LuredGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return mob.isFlying() && mob.luringLaviathan() != null;
+        }
+
+        @Override
+        public void tick() {
+            EntityLaviathan laviathan = mob.luringLaviathan();
+            if (laviathan == null) return;
+            Vec3 lure = laviathan.getLureMosquitoPos();
+            moveControl().setWantedPosition(lure.xCoord, lure.yCoord, lure.zCoord, .7D);
+            lookControl().setLookAt(laviathan, 10, 10);
         }
     }
 

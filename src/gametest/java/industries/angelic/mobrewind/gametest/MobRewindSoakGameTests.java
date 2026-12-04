@@ -55,6 +55,7 @@ import industries.angelic.mobrewind.common.entity.EntityHummingbird;
 import industries.angelic.mobrewind.common.entity.EntityJerboa;
 import industries.angelic.mobrewind.common.entity.EntityKangaroo;
 import industries.angelic.mobrewind.common.entity.EntityKomodoDragon;
+import industries.angelic.mobrewind.common.entity.EntityLaviathan;
 import industries.angelic.mobrewind.common.entity.EntityLeafcutterAnt;
 import industries.angelic.mobrewind.common.entity.EntityLobster;
 import industries.angelic.mobrewind.common.entity.EntityManedWolf;
@@ -437,6 +438,11 @@ public final class MobRewindSoakGameTests {
     @GameTest(timeout = 700, description = SOAK)
     public static void bananaSlug(TestContext t) {
         soak(t, EntityBananaSlug::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void laviathan(TestContext t) {
+        soak(t, EntityLaviathan::new, Place.LAND);
     }
 
     @GameTest(timeout = 700, description = SOAK)

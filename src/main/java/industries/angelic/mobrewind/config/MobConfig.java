@@ -1226,6 +1226,20 @@ public final class MobConfig {
     @Config.RangeInt(min = 0, max = 1000)
     public static int cosmawSpawnRolls = 0;
 
+    @Config.Comment("Enable Laviathans in Nether lava lakes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableLaviathanSpawning = true;
+    @Config.Comment("Laviathan natural spawn weight; alone.")
+    @Config.DefaultInt(15)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int laviathanSpawnWeight = 15;
+    @Config.Comment("Extra 1-in-N spawn roll; 0/1 always passes.")
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int laviathanSpawnRolls = 1;
+
     @Config.Comment("Enable Farseers near the edge of the world.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

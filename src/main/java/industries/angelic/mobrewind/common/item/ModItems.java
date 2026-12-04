@@ -736,6 +736,19 @@ public final class ModItems {
         0x33374F,
         0x91FF59,
         industries.angelic.mobrewind.common.entity.EntityFarseer::new);
+    public static final Item STRADDLE_HELMET = new Item().setUnlocalizedName("straddle_helmet")
+        .setTextureName("mobrewind:straddle_helmet")
+        .setMaxStackSize(1)
+        .setCreativeTab(CreativeTabs.tabTransport);
+    public static final Item STRADDLE_SADDLE = new Item().setUnlocalizedName("straddle_saddle")
+        .setTextureName("mobrewind:straddle_saddle")
+        .setMaxStackSize(1)
+        .setCreativeTab(CreativeTabs.tabTransport);
+    public static final Item LAVIATHAN_SPAWN_EGG = new ItemMobSpawnEgg(
+        "laviathan",
+        0xD68356,
+        0x3C3947,
+        industries.angelic.mobrewind.common.entity.EntityLaviathan::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -864,6 +877,9 @@ public final class ModItems {
         ((ItemMobSpawnEgg) BALD_EAGLE_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(FALCONRY_GLOVE, "falconry_glove");
         GameRegistry.registerItem(FALCONRY_HOOD, "falconry_hood");
+        // Alex's Mobs' straddlite tack and saddle, for riding laviathans.
+        GameRegistry.addRecipe(new ItemStack(STRADDLE_HELMET), "S  ", "SS ", "LL ", 'S', STRADDLITE, 'L', Items.string);
+        GameRegistry.addRecipe(new ItemStack(STRADDLE_SADDLE), "EE", "SS", 'S', STRADDLITE, 'E', Items.saddle);
         GameRegistry.addRecipe(new ItemStack(FALCONRY_GLOVE), " L ", "LLL", " H ", 'L', Items.leather, 'H', BEAR_FUR);
         GameRegistry.addRecipe(new ItemStack(FALCONRY_HOOD), " LF", "L L", 'L', Items.leather, 'F', ROADRUNNER_FEATHER);
         GameRegistry.addRecipe(new ItemStack(FALCONRY_HOOD), "FL ", "L L", 'L', Items.leather, 'F', ROADRUNNER_FEATHER);
@@ -1318,6 +1334,10 @@ public final class ModItems {
         GameRegistry.registerItem(FARSEER_SPAWN_EGG, "spawn_egg_farseer");
         GameRegistry.registerItem(FARSEER_ARM, "farseer_arm");
         ((ItemMobSpawnEgg) FARSEER_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(LAVIATHAN_SPAWN_EGG, "spawn_egg_laviathan");
+        GameRegistry.registerItem(STRADDLE_HELMET, "straddle_helmet");
+        GameRegistry.registerItem(STRADDLE_SADDLE, "straddle_saddle");
+        ((ItemMobSpawnEgg) LAVIATHAN_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

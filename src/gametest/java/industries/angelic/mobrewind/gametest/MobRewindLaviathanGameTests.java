@@ -1,0 +1,188 @@
+package industries.angelic.mobrewind.gametest;
+
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.DamageSource;
+import net.minecraft.world.WorldSettings;
+
+import industries.angelic.behavioral.gametest.GameTest;
+import industries.angelic.behavioral.gametest.TestContext;
+import industries.angelic.behavioral.gametest.TestPlayer;
+import industries.angelic.mobrewind.common.entity.EntityCrimsonMosquito;
+import industries.angelic.mobrewind.common.entity.EntityLaviathan;
+import industries.angelic.mobrewind.common.entity.EntityLaviathanSeat;
+import industries.angelic.mobrewind.common.item.ModItems;
+
+/**
+ * The laviathan: it swims in lava and hardens to obsidian in water; magma cream heals it; saddled it seats four and,
+ * with its tack too, the front rider steers it; and resting, its smoke lures a crimson mosquito into its beak.
+ */
+public final class MobRewindLaviathanGameTests {
+
+    private MobRewindLaviathanGameTests() {}
+
+    private static EntityLaviathan laviathan(TestContext t, double x, double z) {
+        EntityLaviathan laviathan = t.spawn(EntityLaviathan::new, x, z);
+        t.always(
+            "its brain runs",
+            () -> !t.brain(laviathan)
+                .hasFailed());
+        return laviathan;
+    }
+
+    /** A glass-walled pool three deep. */
+    private static void pool(TestContext t, net.minecraft.block.Block liquid) {
+        t.fill(-9, 0, -9, 9, 3, 9, Blocks.glass);
+        t.fill(-8, 0, -8, 8, 2, 8, liquid);
+        t.fill(-8, 3, -8, 8, 3, 8, Blocks.air);
+    }
+
+    private static boolean give(TestPlayer player, EntityLaviathan laviathan, ItemStack stack) {
+        player.entity()
+            .setCurrentItemOrArmor(0, stack);
+        return laviathan.interact(player.entity());
+    }
+
+    @GameTest(timeout = 200, description = "a laviathan swims in lava unharmed")
+    public static void swimsInLava(TestContext t) {
+        pool(t, Blocks.lava);
+        t.player("Watcher", 0, -14)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        EntityLaviathan laviathan = laviathan(t, 0, 0);
+        t.sequence()
+            .waitUntil("it swims", laviathan::shouldSwim, 20)
+            .waitTicks(150)
+            .then(() -> {
+                t.check(
+                    laviathan.isEntityAlive() && laviathan.getHealth() == laviathan.getMaxHealth(),
+                    "the lava hurt it");
+                t.check(!laviathan.isObsidian(), "lava turned it to obsidian");
+            })
+            .succeed();
+    }
+
+    @GameTest(timeout = 450, description = "a laviathan kept in water hardens into obsidian")
+    public static void waterHardensIt(TestContext t) {
+        pool(t, Blocks.water);
+        t.player("Watcher", 0, -14)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        EntityLaviathan laviathan = laviathan(t, 0, 0);
+        int armor = laviathan.getTotalArmorValue();
+        t.sequence()
+            .waitUntil("it turns to obsidian", laviathan::isObsidian, 400)
+            .then(
+                () -> t.check(
+                    laviathan.getTotalArmorValue() > armor,
+                    "obsidian gave it armor " + laviathan.getTotalArmorValue() + " over " + armor))
+            .succeed();
+    }
+
+    @GameTest(timeout = 40, description = "magma cream heals a laviathan")
+    public static void magmaCreamHeals(TestContext t) {
+        TestPlayer feeder = t.player("Feeder", 0, -5)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        EntityLaviathan laviathan = laviathan(t, 0, 0);
+        t.sequence()
+            .then(() -> {
+                laviathan.setHealth(20);
+                t.check(give(feeder, laviathan, new ItemStack(Items.magma_cream)), "it took no magma cream");
+                t.check(Math.abs(laviathan.getHealth() - 30) < .01, "it has " + laviathan.getHealth() + " health");
+            })
+            .succeed();
+    }
+
+    @GameTest(
+        timeout = 300,
+        description = "a saddled laviathan seats four, and with its tack the front rider steers it")
+    public static void seatsFourAndSteers(TestContext t) {
+        TestPlayer[] riders = new TestPlayer[5];
+        for (int i = 0; i < 5; i++) riders[i] = t.player("Rider" + i, -6 + i * 3, -6)
+            .gameMode(WorldSettings.GameType.SURVIVAL);
+        EntityLaviathan laviathan = laviathan(t, 0, 0);
+        double[] start = new double[1];
+        t.sequence()
+            .then(() -> {
+                t.check(give(riders[0], laviathan, new ItemStack(ModItems.STRADDLE_SADDLE)), "the saddle didn't take");
+                t.check(laviathan.hasBodyGear(), "it has no saddle");
+                for (int i = 0; i < 5; i++) give(riders[i], laviathan, null);
+                int seated = 0;
+                for (int i = 0; i < 4; i++)
+                    seated += riders[i].entity().ridingEntity instanceof EntityLaviathanSeat ? 1 : 0;
+                t.check(seated == 4, seated + " of the first four sat down");
+                t.check(riders[4].entity().ridingEntity == null, "a fifth rider found a seat");
+                t.check(laviathan.isVehicle(), "it doesn't know it carries anyone");
+            })
+            .waitTicks(5)
+            .then(() -> {
+                t.check(laviathan.getControllingPlayer() == null, "someone steers it without its tack");
+                give(riders[4], laviathan, new ItemStack(ModItems.STRADDLE_HELMET));
+                t.check(laviathan.hasHeadGear(), "the tack didn't take");
+            })
+            .waitUntil("a rider steers it", () -> laviathan.getControllingPlayer() != null, 5)
+            .then(() -> {
+                // Steering east.
+                for (int i = 0; i < 4; i++) riders[i].steer(1, -90);
+                start[0] = laviathan.posX;
+            })
+            .waitUntil("it goes where its rider steers", () -> laviathan.posX > start[0] + 3, 200)
+            .then(() -> {
+                for (int i = 0; i < 4; i++) {
+                    riders[i].steer(0, Float.NaN);
+                    riders[i].entity()
+                        .mountEntity(null);
+                }
+            })
+            .waitTicks(10)
+            .then(() -> t.check(!laviathan.isVehicle(), "its seats outlived their riders"))
+            .succeed();
+    }
+
+    @GameTest(timeout = 400, description = "a resting laviathan's smoke lures a crimson mosquito into its beak")
+    public static void luresAMosquito(TestContext t) {
+        pool(t, Blocks.lava);
+        t.player("Watcher", 0, -14)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        EntityLaviathan laviathan = laviathan(t, 0, 0);
+        EntityCrimsonMosquito mosquito = t.spawnAt(EntityCrimsonMosquito::new, 6, 4, 6, false);
+        t.sequence()
+            .waitTicks(5)
+            .waitUntil("its smoke draws the mosquito", () -> {
+                laviathan.setChillTime(Math.max(laviathan.getChillTime(), 200));
+                return mosquito.getLuringLaviathan() == laviathan.getEntityId();
+            }, 40)
+            .waitUntil("it snaps the mosquito up", () -> {
+                if (laviathan.getChillTime() > 0) laviathan.setChillTime(Math.max(laviathan.getChillTime(), 100));
+                return !mosquito.isEntityAlive();
+            }, 300)
+            .succeed();
+    }
+
+    @GameTest(timeout = 60, description = "a laviathan drops its saddle and tack when it dies")
+    public static void dropsItsGear(TestContext t) {
+        t.player("Watcher", 0, -14)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        EntityLaviathan laviathan = laviathan(t, 0, 0);
+        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(t.x(-5), t.y(-1), t.z(-5), t.x(5), t.y(5), t.z(5));
+        t.sequence()
+            .then(() -> {
+                laviathan.setBodyGear(true);
+                laviathan.setHeadGear(true);
+                laviathan.attackEntityFrom(DamageSource.outOfWorld, 1000);
+            })
+            .waitTicks(25)
+            .then(() -> {
+                boolean saddle = false, tack = false;
+                for (Object o : t.world()
+                    .getEntitiesWithinAABB(EntityItem.class, box)) {
+                    ItemStack stack = ((EntityItem) o).getEntityItem();
+                    saddle |= stack.getItem() == ModItems.STRADDLE_SADDLE;
+                    tack |= stack.getItem() == ModItems.STRADDLE_HELMET;
+                }
+                t.check(saddle && tack, "saddle " + saddle + ", tack " + tack);
+            })
+            .succeed();
+    }
+}

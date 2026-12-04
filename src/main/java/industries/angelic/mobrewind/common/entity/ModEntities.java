@@ -42,7 +42,7 @@ public final class ModEntities {
         FLYING_FISH_ID = 91, TRIOPS_ID = 92, MUDSKIPPER_ID = 93, MUD_BALL_ID = 94, CATFISH_ID = 95,
         DEVILS_HOLE_PUPFISH_ID = 96, GIANT_SQUID_ID = 97, MIMIC_OCTOPUS_ID = 98, TERRAPIN_ID = 99, COSMIC_COD_ID = 100,
         FLUTTER_ID = 101, POLLEN_BALL_ID = 102, COSMAW_ID = 103, SKREECHER_ID = 104, MURMUR_ID = 105,
-        MURMUR_HEAD_ID = 106, FARSEER_ID = 107;
+        MURMUR_HEAD_ID = 106, FARSEER_ID = 107, LAVIATHAN_ID = 108, LAVIATHAN_SEAT_ID = 109;
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
@@ -230,6 +230,17 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityBananaSlug.class, "banana_slug", BANANA_SLUG_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".banana_slug", EntityBananaSlug.class, EntityBananaSlug.BEHAVIOR);
+        EntityRegistry
+            .registerModEntity(EntityLaviathan.class, "laviathan", LAVIATHAN_ID, MobRewind.MODID, 160, 1, true);
+        Replacements.own(MobRewind.MODID + ".laviathan", EntityLaviathan.class, EntityLaviathan.BEHAVIOR);
+        EntityRegistry.registerModEntity(
+            EntityLaviathanSeat.class,
+            "laviathan_seat",
+            LAVIATHAN_SEAT_ID,
+            MobRewind.MODID,
+            160,
+            20,
+            false);
         EntityRegistry.registerModEntity(EntityFarseer.class, "farseer", FARSEER_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".farseer", EntityFarseer.class, EntityFarseer.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityMurmur.class, "murmur", MURMUR_ID, MobRewind.MODID, 80, 3, true);
@@ -1230,6 +1241,19 @@ public final class ModEntities {
                 MobConfig.hammerheadSharkSpawnWeight,
                 2,
                 3,
+                EnumCreatureType.waterCreature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableLaviathanSpawning && MobConfig.laviathanSpawnWeight > 0) {
+            // Alex's Mobs' Nether lava lakes. 1.7.10 only samples liquid spots for its water creatures.
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.NETHER)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityLaviathan.class,
+                MobConfig.laviathanSpawnWeight,
+                1,
+                1,
                 EnumCreatureType.waterCreature,
                 biomes.toArray(new BiomeGenBase[biomes.size()]));
         }
