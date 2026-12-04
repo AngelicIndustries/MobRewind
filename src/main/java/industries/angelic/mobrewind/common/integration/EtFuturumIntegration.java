@@ -31,6 +31,7 @@ import industries.angelic.mobrewind.api.grizzly.GrizzlyBearPreyRegistry;
 import industries.angelic.mobrewind.api.orca.OrcaBreakableRegistry;
 import industries.angelic.mobrewind.api.sunbird.SunbirdScorchTargetRegistry;
 import industries.angelic.mobrewind.common.entity.EntityGrizzlyBear;
+import industries.angelic.mobrewind.common.entity.EntitySugarGlider;
 
 final class EtFuturumIntegration {
 
@@ -255,6 +256,17 @@ final class EtFuturumIntegration {
             GrizzlyBearHiveRegistry.register(new HiveAdapter());
         }
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BunfungusTransformation());
+        if (ModItems.SWEET_BERRIES.isEnabled()) {
+            EntitySugarGlider.registerTamingFood(s -> s.getItem() == ModItems.SWEET_BERRIES.get());
+            EntitySugarGlider.registerForage(10, new ItemStack(ModItems.SWEET_BERRIES.get()));
+        }
+        if (ModItems.HONEYCOMB.isEnabled()) {
+            EntitySugarGlider.registerBreedingFood(s -> s.getItem() == ModItems.HONEYCOMB.get());
+            EntitySugarGlider.registerForage(3, new ItemStack(ModItems.HONEYCOMB.get()));
+        }
+        if (ModItems.BAMBOO.isEnabled()) EntitySugarGlider.registerForage(5, new ItemStack(ModItems.BAMBOO.get()));
+        if (ModBlocks.MOSS_CARPET.isEnabled())
+            EntitySugarGlider.registerForage(4, new ItemStack(ModBlocks.MOSS_CARPET.get()));
     }
 
     private static void registerHoney(Item item) {
