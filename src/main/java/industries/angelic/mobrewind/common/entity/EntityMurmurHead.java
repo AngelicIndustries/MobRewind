@@ -408,10 +408,14 @@ public final class EntityMurmurHead extends EntityMob {
                     mob.setPulledIn(false);
                     double x, y, z, speed;
                     if (time > 30) {
-                        if (!mob.isAngry()) mob.playSound(
-                            "mobrewind:entity.murmur.anger",
-                            1.5F * mob.getSoundVolume(),
-                            mob.getSoundPitch());
+                        if (!mob.isAngry()) {
+                            mob.playSound(
+                                "mobrewind:entity.murmur.anger",
+                                1.5F * mob.getSoundVolume(),
+                                mob.getSoundPitch());
+                            industries.angelic.mobrewind.common.block.BlockSculkBoomer
+                                .hear(mob.worldObj, mob.posX, mob.posY, mob.posZ);
+                        }
                         mob.setAngry(true);
                         x = target.posX;
                         y = eyeY;

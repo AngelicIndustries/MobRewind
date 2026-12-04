@@ -20,6 +20,7 @@ import industries.angelic.behavioral.gametest.TestContext;
 import industries.angelic.behavioral.gametest.TestPlayer;
 import industries.angelic.mobrewind.api.seal.SealRegistry;
 import industries.angelic.mobrewind.common.block.BlockRainbowGlass;
+import industries.angelic.mobrewind.common.block.BlockSculkBoomer;
 import industries.angelic.mobrewind.common.block.ModBlocks;
 import industries.angelic.mobrewind.common.effect.ModEffects;
 import industries.angelic.mobrewind.common.entity.EntityCombJelly;
@@ -301,6 +302,37 @@ public final class MobRewindAlexsItemsGameTests {
                 for (int x = 0; x < 64; x += 8) colors.add(BlockRainbowGlass.color(x, 64, 0));
                 t.check(colors.size() >= 4, "rainbow glass along a row shows " + colors.size() + " colours");
             })
+            .succeed();
+    }
+
+    @GameTest(
+        timeout = 80,
+        description = "a sculk boomer hears a roar and screams a ring that hurts a pig three blocks off; powered, it keeps quiet")
+    public static void sculkBoomerScreams(TestContext t) {
+        t.player("Watcher", 0, -14)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        int x = (int) Math.floor(t.x(0)), y = (int) Math.floor(t.y(0)), z = (int) Math.floor(t.z(0));
+        int lx = (int) Math.floor(t.x(8));
+        EntityPig pig = t.spawnVanilla(EntityPig::new, 3, 0);
+        EntityPig calm = t.spawnVanilla(EntityPig::new, 11, 0);
+        float health = pig.getHealth(), calmHealth = calm.getHealth();
+        t.sequence()
+            .then(() -> {
+                t.world()
+                    .setBlock(x, y, z, ModBlocks.SCULK_BOOMER);
+                t.world()
+                    .setBlock(lx, y, z, ModBlocks.SCULK_BOOMER);
+                t.world()
+                    .setBlock(lx, y + 1, z, Blocks.redstone_block);
+            })
+            .waitTicks(2)
+            .then(() -> {
+                BlockSculkBoomer.hear(t.world(), t.x(2), t.y(1), t.z(0));
+                BlockSculkBoomer.hear(t.world(), t.x(10), t.y(1), t.z(0));
+            })
+            .waitUntil("the pig in the ring is hurt", () -> pig.getHealth() < health, 30)
+            .waitTicks(25)
+            .then(() -> t.check(calm.getHealth() == calmHealth, "the powered boomer screamed"))
             .succeed();
     }
 }

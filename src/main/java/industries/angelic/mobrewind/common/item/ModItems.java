@@ -945,6 +945,24 @@ public final class ModItems {
             industries.angelic.mobrewind.common.block.ModBlocks.BANANA_PEEL,
             net.minecraft.init.Blocks.brown_mushroom,
             Items.bone);
+        // Alex's Mobs' sculk boomer, of sculk, skreecher souls and bone blocks from Et Futurum Requiem; without it,
+        // soul sand and bones.
+        Object sculk = net.minecraft.block.Block.blockRegistry.getObject("etfuturum:sculk"),
+            boneBlock = net.minecraft.block.Block.blockRegistry.getObject("etfuturum:bone");
+        boolean efr = sculk instanceof net.minecraft.block.Block && sculk != net.minecraft.init.Blocks.air
+            && boneBlock instanceof net.minecraft.block.Block
+            && boneBlock != net.minecraft.init.Blocks.air;
+        GameRegistry.addRecipe(
+            new ItemStack(industries.angelic.mobrewind.common.block.ModBlocks.SCULK_BOOMER),
+            "FFF",
+            "SSS",
+            "BBB",
+            'F',
+            efr ? sculk : net.minecraft.init.Blocks.soul_sand,
+            'S',
+            SKREECHER_SOUL,
+            'B',
+            efr ? boneBlock : Items.bone);
         // Alex's Mobs' straddlite tack and saddle, for riding laviathans.
         GameRegistry.addRecipe(new ItemStack(STRADDLE_HELMET), "S  ", "SS ", "LL ", 'S', STRADDLITE, 'L', Items.string);
         GameRegistry.addRecipe(new ItemStack(STRADDLE_SADDLE), "EE", "SS", 'S', STRADDLITE, 'E', Items.saddle);

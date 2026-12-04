@@ -295,6 +295,7 @@ public final class EntitySkreecher extends EntityMob {
         if (!isEntityAlive() || clingCooldown > 0) return;
         if (clapTick % 8 == 0) {
             playSound("mobrewind:entity.skreecher.clap", getSoundVolume() * 3, getSoundPitch());
+            industries.angelic.mobrewind.common.block.BlockSculkBoomer.hear(worldObj, posX, posY, posZ);
             worldObj.setEntityState(this, (byte) 66);
             alarm();
         } else

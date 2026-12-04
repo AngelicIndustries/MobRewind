@@ -49,6 +49,7 @@ public final class ModBlocks {
     public static final BlockBananaSlugSlime BANANA_SLUG_SLIME_BLOCK = new BlockBananaSlugSlime();
     public static final BlockCrystalizedMucus CRYSTALIZED_BANANA_SLUG_MUCUS = new BlockCrystalizedMucus();
     public static final BlockRainbowGlass RAINBOW_GLASS = new BlockRainbowGlass();
+    public static final BlockSculkBoomer SCULK_BOOMER = new BlockSculkBoomer();
     public static final BlockTerrapinEgg TERRAPIN_EGG = new BlockTerrapinEgg();
 
     private static boolean registered;
@@ -80,6 +81,8 @@ public final class ModBlocks {
         GameRegistry.registerBlock(BANANA_SLUG_SLIME_BLOCK, "banana_slug_slime_block");
         GameRegistry.registerBlock(CRYSTALIZED_BANANA_SLUG_MUCUS, "crystalized_banana_slug_mucus");
         GameRegistry.registerBlock(RAINBOW_GLASS, "rainbow_glass");
+        GameRegistry.registerBlock(SCULK_BOOMER, "sculk_boomer");
+        GameRegistry.registerTileEntity(TileEntitySculkBoomer.class, "mobrewind:sculk_boomer");
         GameRegistry.addRecipe(
             new ItemStack(BISON_FUR_BLOCK),
             "FFF",

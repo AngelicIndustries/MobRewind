@@ -531,6 +531,7 @@ item.unsettling_kimono.desc=Most Undead creatures become neutral
 item.mosquito_repellent_stew.name=Mosquito Repellent Stew
 item.rainbow_jelly.name=Rainbow Jelly
 tile.rainbow_glass.name=Rainbow Glass
+tile.sculk_boomer.name=Sculk Boomer
 potion.mosquito_repellent=Mosquito Repellent
 tile.banana_slug_slime_block.name=Banana Slug Slime Block
 tile.crystalized_banana_slug_mucus.name=Crystallized Banana Slug Mucus
