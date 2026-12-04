@@ -1,45 +1,49 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity.ai;
 
+import java.util.EnumSet;
+
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.MathHelper;
-import net.minecraft.world.World;
 
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.api.mantisshrimp.MantisShrimpRegistry;
 import industries.angelic.mobrewind.common.entity.EntityMantisShrimp;
 
+/** The mantis shrimp's own goals on Behavioral. */
 public final class MantisShrimpGoals {
 
-    private abstract static class Move extends EntityAIBase {
+    /** A goal that moves it and looks, and stops it when it ends. */
+    private abstract static class Move extends ModernGoal<EntityMantisShrimp> {
 
-        final EntityMantisShrimp mob;
-
-        Move(EntityMantisShrimp mob) {
-            this.mob = mob;
-            setMutexBits(3);
+        Move(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
-        public void resetTask() {
-            mob.stopMoving();
+        public void stop() {
+            halt();
+        }
+
+        void halt() {
+            navigation().stop();
+            moveControl().stop();
         }
 
         boolean free() {
             return mob.free();
         }
 
-        boolean ordinary() {
-            return (mob.ticksExisted & 1) == 0;
-        }
-
         void navigate(double x, double y, double z, double speed) {
-            mob.getNavigator()
-                .tryMoveToXYZ(x, y, z, speed);
+            navigation().moveTo(x, y, z, speed);
         }
 
         boolean water(int x, int y, int z) {
@@ -48,34 +52,83 @@ public final class MantisShrimpGoals {
         }
 
         boolean stand(int x, int y, int z) {
-            return ((AmphibiousPathNavigator) mob.getNavigator()).clearWater(x, y, z);
+            return mob.canStand(x, y, z);
         }
     }
 
+    /** Its sit command: it stays put. */
+    public static final class Sit extends ModernGoal<EntityMantisShrimp> {
+
+        public Sit(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return mob.isSitting();
+        }
+
+        @Override
+        public void start() {
+            navigation().stop();
+            moveControl().stop();
+        }
+
+        @Override
+        public void tick() {
+            navigation().stop();
+        }
+    }
+
+    /** Modern's {@code BreedGoal(0.8)}, while it isn't sitting, dropping its target as it starts. */
+    public static final class Breed extends BreedGoal<EntityMantisShrimp> {
+
+        public Breed(String path, NavProfile nav) {
+            super(path, nav, .8);
+        }
+
+        @Override
+        public boolean canUse() {
+            return !mob.isSitting() && super.canUse();
+        }
+
+        @Override
+        public void start() {
+            mob.setAttackTarget(null);
+            super.start();
+        }
+    }
+
+    /** Alex's Mobs' {@code MeleeAttackGoal(1.2, false)}, with its punch: within reach and a clear line, it punches. */
     public static final class Melee extends Move {
 
         private int cooldown, repath;
 
-        public Melee(EntityMantisShrimp mob) {
-            super(mob);
+        public Melee(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         @Override
-        public boolean shouldExecute() {
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public boolean canUse() {
             return !mob.isSitting() && !mob.isInLove() && mob.validVictim(mob.getAttackTarget());
         }
 
         @Override
-        public boolean continueExecuting() {
-            return shouldExecute();
+        public boolean canContinueToUse() {
+            return canUse();
         }
 
         @Override
-        public void updateTask() {
+        public void tick() {
             EntityLivingBase e = mob.getAttackTarget();
             if (!mob.validVictim(e)) return;
-            mob.getLookHelper()
-                .setLookPositionWithEntity(e, 10, 40);
+            lookControl().setLookAt(e, 10, 40);
             if (repath-- <= 0) {
                 navigate(e.posX, e.posY, e.posZ, 1.2);
                 repath = 4 + mob.getRNG()
@@ -91,17 +144,21 @@ public final class MantisShrimpGoals {
         }
     }
 
+    /**
+     * Alex's Mobs' {@code FollowOwner(1.3, 4, 2)}: from 4 blocks off it follows its owner to within 2, and from 12
+     * teleports beside them, where it can stand and breathe.
+     */
     public static final class Follow extends Move {
 
         private EntityLivingBase owner;
         private int repath;
 
-        public Follow(EntityMantisShrimp mob) {
-            super(mob);
+        public Follow(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         @Override
-        public boolean shouldExecute() {
+        public boolean canUse() {
             owner = mob.getOwner();
             return free() && mob.getCommand() == 1
                 && owner != null
@@ -110,7 +167,7 @@ public final class MantisShrimpGoals {
         }
 
         @Override
-        public boolean continueExecuting() {
+        public boolean canContinueToUse() {
             return free() && mob.getCommand() == 1
                 && owner != null
                 && owner.isEntityAlive()
@@ -118,10 +175,8 @@ public final class MantisShrimpGoals {
         }
 
         @Override
-        public void updateTask() {
-            if (!ordinary()) return;
-            mob.getLookHelper()
-                .setLookPositionWithEntity(owner, 10, 40);
+        public void tick() {
+            lookControl().setLookAt(owner, 10, 40);
             if (repath-- <= 0) {
                 repath = 10;
                 if (mob.getDistanceSqToEntity(owner) >= 144 && !mob.getLeashed() && mob.ridingEntity == null) {
@@ -136,9 +191,9 @@ public final class MantisShrimpGoals {
                                 .nextInt(3) - 1;
                         if (Math.abs(dx) < 2 && Math.abs(dz) < 2) continue;
                         int x = ox + dx, y = oy + dy, z = oz + dz;
-                        if (teleportable(x, y, z)) {
+                        if (mob.canTeleportTo(x, y, z)) {
                             mob.setPositionAndUpdate(x + .5, y, z + .5);
-                            mob.stopMoving();
+                            halt();
                             mob.trace("FOLLOW_TELEPORT");
                             return;
                         }
@@ -147,22 +202,15 @@ public final class MantisShrimpGoals {
                 navigate(owner.posX, owner.posY, owner.posZ, 1.3);
             }
         }
-
-        public boolean teleportable(int x, int y, int z) {
-            if (!stand(x, y, z)) return false;
-            return water(x, y, z) || water(x, y - 1, z)
-                || mob.getMoistness() >= 2000 && World.doesBlockHaveSolidTopSurface(mob.worldObj, x, y - 1, z)
-                    && !mob.worldObj.getBlock(x, y - 1, z)
-                        .isLeaves(mob.worldObj, x, y - 1, z);
-        }
     }
 
+    /** Modern's {@code TemptGoal(1.0)} for what tames or breeds it. */
     public static final class Tempt extends Move {
 
         private EntityPlayer player;
 
-        public Tempt(EntityMantisShrimp mob) {
-            super(mob);
+        public Tempt(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         private boolean food(ItemStack s) {
@@ -170,14 +218,14 @@ public final class MantisShrimpGoals {
         }
 
         @Override
-        public boolean shouldExecute() {
+        public boolean canUse() {
             if (!free()) return false;
             player = mob.worldObj.getClosestPlayerToEntity(mob, 10);
             return player != null && food(player.getCurrentEquippedItem());
         }
 
         @Override
-        public boolean continueExecuting() {
+        public boolean canContinueToUse() {
             return free() && player != null
                 && player.isEntityAlive()
                 && mob.getDistanceSqToEntity(player) < 100
@@ -185,25 +233,28 @@ public final class MantisShrimpGoals {
         }
 
         @Override
-        public void updateTask() {
-            mob.getLookHelper()
-                .setLookPositionWithEntity(player, 10, 40);
-            if (mob.getDistanceSqToEntity(player) < 6.25) mob.stopMoving();
-            else if (ordinary()) navigate(player.posX, player.posY, player.posZ, 1);
+        public void tick() {
+            lookControl().setLookAt(player, 10, 40);
+            if (mob.getDistanceSqToEntity(player) < 6.25) halt();
+            else navigate(player.posX, player.posY, player.posZ, 1);
         }
     }
 
+    /**
+     * Alex's Mobs' {@code AnimalAIFindWater} and {@code AnimalAILeaveWater} in one: holding a water bucket it leaves
+     * the water for dry ground; else, on land, it goes back in.
+     */
     public static final class FindWater extends Move {
 
         private ChunkCoordinates target;
         private boolean leave;
 
-        public FindWater(EntityMantisShrimp mob) {
-            super(mob);
+        public FindWater(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         @Override
-        public boolean shouldExecute() {
+        public boolean canUse() {
             if (!free() || mob.getRNG()
                 .nextInt(30) != 0) return false;
             leave = mob.bucket();
@@ -234,35 +285,39 @@ public final class MantisShrimpGoals {
         }
 
         @Override
-        public boolean continueExecuting() {
+        public boolean canContinueToUse() {
             return free() && target != null
                 && leave == mob.bucket()
                 && leave == mob.isInWater()
-                && !mob.getNavigator()
-                    .noPath();
+                && !navigation().isDone();
         }
 
         @Override
-        public void startExecuting() {
+        public void start() {
             navigate(target.posX + .5, target.posY, target.posZ + .5, 1);
         }
 
         @Override
-        public void updateTask() {
-            if (ordinary()) navigate(target.posX + .5, target.posY, target.posZ + .5, 1);
+        public void tick() {
+            navigate(target.posX + .5, target.posY, target.posZ + .5, 1);
         }
     }
 
+    /**
+     * Alex's Mobs' {@code SemiAquaticAIRandomSwimming(1.0, 30)}: one check in 30 it swims or walks to a spot up to 10
+     * blocks off, in the water sometimes up to the surface.
+     */
     public static final class Wander extends Move {
 
         private ChunkCoordinates target;
 
-        public Wander(EntityMantisShrimp mob) {
-            super(mob);
+        public Wander(String path, NavProfile nav) {
+            super(path, nav);
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
-        public boolean shouldExecute() {
+        public boolean canUse() {
             if (!free() || mob.ridingEntity != null
                 || mob.getRNG()
                     .nextInt(30) != 0
@@ -294,28 +349,31 @@ public final class MantisShrimpGoals {
         }
 
         @Override
-        public boolean continueExecuting() {
-            return free() && !mob.getNavigator()
-                .noPath();
+        public boolean canContinueToUse() {
+            return free() && !navigation().isDone();
         }
 
         @Override
-        public void startExecuting() {
+        public void start() {
             navigate(target.posX + .5, target.posY, target.posZ + .5, 1);
         }
     }
 
+    /**
+     * Alex's Mobs' {@code MantisShrimpAIBreakBlocks}: ordered to mine, it seeks blocks like the one it holds within 16
+     * blocks, goes beside the nearest and punches it out in three punches.
+     */
     public static final class Mine extends Move {
 
         private ChunkCoordinates target;
         private int search, age, punches;
 
-        public Mine(EntityMantisShrimp mob) {
-            super(mob);
+        public Mine(String path, NavProfile nav) {
+            super(path, nav);
         }
 
         @Override
-        public boolean shouldExecute() {
+        public boolean canUse() {
             if (!free() || mob.isChild() || mob.getCommand() != 3 || mob.getHeldItem() == null) return false;
             if (search > 0) {
                 search--;
@@ -352,7 +410,7 @@ public final class MantisShrimpGoals {
         }
 
         @Override
-        public boolean continueExecuting() {
+        public boolean canContinueToUse() {
             return free() && !mob.isChild()
                 && mob.getCommand() == 3
                 && target != null
@@ -361,30 +419,29 @@ public final class MantisShrimpGoals {
         }
 
         @Override
-        public void startExecuting() {
+        public void start() {
             age = punches = 0;
             mob.trace("MINE_START");
         }
 
         @Override
-        public void resetTask() {
-            super.resetTask();
+        public void stop() {
+            super.stop();
             target = null;
             punches = age = 0;
             search = 50;
         }
 
         @Override
-        public void updateTask() {
-            if (!ordinary() || target == null) return;
+        public void tick() {
+            if (target == null) return;
             age++;
             double dx = target.posX - MathHelper.floor_double(mob.posX),
                 dz = target.posZ - MathHelper.floor_double(mob.posZ),
                 dy = Math.abs(target.posY - mob.posY - mob.height * .5);
-            mob.getLookHelper()
-                .setLookPosition(target.posX + .5, target.posY + .5, target.posZ + .5, 10, 40);
+            lookControl().setLookAt(target.posX + .5, target.posY + .5, target.posZ + .5, 10, 40);
             if (dx * dx + dz * dz < 2.3 * 2.3 && dy <= 2 && mob.clearBlock(target.posX, target.posY, target.posZ)) {
-                mob.stopMoving();
+                halt();
                 if (++punches <= 2) mob.punch();
                 else {
                     MantisShrimpWork.mine(mob, target);
@@ -409,14 +466,23 @@ public final class MantisShrimpGoals {
         }
     }
 
+    /**
+     * Alex's Mobs' {@code MantisShrimpAIFryRice}: holding rice it goes to a furnace within 8 blocks, lights it and
+     * punches it ten seconds, then holds fried rice.
+     */
     public static final class Cook extends Move {
 
         private ChunkCoordinates target;
         private int search, ticks, age;
         private MantisShrimpWork.Heat heat;
 
-        public Cook(EntityMantisShrimp mob) {
-            super(mob);
+        public Cook(String path, NavProfile nav) {
+            super(path, nav);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
         }
 
         @Override
@@ -425,7 +491,7 @@ public final class MantisShrimpGoals {
         }
 
         @Override
-        public boolean shouldExecute() {
+        public boolean canUse() {
             if (!free() || !MantisShrimpRegistry.rice(mob.getHeldItem())) return false;
             if (search > 0) {
                 search--;
@@ -451,13 +517,13 @@ public final class MantisShrimpGoals {
         }
 
         @Override
-        public void startExecuting() {
+        public void start() {
             ticks = age = 0;
             mob.trace("COOK_START");
         }
 
         @Override
-        public boolean continueExecuting() {
+        public boolean canContinueToUse() {
             return free() && target != null
                 && age < 2400
                 && MantisShrimpRegistry.rice(mob.getHeldItem())
@@ -466,8 +532,8 @@ public final class MantisShrimpGoals {
         }
 
         @Override
-        public void resetTask() {
-            super.resetTask();
+        public void stop() {
+            super.stop();
             if (heat != null) heat.close();
             heat = null;
             target = null;
@@ -475,11 +541,11 @@ public final class MantisShrimpGoals {
         }
 
         @Override
-        public void updateTask() {
+        public void tick() {
             if (target == null) return;
             age++;
             if (mob.getDistanceSq(target.posX + .5, target.posY + 1, target.posZ + .5) < 3.9F * 3.9F) {
-                mob.stopMoving();
+                halt();
                 if (heat == null) heat = MantisShrimpWork.heat(mob, target);
                 if (heat == null || !heat.valid()) {
                     if (heat != null) heat.close();
@@ -496,23 +562,21 @@ public final class MantisShrimpGoals {
                 ticks = 0;
                 if (age % 10 == 1) {
                     double best = Double.MAX_VALUE;
-                    net.minecraft.pathfinding.PathEntity path = null;
+                    ChunkCoordinates spot = null;
                     for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) for (int dy = 0; dy <= 1; dy++) {
                         // Navigator arrival radius is .5: choose inside the work radius, not its outer edge.
                         if (dx * dx + dz * dz + (dy - 1) * (dy - 1) >= 3.35F * 3.35F
                             || !stand(target.posX + dx, target.posY + dy, target.posZ + dz)) continue;
                         double distance = mob
                             .getDistanceSq(target.posX + dx + .5, target.posY + dy, target.posZ + dz + .5);
-                        if (distance >= best) continue;
-                        net.minecraft.pathfinding.PathEntity candidate = mob.getNavigator()
-                            .getPathToXYZ(target.posX + dx + .5, target.posY + dy, target.posZ + dz + .5);
-                        if (candidate != null) {
-                            best = distance;
-                            path = candidate;
-                        }
+                        if (distance >= best
+                            || navigation().createPath(target.posX + dx + .5, target.posY + dy, target.posZ + dz + .5)
+                                == null)
+                            continue;
+                        best = distance;
+                        spot = new ChunkCoordinates(target.posX + dx, target.posY + dy, target.posZ + dz);
                     }
-                    if (path != null) mob.getNavigator()
-                        .setPath(path, 1);
+                    if (spot != null) navigate(spot.posX + .5, spot.posY, spot.posZ + .5, 1);
                 }
             }
         }

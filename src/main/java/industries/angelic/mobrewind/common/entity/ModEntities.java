@@ -134,6 +134,7 @@ public final class ModEntities {
         EntityRegistry.registerModEntity(EntityMungus.class, "mungus", 36, MobRewind.MODID, 160, 1, true);
         Replacements.own(MobRewind.MODID + ".mungus", EntityMungus.class, EntityMungus.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityMantisShrimp.class, "mantis_shrimp", 37, MobRewind.MODID, 160, 1, true);
+        Replacements.own(MobRewind.MODID + ".mantis_shrimp", EntityMantisShrimp.class, EntityMantisShrimp.BEHAVIOR);
         industries.angelic.mobrewind.api.mosquito.CrimsonMosquitoTargetRegistry.register(EntityMungus.class);
         EntityRegistry.registerModEntity(
             EntityAlligatorSnappingTurtle.class,

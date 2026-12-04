@@ -8,13 +8,6 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAIMate;
-import net.minecraft.entity.ai.EntityAIOwnerHurtByTarget;
-import net.minecraft.entity.ai.EntityAIOwnerHurtTarget;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityTameable;
@@ -30,20 +23,91 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 
+import industries.angelic.behavioral.compat.alexsmobs.goal.EntityAINearestTarget3D;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.nav.Either;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.nav.Ground;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.DolphinMotor;
+import industries.angelic.behavioral.entity.SwitchMotor;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.mantisshrimp.MantisShrimpRegistry;
 import industries.angelic.mobrewind.api.mantisshrimp.MantisShrimpWorkEvent;
-import industries.angelic.mobrewind.common.entity.ai.AmphibiousPathNavigator;
-import industries.angelic.mobrewind.common.entity.ai.EntityAINearestTarget3D;
 import industries.angelic.mobrewind.common.entity.ai.MantisShrimpGoals;
-import industries.angelic.mobrewind.common.entity.ai.MantisShrimpMoveHelper;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityAITasks;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Amphibious tamed worker. Intent steering, hit acceptance and jobs have one server authority. */
 public final class EntityMantisShrimp extends EntityTameable
     implements IModernBabyGrowthAnimal, IModernKnockbackEntity {
+
+    /** It walks on land and swims in water. */
+    private static final NavProfile NAV = NavProfile.of(Either.of(Ground.walker(), Free.swimmer()));
+
+    /** Alex's Mobs' mantis shrimp goals, its prey from the mantis shrimp registry. */
+    public static final Behavior<EntityMantisShrimp> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityMantisShrimp>targetSelector()
+                    .add(1, "ownerHurtBy", p -> new TargetGoals.OwnerHurtBy<>(p, NAV))
+                    .add(2, "ownerHurt", p -> new TargetGoals.OwnerHurt<>(p, NAV))
+                    .add(3, "prey", Prey::new)
+                    .add(4, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, false))
+                    .build(),
+                ModernGoals.<EntityMantisShrimp>goalSelector()
+                    .add(0, "sit", p -> new MantisShrimpGoals.Sit(p, NAV))
+                    .add(1, "breed", p -> new MantisShrimpGoals.Breed(p, NAV))
+                    .add(2, "mine", p -> new MantisShrimpGoals.Mine(p, NAV))
+                    .add(2, "cook", p -> new MantisShrimpGoals.Cook(p, NAV))
+                    .add(3, "follow", p -> new MantisShrimpGoals.Follow(p, NAV))
+                    .add(4, "melee", p -> new MantisShrimpGoals.Melee(p, NAV))
+                    .add(5, "findWater", p -> new MantisShrimpGoals.FindWater(p, NAV))
+                    .add(6, "tempt", p -> new MantisShrimpGoals.Tempt(p, NAV))
+                    .add(7, "wander", p -> new MantisShrimpGoals.Wander(p, NAV))
+                    .add(8, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .add(8, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                    .build(),
+                ModernGoals.controls(EntityMantisShrimp::isNoAI)))
+        .walk(WalkProfile.NATURAL)
+        // AnimalSwimMoveControllerSink(this, 1, 1) in water, MoveControl on land.
+        .motor(SwitchMotor.steering(EntityMantisShrimp::isInWater, DolphinMotor.of(DolphinMotor.Profile.sinking(1, 1))))
+        .build();
+
+    /**
+     * Prey of the mantis shrimp registry, one check in 60, that it can see; not while in love, sitting or ordered to
+     * mine.
+     */
+    private static final class Prey extends EntityAINearestTarget3D<EntityMantisShrimp, EntityLivingBase> {
+
+        Prey(String path) {
+            super(path, NAV, EntityLivingBase.class, 60, true, false, e -> MantisShrimpRegistry.prey(e));
+        }
+
+        private boolean free() {
+            return !mob.isInLove() && !mob.isSitting() && mob.getCommand() != 3;
+        }
+
+        @Override
+        public boolean canUse() {
+            return free() && super.canUse();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return free() && super.canContinueToUse();
+        }
+
+        @Override
+        protected boolean canAttack(EntityLivingBase target) {
+            return mob.validVictim(target) && super.canAttack(target);
+        }
+    }
 
     private static final int RIGHT_PITCH = 20, RIGHT_YAW = 21, LEFT_PITCH = 22, LEFT_YAW = 23, PUNCH = 24, COMMAND = 25,
         VARIANT = 26, MOISTURE = 27;
@@ -53,99 +117,14 @@ public final class EntityMantisShrimp extends EntityTameable
     private final int[] eyeCooldowns = new int[2];
     private int fishFeedings, moistureAttackTime;
     private EntityLivingBase punchVictim;
-    private final MantisShrimpMoveHelper controller;
     private boolean equipmentTransaction;
     private boolean noAI;
     private industries.angelic.mobrewind.common.entity.ai.MantisShrimpWork.Heat cookingHeat;
-    public float swimVertical;
 
     public EntityMantisShrimp(World world) {
         super(world);
         setSize(1.25F, 1.2F);
         stepHeight = 1;
-        controller = new MantisShrimpMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(controller);
-        ((AccessorEntityLiving) (Object) this)
-            .mobrewind$setLookHelper(new net.minecraft.entity.ai.EntityLookHelper(this) {
-
-                @Override
-                public void onUpdateLook() {
-                    float pitch = rotationPitch;
-                    super.onUpdateLook();
-                    // Legacy look control resets pitch to zero every tick; swimming owns that servo.
-                    if (isInWater() && controller.isUpdating()) rotationPitch = pitch;
-                }
-            });
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new AmphibiousPathNavigator(this, world));
-        ((AccessorEntityAITasks) (Object) tasks).mobrewind$setTickRate(2);
-        ((AccessorEntityAITasks) (Object) targetTasks).mobrewind$setTickRate(2);
-        tasks.addTask(0, new EntityAIBase() {
-
-            {
-                setMutexBits(5);
-            }
-
-            @Override
-            public boolean shouldExecute() {
-                return isSitting();
-            }
-
-            @Override
-            public void updateTask() {
-                stopMoving();
-            }
-
-            @Override
-            public void startExecuting() {
-                stopMoving();
-            }
-        });
-        tasks.addTask(1, new EntityAIMate(this, .8) {
-
-            @Override
-            public boolean shouldExecute() {
-                return !isSitting() && super.shouldExecute();
-            }
-
-            @Override
-            public void startExecuting() {
-                setAttackTarget(null);
-                super.startExecuting();
-            }
-        });
-        tasks.addTask(2, new MantisShrimpGoals.Mine(this));
-        tasks.addTask(2, new MantisShrimpGoals.Cook(this));
-        tasks.addTask(3, new MantisShrimpGoals.Follow(this));
-        tasks.addTask(4, new MantisShrimpGoals.Melee(this));
-        tasks.addTask(5, new MantisShrimpGoals.FindWater(this));
-        tasks.addTask(6, new MantisShrimpGoals.Tempt(this));
-        tasks.addTask(7, new MantisShrimpGoals.Wander(this));
-        tasks.addTask(8, new EntityAILookIdle(this));
-        tasks.addTask(8, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-        targetTasks.addTask(1, new EntityAIOwnerHurtByTarget(this));
-        targetTasks.addTask(2, new EntityAIOwnerHurtTarget(this));
-        targetTasks.addTask(
-            3,
-            new EntityAINearestTarget3D(
-                this,
-                EntityLivingBase.class,
-                60,
-                true,
-                false,
-                e -> e instanceof EntityLivingBase && validVictim((EntityLivingBase) e)
-                    && MantisShrimpRegistry.prey((EntityLivingBase) e)) {
-
-                @Override
-                public boolean shouldExecute() {
-                    return !isInLove() && !isSitting() && getCommand() != 3 && super.shouldExecute();
-                }
-
-                @Override
-                public boolean continueExecuting() {
-                    return !isInLove() && !isSitting() && getCommand() != 3 && super.continueExecuting();
-                }
-            });
-        targetTasks.addTask(4, new EntityAIHurtByTarget(this, false));
     }
 
     @Override
@@ -212,12 +191,6 @@ public final class EntityMantisShrimp extends EntityTameable
     @Override
     public boolean isCreatureType(net.minecraft.entity.EnumCreatureType type, boolean forSpawnCount) {
         return type == net.minecraft.entity.EnumCreatureType.waterCreature;
-    }
-
-    @Override
-    protected void updateAITasks() {
-        if (!noAI) super.updateAITasks();
-        else stopMoving();
     }
 
     @Override
@@ -309,10 +282,50 @@ public final class EntityMantisShrimp extends EntityTameable
                 .equals(func_152113_b());
     }
 
+    /** Drops its walking inputs; its goals stop their own moves. */
     public void stopMoving() {
-        getNavigator().clearPathEntity();
-        if (controller != null) controller.stop();
-        moveForward = moveStrafing = swimVertical = 0;
+        moveForward = moveStrafing = 0;
+    }
+
+    /** Where its body fits standing or swimming: in a liquid, or on ground that holds it, clear of blocks. */
+    public boolean canStand(int x, int y, int z) {
+        if (y < 1 || y > 254
+            || !worldObj.blockExists(x, y, z)
+            || !(fluid(x, y, z) || worldObj.isAirBlock(x, y, z)
+                && (World.doesBlockHaveSolidTopSurface(worldObj, x, y - 1, z) || fluid(x, y - 1, z))))
+            return false;
+        double half = width * .5;
+        net.minecraft.util.AxisAlignedBB box = net.minecraft.util.AxisAlignedBB
+            .getBoundingBox(x + .5 - half, y + .01, z + .5 - half, x + .5 + half, y + height, z + .5 + half);
+        return worldObj.checkChunksExist(
+            MathHelper.floor_double(box.minX),
+            y,
+            MathHelper.floor_double(box.minZ),
+            MathHelper.floor_double(box.maxX),
+            y + 2,
+            MathHelper.floor_double(box.maxZ))
+            && worldObj.getCollidingBoundingBoxes(this, box)
+                .isEmpty();
+    }
+
+    private boolean fluid(int x, int y, int z) {
+        Material m = worldObj.getBlock(x, y, z)
+            .getMaterial();
+        return m == Material.water || m == Material.lava;
+    }
+
+    /** Where it may teleport beside its owner: room to stand, and water, or dry ground while it is wet enough. */
+    public boolean canTeleportTo(int x, int y, int z) {
+        if (!canStand(x, y, z)) return false;
+        return water(x, y, z) || water(x, y - 1, z)
+            || getMoistness() >= 2000 && World.doesBlockHaveSolidTopSurface(worldObj, x, y - 1, z)
+                && !worldObj.getBlock(x, y - 1, z)
+                    .isLeaves(worldObj, x, y - 1, z);
+    }
+
+    private boolean water(int x, int y, int z) {
+        return worldObj.blockExists(x, y, z) && worldObj.getBlock(x, y, z)
+            .getMaterial() == Material.water;
     }
 
     public boolean validVictim(EntityLivingBase e) {
@@ -662,20 +675,9 @@ public final class EntityMantisShrimp extends EntityTameable
             gait();
             return;
         }
-        if (isSitting()) {
-            strafe = forward = swimVertical = 0;
-            stopMoving();
-        }
+        if (isSitting()) strafe = forward = 0;
         if (isInWater()) {
-            float length = strafe * strafe + forward * forward + swimVertical * swimVertical;
-            if (length >= 1E-7) {
-                float scale = getAIMoveSpeed() / Math.max(1, MathHelper.sqrt_float(length));
-                float sy = MathHelper.sin(rotationYaw * (float) Math.PI / 180),
-                    cy = MathHelper.cos(rotationYaw * (float) Math.PI / 180);
-                motionX += (strafe * cy - forward * sy) * scale;
-                motionY += swimVertical * scale;
-                motionZ += (forward * cy + strafe * sy) * scale;
-            }
+            // Its motor pushes it along its swim; the water slows it.
             moveEntity(motionX, motionY, motionZ);
             motionX *= .9;
             motionY *= .9;

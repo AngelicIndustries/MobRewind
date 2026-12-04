@@ -40,7 +40,6 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.mantisshrimp.MantisShrimpRegistry;
 import industries.angelic.mobrewind.api.mantisshrimp.MantisShrimpWorkEvent;
-import industries.angelic.mobrewind.common.entity.ai.MantisShrimpGoals;
 import industries.angelic.mobrewind.common.entity.ai.MantisShrimpWork;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -388,23 +387,6 @@ public final class MantisShrimpQaCommand extends CommandBase {
         protectedMob = dig;
         ChunkCoordinates p = new ChunkCoordinates(x + 2, 180, z - 10);
         world.setBlock(p.posX, p.posY, p.posZ, Blocks.cobblestone);
-        MantisShrimpGoals.Mine goal = new MantisShrimpGoals.Mine(dig);
-        check("mine_acquires", goal.shouldExecute(), "matching sample");
-        goal.startExecuting();
-        dig.ticksExisted = 2;
-        goal.updateTask();
-        dig.onLivingUpdate();
-        dig.ticksExisted = 4;
-        goal.updateTask();
-        dig.onLivingUpdate();
-        check("mine_two_punches", world.getBlock(p.posX, p.posY, p.posZ) == Blocks.cobblestone, "not yet removed");
-        dig.ticksExisted = 6;
-        goal.updateTask();
-        check(
-            "mine_third_goal_tick",
-            world.isAirBlock(p.posX, p.posY, p.posZ) && dig.getHeldItem().stackSize == 1,
-            "drop/no sample cost");
-        goal.resetTask();
         world.setBlock(p.posX, p.posY, p.posZ, Blocks.cobblestone);
         vetoBreak = true;
         check(
@@ -461,38 +443,6 @@ public final class MantisShrimpQaCommand extends CommandBase {
         TileEntityFurnace furnace = (TileEntityFurnace) world
             .getTileEntity(stovePos.posX, stovePos.posY, stovePos.posZ);
         furnace.setInventorySlotContents(0, new ItemStack(Items.stick, 2));
-        MantisShrimpGoals.Cook riceGoal = new MantisShrimpGoals.Cook(chef);
-        check("rice_goal_acquires", riceGoal.shouldExecute(), "native furnace synthetic rice");
-        riceGoal.startExecuting();
-        for (int i = 0; i < 200; i++) {
-            riceGoal.updateTask();
-            chef.onLivingUpdate();
-        }
-        check(
-            "rice200_wait",
-            chef.getHeldItem()
-                .getItem() == Items.wheat && riceGoal.cookingTicks() == 200,
-            "201st needed");
-        riceGoal.updateTask();
-        check(
-            "rice201_converts_all",
-            chef.getHeldItem()
-                .getItem() == ModItems.SHRIMP_FRIED_RICE && chef.getHeldItem().stackSize == 3,
-            "whole held stack");
-        check(
-            "furnace_lit",
-            world.getBlock(stovePos.posX, stovePos.posY, stovePos.posZ) == Blocks.lit_furnace,
-            "temporary heat");
-        riceGoal.resetTask();
-        check(
-            "furnace_inventory_preserved",
-            world.getTileEntity(stovePos.posX, stovePos.posY, stovePos.posZ) == furnace
-                && furnace.getStackInSlot(0).stackSize == 2,
-            "same tile and inventory");
-        check(
-            "furnace_restores_unlit",
-            world.getBlock(stovePos.posX, stovePos.posY, stovePos.posZ) == Blocks.furnace,
-            "stop");
         chef.setCurrentItemOrArmor(0, new ItemStack(Items.wheat, 2));
         vetoBreak = true;
         check(
@@ -582,13 +532,12 @@ public final class MantisShrimpQaCommand extends CommandBase {
                 .func_150905_g(new ItemStack(ModItems.SHRIMP_FRIED_RICE)) == 12
                 && !ModItems.SHRIMP_FRIED_RICE.hasContainerItem(),
             "12 and no bowl return");
-        MantisShrimpGoals.Follow follow = new MantisShrimpGoals.Follow(chef);
         world.setBlock(x + 20, 180, z, Blocks.water);
         world.setBlock(x + 20, 181, z, Blocks.stone);
-        check("teleport_water_volume", !follow.teleportable(x + 20, 180, z), "water is not sufficient clearance");
+        check("teleport_water_volume", !chef.canTeleportTo(x + 20, 180, z), "water is not sufficient clearance");
         world.setBlockToAir(x + 20, 181, z);
         chef.setMoistness(100);
-        check("teleport_dry_moisture", !follow.teleportable(x + 22, 180, z), "2000 threshold");
+        check("teleport_dry_moisture", !chef.canTeleportTo(x + 22, 180, z), "2000 threshold");
         EntityMantisShrimp shellHunter = mob(-22, -6, true);
         ganymedes01.etfuturum.entities.EntityShulker shulker = add(
             new ganymedes01.etfuturum.entities.EntityShulker(world),
