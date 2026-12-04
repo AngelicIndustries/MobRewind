@@ -10,7 +10,6 @@ import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
@@ -26,11 +25,10 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
-import industries.angelic.behavioral.compat.alexsmobs.TargetsDroppedItems;
-import industries.angelic.behavioral.compat.alexsmobs.goal.CreatureAITargetItems;
 import industries.angelic.behavioral.compat.modern.Flag;
 import industries.angelic.behavioral.compat.modern.ModernGoal;
 import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.RandomPos;
 import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
 import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
 import industries.angelic.behavioral.compat.modern.goal.LookGoals;
@@ -43,6 +41,7 @@ import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.common.entity.ai.BirdFlight;
+import industries.angelic.mobrewind.common.entity.ai.FlyingAITargetDroppedItems;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -51,14 +50,17 @@ import industries.angelic.mobrewind.config.MobConfig;
  * takes food lying about and swoops on a player with food in their hotbar to steal some, eating it later. Alex's Mobs'
  * treasure hunt for a lobster tail and a treasure map is left out, as 1.7.10 has no treasure maps.
  */
-public final class EntitySeagull extends EntityAnimal implements TargetsDroppedItems, IModernBabyGrowthAnimal {
+public final class EntitySeagull extends EntityAnimal
+    implements FlyingAITargetDroppedItems.Flyer, IModernBabyGrowthAnimal {
+
+    /** On foot by path, out of water; Alex's Mobs' LandRandomPos settles its random spots on the ground by it. */
+    private static final NavProfile WALK = NavProfile.MODERN_WALKER.avoidingWater(true);
 
     /** On foot by path, out of water; in the air straight there, as its navigators go. */
-    private static final NavProfile NAV = NavProfile.MODERN_WALKER.avoidingWater(true)
-        .whenever(
-            EntitySeagull::isFlying,
-            NavProfile.of(Free.flyer())
-                .direct());
+    private static final NavProfile NAV = WALK.whenever(
+        EntitySeagull::isFlying,
+        NavProfile.of(Free.flyer())
+            .direct());
 
     /** Alex's Mobs' seagull goals. */
     public static final Behavior<EntitySeagull> BEHAVIOR = Behavior.builder(
@@ -67,7 +69,7 @@ public final class EntitySeagull extends EntityAnimal implements TargetsDroppedI
             ModernGoals.<EntitySeagull>goalSelector()
                 .add(0, "float", p -> new FloatGoal<>(p, NAV))
                 // Alex's Mobs' target goals that move it, among the goals here so they don't steer beside them.
-                .add(1, "items", ItemGoal::new)
+                .add(1, "items", p -> new FlyingAITargetDroppedItems<>(p, NAV, 15, 16, 1.5D))
                 .add(2, "steal", StealGoal::new)
                 .add(3, "breed", p -> new BreedGoal<>(p, NAV, 1.0D))
                 .add(4, "tempt", p -> new TemptGoal<EntitySeagull>(p, NAV, 1.0D, EntitySeagull::tempting, false) {
@@ -166,8 +168,14 @@ public final class EntitySeagull extends EntityAnimal implements TargetsDroppedI
         return false;
     }
 
+    @Override
     public void peck() {
         dataWatcher.updateObject(ATTACK_TICK, 7);
+    }
+
+    @Override
+    public void setItemFlag(boolean flag) {
+        aiItemFlag = flag;
     }
 
     /** Named Wingull, it wears Alex's Mobs' Wingull skin. */
@@ -207,6 +215,13 @@ public final class EntitySeagull extends EntityAnimal implements TargetsDroppedI
     @Override
     protected String getDeathSound() {
         return getHurtSound();
+    }
+
+    /** Alex's Mobs' loot: up to two feathers, one more per looting level at most. */
+    @Override
+    protected void dropFewItems(boolean byPlayer, int looting) {
+        int count = rand.nextInt(3) + (looting > 0 ? rand.nextInt(looting + 1) : 0);
+        if (count > 0) entityDropItem(new ItemStack(Items.feather, count), 0);
     }
 
     @Override
@@ -296,7 +311,7 @@ public final class EntitySeagull extends EntityAnimal implements TargetsDroppedI
         if (attack > 0) dataWatcher.updateObject(ATTACK_TICK, attack - 1);
         if (isFlying()) {
             lookAboutInFlight();
-            if (onGround && !isInWater() && timeFlying > 30) setFlying(false);
+            if (grounded() && !isInWater() && timeFlying > 30) setFlying(false);
             timeFlying++;
             if (ridingEntity != null || isInLove()) setFlying(false);
         } else timeFlying = 0;
@@ -350,6 +365,11 @@ public final class EntitySeagull extends EntityAnimal implements TargetsDroppedI
         motionZ *= drag;
         motionY *= drag == .91F ? .98 : drag;
         fallDistance = 0;
+    }
+
+    /** On the ground, or skimming it: what lets it land. */
+    boolean grounded() {
+        return onGround || BirdFlight.touchingGround(this);
     }
 
     @Override
@@ -439,59 +459,6 @@ public final class EntitySeagull extends EntityAnimal implements TargetsDroppedI
         void fly(double x, double y, double z, double speed) {
             mob.setFlying(true);
             navigation().moveTo(x, y, z, speed);
-        }
-    }
-
-    /**
-     * Alex's Mobs' item target goal for the seagull: food more than eight blocks off, or any while it is flying, it
-     * flies to, over it until close, and up a block while it can't see it.
-     */
-    private static final class ItemGoal extends CreatureAITargetItems<EntitySeagull> {
-
-        ItemGoal(String path) {
-            super(path, NAV, 1, 15, 16, item -> true, mob -> mob);
-        }
-
-        private boolean free() {
-            EntityLivingBase target = mob.getAttackTarget();
-            return !mob.isSitting() && (target == null || !target.isEntityAlive());
-        }
-
-        @Override
-        public boolean canUse() {
-            return super.canUse() && free();
-        }
-
-        @Override
-        public boolean canContinueToUse() {
-            return super.canContinueToUse() && free();
-        }
-
-        @Override
-        public void stop() {
-            super.stop();
-            mob.aiItemFlag = false;
-        }
-
-        @Override
-        public void tick() {
-            super.tick();
-            if (targetEntity == null) return;
-            mob.aiItemFlag = true;
-            float distance = mob.getDistanceToEntity(targetEntity);
-            if (distance < 2) {
-                moveControl().setWantedPosition(targetEntity.posX, targetEntity.posY, targetEntity.posZ, 1.5);
-                mob.peck();
-            }
-            if (distance <= 8 && !mob.isFlying()) {
-                navigation().moveTo(targetEntity.posX, targetEntity.posY, targetEntity.posZ, 1.5D);
-                return;
-            }
-            double dx = mob.posX - targetEntity.posX, dz = mob.posZ - targetEntity.posZ;
-            double y = !mob.canEntityBeSeen(targetEntity) ? mob.posY + 1
-                : targetEntity.posY + (Math.sqrt(dx * dx + dz * dz) < 5 ? 0 : 1.8);
-            mob.setFlying(true);
-            navigation().moveTo(targetEntity.posX, y, targetEntity.posZ, 1.5D);
         }
     }
 
@@ -643,7 +610,7 @@ public final class EntitySeagull extends EntityAnimal implements TargetsDroppedI
             if (flight)
                 return mob.timeFlying >= 340 && mob.riddenByEntity == null && !mob.overWaterOrVoid() ? mob.grounding()
                     : mob.inViewAway(mob.posX, mob.posZ, 0);
-            return RandomPositionGenerator.findRandomTarget(mob, 10, 7);
+            return RandomPos.find(mob, WALK, 10, 7, RandomPos.Where.LAND);
         }
 
         @Override
@@ -680,7 +647,7 @@ public final class EntitySeagull extends EntityAnimal implements TargetsDroppedI
             if (mob.isCollidedHorizontally && !mob.onGround) navigation().stop();
             if (flight) fly(x, y, z, 1.0D);
             else if (!mob.isFlying() || mob.onGround) navigation().moveTo(x, y, z, 1.0D);
-            if (!flight && mob.isFlying() && mob.onGround) land();
+            if (!flight && mob.isFlying() && mob.grounded()) land();
             int bx = MathHelper.floor_double(mob.posX), by = MathHelper.floor_double(mob.posY - .5),
                 bz = MathHelper.floor_double(mob.posZ);
             if (mob.isFlying() && (!mob.worldObj.isAirBlock(bx, by, bz) || mob.onGround)

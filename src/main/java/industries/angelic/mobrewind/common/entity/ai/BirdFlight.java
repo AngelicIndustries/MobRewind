@@ -54,6 +54,18 @@ public final class BirdFlight {
         return null;
     }
 
+    /**
+     * Whether something solid is right under its feet. With no gravity a flyer can skim the ground at a target at its
+     * own height without ever moving down into it, so onGround, which only a fall sets, never comes true.
+     */
+    public static boolean touchingGround(EntityLiving b) {
+        return !b.worldObj.getCollidingBoundingBoxes(
+            b,
+            b.boundingBox.copy()
+                .offset(0, -.05, 0))
+            .isEmpty();
+    }
+
     public static Vec3 randomFlight(EntityLiving b) {
         for (int i = 0; i < 12; i++) {
             double radius = 9.45 + b.getRNG()

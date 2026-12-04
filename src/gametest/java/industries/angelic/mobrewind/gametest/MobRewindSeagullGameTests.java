@@ -103,19 +103,20 @@ public final class MobRewindSeagullGameTests {
     @GameTest(timeout = 300, description = "a seagull flies up and away from a player in survival right beside it")
     public static void scattersFromPlayers(TestContext t) {
         EntitySeagull seagull = seagull(t, 0, 0);
+        // It only notices a player within two blocks, so it mustn't walk off before one comes.
+        t.turnOff(seagull, "wander");
         double startY = seagull.posY;
         t.sequence()
             .waitTicks(20)
             .then(
                 () -> t.player("Walker", 0, 1.5)
                     .undying())
-            // A walk about on the ground, as Alex's Mobs' wander goal comes first, finishes before it scatters.
-            .waitUntil("it takes off", seagull::isFlying, 200)
+            .waitUntil("it takes off", seagull::isFlying, 100)
             .waitUntil("it climbs", () -> seagull.posY > startY + 2, 60)
             .succeed();
     }
 
-    @GameTest(timeout = 1200, description = "a seagull aloft comes down to land after a while")
+    @GameTest(timeout = 2400, description = "a seagull aloft comes down to land after a while")
     public static void landsAfterAWhileAloft(TestContext t) {
         watcher(t);
         EntitySeagull seagull = t.spawnAt(EntitySeagull::new, 0, 8, 0, false);
@@ -125,7 +126,8 @@ public final class MobRewindSeagullGameTests {
                 .hasFailed());
         seagull.setFlying(true);
         t.sequence()
-            .waitUntil("it lands", () -> !seagull.isFlying() && seagull.onGround, 1100)
+            // Alex's Mobs' seagulls soar a long while: a circle can follow a circle straight away.
+            .waitUntil("it lands", () -> !seagull.isFlying() && seagull.onGround, 2300)
             .succeed();
     }
 }

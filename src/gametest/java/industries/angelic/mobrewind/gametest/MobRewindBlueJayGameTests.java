@@ -146,4 +146,19 @@ public final class MobRewindBlueJayGameTests {
             .then(() -> t.check(jay.getAttackTarget() == null, "it fights back"))
             .succeed();
     }
+
+    @GameTest(timeout = 1200, description = "a blue jay aloft comes down to land after a while")
+    public static void landsAfterAWhileAloft(TestContext t) {
+        t.player("Watcher", 0, -20)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        EntityBlueJay jay = t.spawnAt(EntityBlueJay::new, 0, 8, 0, false);
+        t.always(
+            "its brain runs",
+            () -> !t.brain(jay)
+                .hasFailed());
+        jay.setFlying(true);
+        t.sequence()
+            .waitUntil("it lands", () -> !jay.isFlying() && jay.onGround, 1100)
+            .succeed();
+    }
 }

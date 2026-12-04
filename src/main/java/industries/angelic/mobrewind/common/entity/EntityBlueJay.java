@@ -12,7 +12,6 @@ import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityWolf;
@@ -30,11 +29,10 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.oredict.OreDictionary;
 
-import industries.angelic.behavioral.compat.alexsmobs.TargetsDroppedItems;
-import industries.angelic.behavioral.compat.alexsmobs.goal.CreatureAITargetItems;
 import industries.angelic.behavioral.compat.modern.Flag;
 import industries.angelic.behavioral.compat.modern.ModernGoal;
 import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.RandomPos;
 import industries.angelic.behavioral.compat.modern.goal.BreedGoal;
 import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
 import industries.angelic.behavioral.compat.modern.goal.FollowParentGoal;
@@ -49,6 +47,7 @@ import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.api.raccoon.RaccoonRegistry;
 import industries.angelic.mobrewind.common.entity.ai.BirdFlight;
+import industries.angelic.mobrewind.common.entity.ai.FlyingAITargetDroppedItems;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -58,14 +57,17 @@ import industries.angelic.mobrewind.config.MobConfig;
  * Fed a teaming food it follows its feeder; feed a raccoon the same and the jays that follow you join it, riding on
  * its back and fighting what it fights.
  */
-public final class EntityBlueJay extends EntityAnimal implements TargetsDroppedItems, IModernBabyGrowthAnimal {
+public final class EntityBlueJay extends EntityAnimal
+    implements FlyingAITargetDroppedItems.Flyer, IModernBabyGrowthAnimal {
+
+    /** On foot by path, out of water; Alex's Mobs' LandRandomPos settles its random spots on the ground by it. */
+    private static final NavProfile WALK = NavProfile.MODERN_WALKER.avoidingWater(true);
 
     /** On foot by path, out of water; in the air straight there, as its navigators go. */
-    private static final NavProfile NAV = NavProfile.MODERN_WALKER.avoidingWater(true)
-        .whenever(
-            EntityBlueJay::isFlying,
-            NavProfile.of(Free.flyer())
-                .direct());
+    private static final NavProfile NAV = WALK.whenever(
+        EntityBlueJay::isFlying,
+        NavProfile.of(Free.flyer())
+            .direct());
 
     /** Alex's Mobs' blue jay goals. */
     public static final Behavior<EntityBlueJay> BEHAVIOR = Behavior.builder(
@@ -88,7 +90,7 @@ public final class EntityBlueJay extends EntityAnimal implements TargetsDroppedI
                 .add(2, "melee", MeleeGoal::new)
                 .add(3, "followParent", p -> new FollowParentGoal<>(p, NAV, 1.0D))
                 // Alex's Mobs' item target goal, among the goals here so it doesn't steer beside them.
-                .add(4, "items", ItemGoal::new)
+                .add(4, "items", p -> new FlyingAITargetDroppedItems<>(p, NAV, 40, 16, 1.0D))
                 .add(4, "tempt", TemptGoal::new)
                 .add(5, "follow", FollowGoal::new)
                 .add(6, "idle", IdleGoal::new)
@@ -298,8 +300,14 @@ public final class EntityBlueJay extends EntityAnimal implements TargetsDroppedI
         return byId(getRaccoonId());
     }
 
+    @Override
     public void peck() {
         dataWatcher.updateObject(ATTACK_TICK, 7);
+    }
+
+    @Override
+    public void setItemFlag(boolean flag) {
+        aiItemFlag = flag;
     }
 
     @Override
@@ -529,6 +537,11 @@ public final class EntityBlueJay extends EntityAnimal implements TargetsDroppedI
         fallDistance = 0;
     }
 
+    /** On the ground, or skimming it: what lets it land. */
+    boolean grounded() {
+        return onGround || BirdFlight.touchingGround(this);
+    }
+
     @Override
     protected float func_110146_f(float yaw, float limb) {
         renderYawOffset = rotationYaw;
@@ -651,7 +664,7 @@ public final class EntityBlueJay extends EntityAnimal implements TargetsDroppedI
         @Override
         public void stop() {
             reset();
-            if (mob.onGround) mob.setFlying(false);
+            if (mob.grounded()) mob.setFlying(false);
         }
 
         @Override
@@ -679,60 +692,6 @@ public final class EntityBlueJay extends EntityAnimal implements TargetsDroppedI
                 z = target.posZ;
             }
             fly(x, y + target.getEyeHeight() + .2, z, 1.6D);
-        }
-    }
-
-    /**
-     * Alex's Mobs' item target goal for the jay: food more than eight blocks off, or any while it is flying, it flies
-     * to, over it until close, and up a block while it can't see it.
-     */
-    private static final class ItemGoal extends CreatureAITargetItems<EntityBlueJay> {
-
-        ItemGoal(String path) {
-            super(path, NAV, 1, 40, 16, item -> true, mob -> mob);
-        }
-
-        private boolean noTarget() {
-            EntityLivingBase target = mob.getAttackTarget();
-            return target == null || !target.isEntityAlive();
-        }
-
-        @Override
-        public boolean canUse() {
-            return super.canUse() && noTarget();
-        }
-
-        @Override
-        public boolean canContinueToUse() {
-            return super.canContinueToUse() && noTarget();
-        }
-
-        @Override
-        public void stop() {
-            super.stop();
-            mob.aiItemFlag = false;
-        }
-
-        @Override
-        public void tick() {
-            super.tick();
-            if (targetEntity == null) return;
-            mob.aiItemFlag = true;
-            float distance = mob.getDistanceToEntity(targetEntity);
-            if (distance < 2) {
-                moveControl().setWantedPosition(targetEntity.posX, targetEntity.posY, targetEntity.posZ, 1);
-                mob.peck();
-            }
-            if (distance <= 8 && !mob.isFlying()) return;
-            double dx = mob.posX - targetEntity.posX, dz = mob.posZ - targetEntity.posZ;
-            double y = !mob.canEntityBeSeen(targetEntity) ? mob.posY + 1
-                : targetEntity.posY + (Math.sqrt(dx * dx + dz * dz) < 5 ? 0 : 1.8);
-            fly(targetEntity.posX, y, targetEntity.posZ);
-        }
-
-        private void fly(double x, double y, double z) {
-            mob.setFlying(true);
-            navigation().moveTo(x, y, z, 1.0D);
         }
     }
 
@@ -770,7 +729,7 @@ public final class EntityBlueJay extends EntityAnimal implements TargetsDroppedI
             lookControl().setLookAt(player, 30, 30);
             if (mob.getDistanceSqToEntity(player) < 6.25) {
                 navigation().stop();
-                if (mob.isFlying() && mob.onGround) mob.setFlying(false);
+                if (mob.isFlying() && mob.grounded()) mob.setFlying(false);
             } else if (mob.isFlying()) fly(player.posX, player.posY + player.getEyeHeight(), player.posZ, 1.0D);
             else walk(player.posX, player.posY, player.posZ);
         }
@@ -821,7 +780,7 @@ public final class EntityBlueJay extends EntityAnimal implements TargetsDroppedI
             double distance = mob.getDistanceToEntity(following);
             if (distance <= 6 && !mob.isFlying()) walk(following.posX, following.posY, following.posZ);
             else fly(following.posX, following.posY, following.posZ, 1.0D);
-            if (mob.isFlying() && mob.onGround && distance < 3) mob.setFlying(false);
+            if (mob.isFlying() && mob.grounded() && distance < 3) mob.setFlying(false);
             if (following instanceof EntityRaccoon) {
                 if (distance > 40) mob.setPositionAndUpdate(following.posX, following.posY, following.posZ);
                 if (distance < 2.5) moveControl().setWantedPosition(following.posX, following.posY, following.posZ, 1);
@@ -856,7 +815,7 @@ public final class EntityBlueJay extends EntityAnimal implements TargetsDroppedI
             if (flight)
                 target = mob.timeFlying >= 200 && !mob.overWaterOrVoid() ? BirdFlight.grounding(mob, mob.posX, mob.posZ)
                     : mob.inViewAway(mob.posX, mob.posZ);
-            else target = RandomPositionGenerator.findRandomTarget(mob, 10, 7);
+            else target = RandomPos.find(mob, WALK, 10, 7, RandomPos.Where.LAND);
             return target != null;
         }
 
@@ -875,8 +834,8 @@ public final class EntityBlueJay extends EntityAnimal implements TargetsDroppedI
         @Override
         public void tick() {
             if (flight) fly(target.xCoord, target.yCoord, target.zCoord, 1.0D);
-            if (!flight && mob.isFlying() && mob.onGround) mob.setFlying(false);
-            if (mob.isFlying() && mob.onGround && mob.timeFlying > 10) mob.setFlying(false);
+            if (!flight && mob.isFlying() && mob.grounded()) mob.setFlying(false);
+            if (mob.isFlying() && mob.grounded() && mob.timeFlying > 10) mob.setFlying(false);
         }
 
         @Override
