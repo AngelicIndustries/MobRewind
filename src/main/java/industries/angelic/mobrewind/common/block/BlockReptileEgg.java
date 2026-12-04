@@ -5,7 +5,6 @@
  */
 package industries.angelic.mobrewind.common.block;
 
-import java.util.List;
 import java.util.Random;
 
 import net.minecraft.block.Block;
@@ -15,30 +14,46 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.passive.EntityBat;
+import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.common.BiomeDictionary;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.crocodile.CrocodileHabitatRegistry;
-import industries.angelic.mobrewind.common.entity.EntityCrocodile;
 
-public final class BlockCrocodileEgg extends Block {
+/**
+ * Alex's Mobs' reptile eggs: a clutch of up to four that cracks in two steps, mostly around dawn, on fitting ground,
+ * and
+ * hatches babies tamed to a player nearby. Trampling them sets the parents on the trampler.
+ */
+public final class BlockReptileEgg extends Block {
 
+    /** Makes one baby to hatch from an egg at x, y, z. */
+    public interface Hatchling {
+
+        EntityTameable hatch(World world, int x, int y, int z);
+    }
+
+    private final String name;
+    private final Class<? extends EntityTameable> parent;
+    private final Hatchling hatchling;
     private IIcon normalIcon;
     private IIcon slightlyCrackedIcon;
     private IIcon veryCrackedIcon;
     private int renderType;
 
-    public BlockCrocodileEgg() {
+    public BlockReptileEgg(String name, Class<? extends EntityTameable> parent, Hatchling hatchling) {
         super(Material.sand);
-        setBlockName("crocodile_egg");
+        this.name = name;
+        this.parent = parent;
+        this.hatchling = hatchling;
+        setBlockName(name);
         setHardness(0.5F);
         setStepSound(soundTypeMetal);
         setTickRandomly(true);
@@ -93,9 +108,9 @@ public final class BlockCrocodileEgg extends Block {
     @Override
     @SideOnly(Side.CLIENT)
     public void registerBlockIcons(IIconRegister register) {
-        normalIcon = register.registerIcon(MobRewind.MODID + ":crocodile_egg");
-        slightlyCrackedIcon = register.registerIcon(MobRewind.MODID + ":crocodile_egg_slightly_cracked");
-        veryCrackedIcon = register.registerIcon(MobRewind.MODID + ":crocodile_egg_very_cracked");
+        normalIcon = register.registerIcon(MobRewind.MODID + ":" + name);
+        slightlyCrackedIcon = register.registerIcon(MobRewind.MODID + ":" + name + "_slightly_cracked");
+        veryCrackedIcon = register.registerIcon(MobRewind.MODID + ":" + name + "_very_cracked");
     }
 
     @Override
@@ -125,11 +140,9 @@ public final class BlockCrocodileEgg extends Block {
         world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "random.glass", 0.7F, 0.9F + random.nextFloat() * 0.2F);
         world.setBlockToAir(x, y, z);
         EntityPlayer closest = world.getClosestPlayer(x + 0.5D, y + 0.5D, z + 0.5D, 20);
-        boolean desert = BiomeDictionary.isBiomeOfType(world.getBiomeGenForCoords(x, z), BiomeDictionary.Type.SANDY);
         for (int i = 0; i < eggs; ++i) {
-            EntityCrocodile baby = new EntityCrocodile(world);
+            EntityTameable baby = hatchling.hatch(world, x, y, z);
             baby.setGrowingAge(-24000);
-            baby.setDesert(desert);
             baby.setHomeArea(x, y, z, 20);
             baby.setLocationAndAngles(x + 0.3D + i * 0.2D, y, z + 0.3D, 0, 0);
             if (closest != null) {
@@ -166,9 +179,8 @@ public final class BlockCrocodileEgg extends Block {
         removeOneEgg(world, x, y, z);
     }
 
-    private static boolean canTrample(World world, Entity trampler) {
-        if (trampler instanceof EntityCrocodile
-            || trampler instanceof industries.angelic.mobrewind.common.entity.EntityPlatypus
+    private boolean canTrample(World world, Entity trampler) {
+        if (parent.isInstance(trampler) || trampler instanceof industries.angelic.mobrewind.common.entity.EntityPlatypus
             || trampler instanceof EntityBat
             || !(trampler instanceof EntityLivingBase)) {
             return false;
@@ -177,15 +189,14 @@ public final class BlockCrocodileEgg extends Block {
             .getGameRuleBooleanValue("mobGriefing");
     }
 
-    private static void alertParents(World world, int x, int y, int z, EntityLivingBase trampler) {
+    private void alertParents(World world, int x, int y, int z, EntityLivingBase trampler) {
         AxisAlignedBB range = AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 1, z + 1)
             .expand(25, 25, 25);
-        @SuppressWarnings("unchecked")
-        List<EntityCrocodile> crocodiles = world.getEntitiesWithinAABB(EntityCrocodile.class, range);
-        for (EntityCrocodile crocodile : crocodiles) {
-            if (!crocodile.isEntityAlive()) continue;
-            if (crocodile.isTamed() && crocodile.func_152114_e(trampler)) continue;
-            crocodile.setAttackTarget(trampler);
+        for (Object o : world.getEntitiesWithinAABB(parent, range)) {
+            EntityTameable reptile = (EntityTameable) o;
+            if (!reptile.isEntityAlive()) continue;
+            if (reptile.isTamed() && reptile.func_152114_e(trampler)) continue;
+            reptile.setAttackTarget(trampler);
         }
     }
 

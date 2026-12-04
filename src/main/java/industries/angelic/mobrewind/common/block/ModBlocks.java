@@ -24,7 +24,22 @@ public final class ModBlocks {
 
     public static final BlockBananaPeel BANANA_PEEL = new BlockBananaPeel();
 
-    public static final BlockCrocodileEgg CROCODILE_EGG = new BlockCrocodileEgg();
+    public static final BlockReptileEgg CROCODILE_EGG = new BlockReptileEgg(
+        "crocodile_egg",
+        industries.angelic.mobrewind.common.entity.EntityCrocodile.class,
+        (world, x, y, z) -> {
+            industries.angelic.mobrewind.common.entity.EntityCrocodile baby = new industries.angelic.mobrewind.common.entity.EntityCrocodile(
+                world);
+            baby.setDesert(
+                net.minecraftforge.common.BiomeDictionary.isBiomeOfType(
+                    world.getBiomeGenForCoords(x, z),
+                    net.minecraftforge.common.BiomeDictionary.Type.SANDY));
+            return baby;
+        });
+    public static final BlockReptileEgg CAIMAN_EGG = new BlockReptileEgg(
+        "caiman_egg",
+        industries.angelic.mobrewind.common.entity.EntityCaiman.class,
+        (world, x, y, z) -> new industries.angelic.mobrewind.common.entity.EntityCaiman(world));
     public static final BlockHummingbirdFeeder HUMMINGBIRD_FEEDER = new BlockHummingbirdFeeder();
     public static final BlockBisonFur BISON_FUR_BLOCK = new BlockBisonFur();
     public static final BlockBisonCarpet BISON_CARPET = new BlockBisonCarpet();
@@ -94,7 +109,8 @@ public final class ModBlocks {
             'R',
             net.minecraft.init.Items.redstone);
         GameRegistry.registerBlock(BANANA_PEEL, ItemBlockBananaPeel.class, "banana_peel");
-        GameRegistry.registerBlock(CROCODILE_EGG, ItemBlockCrocodileEgg.class, "crocodile_egg");
+        GameRegistry.registerBlock(CROCODILE_EGG, ItemBlockReptileEgg.class, "crocodile_egg");
+        GameRegistry.registerBlock(CAIMAN_EGG, ItemBlockReptileEgg.class, "caiman_egg");
         GameRegistry.registerBlock(HUMMINGBIRD_FEEDER, ItemBlockHummingbirdFeeder.class, "hummingbird_feeder");
         GameRegistry.registerTileEntity(TileEntityHummingbirdFeeder.class, "mobrewind.hummingbird_feeder");
         GameRegistry.addRecipe(

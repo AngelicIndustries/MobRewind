@@ -15,13 +15,14 @@ import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
 import cpw.mods.fml.client.registry.RenderingRegistry;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import industries.angelic.mobrewind.common.block.BlockCrocodileEgg;
+import industries.angelic.mobrewind.common.block.BlockReptileEgg;
+import industries.angelic.mobrewind.common.block.ModBlocks;
 
 /** Exact translation of the Crocodile Egg Blockbench geometry credited upstream to Carro1001. */
 @SideOnly(Side.CLIENT)
-public final class CrocodileEggRenderer implements ISimpleBlockRenderingHandler {
+public final class ReptileEggRenderer implements ISimpleBlockRenderingHandler {
 
-    private static final EggBox MAIN_EGG = new EggBox(
+    private static final EggBox CROCODILE_MAIN = new EggBox(
         5,
         0,
         8,
@@ -34,7 +35,7 @@ public final class CrocodileEggRenderer implements ISimpleBlockRenderingHandler 
         uv(4, 2, 6, 5),
         uv(4, 2, 2, 0),
         uv(6, 0, 4, 2));
-    private static final EggBox SECOND_EGG = new EggBox(
+    private static final EggBox CROCODILE_SECOND = new EggBox(
         9,
         0,
         7,
@@ -47,7 +48,7 @@ public final class CrocodileEggRenderer implements ISimpleBlockRenderingHandler 
         uv(3, 7, 4.5F, 9.5F),
         uv(3, 7, 1.5F, 5.5F),
         uv(4.5F, 5.5F, 3, 7));
-    private static final EggBox THIRD_EGG = new EggBox(
+    private static final EggBox CROCODILE_THIRD = new EggBox(
         3,
         0,
         5,
@@ -60,7 +61,7 @@ public final class CrocodileEggRenderer implements ISimpleBlockRenderingHandler 
         uv(9.5F, 7, 11, 8.5F),
         uv(9.5F, 7, 8, 5.5F),
         uv(11, 5.5F, 9.5F, 7));
-    private static final EggBox FOURTH_EGG = new EggBox(
+    private static final EggBox CROCODILE_FOURTH = new EggBox(
         8,
         0,
         4,
@@ -73,6 +74,62 @@ public final class CrocodileEggRenderer implements ISimpleBlockRenderingHandler 
         uv(10.5F, 1, 11.5F, 2.5F),
         uv(10.5F, 1, 9.5F, 0),
         uv(11.5F, 0, 10.5F, 1));
+
+    /** Alex's Mobs' caiman egg templates: the eggs in the order a clutch fills up. */
+    private static final EggBox[] CAIMAN = {
+        new EggBox(
+            8,
+            0,
+            7,
+            12,
+            6,
+            11,
+            uv(2, 2, 4, 5),
+            uv(0, 2, 2, 5),
+            uv(6, 2, 8, 5),
+            uv(4, 2, 6, 5),
+            uv(4, 2, 2, 0),
+            uv(6, 0, 4, 2)),
+        new EggBox(
+            5,
+            0,
+            9,
+            8,
+            4,
+            12,
+            uv(10, 1.5F, 11.5F, 3.5F),
+            uv(8.5F, 1.5F, 10, 3.5F),
+            uv(13, 1.5F, 14.5F, 3.5F),
+            uv(11.5F, 1.5F, 13, 3.5F),
+            uv(11.5F, 1.5F, 10, 0),
+            uv(13, 0, 11.5F, 1.5F)),
+        new EggBox(
+            6,
+            0,
+            4,
+            9,
+            5,
+            7,
+            uv(8.5F, 9, 10, 11.5F),
+            uv(7, 9, 8.5F, 11.5F),
+            uv(11.5F, 9, 13, 11.5F),
+            uv(10, 9, 11.5F, 11.5F),
+            uv(10, 9, 8.5F, 7.5F),
+            uv(11.5F, 7.5F, 10, 9)),
+        new EggBox(
+            3,
+            0,
+            6,
+            8,
+            3,
+            9,
+            uv(1.5F, 7, 4, 8.5F),
+            uv(0, 7, 1.5F, 8.5F),
+            uv(5.5F, 7, 8, 8.5F),
+            uv(4, 7, 5.5F, 8.5F),
+            uv(4, 7, 1.5F, 5.5F),
+            uv(6.5F, 5.5F, 4, 7)) };
+    private static final EggBox[] CROCODILE = { CROCODILE_MAIN, CROCODILE_SECOND, CROCODILE_THIRD, CROCODILE_FOURTH };
 
     private final int renderId = RenderingRegistry.getNextAvailableRenderId();
 
@@ -91,11 +148,9 @@ public final class CrocodileEggRenderer implements ISimpleBlockRenderingHandler 
         Tessellator tessellator = Tessellator.instance;
         tessellator.setBrightness(block.getMixedBrightnessForBlock(world, x, y, z));
         int turns = coordinateRotation(x, y, z);
-        int eggs = BlockCrocodileEgg.getEggCount(metadata);
-        if (eggs >= 2) SECOND_EGG.render(tessellator, icon, x, y, z, turns);
-        MAIN_EGG.render(tessellator, icon, x, y, z, turns);
-        if (eggs >= 4) FOURTH_EGG.render(tessellator, icon, x, y, z, turns);
-        if (eggs >= 3) THIRD_EGG.render(tessellator, icon, x, y, z, turns);
+        int eggs = BlockReptileEgg.getEggCount(metadata);
+        EggBox[] layout = block == ModBlocks.CAIMAN_EGG ? CAIMAN : CROCODILE;
+        for (int i = 0; i < eggs && i < layout.length; i++) layout[i].render(tessellator, icon, x, y, z, turns);
         tessellator.setColorOpaque_F(1, 1, 1);
         return true;
     }

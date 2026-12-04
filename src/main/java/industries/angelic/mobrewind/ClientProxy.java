@@ -8,7 +8,6 @@ import industries.angelic.mobrewind.client.BoneSerpentStruggleInput;
 import industries.angelic.mobrewind.client.ClientRenderQa;
 import industries.angelic.mobrewind.client.particle.HummingbirdNectarFX;
 import industries.angelic.mobrewind.client.particle.SunbirdFeatherFX;
-import industries.angelic.mobrewind.client.render.CrocodileEggRenderer;
 import industries.angelic.mobrewind.client.render.HummingbirdFeederRenderer;
 import industries.angelic.mobrewind.client.render.RenderBoneSerpent;
 import industries.angelic.mobrewind.client.render.RenderCrimsonMosquito;
@@ -23,6 +22,7 @@ import industries.angelic.mobrewind.client.render.RenderOrca;
 import industries.angelic.mobrewind.client.render.RenderRattlesnake;
 import industries.angelic.mobrewind.client.render.RenderRoadrunner;
 import industries.angelic.mobrewind.client.render.RenderSunbird;
+import industries.angelic.mobrewind.client.render.ReptileEggRenderer;
 import industries.angelic.mobrewind.common.block.ModBlocks;
 import industries.angelic.mobrewind.common.entity.EntityBoneSerpent;
 import industries.angelic.mobrewind.common.entity.EntityCrimsonMosquito;
@@ -392,6 +392,18 @@ public class ClientProxy extends CommonProxy {
             industries.angelic.mobrewind.common.entity.EntityBananaSlug.class,
             new industries.angelic.mobrewind.client.render.RenderBananaSlug());
         RenderingRegistry.registerEntityRenderingHandler(
+            industries.angelic.mobrewind.common.entity.EntityAnaconda.class,
+            new industries.angelic.mobrewind.client.render.RenderAnaconda());
+        RenderingRegistry.registerEntityRenderingHandler(
+            industries.angelic.mobrewind.common.entity.EntityFroststalker.class,
+            new industries.angelic.mobrewind.client.render.RenderFroststalker());
+        RenderingRegistry.registerEntityRenderingHandler(
+            industries.angelic.mobrewind.common.entity.EntityIceShard.class,
+            new industries.angelic.mobrewind.client.render.RenderIceShard());
+        RenderingRegistry.registerEntityRenderingHandler(
+            industries.angelic.mobrewind.common.entity.EntityCaiman.class,
+            new industries.angelic.mobrewind.client.render.RenderCaiman());
+        RenderingRegistry.registerEntityRenderingHandler(
             industries.angelic.mobrewind.common.entity.EntitySkunk.class,
             new industries.angelic.mobrewind.client.render.RenderSkunk());
         RenderingRegistry.registerEntityRenderingHandler(
@@ -435,8 +447,9 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(EntityGorilla.class, new RenderGorilla());
         RenderingRegistry.registerEntityRenderingHandler(EntityCrimsonMosquito.class, new RenderCrimsonMosquito());
         RenderingRegistry.registerEntityRenderingHandler(EntityMosquitoSpit.class, new RenderMosquitoSpit());
-        CrocodileEggRenderer eggRenderer = new CrocodileEggRenderer();
+        ReptileEggRenderer eggRenderer = new ReptileEggRenderer();
         ModBlocks.CROCODILE_EGG.setEggRenderType(eggRenderer.getRenderId());
+        ModBlocks.CAIMAN_EGG.setEggRenderType(eggRenderer.getRenderId());
         RenderingRegistry.registerBlockHandler(eggRenderer);
         HummingbirdFeederRenderer feederRenderer = new HummingbirdFeederRenderer();
         ModBlocks.HUMMINGBIRD_FEEDER.setFeederRenderType(feederRenderer.getRenderId());

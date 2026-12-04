@@ -337,5 +337,13 @@
   "entity.sugar_glider.hurt": {"category":"neutral","sounds":["mobrewind:sugar_glider_hurt_0","mobrewind:sugar_glider_hurt_1"]},
   "entity.skunk.idle": {"category":"neutral","sounds":["mobrewind:skunk_idle_0","mobrewind:skunk_idle_1","mobrewind:skunk_idle_2"]},
   "entity.skunk.hurt": {"category":"neutral","sounds":["mobrewind:skunk_hurt_0","mobrewind:skunk_hurt_1","mobrewind:skunk_hurt_2"]},
-  "entity.skunk.spray": {"category":"neutral","sounds":["mobrewind:skunk_spray_0","mobrewind:skunk_spray_1"]}
+  "entity.skunk.spray": {"category":"neutral","sounds":["mobrewind:skunk_spray_0","mobrewind:skunk_spray_1"]},
+  "entity.caiman.idle": {"category":"neutral","sounds":["mobrewind:caiman_idle_0","mobrewind:caiman_idle_1","mobrewind:caiman_idle_2","mobrewind:caiman_idle_3"]},
+  "entity.caiman.hurt": {"category":"neutral","sounds":["mobrewind:caiman_hurt_0","mobrewind:caiman_hurt_1"]},
+  "entity.caiman.splash": {"category":"neutral","sounds":["mobrewind:caiman_splash_0","mobrewind:caiman_splash_1","mobrewind:caiman_splash_2"]},
+  "entity.froststalker.idle": {"category":"neutral","sounds":["mobrewind:froststalker_idle_0","mobrewind:froststalker_idle_1","mobrewind:froststalker_idle_2","mobrewind:froststalker_idle_3","mobrewind:froststalker_idle_4"]},
+  "entity.froststalker.hurt": {"category":"neutral","sounds":["mobrewind:froststalker_hurt_0","mobrewind:froststalker_hurt_1"]},
+  "entity.anaconda.attack": {"category":"neutral","sounds":["mobrewind:anaconda_attack_0","mobrewind:anaconda_attack_1"]},
+  "entity.anaconda.hurt": {"category":"neutral","sounds":["mobrewind:anaconda_hurt_0","mobrewind:anaconda_hurt_1"]},
+  "entity.anaconda.slither": {"category":"neutral","sounds":["mobrewind:anaconda_slither_0","mobrewind:anaconda_slither_1","mobrewind:anaconda_slither_2","mobrewind:anaconda_slither_3"]}
 }

@@ -17,14 +17,16 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import industries.angelic.mobrewind.MobRewind;
 
-public final class ItemBlockCrocodileEgg extends ItemBlock {
+public final class ItemBlockReptileEgg extends ItemBlock {
 
     @SideOnly(Side.CLIENT)
     private IIcon inventoryIcon;
 
-    public ItemBlockCrocodileEgg(Block block) {
+    public ItemBlockReptileEgg(Block block) {
         super(block);
-        setUnlocalizedName("crocodile_egg");
+        setUnlocalizedName(
+            block.getUnlocalizedName()
+                .substring("tile.".length()));
     }
 
     @Override
@@ -36,7 +38,7 @@ public final class ItemBlockCrocodileEgg extends ItemBlock {
     @Override
     @SideOnly(Side.CLIENT)
     public void registerIcons(IIconRegister register) {
-        inventoryIcon = register.registerIcon(MobRewind.MODID + ":crocodile_egg");
+        inventoryIcon = register.registerIcon(MobRewind.MODID + ":" + getUnlocalizedName().substring("item.".length()));
     }
 
     @Override
@@ -48,17 +50,17 @@ public final class ItemBlockCrocodileEgg extends ItemBlock {
     @Override
     public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side,
         float hitX, float hitY, float hitZ) {
-        if (world.getBlock(x, y, z) == ModBlocks.CROCODILE_EGG) {
+        if (world.getBlock(x, y, z) == field_150939_a) {
             if (!player.canPlayerEdit(x, y, z, side, stack)) return false;
             int metadata = world.getBlockMetadata(x, y, z);
-            int eggs = BlockCrocodileEgg.getEggCount(metadata);
+            int eggs = BlockReptileEgg.getEggCount(metadata);
             if (eggs < 4) {
                 if (!world.isRemote) {
                     world.setBlockMetadataWithNotify(
                         x,
                         y,
                         z,
-                        BlockCrocodileEgg.metadata(BlockCrocodileEgg.getHatch(metadata), eggs + 1),
+                        BlockReptileEgg.metadata(BlockReptileEgg.getHatch(metadata), eggs + 1),
                         3);
                     world.playSoundEffect(
                         x + 0.5D,

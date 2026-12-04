@@ -56,7 +56,7 @@ import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.api.crocodile.CrocodileFoodRegistry;
 import industries.angelic.mobrewind.api.crocodile.CrocodilePreyRegistry;
-import industries.angelic.mobrewind.common.block.BlockCrocodileEgg;
+import industries.angelic.mobrewind.common.block.BlockReptileEgg;
 import industries.angelic.mobrewind.common.block.ModBlocks;
 import industries.angelic.mobrewind.common.item.ModItems;
 
@@ -551,7 +551,7 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
         int y = MathHelper.floor_double(boundingBox.minY);
         int z = MathHelper.floor_double(posZ);
         return y < worldObj.provider.getAverageGroundLevel() + 4
-            && BlockCrocodileEgg.isProperHabitat(worldObj, x, y - 1, z)
+            && BlockReptileEgg.isProperHabitat(worldObj, x, y - 1, z)
             && worldObj.checkNoEntityCollision(boundingBox)
             && worldObj.getCollidingBoundingBoxes(this, boundingBox)
                 .isEmpty();
@@ -873,7 +873,7 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
             double reach = mob.width + 0.5D;
             if (!mob.isInWater() && mob.getDistanceSq(targetX + 0.5D, targetY + 1, targetZ + 0.5D) <= reach * reach) {
                 if (mob.worldObj.isAirBlock(targetX, targetY + 1, targetZ)
-                    && BlockCrocodileEgg.isProperHabitat(mob.worldObj, targetX, targetY, targetZ)) {
+                    && BlockReptileEgg.isProperHabitat(mob.worldObj, targetX, targetY, targetZ)) {
                     mob.worldObj.playSoundEffect(
                         targetX + 0.5D,
                         targetY + 1,
@@ -898,7 +898,7 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
             return mob.worldObj.blockExists(targetX, targetY, targetZ)
                 && mob.worldObj.blockExists(targetX, targetY + 1, targetZ)
                 && mob.worldObj.isAirBlock(targetX, targetY + 1, targetZ)
-                && BlockCrocodileEgg.isProperHabitat(mob.worldObj, targetX, targetY, targetZ);
+                && BlockReptileEgg.isProperHabitat(mob.worldObj, targetX, targetY, targetZ);
         }
 
         private boolean findTarget() {
@@ -912,7 +912,7 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
                     for (int y = baseY - 1; y <= baseY + 1; ++y) {
                         if (!mob.worldObj.blockExists(x, y, z) || !mob.worldObj.blockExists(x, y + 1, z)
                             || !mob.worldObj.isAirBlock(x, y + 1, z)
-                            || !BlockCrocodileEgg.isProperHabitat(mob.worldObj, x, y, z)) continue;
+                            || !BlockReptileEgg.isProperHabitat(mob.worldObj, x, y, z)) continue;
                         double distance = mob.getDistanceSq(x + 0.5D, y + 1, z + 0.5D);
                         if (distance < best) {
                             best = distance;

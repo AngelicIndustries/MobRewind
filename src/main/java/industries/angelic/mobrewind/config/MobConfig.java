@@ -912,6 +912,48 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int skunkSpawnRolls = 0;
+
+    @Config.Comment("Enable Caimans in warm swamps.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCaimanSpawning = true;
+    @Config.Comment("Caiman natural spawn weight; groups 2-4.")
+    @Config.DefaultInt(29)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int caimanSpawnWeight = 29;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int caimanSpawnRolls = 0;
+
+    @Config.Comment("Enable Froststalkers in icy plains and mountains.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableFroststalkerSpawning = true;
+    @Config.Comment("Froststalker natural spawn weight; groups 5-7.")
+    @Config.DefaultInt(20)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int froststalkerSpawnWeight = 20;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int froststalkerSpawnRolls = 0;
+
+    @Config.Comment("Enable Anacondas in swamps.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableAnacondaSpawning = true;
+    @Config.Comment("Anaconda natural spawn weight; groups 1-1.")
+    @Config.DefaultInt(12)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int anacondaSpawnWeight = 12;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int anacondaSpawnRolls = 0;
     @Config.Comment("Mungal spores given to an Et Futurum rabbit may turn it into a Bunfungus.")
     @Config.DefaultBoolean(true)
     public static boolean bunfungusTransformation = true;

@@ -511,6 +511,15 @@ public final class ModItems {
         0xE8E2D5,
         industries.angelic.mobrewind.common.entity.EntityTusklin::new);
     public static final Item STINK_BOTTLE = new ItemStinkBottle();
+    public static final Item SHED_SNAKE_SKIN = new Item().setUnlocalizedName("shed_snake_skin")
+        .setTextureName("mobrewind:shed_snake_skin")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item FROSTSTALKER_HORN = new Item().setUnlocalizedName("froststalker_horn")
+        .setTextureName("mobrewind:froststalker_horn")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    private static final ItemArmor.ArmorMaterial FROSTSTALKER_ARMOR = EnumHelper
+        .addArmorMaterial("MOBREWIND_FROSTSTALKER", 9, new int[] { 3, 3, 3, 3 }, 15);
+    public static final Item FROSTSTALKER_HELMET = new ItemFroststalkerHelmet(FROSTSTALKER_ARMOR);
     public static final Item BISON_FUR = new Item().setUnlocalizedName("bison_fur")
         .setTextureName("mobrewind:bison_fur")
         .setCreativeTab(net.minecraft.creativetab.CreativeTabs.tabMaterials);
@@ -534,6 +543,21 @@ public final class ModItems {
         0x222D36,
         0xE4E5F2,
         industries.angelic.mobrewind.common.entity.EntitySkunk::new);
+    public static final Item CAIMAN_SPAWN_EGG = new ItemMobSpawnEgg(
+        "caiman",
+        0x5C5631,
+        0xBBC45C,
+        industries.angelic.mobrewind.common.entity.EntityCaiman::new);
+    public static final Item FROSTSTALKER_SPAWN_EGG = new ItemMobSpawnEgg(
+        "froststalker",
+        0x788AC1,
+        0xA1C3FF,
+        industries.angelic.mobrewind.common.entity.EntityFroststalker::new);
+    public static final Item ANACONDA_SPAWN_EGG = new ItemMobSpawnEgg(
+        "anaconda",
+        0x565C22,
+        0xD3763F,
+        industries.angelic.mobrewind.common.entity.EntityAnaconda::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -988,6 +1012,18 @@ public final class ModItems {
         ((ItemMobSpawnEgg) TUSKLIN_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(BISON_FUR, "bison_fur");
         GameRegistry.registerItem(STINK_BOTTLE, "stink_bottle");
+        GameRegistry.registerItem(SHED_SNAKE_SKIN, "shed_snake_skin");
+        GameRegistry.registerItem(FROSTSTALKER_HORN, "froststalker_horn");
+        GameRegistry.registerItem(FROSTSTALKER_HELMET, "froststalker_helmet");
+        GameRegistry.addRecipe(
+            new ItemStack(FROSTSTALKER_HELMET),
+            " H ",
+            "III",
+            "I I",
+            'H',
+            FROSTSTALKER_HORN,
+            'I',
+            Blocks.packed_ice);
         GameRegistry.registerItem(BISON_SPAWN_EGG, "spawn_egg_bison");
         ((ItemMobSpawnEgg) BISON_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(ROCKY_ROLLER_SPAWN_EGG, "spawn_egg_rocky_roller");
@@ -996,6 +1032,12 @@ public final class ModItems {
         ((ItemMobSpawnEgg) SUGAR_GLIDER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(SKUNK_SPAWN_EGG, "spawn_egg_skunk");
         ((ItemMobSpawnEgg) SKUNK_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(CAIMAN_SPAWN_EGG, "spawn_egg_caiman");
+        ((ItemMobSpawnEgg) CAIMAN_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(FROSTSTALKER_SPAWN_EGG, "spawn_egg_froststalker");
+        ((ItemMobSpawnEgg) FROSTSTALKER_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(ANACONDA_SPAWN_EGG, "spawn_egg_anaconda");
+        ((ItemMobSpawnEgg) ANACONDA_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

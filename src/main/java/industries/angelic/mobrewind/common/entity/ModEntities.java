@@ -36,7 +36,8 @@ public final class ModEntities {
     private static final int CAVE_CENTIPEDE_ID = 20;
     private static final int BANANA_SLUG_ID = 65, MANED_WOLF_ID = 66, RAIN_FROG_ID = 67, RHINOCEROS_ID = 68,
         ANTEATER_ID = 69, GELADA_MONKEY_ID = 70, BUNFUNGUS_ID = 71, JERBOA_ID = 72, TUSKLIN_ID = 73, BISON_ID = 74,
-        ROCKY_ROLLER_ID = 75, SUGAR_GLIDER_ID = 76, SKUNK_ID = 77;
+        ROCKY_ROLLER_ID = 75, SUGAR_GLIDER_ID = 76, SKUNK_ID = 77, CAIMAN_ID = 78, FROSTSTALKER_ID = 79,
+        ICE_SHARD_ID = 80, ANACONDA_ID = 81;
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
@@ -224,6 +225,15 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityBananaSlug.class, "banana_slug", BANANA_SLUG_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".banana_slug", EntityBananaSlug.class, EntityBananaSlug.BEHAVIOR);
+        EntityRegistry.registerModEntity(EntityAnaconda.class, "anaconda", ANACONDA_ID, MobRewind.MODID, 80, 3, true);
+        Replacements.own(MobRewind.MODID + ".anaconda", EntityAnaconda.class, EntityAnaconda.BEHAVIOR);
+        EntityRegistry
+            .registerModEntity(EntityFroststalker.class, "froststalker", FROSTSTALKER_ID, MobRewind.MODID, 80, 3, true);
+        Replacements.own(MobRewind.MODID + ".froststalker", EntityFroststalker.class, EntityFroststalker.BEHAVIOR);
+        EntityRegistry
+            .registerModEntity(EntityIceShard.class, "ice_shard", ICE_SHARD_ID, MobRewind.MODID, 64, 10, true);
+        EntityRegistry.registerModEntity(EntityCaiman.class, "caiman", CAIMAN_ID, MobRewind.MODID, 80, 3, true);
+        Replacements.own(MobRewind.MODID + ".caiman", EntityCaiman.class, EntityCaiman.BEHAVIOR);
         EntityRegistry.registerModEntity(EntitySkunk.class, "skunk", SKUNK_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".skunk", EntitySkunk.class, EntitySkunk.BEHAVIOR);
         EntityRegistry
@@ -803,6 +813,56 @@ public final class ModEntities {
                 MobConfig.skunkSpawnWeight,
                 1,
                 2,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableCaimanSpawning && MobConfig.caimanSpawnWeight > 0) {
+            // Alex's Mobs keeps it to mangrove swamps, which 1.7.10 lacks.
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.SWAMP)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.COLD)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.SNOWY)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityCaiman.class,
+                MobConfig.caimanSpawnWeight,
+                2,
+                4,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableFroststalkerSpawning && MobConfig.froststalkerSpawnWeight > 0) {
+            // Alex's Mobs keeps it to ice spikes and frozen peaks.
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.SNOWY)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.FOREST)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.OCEAN)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.BEACH)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.RIVER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityFroststalker.class,
+                MobConfig.froststalkerSpawnWeight,
+                5,
+                7,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableAnacondaSpawning && MobConfig.anacondaSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.SWAMP)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityAnaconda.class,
+                MobConfig.anacondaSpawnWeight,
+                1,
+                1,
                 EnumCreatureType.creature,
                 biomes.toArray(new BiomeGenBase[biomes.size()]));
         }

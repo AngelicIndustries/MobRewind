@@ -10,6 +10,7 @@ import net.minecraft.world.WorldSettings;
 import industries.angelic.behavioral.gametest.GameTest;
 import industries.angelic.behavioral.gametest.TestContext;
 import industries.angelic.mobrewind.common.entity.EntityAlligatorSnappingTurtle;
+import industries.angelic.mobrewind.common.entity.EntityAnaconda;
 import industries.angelic.mobrewind.common.entity.EntityAnteater;
 import industries.angelic.mobrewind.common.entity.EntityBaldEagle;
 import industries.angelic.mobrewind.common.entity.EntityBananaSlug;
@@ -18,6 +19,7 @@ import industries.angelic.mobrewind.common.entity.EntityBlobfish;
 import industries.angelic.mobrewind.common.entity.EntityBoneSerpent;
 import industries.angelic.mobrewind.common.entity.EntityBunfungus;
 import industries.angelic.mobrewind.common.entity.EntityCachalotWhale;
+import industries.angelic.mobrewind.common.entity.EntityCaiman;
 import industries.angelic.mobrewind.common.entity.EntityCapuchinMonkey;
 import industries.angelic.mobrewind.common.entity.EntityCaveCentipede;
 import industries.angelic.mobrewind.common.entity.EntityCockroach;
@@ -31,6 +33,7 @@ import industries.angelic.mobrewind.common.entity.EntityEmu;
 import industries.angelic.mobrewind.common.entity.EntityEndergrade;
 import industries.angelic.mobrewind.common.entity.EntityEnderiophage;
 import industries.angelic.mobrewind.common.entity.EntityFly;
+import industries.angelic.mobrewind.common.entity.EntityFroststalker;
 import industries.angelic.mobrewind.common.entity.EntityGazelle;
 import industries.angelic.mobrewind.common.entity.EntityGeladaMonkey;
 import industries.angelic.mobrewind.common.entity.EntityGorilla;
@@ -411,6 +414,21 @@ public final class MobRewindSoakGameTests {
     @GameTest(timeout = 700, description = SOAK)
     public static void bananaSlug(TestContext t) {
         soak(t, EntityBananaSlug::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void anaconda(TestContext t) {
+        soak(t, EntityAnaconda::new, Place.SHORE);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void froststalker(TestContext t) {
+        soak(t, EntityFroststalker::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void caiman(TestContext t) {
+        soak(t, EntityCaiman::new, Place.SHORE);
     }
 
     @GameTest(timeout = 700, description = SOAK)

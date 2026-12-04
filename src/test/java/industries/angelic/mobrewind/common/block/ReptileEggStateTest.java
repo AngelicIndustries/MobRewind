@@ -4,22 +4,22 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-public class CrocodileEggStateTest {
+public class ReptileEggStateTest {
 
     @Test
     public void allTwelveStatesRoundTrip() {
         for (int hatch = 0; hatch <= 2; ++hatch) {
             for (int eggs = 1; eggs <= 4; ++eggs) {
-                int metadata = BlockCrocodileEgg.metadata(hatch, eggs);
-                assertEquals(hatch, BlockCrocodileEgg.getHatch(metadata));
-                assertEquals(eggs, BlockCrocodileEgg.getEggCount(metadata));
+                int metadata = BlockReptileEgg.metadata(hatch, eggs);
+                assertEquals(hatch, BlockReptileEgg.getHatch(metadata));
+                assertEquals(eggs, BlockReptileEgg.getEggCount(metadata));
             }
         }
     }
 
     @Test
     public void valuesAreClampedToMetadataContract() {
-        assertEquals(0, BlockCrocodileEgg.metadata(-1, 0));
-        assertEquals(11, BlockCrocodileEgg.metadata(3, 5));
+        assertEquals(0, BlockReptileEgg.metadata(-1, 0));
+        assertEquals(11, BlockReptileEgg.metadata(3, 5));
     }
 }

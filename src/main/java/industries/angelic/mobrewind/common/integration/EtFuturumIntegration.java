@@ -203,6 +203,11 @@ final class EtFuturumIntegration {
         GrizzlyBearPreyRegistry.register(EntityFox.class);
         CrocodilePreyRegistry.register(EntityFox.class);
         CrocodilePreyRegistry.register(EntityRabbit.class);
+        industries.angelic.mobrewind.common.entity.EntityCaiman.registerPrey(EntityRabbit.class::isInstance);
+        industries.angelic.mobrewind.common.entity.EntityFroststalker
+            .registerPrey(e -> e instanceof EntityRabbit || e instanceof EntityFox);
+        if (ModBlocks.FROSTED_ICE.isEnabled()) industries.angelic.mobrewind.common.entity.EntityFroststalker
+            .registerFrostedIce(ModBlocks.FROSTED_ICE.get());
         industries.angelic.mobrewind.api.baldeagle.BaldEagleRegistry.registerPrey(EntityRabbit.class::isInstance);
         if (ModBlocks.STONE.isEnabled())
             industries.angelic.mobrewind.api.snowleopard.SnowLeopardRegistry.registerSpawnBase(
