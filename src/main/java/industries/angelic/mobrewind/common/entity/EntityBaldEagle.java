@@ -42,7 +42,8 @@ import industries.angelic.mobrewind.config.MobConfig;
 import industries.angelic.mobrewind.mixins.early.minecraft.AccessorAnimalLove;
 
 /** Server-owned flight, capture and falconry. Perching never overwrites a player's native vehicle passenger. */
-public final class EntityBaldEagle extends EntityTameable implements IModernKnockbackEntity, IModernBabyGrowthAnimal {
+public final class EntityBaldEagle extends EntityTameable
+    implements IModernKnockbackEntity, IModernBabyGrowthAnimal, FalconryBird {
 
     /** Its ground navigation on foot; flying, its brain flies it straight at its spots. */
     private static final NavProfile NAV = NavProfile.MODERN_WALKER;
@@ -220,6 +221,7 @@ public final class EntityBaldEagle extends EntityTameable implements IModernKnoc
         return dataWatcher.getWatchableObjectInt(23) >= 0;
     }
 
+    @Override
     public EntityPlayer perchOwner() {
         Entity e = worldObj.getEntityByID(dataWatcher.getWatchableObjectInt(23));
         return e instanceof EntityPlayer ? (EntityPlayer) e : null;
@@ -540,7 +542,7 @@ public final class EntityBaldEagle extends EntityTameable implements IModernKnoc
             && ridingEntity == null
             && riddenByEntity == null
             && getDistanceSqToEntity(p) < 9
-            && perchedOn(p) == null;
+            && FalconryBird.perchedOn(p) == null;
     }
 
     public boolean perch(EntityPlayer p) {
@@ -581,6 +583,7 @@ public final class EntityBaldEagle extends EntityTameable implements IModernKnoc
     }
 
     /** A release request contains no coordinates or target ID. All targeting is a current server ray. */
+    @Override
     public boolean launch(EntityPlayer p) {
         if (worldObj.isRemote || acting
             || noAI
@@ -923,7 +926,7 @@ public final class EntityBaldEagle extends EntityTameable implements IModernKnoc
             if (lease.size() > 0 && (ticksExisted % 10 == 0 || lease.changedChunk(this))) lease.around(this);
             if (perchUuid != null && !isPerched()) {
                 EntityPlayer p = worldObj.func_152378_a(perchUuid);
-                if (p != null && isOwner(p) && glove(p) && perchedOn(p) == null)
+                if (p != null && isOwner(p) && glove(p) && FalconryBird.perchedOn(p) == null)
                     dataWatcher.updateObject(23, p.getEntityId());
                 else if (ticksExisted > 40) perchUuid = null;
             }
@@ -1231,8 +1234,8 @@ public final class EntityBaldEagle extends EntityTameable implements IModernKnoc
         else returnTime = 0;
         if (returnTime > 200 && returnTime % 40 == 1) teleportToOwner();
         if (getDistanceToEntity(p) < p.width + 1.4) {
-            if (p instanceof EntityPlayer && glove((EntityPlayer) p) && perchedOn((EntityPlayer) p) == null)
-                perch((EntityPlayer) p);
+            if (p instanceof EntityPlayer && glove((EntityPlayer) p)
+                && FalconryBird.perchedOn((EntityPlayer) p) == null) perch((EntityPlayer) p);
             else {
                 setLaunched(false);
                 setCommand(2);

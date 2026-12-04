@@ -55,7 +55,8 @@ public final class PacketFalconry implements IMessage {
                     || !p.isEntityAlive()
                     || !p.playerNetServerHandler.netManager.isChannelOpen()) return;
                 if (m.id == -1) {
-                    EntityBaldEagle a = EntityBaldEagle.perchedOn(p);
+                    industries.angelic.mobrewind.common.entity.FalconryBird a = industries.angelic.mobrewind.common.entity.FalconryBird
+                        .perchedOn(p);
                     if (a != null) a.launch(p);
                 } else {
                     Entity e = p.worldObj.getEntityByID(m.id);
