@@ -15,6 +15,7 @@ import industries.angelic.mobrewind.common.entity.EntityBlobfish;
 import industries.angelic.mobrewind.common.entity.EntityBoneSerpent;
 import industries.angelic.mobrewind.common.entity.EntityCachalotWhale;
 import industries.angelic.mobrewind.common.entity.EntityCapuchinMonkey;
+import industries.angelic.mobrewind.common.entity.EntityCaveCentipede;
 import industries.angelic.mobrewind.common.entity.EntityCockroach;
 import industries.angelic.mobrewind.common.entity.EntityColossoteus;
 import industries.angelic.mobrewind.common.entity.EntityCrimsonMosquito;
@@ -381,5 +382,10 @@ public final class MobRewindSoakGameTests {
     @GameTest(timeout = 700, description = SOAK)
     public static void mantisShrimp(TestContext t) {
         soak(t, EntityMantisShrimp::new, Place.SHORE);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void caveCentipede(TestContext t) {
+        soak(t, EntityCaveCentipede::new, Place.LAND);
     }
 }

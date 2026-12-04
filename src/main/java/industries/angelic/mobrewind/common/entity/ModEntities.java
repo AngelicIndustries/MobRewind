@@ -193,6 +193,7 @@ public final class ModEntities {
             128,
             1,
             true);
+        Replacements.own(MobRewind.MODID + ".cave_centipede", EntityCaveCentipede.class, EntityCaveCentipede.BEHAVIOR);
         EntityRegistry.registerModEntity(
             EntityCapuchinMonkey.class,
             "capuchin_monkey",

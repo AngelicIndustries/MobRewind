@@ -3,20 +3,12 @@ package industries.angelic.mobrewind.common.entity;
 
 import java.util.Arrays;
 
-import net.minecraft.command.IEntitySelector;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.IEntityMultiPart;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
-import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.ai.EntityAIWatchClosest;
-import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.boss.EntityDragonPart;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.passive.EntityVillager;
@@ -28,22 +20,87 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
-import net.minecraft.util.Vec3;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 
 import cpw.mods.fml.common.registry.IEntityAdditionalSpawnData;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIFleeLight;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.compat.modern.goal.FloatGoal;
+import industries.angelic.behavioral.compat.modern.goal.LookGoals;
+import industries.angelic.behavioral.compat.modern.goal.MeleeAttackGoal;
+import industries.angelic.behavioral.compat.modern.goal.RandomStrollGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
+import industries.angelic.behavioral.core.motion.WalkProfile;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.api.centipede.CentipedeRegistry;
-import industries.angelic.mobrewind.common.entity.ai.ModernGroundMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.SteppingGroundNavigator;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 import io.netty.buffer.ByteBuf;
 
 /** One authoritative monster with transient vanilla multipart hitboxes, never separately saved children. */
 public class EntityCaveCentipede extends EntityMob
     implements IEntityMultiPart, IEntityAdditionalSpawnData, IModernKnockbackEntity {
+
+    private static final NavProfile NAV = NavProfile.MODERN_WALKER;
+
+    /** Alex's Mobs' centipede goals, its prey from the centipede registry. */
+    public static final Behavior<EntityCaveCentipede> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityCaveCentipede>targetSelector()
+                    .add(1, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, false))
+                    .add(
+                        2,
+                        "players",
+                        p -> new TargetGoals.NearestAttackable<>(
+                            p,
+                            NAV,
+                            EntityPlayer.class,
+                            20,
+                            true,
+                            true,
+                            target -> true))
+                    .add(
+                        2,
+                        "villagers",
+                        p -> new TargetGoals.NearestAttackable<>(
+                            p,
+                            NAV,
+                            EntityVillager.class,
+                            20,
+                            true,
+                            true,
+                            target -> true))
+                    .add(
+                        2,
+                        "prey",
+                        p -> new TargetGoals.NearestAttackable<>(
+                            p,
+                            NAV,
+                            EntityLivingBase.class,
+                            45,
+                            true,
+                            true,
+                            // Alex's Mobs' cockroach target, which nothing registered, and the registry's prey.
+                            e -> e instanceof EntityCockroach || CentipedeRegistry.isPrey(e)))
+                    .build(),
+                ModernGoals.<EntityCaveCentipede>goalSelector()
+                    .add(0, "float", p -> new FloatGoal<>(p, NAV))
+                    .add(1, "melee", p -> new MeleeAttackGoal<>(p, NAV, 1.4, false))
+                    .add(2, "stroll", p -> new RandomStrollGoal<>(p, NAV, 1, 13, false))
+                    .add(3, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
+                    .add(4, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
+                    .add(5, "fleeLight", p -> new AnimalAIFleeLight<>(p, NAV, 1, 75, 5))
+                    .build(),
+                ModernGoals.controls()))
+        .walk(WalkProfile.NATURAL)
+        // Its root model has no head of its own.
+        .headAlongBody()
+        .build();
 
     @Override
     public void knockBack(Entity attacker, float damage, double dx, double dz) {
@@ -73,25 +130,6 @@ public class EntityCaveCentipede extends EntityMob
         experienceValue = 13;
         ignoreFrustumCheck = true;
         for (int i = 0; i < parts.length; i++) parts[i] = new EntityCaveCentipedePart(this, i);
-        ((AccessorEntityLiving) this).mobrewind$setMoveHelper(new ModernGroundMoveHelper(this));
-        ((AccessorEntityLiving) this).mobrewind$setNavigator(new SteppingGroundNavigator(this, world));
-        tasks.addTask(0, new EntityAISwimming(this));
-        tasks.addTask(1, new MeleeGoal());
-        tasks.addTask(2, new StrollGoal());
-        tasks.addTask(3, new EntityAIWatchClosest(this, EntityPlayer.class, 6));
-        tasks.addTask(4, new EntityAILookIdle(this));
-        tasks.addTask(5, new FleeLightGoal());
-        targetTasks.addTask(1, new EntityAIHurtByTarget(this, false));
-        targetTasks.addTask(2, new EntityAINearestAttackableTarget(this, EntityPlayer.class, 20, true, true, null));
-        targetTasks.addTask(2, new EntityAINearestAttackableTarget(this, EntityVillager.class, 20, true, true, null));
-        targetTasks.addTask(
-            2,
-            new EntityAINearestAttackableTarget(this, EntityLivingBase.class, 45, true, true, new IEntitySelector() {
-
-                public boolean isEntityApplicable(Entity e) {
-                    return e instanceof EntityLivingBase && CentipedeRegistry.isPrey((EntityLivingBase) e);
-                }
-            }));
     }
 
     @Override
@@ -372,104 +410,6 @@ public class EntityCaveCentipede extends EntityMob
             p.prevPosY = p.lastTickPosY = p.posY;
             p.prevPosZ = p.lastTickPosZ = p.posZ;
             p.ticksExisted = 1;
-        }
-    }
-
-    private final class MeleeGoal extends EntityAIBase {
-
-        private int cooldown, repath;
-
-        MeleeGoal() {
-            setMutexBits(3);
-        }
-
-        public boolean shouldExecute() {
-            EntityLivingBase t = getAttackTarget();
-            return t != null && t.isEntityAlive();
-        }
-
-        public boolean continueExecuting() {
-            return shouldExecute() && (!getNavigator().noPath()
-                || getDistanceSqToEntity(getAttackTarget()) <= attackReachSquared(getAttackTarget()));
-        }
-
-        public void startExecuting() {
-            repath = 0;
-        }
-
-        public void resetTask() {
-            getNavigator().clearPathEntity();
-        }
-
-        public void updateTask() {
-            EntityLivingBase t = getAttackTarget();
-            if (t == null) return;
-            if (cooldown > 0) cooldown--;
-            getLookHelper().setLookPositionWithEntity(t, 1, 1);
-            if (--repath <= 0) {
-                repath = 4 + rand.nextInt(7);
-                getNavigator().tryMoveToEntityLiving(t, 1.4);
-            }
-            if (cooldown == 0 && getDistanceSqToEntity(t) <= attackReachSquared(t) && canEntityBeSeen(t)) {
-                cooldown = 20;
-                attackEntityAsMob(t);
-            }
-        }
-    }
-
-    private final class StrollGoal extends EntityAIBase {
-
-        private Vec3 target;
-
-        StrollGoal() {
-            setMutexBits(1);
-        }
-
-        public boolean shouldExecute() {
-            if (getAttackTarget() != null || rand.nextInt(13) != 0) return false;
-            target = RandomPositionGenerator.findRandomTarget(EntityCaveCentipede.this, 10, 7);
-            return target != null;
-        }
-
-        public boolean continueExecuting() {
-            return getAttackTarget() == null && !getNavigator().noPath();
-        }
-
-        public void startExecuting() {
-            getNavigator().tryMoveToXYZ(target.xCoord, target.yCoord, target.zCoord, 1);
-        }
-    }
-
-    private final class FleeLightGoal extends EntityAIBase {
-
-        private int tx, ty, tz;
-
-        FleeLightGoal() {
-            setMutexBits(1);
-        }
-
-        public boolean shouldExecute() {
-            if (getAttackTarget() != null || rand.nextInt(75) != 0 || light(posX, posY, posZ) < 5) return false;
-            for (int n = 0; n < 10; n++) {
-                tx = MathHelper.floor_double(posX) + rand.nextInt(20) - 10;
-                ty = MathHelper.floor_double(posY) + rand.nextInt(6) - 3;
-                tz = MathHelper.floor_double(posZ) + rand.nextInt(20) - 10;
-                if (worldObj.blockExists(tx, ty, tz) && light(tx, ty, tz) < 5) return true;
-            }
-            return false;
-        }
-
-        private int light(double x, double y, double z) {
-            return worldObj
-                .getBlockLightValue(MathHelper.floor_double(x), MathHelper.floor_double(y), MathHelper.floor_double(z));
-        }
-
-        public boolean continueExecuting() {
-            return getAttackTarget() == null && !getNavigator().noPath();
-        }
-
-        public void startExecuting() {
-            getNavigator().tryMoveToXYZ(tx + .5, ty, tz + .5, 1);
         }
     }
 }
