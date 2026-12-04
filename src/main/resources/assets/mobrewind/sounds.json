@@ -358,5 +358,7 @@
   "entity.toucan.hurt": {"category":"neutral","sounds":["mobrewind:toucan_hurt_0","mobrewind:toucan_hurt_1"]},
   "entity.potoo.call": {"category":"neutral","sounds":["mobrewind:potoo_call_0","mobrewind:potoo_call_1","mobrewind:potoo_call_2","mobrewind:potoo_call_3","mobrewind:potoo_call_4"]},
   "entity.potoo.hurt": {"category":"neutral","sounds":["mobrewind:potoo_hurt_0","mobrewind:potoo_hurt_1","mobrewind:potoo_hurt_2"]},
-  "entity.comb_jelly.hurt": {"category":"neutral","sounds":["mobrewind:comb_jelly_hurt_0","mobrewind:comb_jelly_hurt_1"]}
+  "entity.comb_jelly.hurt": {"category":"neutral","sounds":["mobrewind:comb_jelly_hurt_0","mobrewind:comb_jelly_hurt_1"]},
+  "entity.skelewag.idle": {"category":"neutral","sounds":["mobrewind:skelewag_idle_0","mobrewind:skelewag_idle_1"]},
+  "entity.skelewag.hurt": {"category":"neutral","sounds":["mobrewind:skelewag_hurt_0","mobrewind:skelewag_hurt_1"]}
 }

@@ -346,6 +346,7 @@ public final class ModItems {
     public static final Item SERRATED_SHARK_TOOTH = new Item().setUnlocalizedName("serrated_shark_tooth")
         .setTextureName("mobrewind:serrated_shark_tooth")
         .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item SKELEWAG_SWORD = new ItemSkelewagSword();
     public static final Item FISH_BONES = new Item().setUnlocalizedName("fish_bones")
         .setTextureName("mobrewind:fish_bones")
         .setCreativeTab(CreativeTabs.tabMaterials);
@@ -597,6 +598,11 @@ public final class ModItems {
         0x7E5A3B,
         0x2E6FA8,
         industries.angelic.mobrewind.common.entity.EntitySeaBear::new);
+    public static final Item SKELEWAG_SPAWN_EGG = new ItemMobSpawnEgg(
+        "skelewag",
+        0xD9FCB1,
+        0x3A4F30,
+        industries.angelic.mobrewind.common.entity.EntitySkelewag::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -956,6 +962,7 @@ public final class ModItems {
         GameRegistry.registerItem(SEAL_SPAWN_EGG, "spawn_egg_seal");
         GameRegistry.registerItem(SERRATED_SHARK_TOOTH, "serrated_shark_tooth");
         GameRegistry.registerItem(FISH_BONES, "fish_bones");
+        GameRegistry.registerItem(SKELEWAG_SWORD, "skelewag_sword");
         GameRegistry.addShapelessRecipe(new ItemStack(Items.dye, 2, 15), FISH_BONES);
         if (registered) throw new IllegalStateException("Mob Rewind items are already registered");
         registered = true;
@@ -1096,6 +1103,8 @@ public final class ModItems {
         ((ItemMobBucket) COMB_JELLY_BUCKET).registerDispenserBehavior();
         GameRegistry.registerItem(SEA_BEAR_SPAWN_EGG, "spawn_egg_sea_bear");
         ((ItemMobSpawnEgg) SEA_BEAR_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(SKELEWAG_SPAWN_EGG, "spawn_egg_skelewag");
+        ((ItemMobSpawnEgg) SKELEWAG_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

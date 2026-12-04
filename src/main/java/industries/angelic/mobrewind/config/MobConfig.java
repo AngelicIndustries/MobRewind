@@ -1038,6 +1038,20 @@ public final class MobConfig {
     @Config.DefaultInt(1)
     @Config.RangeInt(min = 0, max = 1000)
     public static int combJellySpawnRolls = 1;
+
+    @Config.Comment("Enable Skelewags deep in the oceans.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSkelewagSpawning = true;
+    @Config.Comment("Skelewag natural spawn weight; groups 2-3.")
+    @Config.DefaultInt(15)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int skelewagSpawnWeight = 15;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int skelewagSpawnRolls = 0;
     @Config.Comment("Fruits Toucans eat and the saplings they plant for them, as item[@meta]|block[@meta]; an item without a meta matches any.")
     @Config.DefaultStringList({ "minecraft:apple|minecraft:sapling@0", "minecraft:golden_apple|minecraft:sapling@0",
         "mobrewind:banana|minecraft:sapling@3" })
