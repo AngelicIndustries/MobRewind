@@ -65,11 +65,12 @@ public final class EntityMurmurHead extends EntityMob {
                     .add(9, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
                     .build(),
                 ModernGoals.controls()))
-        // Its move controller pushes 0.05 a tick at where it goes, facing its target if it has one.
+        // Its move controller pushes 0.05 a tick at where it goes, swaying, facing its target if it has one.
         .motor(
             FlightMotor.of(
                 FlightMotor.Profile.thrust(1.0F)
-                    .facingTarget(true)))
+                    .facingTarget(true)
+                    .swaying()))
         // Resting on the body, it turns with it.
         .rotationOwnedByMobWhile(EntityMurmurHead::isPulledIn)
         .build();
@@ -83,8 +84,6 @@ public final class EntityMurmurHead extends EntityMob {
     long lastTicked;
     /** How long it has been striking at its quarry. */
     int attackTicks;
-    /** How far off the spot it flies to is, which widens its sway. */
-    private double swayReach = 1;
     private boolean prevPulledIn = true;
 
     public EntityMurmurHead(World world) {
@@ -288,26 +287,11 @@ public final class EntityMurmurHead extends EntityMob {
                 motionZ = to.zCoord * speed;
             }
             rotationYaw = renderYawOffset = body.rotationYaw;
-        } else {
-            noClip = false;
-            sway();
-        }
+        } else noClip = false;
         shareTarget(body);
         if (prevPulledIn && !isPulledIn())
             playSound("mobrewind:entity.murmur.neck", 3 * getSoundVolume(), getSoundPitch());
         prevPulledIn = isPulledIn();
-    }
-
-    /** Out on its neck it sways from side to side and up and down, the wider the farther it has to go. */
-    private void sway() {
-        float angle = (renderYawOffset + 90) * (float) Math.PI / 180;
-        float radius = MathHelper.sin(ticksExisted * .2F) * 2;
-        double scale = .003 * Math.min(swayReach, 100);
-        motionX += radius * MathHelper.sin((float) Math.PI + angle) * scale;
-        motionY += radius * -Math.cos(angle - Math.PI / 2) * scale;
-        motionZ += radius * MathHelper.cos(angle) * scale;
-        // Shimmying up what it runs into on the way to its quarry.
-        if (getAttackTarget() != null && isCollidedHorizontally) motionY += .005;
     }
 
     /** Head and body go for the same quarry. */
@@ -402,7 +386,6 @@ public final class EntityMurmurHead extends EntityMob {
         public void stop() {
             time = 0;
             mob.attackTicks = 0;
-            mob.swayReach = 1;
             mob.setPulledIn(true);
             mob.setAngry(false);
             navigation().stop();
@@ -449,7 +432,6 @@ public final class EntityMurmurHead extends EntityMob {
                         speed = .7D;
                     }
                     navigation().moveTo(x, y, z, speed);
-                    mob.swayReach = Math.sqrt(mob.getDistanceSq(x, y, z));
                     lookControl().setLookAt(target.posX, eyeY, target.posZ, 30, 30);
                     if (dist < 1.5 && mob.canEntityBeSeen(target)) {
                         mob.playSound("mobrewind:entity.murmur.attack", mob.getSoundVolume(), mob.getSoundPitch());
@@ -469,7 +451,6 @@ public final class EntityMurmurHead extends EntityMob {
         private void pullIn() {
             mob.setPulledIn(true);
             mob.setAngry(false);
-            mob.swayReach = 1;
             navigation().stop();
         }
     }
