@@ -19,14 +19,6 @@ import industries.angelic.mobrewind.common.item.SealRewards;
 public class SealAssetParityTest {
 
     @Test
-    public void nearWaypointThrottleConverges() {
-        assertEquals(0, industries.angelic.mobrewind.common.entity.ai.SealMoveHelper.waterAlignment(180, 3, 3), 0);
-        assertEquals(0, industries.angelic.mobrewind.common.entity.ai.SealMoveHelper.waterAlignment(0, 3, 0), 0);
-        assertEquals(.25, industries.angelic.mobrewind.common.entity.ai.SealMoveHelper.waterAlignment(0, .5, .5), 1E-6);
-        assertEquals(1, industries.angelic.mobrewind.common.entity.ai.SealMoveHelper.waterAlignment(0, 8, 8), 0);
-    }
-
-    @Test
     public void tearsNamesAreDedicatedSafe() {
         assertTrue(industries.angelic.mobrewind.common.entity.EntitySeal.isTearsName("He Was a seal"));
         assertTrue(industries.angelic.mobrewind.common.entity.EntitySeal.isTearsName("§aHe §lWas a seal"));

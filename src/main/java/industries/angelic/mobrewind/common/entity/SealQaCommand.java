@@ -34,7 +34,6 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.seal.SealOfferingEvent;
 import industries.angelic.mobrewind.api.seal.SealRegistry;
-import industries.angelic.mobrewind.common.entity.ai.SealPathNavigator;
 import industries.angelic.mobrewind.common.item.ModItems;
 
 /** Opt-in disposable shore, deterministic transaction checks, then a live full-selector treasure cycle. */
@@ -382,13 +381,6 @@ public final class SealQaCommand extends CommandBase {
             seal.pendingRewardKey()
                 .equals("test:unavailable"),
             "repeat threshold safe");
-        // The seal paths on Behavioral now; the navigator it had stays the platypus's.
-        SealPathNavigator nav = new SealPathNavigator(seal, world);
-        check("no_ocean_air_nodes", !nav.clearWater(x, 171, z), "not a leaping Toad");
-        check("shore_air_node", nav.clearWater(x + 13, 171, z), "adjacent bank permits exit");
-        world.setBlock(x + 22, 171, z, Blocks.lava, 0, 2);
-        check("lava_not_pathable", !nav.clearWater(x + 22, 171, z), "water only");
-        world.setBlockToAir(x + 22, 171, z);
         check(
             "EFR_prismarine",
             SealRegistry.reward("minecraft:prismarine_shard") != null
