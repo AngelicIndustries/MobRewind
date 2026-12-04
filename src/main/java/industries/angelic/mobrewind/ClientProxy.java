@@ -82,6 +82,19 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public void spawnInkParticle(double x, double y, double z, double mx, double my, double mz) {
+        Minecraft.getMinecraft().effectRenderer.addEffect(
+            new industries.angelic.mobrewind.client.particle.InkFX(
+                Minecraft.getMinecraft().theWorld,
+                x,
+                y,
+                z,
+                mx,
+                my,
+                mz));
+    }
+
+    @Override
     public void spawnHemolymphParticle(double x, double y, double z, double mx, double my, double mz) {
         Minecraft.getMinecraft().effectRenderer.addEffect(
             new industries.angelic.mobrewind.client.particle.HemolymphFX(
@@ -391,6 +404,9 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(
             industries.angelic.mobrewind.common.entity.EntityBananaSlug.class,
             new industries.angelic.mobrewind.client.render.RenderBananaSlug());
+        RenderingRegistry.registerEntityRenderingHandler(
+            industries.angelic.mobrewind.common.entity.EntityGiantSquid.class,
+            new industries.angelic.mobrewind.client.render.RenderGiantSquid());
         RenderingRegistry.registerEntityRenderingHandler(
             industries.angelic.mobrewind.common.entity.EntityDevilsHolePupfish.class,
             new industries.angelic.mobrewind.client.render.RenderDevilsHolePupfish());

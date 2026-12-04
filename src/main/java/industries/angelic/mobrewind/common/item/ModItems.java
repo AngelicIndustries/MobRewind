@@ -664,6 +664,14 @@ public final class ModItems {
     public static final Item DEVILS_HOLE_PUPFISH_BUCKET = new ItemMobBucket(
         "devils_hole_pupfish_bucket",
         industries.angelic.mobrewind.common.entity.EntityDevilsHolePupfish::new);
+    public static final Item GIANT_SQUID_SPAWN_EGG = new ItemMobSpawnEgg(
+        "giant_squid",
+        0xAB4B4D,
+        0xD67D6B,
+        industries.angelic.mobrewind.common.entity.EntityGiantSquid::new);
+    public static final Item LOST_TENTACLE = new Item().setUnlocalizedName("lost_tentacle")
+        .setTextureName("mobrewind:lost_tentacle")
+        .setCreativeTab(CreativeTabs.tabMaterials);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1211,6 +1219,9 @@ public final class ModItems {
         ((ItemMobSpawnEgg) DEVILS_HOLE_PUPFISH_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(DEVILS_HOLE_PUPFISH_BUCKET, "devils_hole_pupfish_bucket");
         ((ItemMobBucket) DEVILS_HOLE_PUPFISH_BUCKET).registerDispenserBehavior();
+        GameRegistry.registerItem(GIANT_SQUID_SPAWN_EGG, "spawn_egg_giant_squid");
+        ((ItemMobSpawnEgg) GIANT_SQUID_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(LOST_TENTACLE, "lost_tentacle");
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

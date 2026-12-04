@@ -365,5 +365,7 @@
   "entity.mudskipper.hurt": {"category":"neutral","sounds":["mobrewind:mudskipper_hurt_0","mobrewind:mudskipper_hurt_1","mobrewind:mudskipper_hurt_2"]},
   "entity.mudskipper.spit": {"category":"neutral","sounds":["mobrewind:mudskipper_spit_0","mobrewind:mudskipper_spit_1"]},
   "entity.mudskipper.walk": {"category":"neutral","sounds":["mobrewind:mudskipper_walk_0","mobrewind:mudskipper_walk_1","mobrewind:mudskipper_walk_2","mobrewind:mudskipper_walk_3"]},
-  "entity.devils_hole_pupfish.hurt": {"category":"neutral","sounds":["mobrewind:devils_hole_pupfish_hurt_0"]}
+  "entity.devils_hole_pupfish.hurt": {"category":"neutral","sounds":["mobrewind:devils_hole_pupfish_hurt_0"]},
+  "entity.giant_squid.hurt": {"category":"neutral","sounds":["mobrewind:giant_squid_hurt_0","mobrewind:giant_squid_hurt_1","mobrewind:giant_squid_hurt_2"]},
+  "entity.giant_squid.games": {"category":"neutral","sounds":["mobrewind:giant_squid_games_0"]}
 }

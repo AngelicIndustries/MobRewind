@@ -124,6 +124,7 @@ public class CommonProxy {
             .registerWorldGenerator(new industries.angelic.mobrewind.common.block.LeafcutterColonyGenerator(), 20);
         cpw.mods.fml.common.registry.GameRegistry
             .registerWorldGenerator(new industries.angelic.mobrewind.common.entity.PupfishChunk(), 20);
+        industries.angelic.mobrewind.common.event.GiantSquidEvents.register();
         industries.angelic.mobrewind.api.mungus.MungusRegistry.registerDefaults();
         industries.angelic.mobrewind.api.mungus.MungusRegistry
             .registerBreedable(s -> s.getItem() == ModItems.MUNGAL_SPORES);
@@ -338,6 +339,8 @@ public class CommonProxy {
     public void spawnEndergradeParticle(double x, double y, double z, double mx, double my, double mz) {}
 
     public void spawnHemolymphParticle(double x, double y, double z, double mx, double my, double mz) {}
+
+    public void spawnInkParticle(double x, double y, double z, double mx, double my, double mz) {}
 
     public void spawnGusterParticle(boolean spin, int variant, double x, double y, double z, double mx, double my,
         double mz) {}
