@@ -707,6 +707,11 @@ public final class ModItems {
         0xD07BE3,
         industries.angelic.mobrewind.common.entity.EntityFlutter::new);
     public static final Item POTTED_FLUTTER = new ItemFlutterPot();
+    public static final Item COSMAW_SPAWN_EGG = new ItemMobSpawnEgg(
+        "cosmaw",
+        0x746DBD,
+        0xD6BFE3,
+        industries.angelic.mobrewind.common.entity.EntityCosmaw::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1278,6 +1283,8 @@ public final class ModItems {
         GameRegistry.registerItem(FLUTTER_SPAWN_EGG, "spawn_egg_flutter");
         ((ItemMobSpawnEgg) FLUTTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(POTTED_FLUTTER, "potted_flutter");
+        GameRegistry.registerItem(COSMAW_SPAWN_EGG, "spawn_egg_cosmaw");
+        ((ItemMobSpawnEgg) COSMAW_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

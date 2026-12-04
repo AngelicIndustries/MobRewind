@@ -1211,6 +1211,20 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int flutterSpawnRolls = 0;
+
+    @Config.Comment("Enable Cosmaws in the End.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCosmawSpawning = true;
+    @Config.Comment("Cosmaw natural spawn weight; groups 1-2.")
+    @Config.DefaultInt(9)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int cosmawSpawnWeight = 9;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int cosmawSpawnRolls = 0;
     @Config.Comment("Keep Devils Hole Pupfish to one cave pool in the world, as in real life, hollowed out when its chunk generates.")
     @Config.DefaultBoolean(true)
     public static boolean restrictPupfishSpawns = true;

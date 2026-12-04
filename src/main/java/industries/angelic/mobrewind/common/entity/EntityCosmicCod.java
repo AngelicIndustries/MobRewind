@@ -35,7 +35,8 @@ import industries.angelic.mobrewind.config.MobConfig;
  * up around its leader. Hurt one and the whole school blinks away together. Water hurts it, as it does endermen. An
  * empty bucket scoops one up.
  * <p>
- * Alex's Mobs' lone fish drift down and north-west for a lopsided roll; here they wander evenly.
+ * Alex's Mobs' lone fish drift down and north-west for a lopsided roll, and a school may blink out under the world;
+ * here they wander evenly and blink only within it.
  */
 public final class EntityCosmicCod extends EntityLiving implements Bucketable {
 
@@ -66,6 +67,8 @@ public final class EntityCosmicCod extends EntityLiving implements Bucketable {
     private int baitballCooldown, circleTime, maxCircleTime = 300, teleportIn, groupSize = 1;
     private int[] circlePos;
     private EntityCosmicCod groupLeader;
+    /** Snapped up by a wild cosmaw, it leaves nothing behind. */
+    boolean eaten;
 
     public EntityCosmicCod(World world) {
         super(world);
@@ -211,6 +214,7 @@ public final class EntityCosmicCod extends EntityLiving implements Bucketable {
     /** A cosmic cod, and now and then bone meal. */
     @Override
     protected void dropFewItems(boolean byPlayer, int looting) {
+        if (eaten) return;
         dropItem(ModItems.COSMIC_COD, 1);
         if (rand.nextFloat() < .05F) entityDropItem(new ItemStack(Items.dye, 1, 15), 0);
     }
@@ -295,10 +299,10 @@ public final class EntityCosmicCod extends EntityLiving implements Bucketable {
         }
     }
 
-    /** Alex's Mobs' teleport: only into open air, never water. */
+    /** Alex's Mobs' teleport: only into open air, never water, and never out of the world into the void. */
     boolean teleport(double x, double y, double z) {
         int bx = MathHelper.floor_double(x), by = MathHelper.floor_double(y), bz = MathHelper.floor_double(z);
-        if (!worldObj.isAirBlock(bx, by, bz)) return false;
+        if (by < 1 || by >= worldObj.getHeight() || !worldObj.isAirBlock(bx, by, bz)) return false;
         EnderTeleportEvent event = new EnderTeleportEvent(this, x, y, z, 0);
         if (MinecraftForge.EVENT_BUS.post(event)) return false;
         playSound("mob.endermen.portal", 1, 1);
