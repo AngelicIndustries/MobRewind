@@ -672,6 +672,14 @@ public final class ModItems {
     public static final Item LOST_TENTACLE = new Item().setUnlocalizedName("lost_tentacle")
         .setTextureName("mobrewind:lost_tentacle")
         .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item MIMIC_OCTOPUS_SPAWN_EGG = new ItemMobSpawnEgg(
+        "mimic_octopus",
+        0xFFEBDC,
+        0x1D1C1F,
+        industries.angelic.mobrewind.common.entity.EntityMimicOctopus::new);
+    public static final Item MIMIC_OCTOPUS_BUCKET = new ItemMobBucket(
+        "mimic_octopus_bucket",
+        industries.angelic.mobrewind.common.entity.EntityMimicOctopus::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1222,6 +1230,10 @@ public final class ModItems {
         GameRegistry.registerItem(GIANT_SQUID_SPAWN_EGG, "spawn_egg_giant_squid");
         ((ItemMobSpawnEgg) GIANT_SQUID_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOST_TENTACLE, "lost_tentacle");
+        GameRegistry.registerItem(MIMIC_OCTOPUS_SPAWN_EGG, "spawn_egg_mimic_octopus");
+        ((ItemMobSpawnEgg) MIMIC_OCTOPUS_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(MIMIC_OCTOPUS_BUCKET, "mimic_octopus_bucket");
+        ((ItemMobBucket) MIMIC_OCTOPUS_BUCKET).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");
