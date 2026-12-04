@@ -120,8 +120,9 @@ public final class ModItems {
     public static final Item CACHALOT_WHALE_TOOTH = new Item().setUnlocalizedName("cachalot_whale_tooth")
         .setTextureName("mobrewind:cachalot_whale_tooth")
         .setCreativeTab(CreativeTabs.tabMaterials);
-    public static final Item ECHOLOCATOR = new ItemEcholocator(false);
-    public static final Item ENDOLOCATOR = new ItemEcholocator(true);
+    public static final Item ECHOLOCATOR = new ItemEcholocator(ItemEcholocator.Kind.ECHO);
+    public static final Item ENDOLOCATOR = new ItemEcholocator(ItemEcholocator.Kind.ENDER);
+    public static final Item PUPFISH_LOCATOR = new ItemEcholocator(ItemEcholocator.Kind.PUPFISH);
 
     public static final Item KANGAROO_SPAWN_EGG = new ItemMobSpawnEgg(
         "kangaroo",
@@ -655,6 +656,14 @@ public final class ModItems {
         .setTextureName("mobrewind:raw_catfish");
     public static final Item COOKED_CATFISH = new ItemFood(5, .5F, true).setUnlocalizedName("cooked_catfish")
         .setTextureName("mobrewind:cooked_catfish");
+    public static final Item DEVILS_HOLE_PUPFISH_SPAWN_EGG = new ItemMobSpawnEgg(
+        "devils_hole_pupfish",
+        0x567BC4,
+        0x6C4475,
+        industries.angelic.mobrewind.common.entity.EntityDevilsHolePupfish::new);
+    public static final Item DEVILS_HOLE_PUPFISH_BUCKET = new ItemMobBucket(
+        "devils_hole_pupfish_bucket",
+        industries.angelic.mobrewind.common.entity.EntityDevilsHolePupfish::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -860,6 +869,18 @@ public final class ModItems {
                 AMBERGRIS));
         GameRegistry
             .addRecipe(new ItemStack(ENDOLOCATOR), " P ", "PAP", " P ", 'P', Items.ender_pearl, 'A', ECHOLOCATOR);
+        GameRegistry.registerItem(PUPFISH_LOCATOR, "pupfish_locator");
+        GameRegistry.addRecipe(
+            new ItemStack(PUPFISH_LOCATOR),
+            "SBS",
+            "BAB",
+            "SBS",
+            'S',
+            Items.slime_ball,
+            'B',
+            FISH_BONES,
+            'A',
+            ECHOLOCATOR);
         GameRegistry.registerItem(KANGAROO_SPAWN_EGG, "spawn_egg_kangaroo");
         ((ItemMobSpawnEgg) KANGAROO_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(KANGAROO_MEAT, "kangaroo_meat");
@@ -1186,6 +1207,10 @@ public final class ModItems {
         GameRegistry.registerItem(RAW_CATFISH, "raw_catfish");
         GameRegistry.registerItem(COOKED_CATFISH, "cooked_catfish");
         GameRegistry.addSmelting(RAW_CATFISH, new ItemStack(COOKED_CATFISH), .15F);
+        GameRegistry.registerItem(DEVILS_HOLE_PUPFISH_SPAWN_EGG, "spawn_egg_devils_hole_pupfish");
+        ((ItemMobSpawnEgg) DEVILS_HOLE_PUPFISH_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(DEVILS_HOLE_PUPFISH_BUCKET, "devils_hole_pupfish_bucket");
+        ((ItemMobBucket) DEVILS_HOLE_PUPFISH_BUCKET).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

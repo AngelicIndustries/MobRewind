@@ -1127,6 +1127,32 @@ public final class MobConfig {
     @Config.DefaultInt(2)
     @Config.RangeInt(min = 0, max = 1000)
     public static int catfishSpawnRolls = 2;
+
+    @Config.Comment("Enable Devils Hole Pupfish in cave water.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableDevilsHolePupfishSpawning = true;
+    @Config.Comment("Devils Hole Pupfish natural spawn weight; groups 5-12.")
+    @Config.DefaultInt(23)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int devilsHolePupfishSpawnWeight = 23;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int devilsHolePupfishSpawnRolls = 0;
+    @Config.Comment("Keep Devils Hole Pupfish to one cave pool in the world, as in real life, hollowed out when its chunk generates.")
+    @Config.DefaultBoolean(true)
+    public static boolean restrictPupfishSpawns = true;
+    @Config.Comment("How far from the origin, in blocks, the pupfish chunk may be.")
+    @Config.DefaultInt(2000)
+    @Config.RangeInt(min = 16, max = 1000000000)
+    public static int pupfishChunkSpawnDistance = 2000;
+    @Config.Comment("Blocks Devils Hole Pupfish nibble, as block[@meta].")
+    @Config.DefaultStringList({ "minecraft:mossy_cobblestone", "minecraft:stonebrick@1", "etfuturum:moss_block",
+        "etfuturum:moss_carpet" })
+    public static String[] pupfishEatables = { "minecraft:mossy_cobblestone", "minecraft:stonebrick@1",
+        "etfuturum:moss_block", "etfuturum:moss_carpet" };
     @Config.Comment("Blocks that fascinate Catfish, placed or held; 1.7.10 has no sea lanterns without Et Futurum.")
     @Config.DefaultStringList({ "minecraft:glowstone", "etfuturum:sea_lantern" })
     public static String[] catfishFascinations = { "minecraft:glowstone", "etfuturum:sea_lantern" };

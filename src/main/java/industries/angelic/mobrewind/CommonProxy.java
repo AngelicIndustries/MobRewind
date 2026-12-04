@@ -122,6 +122,8 @@ public class CommonProxy {
             .register(new industries.angelic.mobrewind.common.event.EnderFluEvents());
         cpw.mods.fml.common.registry.GameRegistry
             .registerWorldGenerator(new industries.angelic.mobrewind.common.block.LeafcutterColonyGenerator(), 20);
+        cpw.mods.fml.common.registry.GameRegistry
+            .registerWorldGenerator(new industries.angelic.mobrewind.common.entity.PupfishChunk(), 20);
         industries.angelic.mobrewind.api.mungus.MungusRegistry.registerDefaults();
         industries.angelic.mobrewind.api.mungus.MungusRegistry
             .registerBreedable(s -> s.getItem() == ModItems.MUNGAL_SPORES);
