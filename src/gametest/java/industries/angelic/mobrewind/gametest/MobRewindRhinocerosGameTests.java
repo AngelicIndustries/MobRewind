@@ -1,0 +1,99 @@
+package industries.angelic.mobrewind.gametest;
+
+import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.monster.EntityZombie;
+import net.minecraft.entity.passive.EntityVillager;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.potion.Potion;
+import net.minecraft.world.WorldSettings;
+
+import industries.angelic.behavioral.gametest.GameTest;
+import industries.angelic.behavioral.gametest.TestContext;
+import industries.angelic.behavioral.gametest.TestPlayer;
+import industries.angelic.mobrewind.common.entity.EntityRhinoceros;
+
+/** The rhinoceros: it charges players who come close, defends a player it trusts, and gores with a potion. */
+public final class MobRewindRhinocerosGameTests {
+
+    private MobRewindRhinocerosGameTests() {}
+
+    private static void runs(TestContext t, EntityRhinoceros rhino) {
+        t.always(
+            "its brain runs",
+            () -> !t.brain(rhino)
+                .hasFailed());
+        t.always(
+            "nothing but its motor turns it",
+            () -> t.brain(rhino)
+                .foreignWrites() == 0);
+    }
+
+    @GameTest(timeout = 500, description = "a rhinoceros charges and gores a player standing next to it")
+    public static void goresAPlayerClose(TestContext t) {
+        TestPlayer player = t.player("Victim", 0, 0)
+            .undying();
+        // Within the 3 blocks it notices players at, centre to centre, and kept from wandering off first.
+        EntityRhinoceros rhino = t.spawn(EntityRhinoceros::new, 2.5, 0);
+        t.turnOff(rhino, "wander");
+        runs(t, rhino);
+        t.sequence()
+            .waitUntil("it gores the player", player::wasHurt, 450)
+            .succeed();
+    }
+
+    @GameTest(
+        timeout = 500,
+        description = "a rhinoceros fed wheat leaves its feeder alone and goes for a zombie that hits them")
+    public static void defendsItsFeeder(TestContext t) {
+        TestPlayer feeder = t.player("Feeder", 0, 0)
+            .undying();
+        EntityRhinoceros rhino = t.spawn(EntityRhinoceros::new, 3.5, 0);
+        runs(t, rhino);
+        EntityZombie[] zombie = new EntityZombie[1];
+        t.sequence()
+            .then(() -> {
+                feeder.entity()
+                    .setCurrentItemOrArmor(0, new ItemStack(Items.wheat));
+                t.check(rhino.interact(feeder.entity()), "it won't take the wheat");
+                t.check(
+                    rhino.trusts(
+                        feeder.entity()
+                            .getUniqueID()),
+                    "it doesn't trust its feeder");
+            })
+            .waitTicks(150)
+            .then(() -> {
+                t.check(!feeder.wasHurt(), "it gored its feeder");
+                zombie[0] = t.spawnVanilla(EntityZombie::new, -3, 0);
+                zombie[0].setAttackTarget(feeder.entity());
+            })
+            .waitUntil("the zombie hits the feeder", feeder::wasHurt, 200)
+            .waitUntil(
+                "it hurts the zombie",
+                () -> zombie[0].getHealth() < zombie[0].getMaxHealth() || !zombie[0].isEntityAlive(),
+                140)
+            .succeed();
+    }
+
+    @GameTest(timeout = 300, description = "a rhinoceros dipped in a potion of poison poisons what it gores")
+    public static void goresWithAPotion(TestContext t) {
+        TestPlayer dipper = t.player("Dipper", 0, -6)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        EntityRhinoceros rhino = t.spawn(EntityRhinoceros::new, 0, 0);
+        EntityVillager villager = t.spawn(EntityVillager::new, 4, 0);
+        villager.getEntityAttribute(SharedMonsterAttributes.movementSpeed)
+            .setBaseValue(0);
+        runs(t, rhino);
+        t.sequence()
+            .then(() -> {
+                dipper.entity()
+                    .setCurrentItemOrArmor(0, new ItemStack(Items.potionitem, 1, 8196));
+                t.check(rhino.interact(dipper.entity()), "it won't take the potion");
+                t.check(rhino.getHornPotion() == Potion.poison, "its horn has no poison");
+                rhino.setAttackTarget(villager);
+            })
+            .waitUntil("the villager is poisoned", () -> villager.isPotionActive(Potion.poison), 250)
+            .succeed();
+    }
+}

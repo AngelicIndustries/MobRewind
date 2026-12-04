@@ -763,6 +763,20 @@ public final class MobConfig {
     @Config.RangeInt(min = 0, max = 1000)
     public static int rattlesnakeSpawnRolls = 0;
 
+    @Config.Comment("Enable Rhinoceroses in savanna biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableRhinocerosSpawning = true;
+    @Config.Comment("Rhinoceros natural spawn weight; groups 3-5.")
+    @Config.DefaultInt(24)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int rhinocerosSpawnWeight = 24;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int rhinocerosSpawnRolls = 0;
+
     @Config.Comment("Allow Mob Rewind to add Grizzly Bears to its built-in natural spawn biomes.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
