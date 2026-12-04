@@ -44,6 +44,7 @@ public final class ModBlocks {
     public static final BlockBisonFur BISON_FUR_BLOCK = new BlockBisonFur();
     public static final BlockBisonCarpet BISON_CARPET = new BlockBisonCarpet();
     public static final BlockSkunkSpray SKUNK_SPRAY = new BlockSkunkSpray();
+    public static final BlockSandCircle SAND_CIRCLE = new BlockSandCircle();
 
     private static boolean registered;
 
@@ -68,6 +69,8 @@ public final class ModBlocks {
         GameRegistry.registerBlock(BISON_CARPET, "bison_carpet");
         // Its item is the stink bottle.
         GameRegistry.registerBlock(SKUNK_SPRAY, null, "skunk_spray");
+        GameRegistry.registerBlock(SAND_CIRCLE, ItemBlockSandCircle.class, "sand_circle");
+        BlockSandCircle.Drawing.register();
         GameRegistry.addRecipe(
             new ItemStack(BISON_FUR_BLOCK),
             "FFF",

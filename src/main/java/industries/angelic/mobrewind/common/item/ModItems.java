@@ -592,6 +592,11 @@ public final class ModItems {
     public static final Item COMB_JELLY_BUCKET = new ItemMobBucket(
         "comb_jelly_bucket",
         industries.angelic.mobrewind.common.entity.EntityCombJelly::new);
+    public static final Item SEA_BEAR_SPAWN_EGG = new ItemMobSpawnEgg(
+        "sea_bear",
+        0x7E5A3B,
+        0x2E6FA8,
+        industries.angelic.mobrewind.common.entity.EntitySeaBear::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1089,6 +1094,8 @@ public final class ModItems {
         ((ItemMobSpawnEgg) COMB_JELLY_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(COMB_JELLY_BUCKET, "comb_jelly_bucket");
         ((ItemMobBucket) COMB_JELLY_BUCKET).registerDispenserBehavior();
+        GameRegistry.registerItem(SEA_BEAR_SPAWN_EGG, "spawn_egg_sea_bear");
+        ((ItemMobSpawnEgg) SEA_BEAR_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

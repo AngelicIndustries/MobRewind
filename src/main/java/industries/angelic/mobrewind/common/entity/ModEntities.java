@@ -38,7 +38,7 @@ public final class ModEntities {
         ANTEATER_ID = 69, GELADA_MONKEY_ID = 70, BUNFUNGUS_ID = 71, JERBOA_ID = 72, TUSKLIN_ID = 73, BISON_ID = 74,
         ROCKY_ROLLER_ID = 75, SUGAR_GLIDER_ID = 76, SKUNK_ID = 77, CAIMAN_ID = 78, FROSTSTALKER_ID = 79,
         ICE_SHARD_ID = 80, ANACONDA_ID = 81, UNDERMINER_ID = 82, BLUE_JAY_ID = 83, SEAGULL_ID = 84, TOUCAN_ID = 85,
-        POTOO_ID = 86, COMB_JELLY_ID = 87;
+        POTOO_ID = 86, COMB_JELLY_ID = 87, SEA_BEAR_ID = 88;
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
@@ -226,6 +226,8 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityBananaSlug.class, "banana_slug", BANANA_SLUG_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".banana_slug", EntityBananaSlug.class, EntityBananaSlug.BEHAVIOR);
+        EntityRegistry.registerModEntity(EntitySeaBear.class, "sea_bear", SEA_BEAR_ID, MobRewind.MODID, 160, 3, true);
+        Replacements.own(MobRewind.MODID + ".sea_bear", EntitySeaBear.class, EntitySeaBear.BEHAVIOR);
         EntityRegistry
             .registerModEntity(EntityCombJelly.class, "comb_jelly", COMB_JELLY_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".comb_jelly", EntityCombJelly.class, EntityCombJelly.BEHAVIOR);
