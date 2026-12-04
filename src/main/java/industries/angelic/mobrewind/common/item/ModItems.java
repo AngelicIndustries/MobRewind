@@ -712,6 +712,14 @@ public final class ModItems {
         0x746DBD,
         0xD6BFE3,
         industries.angelic.mobrewind.common.entity.EntityCosmaw::new);
+    public static final Item SKREECHER_SPAWN_EGG = new ItemMobSpawnEgg(
+        "skreecher",
+        0x074857,
+        0x7FF8FF,
+        industries.angelic.mobrewind.common.entity.EntitySkreecher::new);
+    public static final Item SKREECHER_SOUL = new Item().setUnlocalizedName("skreecher_soul")
+        .setTextureName("mobrewind:skreecher_soul")
+        .setCreativeTab(CreativeTabs.tabMaterials);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1285,6 +1293,9 @@ public final class ModItems {
         GameRegistry.registerItem(POTTED_FLUTTER, "potted_flutter");
         GameRegistry.registerItem(COSMAW_SPAWN_EGG, "spawn_egg_cosmaw");
         ((ItemMobSpawnEgg) COSMAW_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(SKREECHER_SPAWN_EGG, "spawn_egg_skreecher");
+        ((ItemMobSpawnEgg) SKREECHER_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(SKREECHER_SOUL, "skreecher_soul");
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

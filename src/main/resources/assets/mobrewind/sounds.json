@@ -378,5 +378,9 @@
   "entity.flutter.no": {"category":"neutral","sounds":["mobrewind:flutter_no_0","mobrewind:flutter_no_1","mobrewind:flutter_no_2"]},
   "entity.flutter.yes": {"category":"neutral","sounds":["mobrewind:flutter_yes_0"]},
   "entity.cosmaw.idle": {"category":"neutral","sounds":["mobrewind:cosmaw_idle_0","mobrewind:cosmaw_idle_1","mobrewind:cosmaw_idle_2"]},
-  "entity.cosmaw.hurt": {"category":"neutral","sounds":["mobrewind:cosmaw_hurt_0","mobrewind:cosmaw_hurt_1"]}
+  "entity.cosmaw.hurt": {"category":"neutral","sounds":["mobrewind:cosmaw_hurt_0","mobrewind:cosmaw_hurt_1"]},
+  "entity.skreecher.hurt": {"category":"neutral","sounds":["mobrewind:skreecher_hurt_0","mobrewind:skreecher_hurt_1"]},
+  "entity.skreecher.call": {"category":"neutral","sounds":["mobrewind:skreecher_call_0","mobrewind:skreecher_call_1","mobrewind:skreecher_call_2"]},
+  "entity.skreecher.detect": {"category":"neutral","sounds":["mobrewind:skreecher_detect_0","mobrewind:skreecher_detect_1"]},
+  "entity.skreecher.clap": {"category":"neutral","sounds":["mobrewind:skreecher_clap_0"]}
 }

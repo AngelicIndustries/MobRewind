@@ -1225,6 +1225,23 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int cosmawSpawnRolls = 0;
+
+    @Config.Comment("Enable Skreechers deep in dark stone caves; 1.7.10 has no deep dark.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSkreecherSpawning = true;
+    @Config.Comment("Skreecher natural spawn weight; alone.")
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int skreecherSpawnWeight = 10;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int skreecherSpawnRolls = 1;
+    @Config.Comment("Let a clapping Skreecher set the monsters around it on its quarry, as Alex's Mobs' angers wardens.")
+    @Config.DefaultBoolean(true)
+    public static boolean skreecherAlarm = true;
     @Config.Comment("Keep Devils Hole Pupfish to one cave pool in the world, as in real life, hollowed out when its chunk generates.")
     @Config.DefaultBoolean(true)
     public static boolean restrictPupfishSpawns = true;
