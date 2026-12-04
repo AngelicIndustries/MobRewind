@@ -720,6 +720,14 @@ public final class ModItems {
     public static final Item SKREECHER_SOUL = new Item().setUnlocalizedName("skreecher_soul")
         .setTextureName("mobrewind:skreecher_soul")
         .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item ELASTIC_TENDON = new Item().setUnlocalizedName("elastic_tendon")
+        .setTextureName("mobrewind:elastic_tendon")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item MURMUR_SPAWN_EGG = new ItemMobSpawnEgg(
+        "murmur",
+        0x804448,
+        0xB5AF9C,
+        industries.angelic.mobrewind.common.entity.EntityMurmur::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1296,6 +1304,9 @@ public final class ModItems {
         GameRegistry.registerItem(SKREECHER_SPAWN_EGG, "spawn_egg_skreecher");
         ((ItemMobSpawnEgg) SKREECHER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(SKREECHER_SOUL, "skreecher_soul");
+        GameRegistry.registerItem(MURMUR_SPAWN_EGG, "spawn_egg_murmur");
+        GameRegistry.registerItem(ELASTIC_TENDON, "elastic_tendon");
+        ((ItemMobSpawnEgg) MURMUR_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

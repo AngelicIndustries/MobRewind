@@ -41,7 +41,8 @@ public final class ModEntities {
         POTOO_ID = 86, COMB_JELLY_ID = 87, SEA_BEAR_ID = 88, SKELEWAG_ID = 89, FRILLED_SHARK_ID = 90,
         FLYING_FISH_ID = 91, TRIOPS_ID = 92, MUDSKIPPER_ID = 93, MUD_BALL_ID = 94, CATFISH_ID = 95,
         DEVILS_HOLE_PUPFISH_ID = 96, GIANT_SQUID_ID = 97, MIMIC_OCTOPUS_ID = 98, TERRAPIN_ID = 99, COSMIC_COD_ID = 100,
-        FLUTTER_ID = 101, POLLEN_BALL_ID = 102, COSMAW_ID = 103, SKREECHER_ID = 104;
+        FLUTTER_ID = 101, POLLEN_BALL_ID = 102, COSMAW_ID = 103, SKREECHER_ID = 104, MURMUR_ID = 105,
+        MURMUR_HEAD_ID = 106;
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
@@ -229,6 +230,12 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityBananaSlug.class, "banana_slug", BANANA_SLUG_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".banana_slug", EntityBananaSlug.class, EntityBananaSlug.BEHAVIOR);
+        EntityRegistry.registerModEntity(EntityMurmur.class, "murmur", MURMUR_ID, MobRewind.MODID, 80, 3, true);
+        Replacements.own(MobRewind.MODID + ".murmur", EntityMurmur.class, EntityMurmur.BEHAVIOR);
+        // Its head flies on a neck that reaches 64 blocks, and moves with the body every tick.
+        EntityRegistry
+            .registerModEntity(EntityMurmurHead.class, "murmur_head", MURMUR_HEAD_ID, MobRewind.MODID, 128, 1, true);
+        Replacements.own(MobRewind.MODID + ".murmur_head", EntityMurmurHead.class, EntityMurmurHead.BEHAVIOR);
         EntityRegistry
             .registerModEntity(EntitySkreecher.class, "skreecher", SKREECHER_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".skreecher", EntitySkreecher.class, EntitySkreecher.BEHAVIOR);
@@ -1222,6 +1229,22 @@ public final class ModEntities {
                 2,
                 3,
                 EnumCreatureType.waterCreature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableMurmurSpawning && MobConfig.murmurSpawnWeight > 0) {
+            // Alex's Mobs' overworld caves but oceans and mushroom islands, deeper than cave centipedes.
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (biome != null && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.OCEAN)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.MUSHROOM)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityMurmur.class,
+                MobConfig.murmurSpawnWeight,
+                1,
+                1,
+                EnumCreatureType.monster,
                 biomes.toArray(new BiomeGenBase[biomes.size()]));
         }
         if (MobConfig.enableSkreecherSpawning && MobConfig.skreecherSpawnWeight > 0) {

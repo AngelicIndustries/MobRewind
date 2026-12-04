@@ -1,0 +1,154 @@
+/* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
+package industries.angelic.mobrewind.client.model;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.util.MathHelper;
+
+import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
+import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
+import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
+import com.google.common.collect.ImmutableList;
+
+import industries.angelic.mobrewind.common.entity.EntityMurmurHead;
+
+/** Alex's Mobs' murmur head model, with hair that trails as it moves. */
+public class ModelMurmurHead extends AdvancedEntityModel<EntityMurmurHead> {
+
+    private final AdvancedModelBox root;
+    private final AdvancedModelBox head;
+    private final AdvancedModelBox backHair;
+    private final AdvancedModelBox leftHair;
+    private final AdvancedModelBox rightHair;
+
+    public ModelMurmurHead() {
+        texWidth = 128;
+        texHeight = 128;
+        root = new AdvancedModelBox(this, "root");
+        root.setRotationPoint(0.0F, 24.0F, 0.0F);
+        head = new AdvancedModelBox(this, "head");
+        head.setRotationPoint(0.0F, -1.0F, 0.0F);
+        root.addChild(head);
+        head.setTextureOffset(37, 41)
+            .addBox(-4.5F, -8.0F, -4.5F, 9.0F, 9.0F, 9.0F, 0.0F, false);
+        head.setTextureOffset(0, 41)
+            .addBox(-4.5F, -8.0F, -4.5F, 9.0F, 9.0F, 9.0F, 0.2F, false);
+        backHair = new AdvancedModelBox(this, "backHair");
+        backHair.setRotationPoint(0.0F, -5.0F, 5.0F);
+        head.addChild(backHair);
+        backHair.setTextureOffset(49, 0)
+            .addBox(-5.5F, -2.0F, -1.5F, 11.0F, 20.0F, 3.0F, 0.0F, false);
+        leftHair = new AdvancedModelBox(this, "leftHair");
+        leftHair.setRotationPoint(4.5F, -5.0F, 1.0F);
+        head.addChild(leftHair);
+        leftHair.setTextureOffset(17, 60)
+            .addBox(-1.0F, -2.0F, -2.5F, 2.0F, 16.0F, 5.0F, 0.0F, false);
+        rightHair = new AdvancedModelBox(this, "rightHair");
+        rightHair.setRotationPoint(-4.5F, -5.0F, 1.0F);
+        head.addChild(rightHair);
+        rightHair.setTextureOffset(17, 60)
+            .addBox(-1.0F, -2.0F, -2.5F, 2.0F, 16.0F, 5.0F, 0.0F, true);
+        updateDefaultPose();
+    }
+
+    @Override
+    public Iterable<BasicModelPart> parts() {
+        return ImmutableList.of(root);
+    }
+
+    @Override
+    public Iterable<AdvancedModelBox> getAllParts() {
+        return ImmutableList.of(root, head, leftHair, rightHair, backHair);
+    }
+
+    @Override
+    public void setupAnim(EntityMurmurHead entity, float limbSwing, float limbSwingAmount, float ageInTicks,
+        float netHeadYaw, float headPitch) {
+        resetToDefaultPose();
+        float partialTicks = ageInTicks - (float) entity.ticksExisted;
+        float angerProgress = entity.prevAngerProgress
+            + (entity.angerProgress - entity.prevAngerProgress) * partialTicks;
+        if (ageInTicks > 5.0F) {
+            float hairAnimateScale = Math.min(1.0F, (ageInTicks - 5.0F) / 10.0F);
+            double d0 = lerpD(partialTicks, entity.prevXHair, entity.xHair)
+                - lerpD(partialTicks, entity.prevPosX, entity.posX);
+            double d1 = lerpD(partialTicks, entity.prevYHair, entity.yHair)
+                - lerpD(partialTicks, entity.prevPosY, entity.posY);
+            double d2 = lerpD(partialTicks, entity.prevZHair, entity.zHair)
+                - lerpD(partialTicks, entity.prevPosZ, entity.posZ);
+            float f = entity.prevRenderYawOffset + (entity.renderYawOffset - entity.prevRenderYawOffset);
+            double d3 = MathHelper.sin(f * ((float) Math.PI / 180F));
+            double d4 = (-MathHelper.cos(f * ((float) Math.PI / 180F)));
+            float f1 = (float) d1 * 10.0F;
+            f1 = MathHelper.clamp_float(f1, -6.0F, 32.0F) * hairAnimateScale;
+            float f2 = (float) (d0 * d3 + d2 * d4) * 100.0F;
+            f2 = MathHelper.clamp_float(f2, 0.0F, 150.0F) * hairAnimateScale;
+            float f3 = (float) (d0 * d4 - d2 * d3) * 100.0F;
+            f3 = MathHelper.clamp_float(f3, -20.0F, 20.0F) * hairAnimateScale;
+            if (f2 < 0.0F) {
+                f2 = 0.0F;
+            }
+
+            f1 += MathHelper.sin(
+                lerp(partialTicks, entity.prevDistanceWalkedModified, entity.distanceWalkedModified) * 6.0F) * 32.0F
+                * 1.0F;
+            float hairX = rad((6.0F + f2 / 2.0F + f1 - 180.0F));
+            float hairY = rad((f3 / 2.0F));
+            float hairZ = rad((180.0F - f3 / 2.0F));
+            backHair.rotateAngleX -= hairX;
+            backHair.rotateAngleY -= hairY;
+            backHair.rotateAngleZ -= hairZ;
+            rightHair.rotateAngleX -= hairX;
+            rightHair.rotateAngleY -= hairY;
+            rightHair.rotateAngleZ -= hairZ;
+            leftHair.rotateAngleX -= hairX;
+            leftHair.rotateAngleY -= hairY;
+            leftHair.rotateAngleZ -= hairZ;
+        }
+
+        animateHair(ageInTicks);
+        ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1.0F, head);
+        progressRotationPrev(backHair, angerProgress, rad(-20.0), 0.0F, 0.0F, 5.0F);
+        progressRotationPrev(rightHair, angerProgress, rad(-10.0), 0.0F, rad(25.0), 5.0F);
+        progressRotationPrev(leftHair, angerProgress, rad(-10.0), 0.0F, rad(-25.0), 5.0F);
+    }
+
+    public void animateHair(float ageInTicks) {
+        float idleSpeed = 0.05F;
+        float idleDegree = 0.1F;
+        walk(backHair, idleSpeed, idleDegree * 0.5F, false, 0.0F, -0.05F, ageInTicks, 1.0F);
+        flap(rightHair, idleSpeed, idleDegree * 0.5F, false, 1.0F, 0.05F, ageInTicks, 1.0F);
+        flap(leftHair, idleSpeed, idleDegree * 0.5F, true, 1.0F, 0.05F, ageInTicks, 1.0F);
+    }
+
+    /** Draws it at rest, as its body wears it before the head itself reaches the client. */
+    public void renderStill(float ageInTicks, float scale) {
+        resetToDefaultPose();
+        animateHair(ageInTicks);
+        root.render(scale);
+    }
+
+    @Override
+    public void render(Entity entity, float limbSwing, float limbAmount, float age, float yaw, float pitch,
+        float scale) {
+        setupAnim((EntityMurmurHead) entity, limbSwing, limbAmount, age, yaw, pitch);
+        root.render(scale);
+    }
+
+    private static float rad(double degrees) {
+        return (float) Math.toRadians(degrees);
+    }
+
+    private static void setRotationAngle(AdvancedModelBox box, float x, float y, float z) {
+        box.rotateAngleX = x;
+        box.rotateAngleY = y;
+        box.rotateAngleZ = z;
+    }
+
+    private static double lerpD(double delta, double start, double end) {
+        return start + delta * (end - start);
+    }
+
+    private static float lerp(float delta, float start, float end) {
+        return start + delta * (end - start);
+    }
+}

@@ -1226,6 +1226,24 @@ public final class MobConfig {
     @Config.RangeInt(min = 0, max = 1000)
     public static int cosmawSpawnRolls = 0;
 
+    @Config.Comment("Enable Murmurs deep in overworld caves but oceans and mushroom islands.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableMurmurSpawning = true;
+    @Config.Comment("Murmur natural spawn weight; alone.")
+    @Config.DefaultInt(5)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int murmurSpawnWeight = 5;
+    @Config.Comment("Extra 1-in-N spawn roll; 0/1 always passes.")
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int murmurSpawnRolls = 1;
+    @Config.Comment("Highest Y a Murmur spawns at, out of the sky. Alex's Mobs' -30 is 34 blocks over the bottom of a modern world. Eggs and commands bypass this.")
+    @Config.DefaultInt(12)
+    @Config.RangeInt(min = 0, max = 255)
+    public static int murmurSpawnHeight = 12;
+
     @Config.Comment("Enable Skreechers deep in dark stone caves; 1.7.10 has no deep dark.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
