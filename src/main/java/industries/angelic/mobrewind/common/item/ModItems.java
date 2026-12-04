@@ -756,6 +756,7 @@ public final class ModItems {
     public static final Item RAINBOW_JELLY = new ItemRainbowJelly();
     public static final Item VINE_LASSO = new ItemVineLasso();
     public static final Item SQUID_GRAPPLE = new ItemSquidGrapple();
+    public static final Item TENDON_WHIP = new ItemTendonWhip();
     public static final Item STINK_RAY = new ItemStinkRay();
     public static final Item ROCKY_SHELL = new Item().setUnlocalizedName("rocky_shell")
         .setTextureName("mobrewind:rocky_shell")
@@ -916,6 +917,18 @@ public final class ModItems {
         GameRegistry.registerItem(FALCONRY_GLOVE, "falconry_glove");
         GameRegistry.registerItem(FALCONRY_HOOD, "falconry_hood");
         GameRegistry.addRecipe(new ItemStack(ROCKY_CHESTPLATE), "S S", "SSS", "SSS", 'S', ROCKY_SHELL);
+        GameRegistry.addRecipe(
+            new net.minecraftforge.oredict.ShapedOreRecipe(
+                new ItemStack(TENDON_WHIP),
+                " CC",
+                "TTC",
+                "ST ",
+                'C',
+                DROPBEAR_CLAW,
+                'T',
+                ELASTIC_TENDON,
+                'S',
+                "stickWood"));
         GameRegistry.addRecipe(
             new ItemStack(STINK_RAY),
             "SS ",
@@ -1451,6 +1464,7 @@ public final class ModItems {
         GameRegistry.registerItem(RAINBOW_JELLY, "rainbow_jelly");
         GameRegistry.registerItem(VINE_LASSO, "vine_lasso");
         GameRegistry.registerItem(SQUID_GRAPPLE, "squid_grapple");
+        GameRegistry.registerItem(TENDON_WHIP, "tendon_whip");
         GameRegistry.registerItem(STINK_RAY, "stink_ray");
         GameRegistry.registerItem(UNSETTLING_KIMONO, "unsettling_kimono");
         GameRegistry.registerItem(MOSQUITO_REPELLENT_STEW, "mosquito_repellent_stew");

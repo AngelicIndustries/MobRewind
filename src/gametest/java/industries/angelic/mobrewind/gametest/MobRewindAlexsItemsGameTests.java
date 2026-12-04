@@ -28,9 +28,11 @@ import industries.angelic.mobrewind.common.entity.EntityCombJelly;
 import industries.angelic.mobrewind.common.entity.EntityCrimsonMosquito;
 import industries.angelic.mobrewind.common.entity.EntityRockyRoller;
 import industries.angelic.mobrewind.common.entity.EntitySquidGrapple;
+import industries.angelic.mobrewind.common.entity.EntityTendonSegment;
 import industries.angelic.mobrewind.common.entity.EntityVineLasso;
 import industries.angelic.mobrewind.common.event.AlexsArmorHandler;
 import industries.angelic.mobrewind.common.event.Lassos;
+import industries.angelic.mobrewind.common.item.ItemTendonWhip;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.common.rainbow.Rainbows;
 
@@ -487,6 +489,60 @@ public final class MobRewindAlexsItemsGameTests {
             })
             .waitUntil("the tentacle on the broken block lets go", () -> hooks[0][1].isWithdrawing(), 5)
             .then(() -> t.check(!hooks[0][2].isWithdrawing(), "another tentacle let go"))
+            .succeed();
+    }
+
+    @GameTest(
+        timeout = 120,
+        description = "a tendon whip swung at nothing lashes the nearest pig and chains on to three more, weaker each time")
+    public static void tendonWhipChains(TestContext t) {
+        TestPlayer whipper = t.player("Whipper", -3, 0)
+            .gameMode(WorldSettings.GameType.SURVIVAL);
+        EntityPig[] pigs = new EntityPig[5];
+        for (int i = 0; i < 5; i++) pigs[i] = t.spawnVanilla(EntityPig::new, i * 3, 0);
+        ItemStack whip = new ItemStack(ModItems.TENDON_WHIP);
+        float full = pigs[0].getMaxHealth();
+        t.sequence()
+            .then(() -> {
+                whipper.entity()
+                    .setCurrentItemOrArmor(0, whip);
+                t.check(ItemTendonWhip.swing(whip, whipper.entity()), "no tendon lashed out");
+                t.check(!ItemTendonWhip.swing(whip, whipper.entity()), "a second tendon lashed out at once");
+                t.check(whip.getItemDamage() == 1, "the whip took " + whip.getItemDamage() + " damage");
+            })
+            .waitUntil("the chain strikes four pigs", () -> pigs[3].getHealth() < full, 60)
+            .then(() -> {
+                float[] dealt = { 4, 3, 2, 2 };
+                for (int i = 0; i < 4; i++) t.check(
+                    Math.abs(full - pigs[i].getHealth() - dealt[i]) < .01,
+                    "pig " + i + " lost " + (full - pigs[i].getHealth()) + ", not " + dealt[i]);
+            })
+            .waitUntil("the chain draws back", () -> EntityTendonSegment.canLaunch(whipper.entity()), 40)
+            .then(() -> t.check(pigs[4].getHealth() == full, "a fifth pig was struck"))
+            .succeed();
+    }
+
+    @GameTest(timeout = 60, description = "a tendon whip's hit lashes a tendon that chains on to the next pig")
+    public static void tendonWhipHitChains(TestContext t) {
+        TestPlayer whipper = t.player("Whipper", -2, 0)
+            .gameMode(WorldSettings.GameType.SURVIVAL);
+        EntityPig first = t.spawnVanilla(EntityPig::new, 0, 0), second = t.spawnVanilla(EntityPig::new, 4, 0);
+        t.sequence()
+            .then(
+                () -> {
+                    whipper.entity()
+                        .setCurrentItemOrArmor(0, new ItemStack(ModItems.TENDON_WHIP));
+                })
+            // A held item's attack damage counts from the next tick.
+            .waitTicks(2)
+            .then(() -> {
+                whipper.attack(first);
+                t.check(
+                    Math.abs(first.getMaxHealth() - first.getHealth() - 5) < .01,
+                    "the hit dealt " + (first.getMaxHealth() - first.getHealth()));
+                t.check(!EntityTendonSegment.canLaunch(whipper.entity()), "the hit lashed no tendon");
+            })
+            .waitUntil("the tendon chains on to the second pig", () -> second.getHealth() < second.getMaxHealth(), 30)
             .succeed();
     }
 }

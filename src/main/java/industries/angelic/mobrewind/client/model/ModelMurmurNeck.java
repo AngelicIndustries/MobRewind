@@ -48,8 +48,13 @@ public class ModelMurmurNeck extends AdvancedEntityModel<EntityLivingBase> {
 
     /** Stretches the segment to {@code length} blocks, pitched and turned by {@code rotX} and {@code rotY} degrees. */
     public void setAttributes(float length, float rotX, float rotY, float additionalYaw) {
+        setAttributes(length, rotX, rotY, additionalYaw, 1);
+    }
+
+    /** As {@link #setAttributes(float, float, float, float)}, {@code width} as thick: Alex's Mobs' tendons are 0.75. */
+    public void setAttributes(float length, float rotX, float rotY, float additionalYaw, float width) {
         resetToDefaultPose();
-        neck.setScale(1.0F, length, 1.0F);
+        neck.setScale(width, length, width);
         neckPivot.rotateAngleX = rad(rotX);
         neckPivot.rotateAngleY = rad(rotY);
         neck.rotateAngleY = rad(-additionalYaw);

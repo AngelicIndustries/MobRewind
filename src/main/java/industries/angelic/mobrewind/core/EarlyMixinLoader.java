@@ -70,6 +70,7 @@ public class EarlyMixinLoader extends AngelEarlyMixinLoader {
             mixins.add("minecraft.client.MixinPlayerControllerSprayer");
             mixins.add("minecraft.client.MixinPlayerControllerKimonoReach");
             mixins.add("minecraft.client.MixinRainbowRender");
+            mixins.add("minecraft.client.MixinTendonWhipClick");
             mixins.add("minecraft.client.MixinItemRendererSprayer");
         }
         return mixins;

@@ -43,7 +43,7 @@ public final class ModEntities {
         DEVILS_HOLE_PUPFISH_ID = 96, GIANT_SQUID_ID = 97, MIMIC_OCTOPUS_ID = 98, TERRAPIN_ID = 99, COSMIC_COD_ID = 100,
         FLUTTER_ID = 101, POLLEN_BALL_ID = 102, COSMAW_ID = 103, SKREECHER_ID = 104, MURMUR_ID = 105,
         MURMUR_HEAD_ID = 106, FARSEER_ID = 107, LAVIATHAN_ID = 108, LAVIATHAN_SEAT_ID = 109, VINE_LASSO_ID = 110,
-        FART_ID = 111, SQUID_GRAPPLE_ID = 112;
+        FART_ID = 111, SQUID_GRAPPLE_ID = 112, TENDON_SEGMENT_ID = 113;
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
@@ -241,6 +241,14 @@ public final class ModEntities {
             EntitySquidGrapple.class,
             "squid_grapple",
             SQUID_GRAPPLE_ID,
+            MobRewind.MODID,
+            64,
+            2,
+            true);
+        EntityRegistry.registerModEntity(
+            EntityTendonSegment.class,
+            "tendon_segment",
+            TENDON_SEGMENT_ID,
             MobRewind.MODID,
             64,
             2,
