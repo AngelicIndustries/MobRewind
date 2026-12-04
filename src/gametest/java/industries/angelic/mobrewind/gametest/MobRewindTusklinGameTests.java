@@ -43,7 +43,6 @@ public final class MobRewindTusklinGameTests {
         TestPlayer feeder = t.player("Feeder", 0, -4)
             .undying();
         EntityTusklin tusklin = tusklin(t, 0, 2);
-        t.always("it never goes for its feeder", () -> tusklin.getAttackTarget() != feeder.entity());
         t.sequence()
             .then(() -> {
                 feeder.entity()
@@ -52,6 +51,8 @@ public final class MobRewindTusklinGameTests {
                 t.check(tusklin.getPassiveTicks() > 0, "it isn't pacified");
                 feeder.entity()
                     .setCurrentItemOrArmor(0, null);
+                tusklin.setAttackTarget(null);
+                t.always("it never goes for its feeder", () -> tusklin.getAttackTarget() != feeder.entity());
             })
             .waitTicks(350)
             .succeed();

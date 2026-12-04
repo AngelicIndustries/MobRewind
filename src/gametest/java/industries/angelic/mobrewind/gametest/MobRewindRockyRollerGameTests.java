@@ -63,6 +63,10 @@ public final class MobRewindRockyRollerGameTests {
         TestPlayer player = t.player("Attacker", 0, -2)
             .undying();
         EntityRockyRoller roller = roller(t, 0, 0);
+        // Its spines only prick while it keeps still, so it mustn't set off at the player first.
+        t.turnOff(roller, "players");
+        t.turnOff(roller, "rollIdle");
+        t.turnOff(roller, "stroll");
         t.sequence()
             .waitTicks(5)
             .then(() -> player.attack(roller))
