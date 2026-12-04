@@ -996,6 +996,25 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int seagullSpawnRolls = 0;
+
+    @Config.Comment("Enable Toucans in jungles.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableToucanSpawning = true;
+    @Config.Comment("Toucan natural spawn weight; groups 5-5.")
+    @Config.DefaultInt(23)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int toucanSpawnWeight = 23;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int toucanSpawnRolls = 0;
+    @Config.Comment("Fruits Toucans eat and the saplings they plant for them, as item[@meta]|block[@meta]; an item without a meta matches any.")
+    @Config.DefaultStringList({ "minecraft:apple|minecraft:sapling@0", "minecraft:golden_apple|minecraft:sapling@0",
+        "mobrewind:banana|minecraft:sapling@3" })
+    public static String[] toucanFruitMatches = { "minecraft:apple|minecraft:sapling@0",
+        "minecraft:golden_apple|minecraft:sapling@0", "mobrewind:banana|minecraft:sapling@3" };
     @Config.Comment("Let Seagulls swoop on players in survival and steal food from their hotbar.")
     @Config.DefaultBoolean(true)
     public static boolean seagullStealing = true;

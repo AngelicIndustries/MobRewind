@@ -353,5 +353,7 @@
   "entity.blue_jay.hurt": {"category":"neutral","sounds":["mobrewind:blue_jay_hurt_0","mobrewind:blue_jay_hurt_1"]},
   "entity.blue_jay.song": {"category":"neutral","sounds":["mobrewind:blue_jay_song_0","mobrewind:blue_jay_song_1","mobrewind:blue_jay_song_2"]},
   "entity.seagull.idle": {"category":"neutral","sounds":["mobrewind:seagull_idle_0","mobrewind:seagull_idle_1","mobrewind:seagull_idle_2","mobrewind:seagull_idle_3","mobrewind:seagull_idle_4"]},
-  "entity.seagull.hurt": {"category":"neutral","sounds":["mobrewind:seagull_hurt_0","mobrewind:seagull_hurt_1"]}
+  "entity.seagull.hurt": {"category":"neutral","sounds":["mobrewind:seagull_hurt_0","mobrewind:seagull_hurt_1"]},
+  "entity.toucan.idle": {"category":"neutral","sounds":["mobrewind:toucan_idle_0","mobrewind:toucan_idle_1","mobrewind:toucan_idle_2"]},
+  "entity.toucan.hurt": {"category":"neutral","sounds":["mobrewind:toucan_hurt_0","mobrewind:toucan_hurt_1"]}
 }
