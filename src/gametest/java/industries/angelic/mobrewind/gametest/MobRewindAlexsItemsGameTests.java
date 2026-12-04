@@ -377,4 +377,40 @@ public final class MobRewindAlexsItemsGameTests {
             })
             .succeed();
     }
+
+    @GameTest(
+        timeout = 120,
+        description = "a stink ray's cloud sickens a pig and sets a zombie on it, and a stink bottle reloads it")
+    public static void stinkRayReeks(TestContext t) {
+        TestPlayer shooter = t.player("Shooter", -4, 0)
+            .gameMode(WorldSettings.GameType.SURVIVAL);
+        shooter.undying();
+        EntityPig pig = t.spawnVanilla(EntityPig::new, 0, 0);
+        EntityZombie zombie = t.spawnVanilla(EntityZombie::new, 0, 8);
+        zombie.setCurrentItemOrArmor(4, new ItemStack(Items.leather_helmet));
+        ItemStack ray = new ItemStack(ModItems.STINK_RAY);
+        t.sequence()
+            .waitTicks(2)
+            .then(() -> {
+                shooter.entity().rotationYaw = -90;
+                shooter.entity().rotationYawHead = -90;
+                shooter.entity().rotationPitch = 15;
+                shooter.entity()
+                    .setCurrentItemOrArmor(0, ray);
+                ray.getItem()
+                    .onPlayerStoppedUsing(ray, t.world(), shooter.entity(), 72000 - 20);
+                t.check(ray.getItemDamage() == 1, "the shot didn't use the ray: damage " + ray.getItemDamage());
+            })
+            .waitUntil("the cloud sickens the pig", () -> pig.isPotionActive(net.minecraft.potion.Potion.confusion), 40)
+            .waitUntil("the zombie turns on the pig", () -> zombie.getAttackTarget() == pig, 10)
+            .then(() -> {
+                ray.setItemDamage(ray.getMaxDamage() - 1);
+                shooter.entity().inventory.addItemStackToInventory(new ItemStack(ModItems.STINK_BOTTLE));
+                ray.getItem()
+                    .onItemRightClick(ray, t.world(), shooter.entity());
+                t.check(ray.getItemDamage() == 0, "the stink bottle didn't load it");
+                t.check(shooter.entity().inventory.hasItem(Items.glass_bottle), "no glass bottle came back");
+            })
+            .succeed();
+    }
 }

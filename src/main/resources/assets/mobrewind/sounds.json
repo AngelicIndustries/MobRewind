@@ -398,5 +398,6 @@
   "block.banana_slug_slime.expand": {"category":"block","sounds":["mobrewind:banana_slug_slime_expand_0","mobrewind:banana_slug_slime_expand_1","mobrewind:banana_slug_slime_expand_2"]},
   "block.sculk_boomer.boom": {"category":"block","sounds":["mobrewind:sculk_boomer_0","mobrewind:sculk_boomer_1"]},
   "block.sculk_boomer.fart": {"category":"block","sounds":["mobrewind:sculk_boomer_fart"]},
-  "item.vine_lasso.swing": {"category":"player","sounds":["mobrewind:vine_lasso_0","mobrewind:vine_lasso_1","mobrewind:vine_lasso_2"]}
+  "item.vine_lasso.swing": {"category":"player","sounds":["mobrewind:vine_lasso_0","mobrewind:vine_lasso_1","mobrewind:vine_lasso_2"]},
+  "item.stink_ray.fire": {"category":"player","sounds":["mobrewind:stink_ray_0","mobrewind:stink_ray_1","mobrewind:stink_ray_2","mobrewind:stink_ray_3"]}
 }

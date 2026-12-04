@@ -755,6 +755,7 @@ public final class ModItems {
         .setCreativeTab(CreativeTabs.tabFood);
     public static final Item RAINBOW_JELLY = new ItemRainbowJelly();
     public static final Item VINE_LASSO = new ItemVineLasso();
+    public static final Item STINK_RAY = new ItemStinkRay();
     public static final Item ROCKY_SHELL = new Item().setUnlocalizedName("rocky_shell")
         .setTextureName("mobrewind:rocky_shell")
         .setCreativeTab(CreativeTabs.tabMaterials);
@@ -914,6 +915,17 @@ public final class ModItems {
         GameRegistry.registerItem(FALCONRY_GLOVE, "falconry_glove");
         GameRegistry.registerItem(FALCONRY_HOOD, "falconry_hood");
         GameRegistry.addRecipe(new ItemStack(ROCKY_CHESTPLATE), "S S", "SSS", "SSS", 'S', ROCKY_SHELL);
+        GameRegistry.addRecipe(
+            new ItemStack(STINK_RAY),
+            "SS ",
+            "IIH",
+            "I  ",
+            'S',
+            STINK_BOTTLE,
+            'I',
+            Items.iron_ingot,
+            'H',
+            net.minecraft.init.Blocks.hopper);
         GameRegistry.addRecipe(
             new ItemStack(VINE_LASSO),
             " VL",
@@ -1437,6 +1449,7 @@ public final class ModItems {
         GameRegistry.registerItem(ROCKY_SHELL, "rocky_shell");
         GameRegistry.registerItem(RAINBOW_JELLY, "rainbow_jelly");
         GameRegistry.registerItem(VINE_LASSO, "vine_lasso");
+        GameRegistry.registerItem(STINK_RAY, "stink_ray");
         GameRegistry.registerItem(UNSETTLING_KIMONO, "unsettling_kimono");
         GameRegistry.registerItem(MOSQUITO_REPELLENT_STEW, "mosquito_repellent_stew");
         GameRegistry.registerItem(ROCKY_CHESTPLATE, "rocky_chestplate");

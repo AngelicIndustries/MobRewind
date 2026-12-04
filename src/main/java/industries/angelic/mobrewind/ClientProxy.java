@@ -231,6 +231,9 @@ public class ClientProxy extends CommonProxy {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(shattered);
         industries.angelic.mobrewind.client.AlexsArmorClient.register();
         industries.angelic.mobrewind.client.render.RenderVineLasso.register();
+        RenderingRegistry.registerEntityRenderingHandler(
+            industries.angelic.mobrewind.common.entity.EntityFart.class,
+            new industries.angelic.mobrewind.client.render.RenderFart());
         industries.angelic.mobrewind.client.VoidWormMusic.register();
         industries.angelic.mobrewind.client.ColossoteusCameraShake.register();
         net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
