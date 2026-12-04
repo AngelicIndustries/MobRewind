@@ -805,6 +805,23 @@ public final class MobConfig {
     @Config.RangeInt(min = 0, max = 1000)
     public static int geladaMonkeySpawnRolls = 0;
 
+    @Config.Comment("Enable Bunfunguses in mushroom island biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableBunfungusSpawning = true;
+    @Config.Comment("Bunfungus natural spawn weight; groups 1-1.")
+    @Config.DefaultInt(3)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int bunfungusSpawnWeight = 3;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int bunfungusSpawnRolls = 0;
+    @Config.Comment("Mungal spores given to an Et Futurum rabbit may turn it into a Bunfungus.")
+    @Config.DefaultBoolean(true)
+    public static boolean bunfungusTransformation = true;
+
     @Config.Comment("Allow Mob Rewind to add Grizzly Bears to its built-in natural spawn biomes.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

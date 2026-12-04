@@ -254,6 +254,7 @@ final class EtFuturumIntegration {
         if (ModItems.HONEYCOMB.isEnabled() && (ModBlocks.BEEHIVE.isEnabled() || ModBlocks.BEE_NEST.isEnabled())) {
             GrizzlyBearHiveRegistry.register(new HiveAdapter());
         }
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BunfungusTransformation());
     }
 
     private static void registerHoney(Item item) {

@@ -50,6 +50,11 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public void bunfungusParticles(industries.angelic.mobrewind.common.entity.EntityBunfungus bunfungus) {
+        industries.angelic.mobrewind.client.particle.BunfungusParticles.spawn(bunfungus);
+    }
+
+    @Override
     public void manedWolfStench(industries.angelic.mobrewind.common.entity.EntityManedWolf wolf) {
         industries.angelic.mobrewind.client.particle.SmellyParticles.spawn(wolf);
     }
@@ -189,6 +194,8 @@ public class ClientProxy extends CommonProxy {
             .register(new industries.angelic.mobrewind.client.particle.TigerParticles());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS
             .register(new industries.angelic.mobrewind.client.particle.SmellyParticles());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS
+            .register(new industries.angelic.mobrewind.client.particle.BunfungusParticles());
         cpw.mods.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
             industries.angelic.mobrewind.common.entity.EntityTiger.class,
             new industries.angelic.mobrewind.client.render.RenderTiger());
@@ -378,6 +385,9 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(
             industries.angelic.mobrewind.common.entity.EntityBananaSlug.class,
             new industries.angelic.mobrewind.client.render.RenderBananaSlug());
+        RenderingRegistry.registerEntityRenderingHandler(
+            industries.angelic.mobrewind.common.entity.EntityBunfungus.class,
+            new industries.angelic.mobrewind.client.render.RenderBunfungus());
         RenderingRegistry.registerEntityRenderingHandler(
             industries.angelic.mobrewind.common.entity.EntityGeladaMonkey.class,
             new industries.angelic.mobrewind.client.render.RenderGeladaMonkey());

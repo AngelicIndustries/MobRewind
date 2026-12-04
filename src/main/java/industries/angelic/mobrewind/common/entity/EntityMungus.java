@@ -49,13 +49,14 @@ public final class EntityMungus extends EntityAnimal
     /**
      * Alex's Mobs' {@code registerGoals}, line for line on Behavioral, with its mushrooms from {@link MungusRegistry}.
      * As before, it tempts, forages, beams and wanders only while it isn't in love, reverting or under attack, and it
-     * holds still while it reverts. It has no bunfungus to alert.
+     * holds still while it reverts. Hurt, it calls on the bunfunguses about it.
      */
     public static final Behavior<EntityMungus> BEHAVIOR = Behavior.builder(
         Nodes.parallel(
             "ai",
             ModernGoals.<EntityMungus>targetSelector()
                 .add(1, "targetItems", p -> new MungusGoals.Food(p, NAV))
+                .add(2, "alertBunfungus", p -> new MungusGoals.AlertBunfungus(p, NAV))
                 .build(),
             ModernGoals.<EntityMungus>goalSelector()
                 .add(0, "breed", p -> new BreedGoal<>(p, NAV, 1.0D))

@@ -3,7 +3,9 @@ package industries.angelic.mobrewind.common.entity.ai;
 
 import java.util.EnumSet;
 
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
@@ -11,7 +13,9 @@ import net.minecraft.util.Vec3;
 
 import industries.angelic.behavioral.compat.modern.Flag;
 import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.common.entity.EntityBunfungus;
 import industries.angelic.mobrewind.common.entity.EntityMungus;
 
 /** The mungus's own goals on Behavioral: taking mushrooms off the ground and beaming them into the soil. */
@@ -168,4 +172,30 @@ public final class MungusGoals {
     }
 
     private MungusGoals() {}
+
+    /**
+     * Alex's Mobs' {@code MungusAIAlertBunfungus}: hurt by anything but a bunfungus, it targets its attacker and calls
+     * on the bunfunguses within its follow range, 10 blocks up or down, that have no target and defend it against that
+     * attacker.
+     */
+    public static final class AlertBunfungus extends TargetGoals.HurtBy<EntityMungus> {
+
+        public AlertBunfungus(String path, NavProfile nav) {
+            super(path, nav, true, EntityBunfungus.class);
+        }
+
+        @Override
+        protected void alertOthers() {
+            EntityLivingBase attacker = mob.getAITarget();
+            double range = getFollowDistance();
+            for (Object o : mob.worldObj.getEntitiesWithinAABB(
+                EntityBunfungus.class,
+                AxisAlignedBB.getBoundingBox(mob.posX, mob.posY, mob.posZ, mob.posX + 1, mob.posY + 1, mob.posZ + 1)
+                    .expand(range, 10, range))) {
+                EntityBunfungus bunfungus = (EntityBunfungus) o;
+                if (bunfungus.getAttackTarget() == null && !bunfungus.isOnSameTeam(attacker)
+                    && bunfungus.defendsMungusAgainst(attacker)) bunfungus.setAttackTarget(attacker);
+            }
+        }
+    }
 }
