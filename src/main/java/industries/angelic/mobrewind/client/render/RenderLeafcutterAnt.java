@@ -93,15 +93,7 @@ public final class RenderLeafcutterAnt extends RenderLiving {
             a.prevAttachChangeProgress + (a.attachChangeProgress - a.prevAttachChangeProgress) * partial,
             0,
             1);
-        float trans = a.isChild() ? .25F : .5F;
-        double[] q = blend(orientation(old, yaw, a.isDescending()), orientation(face, yaw, a.isDescending()), progress);
-        float pivot = (old == ForgeDirection.UP ? trans * .5F : trans) * (1 - progress)
-            + (face == ForgeDirection.UP ? trans * .5F : trans) * progress;
-        GL11.glTranslatef(0, pivot, 0);
-        double length = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2]);
-        if (length > 1E-8)
-            GL11.glRotated(Math.toDegrees(2 * Math.atan2(length, q[3])), q[0] / length, q[1] / length, q[2] / length);
-        GL11.glTranslatef(0, -pivot, 0);
+        WallClingRotation.apply(old, face, progress, yaw, a.isDescending(), a.isChild() ? .25F : .5F);
         if (e.deathTime > 0) {
             float amount = Math.min(1, MathHelper.sqrt_float((e.deathTime + partial - 1) / 20 * 1.6F));
             GL11.glRotatef(amount * getDeathMaxRotation(e), 0, 0, 1);
@@ -113,57 +105,5 @@ public final class RenderLeafcutterAnt extends RenderLiving {
                 GL11.glRotatef(180, 0, 0, 1);
             }
         }
-    }
-
-    private static double[] axis(double degrees, int axis) {
-        double[] q = { 0, 0, 0, Math.cos(Math.toRadians(degrees) * .5) };
-        q[axis] = Math.sin(Math.toRadians(degrees) * .5);
-        return q;
-    }
-
-    private static double[] mul(double[] a, double[] b) {
-        return new double[] { a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
-            a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
-            a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
-            a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2] };
-    }
-
-    private static double[] orientation(ForgeDirection d, float yaw, boolean descending) {
-        double[] q;
-        switch (d) {
-            case UP:
-                q = mul(mul(axis(180 - yaw, 1), axis(180, 0)), axis(180, 1));
-                break;
-            case NORTH:
-                q = axis(90, 0);
-                break;
-            case SOUTH:
-                q = mul(axis(180, 1), axis(90, 0));
-                break;
-            case WEST:
-                q = mul(axis(90, 0), axis(-90, 2));
-                break;
-            case EAST:
-                q = mul(axis(90, 0), axis(90, 2));
-                break;
-            default:
-                return axis(180 - yaw, 1);
-        }
-        return descending && d != ForgeDirection.UP ? mul(q, axis(-180, 1)) : q;
-    }
-
-    /** Shortest-arc normalized interpolation, including a wall-to-opposite-wall transition. */
-    private static double[] blend(double[] a, double[] b, float t) {
-        double dot = 0, norm = 0;
-        for (int i = 0; i < 4; i++) dot += a[i] * b[i];
-        double sign = dot < 0 ? -1 : 1;
-        double[] q = new double[4];
-        for (int i = 0; i < 4; i++) {
-            q[i] = a[i] * (1 - t) + b[i] * sign * t;
-            norm += q[i] * q[i];
-        }
-        norm = Math.sqrt(norm);
-        for (int i = 0; i < 4; i++) q[i] /= norm;
-        return q;
     }
 }

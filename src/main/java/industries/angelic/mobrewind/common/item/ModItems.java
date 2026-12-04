@@ -457,6 +457,14 @@ public final class ModItems {
         .setTextureName("mobrewind:komodo_spit_bottle")
         .setCreativeTab(CreativeTabs.tabMaterials);
 
+    public static final Item BANANA_SLUG_SPAWN_EGG = new ItemMobSpawnEgg(
+        "banana_slug",
+        0xF5D74A,
+        0x3C2F14,
+        industries.angelic.mobrewind.common.entity.EntityBananaSlug::new);
+    public static final Item BANANA_SLUG_SLIME = new Item().setUnlocalizedName("banana_slug_slime")
+        .setTextureName("mobrewind:banana_slug_slime")
+        .setCreativeTab(net.minecraft.creativetab.CreativeTabs.tabMisc);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -885,6 +893,11 @@ public final class ModItems {
             KOMODO_SPIT,
             KOMODO_SPIT);
         GameRegistry.addShapelessRecipe(new ItemStack(Items.slime_ball), KOMODO_SPIT, KOMODO_SPIT, KOMODO_SPIT);
+        GameRegistry.registerItem(BANANA_SLUG_SPAWN_EGG, "spawn_egg_banana_slug");
+        ((ItemMobSpawnEgg) BANANA_SLUG_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(BANANA_SLUG_SLIME, "banana_slug_slime");
+        // Alex's Mobs only bakes it into a slime block; here it does what slime balls do.
+        net.minecraftforge.oredict.OreDictionary.registerOre("slimeball", BANANA_SLUG_SLIME);
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

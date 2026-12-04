@@ -368,6 +368,9 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(EntityRattlesnake.class, new RenderRattlesnake());
         RenderingRegistry.registerEntityRenderingHandler(EntityBoneSerpent.class, new RenderBoneSerpent());
         RenderingRegistry.registerEntityRenderingHandler(EntityGazelle.class, new RenderGazelle());
+        RenderingRegistry.registerEntityRenderingHandler(
+            industries.angelic.mobrewind.common.entity.EntityBananaSlug.class,
+            new industries.angelic.mobrewind.client.render.RenderBananaSlug());
         RenderingRegistry.registerEntityRenderingHandler(EntityCrocodile.class, new RenderCrocodile());
         RenderingRegistry.registerEntityRenderingHandler(EntityFly.class, new RenderFly());
         RenderingRegistry.registerEntityRenderingHandler(EntityHummingbird.class, new RenderHummingbird());

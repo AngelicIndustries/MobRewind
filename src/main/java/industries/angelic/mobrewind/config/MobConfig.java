@@ -677,6 +677,20 @@ public final class MobConfig {
     @Config.RangeInt(min = 0, max = 1000)
     public static int lobsterSpawnRolls = 0;
 
+    @Config.Comment("Enable Banana Slugs in mega taiga biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableBananaSlugSpawning = true;
+    @Config.Comment("Banana Slug natural spawn weight; groups 1-2.")
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int bananaSlugSpawnWeight = 10;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int bananaSlugSpawnRolls = 1;
+
     @Config.Comment("Enable Hammerhead Sharks in hot ocean biomes.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

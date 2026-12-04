@@ -34,6 +34,7 @@ public final class ModEntities {
     private static final int KOMODO_DRAGON_ID = 17;
     private static final int CAPUCHIN_MONKEY_ID = 18, TOSSED_ITEM_ID = 19;
     private static final int CAVE_CENTIPEDE_ID = 20;
+    private static final int BANANA_SLUG_ID = 65;
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
@@ -218,6 +219,9 @@ public final class ModEntities {
         Replacements.own(MobRewind.MODID + ".komodo_dragon", EntityKomodoDragon.class, EntityKomodoDragon.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityLobster.class, "lobster", LOBSTER_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".lobster", EntityLobster.class, EntityLobster.BEHAVIOR);
+        EntityRegistry
+            .registerModEntity(EntityBananaSlug.class, "banana_slug", BANANA_SLUG_ID, MobRewind.MODID, 80, 3, true);
+        Replacements.own(MobRewind.MODID + ".banana_slug", EntityBananaSlug.class, EntityBananaSlug.BEHAVIOR);
         EntityRegistry.registerModEntity(
             EntitySharkToothArrow.class,
             "shark_tooth_arrow",
@@ -553,6 +557,21 @@ public final class ModEntities {
             EntityRegistry.addSpawn(
                 EntityKomodoDragon.class,
                 MobConfig.komodoDragonSpawnWeight,
+                1,
+                2,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableBananaSlugSpawning && MobConfig.bananaSlugSpawnWeight > 0) {
+            // Mega taiga and its spruce variant, the nearest to the redwood forests banana slugs live in.
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (int id : new int[] { 32, 33, 160, 161 }) {
+                BiomeGenBase biome = BiomeGenBase.getBiome(id);
+                if (biome != null) biomes.add(biome);
+            }
+            EntityRegistry.addSpawn(
+                EntityBananaSlug.class,
+                MobConfig.bananaSlugSpawnWeight,
                 1,
                 2,
                 EnumCreatureType.creature,
