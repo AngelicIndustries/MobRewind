@@ -44,7 +44,7 @@ public final class MobRewindToucanGameTests {
         return false;
     }
 
-    @GameTest(timeout = 900, description = "a toucan given an apple eats it and plants an oak sapling nearby")
+    @GameTest(timeout = 1700, description = "a toucan given an apple eats it and plants an oak sapling nearby")
     public static void plantsTheSaplingOfAFruit(TestContext t) {
         t.fill(-10, -1, -10, 10, -1, 10, Blocks.grass);
         TestPlayer feeder = t.player("Feeder", 0, 2)
@@ -58,7 +58,8 @@ public final class MobRewindToucanGameTests {
             })
             .waitUntil("it eats the apple", () -> toucan.getHeldItem() == null, 40)
             .then(() -> t.check(toucan.getSaplingBlock() == Blocks.sapling, "it has no sapling in mind"))
-            .waitUntil("it plants an oak sapling", () -> saplingNear(t, 0), 800)
+            // A search that finds no spot waits 200 to 400 checks, as Alex's Mobs', before the next.
+            .waitUntil("it plants an oak sapling", () -> saplingNear(t, 0), 1600)
             .then(() -> t.check(toucan.getSaplingBlock() == null, "it still has the sapling in mind"))
             .succeed();
     }
