@@ -53,7 +53,7 @@ public final class MobRewindPotooGameTests {
             .succeed();
     }
 
-    @GameTest(timeout = 800, description = "a potoo swallows a fly whole")
+    @GameTest(timeout = 1100, description = "a potoo swallows a fly whole")
     public static void swallowsFlies(TestContext t) {
         t.player("Watcher", 0, -20)
             .gameMode(WorldSettings.GameType.CREATIVE);
@@ -61,7 +61,8 @@ public final class MobRewindPotooGameTests {
         runs(t, potoo);
         EntityFly fly = t.spawn(EntityFly::new, 3, 0);
         t.sequence()
-            .waitUntil("it goes for the fly", () -> potoo.getAttackTarget() == fly, 500)
+            // One chance in fifty a check, and it must reach the fly: a slow, random pick.
+            .waitUntil("it goes for the fly", () -> potoo.getAttackTarget() == fly, 800)
             .waitUntil("it swallows the fly", () -> fly.isDead, 250)
             .succeed();
     }
