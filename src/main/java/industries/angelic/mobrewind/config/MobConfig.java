@@ -1071,6 +1071,20 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int frilledSharkSpawnRolls = 0;
+
+    @Config.Comment("Enable Flying Fish in oceans that are not cold.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableFlyingFishSpawning = true;
+    @Config.Comment("Flying Fish natural spawn weight; groups 3-6.")
+    @Config.DefaultInt(8)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int flyingFishSpawnWeight = 8;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int flyingFishSpawnRolls = 0;
     @Config.Comment("Fruits Toucans eat and the saplings they plant for them, as item[@meta]|block[@meta]; an item without a meta matches any.")
     @Config.DefaultStringList({ "minecraft:apple|minecraft:sapling@0", "minecraft:golden_apple|minecraft:sapling@0",
         "mobrewind:banana|minecraft:sapling@3" })

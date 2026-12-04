@@ -611,6 +611,14 @@ public final class ModItems {
     public static final Item FRILLED_SHARK_BUCKET = new ItemMobBucket(
         "frilled_shark_bucket",
         industries.angelic.mobrewind.common.entity.EntityFrilledShark::new);
+    public static final Item FLYING_FISH_SPAWN_EGG = new ItemMobSpawnEgg(
+        "flying_fish",
+        0x7BBCED,
+        0x6881B3,
+        industries.angelic.mobrewind.common.entity.EntityFlyingFish::new);
+    public static final Item FLYING_FISH_BUCKET = new ItemMobBucket(
+        "flying_fish_bucket",
+        industries.angelic.mobrewind.common.entity.EntityFlyingFish::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1117,6 +1125,10 @@ public final class ModItems {
         ((ItemMobSpawnEgg) FRILLED_SHARK_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(FRILLED_SHARK_BUCKET, "frilled_shark_bucket");
         ((ItemMobBucket) FRILLED_SHARK_BUCKET).registerDispenserBehavior();
+        GameRegistry.registerItem(FLYING_FISH_SPAWN_EGG, "spawn_egg_flying_fish");
+        ((ItemMobSpawnEgg) FLYING_FISH_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(FLYING_FISH_BUCKET, "flying_fish_bucket");
+        ((ItemMobBucket) FLYING_FISH_BUCKET).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

@@ -38,7 +38,8 @@ public final class ModEntities {
         ANTEATER_ID = 69, GELADA_MONKEY_ID = 70, BUNFUNGUS_ID = 71, JERBOA_ID = 72, TUSKLIN_ID = 73, BISON_ID = 74,
         ROCKY_ROLLER_ID = 75, SUGAR_GLIDER_ID = 76, SKUNK_ID = 77, CAIMAN_ID = 78, FROSTSTALKER_ID = 79,
         ICE_SHARD_ID = 80, ANACONDA_ID = 81, UNDERMINER_ID = 82, BLUE_JAY_ID = 83, SEAGULL_ID = 84, TOUCAN_ID = 85,
-        POTOO_ID = 86, COMB_JELLY_ID = 87, SEA_BEAR_ID = 88, SKELEWAG_ID = 89, FRILLED_SHARK_ID = 90;
+        POTOO_ID = 86, COMB_JELLY_ID = 87, SEA_BEAR_ID = 88, SKELEWAG_ID = 89, FRILLED_SHARK_ID = 90,
+        FLYING_FISH_ID = 91;
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
@@ -226,6 +227,9 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityBananaSlug.class, "banana_slug", BANANA_SLUG_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".banana_slug", EntityBananaSlug.class, EntityBananaSlug.BEHAVIOR);
+        EntityRegistry
+            .registerModEntity(EntityFlyingFish.class, "flying_fish", FLYING_FISH_ID, MobRewind.MODID, 80, 1, true);
+        Replacements.own(MobRewind.MODID + ".flying_fish", EntityFlyingFish.class, EntityFlyingFish.BEHAVIOR);
         EntityRegistry.registerModEntity(
             EntityFrilledShark.class,
             "frilled_shark",
@@ -1017,6 +1021,22 @@ public final class ModEntities {
                 MobConfig.frilledSharkSpawnWeight,
                 1,
                 1,
+                EnumCreatureType.waterCreature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableFlyingFishSpawning && MobConfig.flyingFishSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.OCEAN)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.COLD)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.SNOWY)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityFlyingFish.class,
+                MobConfig.flyingFishSpawnWeight,
+                3,
+                6,
                 EnumCreatureType.waterCreature,
                 biomes.toArray(new BiomeGenBase[biomes.size()]));
         }
