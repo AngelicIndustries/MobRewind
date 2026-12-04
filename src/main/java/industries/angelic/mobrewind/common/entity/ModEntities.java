@@ -38,7 +38,7 @@ public final class ModEntities {
         ANTEATER_ID = 69, GELADA_MONKEY_ID = 70, BUNFUNGUS_ID = 71, JERBOA_ID = 72, TUSKLIN_ID = 73, BISON_ID = 74,
         ROCKY_ROLLER_ID = 75, SUGAR_GLIDER_ID = 76, SKUNK_ID = 77, CAIMAN_ID = 78, FROSTSTALKER_ID = 79,
         ICE_SHARD_ID = 80, ANACONDA_ID = 81, UNDERMINER_ID = 82, BLUE_JAY_ID = 83, SEAGULL_ID = 84, TOUCAN_ID = 85,
-        POTOO_ID = 86, COMB_JELLY_ID = 87, SEA_BEAR_ID = 88, SKELEWAG_ID = 89;
+        POTOO_ID = 86, COMB_JELLY_ID = 87, SEA_BEAR_ID = 88, SKELEWAG_ID = 89, FRILLED_SHARK_ID = 90;
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
@@ -226,6 +226,15 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityBananaSlug.class, "banana_slug", BANANA_SLUG_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".banana_slug", EntityBananaSlug.class, EntityBananaSlug.BEHAVIOR);
+        EntityRegistry.registerModEntity(
+            EntityFrilledShark.class,
+            "frilled_shark",
+            FRILLED_SHARK_ID,
+            MobRewind.MODID,
+            80,
+            3,
+            true);
+        Replacements.own(MobRewind.MODID + ".frilled_shark", EntityFrilledShark.class, EntityFrilledShark.BEHAVIOR);
         EntityRegistry.registerModEntity(EntitySkelewag.class, "skelewag", SKELEWAG_ID, MobRewind.MODID, 80, 1, true);
         Replacements.own(MobRewind.MODID + ".skelewag", EntitySkelewag.class, EntitySkelewag.BEHAVIOR);
         EntityRegistry.registerModEntity(EntitySeaBear.class, "sea_bear", SEA_BEAR_ID, MobRewind.MODID, 160, 3, true);
@@ -994,6 +1003,20 @@ public final class ModEntities {
                 MobConfig.skelewagSpawnWeight,
                 2,
                 3,
+                EnumCreatureType.waterCreature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableFrilledSharkSpawning && MobConfig.frilledSharkSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (biome != null && biome == BiomeGenBase.deepOcean
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityFrilledShark.class,
+                MobConfig.frilledSharkSpawnWeight,
+                1,
+                1,
                 EnumCreatureType.waterCreature,
                 biomes.toArray(new BiomeGenBase[biomes.size()]));
         }

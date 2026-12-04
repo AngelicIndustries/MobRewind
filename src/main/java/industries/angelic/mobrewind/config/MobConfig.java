@@ -67,6 +67,11 @@ public final class MobConfig {
     @Config.RequiresMcRestart
     public static int earthquakePotionId = 40;
 
+    @Config.DefaultInt(41)
+    @Config.RangeInt(min = 0, max = 127)
+    @Config.RequiresMcRestart
+    public static int exsanguinationPotionId = 41;
+
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
     public static boolean enableTigerSpawning = true;
@@ -1052,6 +1057,20 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int skelewagSpawnRolls = 0;
+
+    @Config.Comment("Enable Frilled Sharks in deep oceans.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableFrilledSharkSpawning = true;
+    @Config.Comment("Frilled Shark natural spawn weight; groups 1-1.")
+    @Config.DefaultInt(11)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int frilledSharkSpawnWeight = 11;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int frilledSharkSpawnRolls = 0;
     @Config.Comment("Fruits Toucans eat and the saplings they plant for them, as item[@meta]|block[@meta]; an item without a meta matches any.")
     @Config.DefaultStringList({ "minecraft:apple|minecraft:sapling@0", "minecraft:golden_apple|minecraft:sapling@0",
         "mobrewind:banana|minecraft:sapling@3" })
