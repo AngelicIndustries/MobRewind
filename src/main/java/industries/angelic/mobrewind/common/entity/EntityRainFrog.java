@@ -434,6 +434,8 @@ public final class EntityRainFrog extends EntityAnimal implements TargetsDropped
                 if (mob.onSand()) {
                     mob.setBurrowed(true);
                     navigation().stop();
+                    // It digs in where it stands, rather than sliding on as Alex's Mobs' frog does.
+                    moveControl().launch(0, mob.motionY, 0);
                     sandY = -1;
                 } else if (!path) sandY = -1;
             }

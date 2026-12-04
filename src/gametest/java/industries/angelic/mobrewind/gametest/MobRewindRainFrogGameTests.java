@@ -42,6 +42,8 @@ public final class MobRewindRainFrogGameTests {
         EntityRainFrog[] frogs = new EntityRainFrog[4];
         for (int i = 0; i < frogs.length; i++) {
             frogs[i] = t.spawn(EntityRainFrog::new, i % 2 * 4 - 2, i / 2 * 4 - 2);
+            // Wandering takes them off the sand before the one in 200 roll to burrow comes up.
+            t.turnOff(frogs[i], "wander");
             runs(t, frogs[i]);
         }
         EntityRainFrog[] burrowed = new EntityRainFrog[1];

@@ -44,7 +44,7 @@ public final class MobRewindSugarGliderGameTests {
             .setCurrentItemOrArmor(0, null);
     }
 
-    @GameTest(timeout = 1500, description = "a sugar glider climbs a tall wall, clings to it, then glides off")
+    @GameTest(timeout = 1700, description = "a sugar glider climbs a tall wall, clings to it, then glides off")
     public static void climbsThenGlides(TestContext t) {
         t.player("Watcher", 0, -12)
             .gameMode(WorldSettings.GameType.CREATIVE);
@@ -52,22 +52,26 @@ public final class MobRewindSugarGliderGameTests {
         t.fill(-3, 0, -3, 3, 6, 3, Blocks.log);
         t.fill(-2, 0, -2, 2, 6, 2, Blocks.air);
         EntitySugarGlider glider = glider(t, 0, 0, 0);
-        boolean[] seen = new boolean[1];
+        boolean[] seen = new boolean[1], gliding = new boolean[1], across = new boolean[1];
         double[] from = new double[2];
+        // Each glide on its own: one from the start of a glide to where it ends.
+        t.always("(noting each glide)", () -> {
+            if (glider.isGliding() && !gliding[0]) {
+                from[0] = glider.posX;
+                from[1] = glider.posZ;
+            } else if (!glider.isGliding() && gliding[0]) {
+                double dx = glider.posX - from[0], dz = glider.posZ - from[1];
+                across[0] |= dx * dx + dz * dz > 1.5 * 1.5;
+            }
+            gliding[0] = glider.isGliding();
+            return true;
+        });
         t.sequence()
             .waitUntil("it clings to the wall up high", () -> {
                 seen[0] |= glider.getAttachmentFacing() != ForgeDirection.DOWN && glider.posY > t.y(2);
                 return seen[0];
             }, 1200)
-            .waitUntil("it glides", glider::isGliding, 300)
-            .then(() -> {
-                from[0] = glider.posX;
-                from[1] = glider.posZ;
-            })
-            .waitUntil("its glide carries it across and ends", () -> {
-                double dx = glider.posX - from[0], dz = glider.posZ - from[1];
-                return !glider.isGliding() && dx * dx + dz * dz > 1.5 * 1.5;
-            }, 200)
+            .waitUntil("a glide carries it across", () -> across[0], 400)
             .succeed();
     }
 

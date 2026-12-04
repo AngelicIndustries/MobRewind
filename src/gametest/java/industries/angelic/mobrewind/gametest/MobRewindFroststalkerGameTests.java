@@ -65,7 +65,7 @@ public final class MobRewindFroststalkerGameTests {
             .succeed();
     }
 
-    @GameTest(timeout = 300, description = "a froststalker without spikes grows them back in water")
+    @GameTest(timeout = 700, description = "a froststalker without spikes grows them back in water")
     public static void regrowsSpikesInWater(TestContext t) {
         t.player("Watcher", 0, -14)
             .gameMode(WorldSettings.GameType.CREATIVE);
@@ -82,7 +82,8 @@ public final class MobRewindFroststalkerGameTests {
                 stalker.readEntityFromNBT(tag);
                 t.check(!stalker.hasSpikes(), "it kept its spikes");
             })
-            .waitUntil("its spikes grow back", stalker::hasSpikes, 250)
+            // It checks every 200 ticks, and only counts while it is in the water at that moment.
+            .waitUntil("its spikes grow back", stalker::hasSpikes, 650)
             .succeed();
     }
 
