@@ -44,7 +44,12 @@ public final class MobRewindCosmicCodGameTests {
         t.player("Watcher", 0, -8)
             .gameMode(WorldSettings.GameType.CREATIVE);
         List<EntityCosmicCod> cods = new ArrayList<>();
-        for (int i = 0; i < 5; i++) cods.add(cod(t, i - 2, 5, 0));
+        // Lone fish wander about a block every other tick, often scattering past a gather's eight blocks before the
+        // first one; held still, the gather itself is what this tests.
+        for (int i = 0; i < 5; i++) {
+            cods.add(cod(t, i - 2, 5, 0));
+            t.turnOff(cods.get(i), "swimIdle");
+        }
         t.sequence()
             .waitUntil("they school", () -> {
                 int following = 0;
@@ -73,6 +78,9 @@ public final class MobRewindCosmicCodGameTests {
         t.player("Watcher", 0, -8)
             .gameMode(WorldSettings.GameType.CREATIVE);
         EntityCosmicCod hurt = cod(t, 0, 6, 0), friend = cod(t, 2, 6, 0);
+        // Held still, so only a blink moves them three blocks.
+        t.turnOff(hurt, "swimIdle");
+        t.turnOff(friend, "swimIdle");
         double x = hurt.posX, z = hurt.posZ;
         t.sequence()
             .waitUntil("they blink away", () -> {
