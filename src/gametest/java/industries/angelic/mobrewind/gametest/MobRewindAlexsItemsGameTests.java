@@ -35,6 +35,7 @@ import industries.angelic.mobrewind.common.entity.EntityTendonSegment;
 import industries.angelic.mobrewind.common.entity.EntityVineLasso;
 import industries.angelic.mobrewind.common.event.AlexsArmorHandler;
 import industries.angelic.mobrewind.common.event.Lassos;
+import industries.angelic.mobrewind.common.item.ItemBannerPattern;
 import industries.angelic.mobrewind.common.item.ItemTendonWhip;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.common.rainbow.Rainbows;
@@ -627,6 +628,55 @@ public final class MobRewindAlexsItemsGameTests {
                 t.check(
                     player.entity().inventory.hasItem(result.getItem()),
                     "closing the table didn't hand back its stack");
+            })
+            .succeed();
+    }
+
+    @GameTest(
+        timeout = 20,
+        description = "with Et Futurum Requiem's banners, each Alex's Mobs pattern crafts onto a banner and stays in the grid")
+    public static void bannerPatternsCraft(TestContext t) {
+        t.sequence()
+            .then(() -> {
+                if (!cpw.mods.fml.common.Loader.isModLoaded("etfuturum")
+                    || !ganymedes01.etfuturum.ModBlocks.BANNER.isEnabled()) return;
+                net.minecraft.inventory.InventoryCrafting grid = new net.minecraft.inventory.InventoryCrafting(
+                    new net.minecraft.inventory.Container() {
+
+                        @Override
+                        public boolean canInteractWith(net.minecraft.entity.player.EntityPlayer player) {
+                            return true;
+                        }
+                    },
+                    3,
+                    3);
+                Item[] patterns = { ModItems.HAWK_BANNER_PATTERN, ModItems.EMU_BANNER_PATTERN,
+                    ModItems.KANGAROO_BANNER_PATTERN, ModItems.SNAKE_BANNER_PATTERN, ModItems.BEAR_BANNER_PATTERN };
+                for (Item pattern : patterns) {
+                    String name = "mobrewind_" + ((ItemBannerPattern) pattern).key();
+                    for (int i = 0; i < 9; i++) grid.setInventorySlotContents(i, null);
+                    grid.setInventorySlotContents(0, new ItemStack(ganymedes01.etfuturum.ModBlocks.BANNER.get()));
+                    grid.setInventorySlotContents(1, new ItemStack(pattern));
+                    grid.setInventorySlotContents(2, new ItemStack(Items.dye, 1, 1));
+                    ItemStack banner = CraftingManager.getInstance()
+                        .findMatchingRecipe(grid, t.world());
+                    String id = banner == null || !banner.hasTagCompound() ? null
+                        : banner.getTagCompound()
+                            .getCompoundTag("BlockEntityTag")
+                            .getTagList("Patterns", 10)
+                            .getCompoundTagAt(0)
+                            .getString("Pattern");
+                    ganymedes01.etfuturum.tileentities.TileEntityBanner.EnumBannerPattern applied = id == null ? null
+                        : ganymedes01.etfuturum.tileentities.TileEntityBanner.EnumBannerPattern.getPatternByID(id);
+                    t.check(
+                        applied != null && name.equals(applied.getPatternName()),
+                        name + " crafted " + banner + " with pattern " + id);
+                    t.check(
+                        pattern.getContainerItem(new ItemStack(pattern))
+                            .getItem() == pattern
+                            && !pattern.doesContainerItemLeaveCraftingGrid(new ItemStack(pattern)),
+                        name + " doesn't stay in the grid");
+                }
             })
             .succeed();
     }

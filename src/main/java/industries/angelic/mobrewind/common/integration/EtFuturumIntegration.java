@@ -36,6 +36,10 @@ import industries.angelic.mobrewind.common.entity.EntitySugarGlider;
 
 final class EtFuturumIntegration {
 
+    /** The ids banners save each pattern under; never change one, or saved banners lose it. */
+    private static final java.util.Map<String, String> PATTERN_IDS = com.google.common.collect.ImmutableMap
+        .of("new_mexico", "mrnm", "australia_1", "mrau1", "australia_0", "mrau0", "brazil", "mrbr", "bear", "mrbear");
+
     static void register() {
         if (ModItems.NETHERITE_INGOT.isEnabled()) cpw.mods.fml.common.registry.GameRegistry.addRecipe(
             new ItemStack(industries.angelic.mobrewind.common.item.ModItems.DIMENSIONAL_CARVER),
@@ -113,14 +117,16 @@ final class EtFuturumIntegration {
                 new ItemStack(industries.angelic.mobrewind.common.item.ModItems.COOKED_CATFISH),
                 .15F);
         if (ModBlocks.BANNER.isEnabled()) try {
-            ganymedes01.etfuturum.api.BannerPatternHelper.addPattern(
-                "mobrewind_new_mexico",
-                "mrnm",
-                new ItemStack(industries.angelic.mobrewind.common.item.ModItems.HAWK_BANNER_PATTERN));
-            ganymedes01.etfuturum.api.BannerPatternHelper.addPattern(
-                "mobrewind_australia_1",
-                "mrau1",
-                new ItemStack(industries.angelic.mobrewind.common.item.ModItems.EMU_BANNER_PATTERN));
+            for (net.minecraft.item.Item item : new net.minecraft.item.Item[] {
+                industries.angelic.mobrewind.common.item.ModItems.HAWK_BANNER_PATTERN,
+                industries.angelic.mobrewind.common.item.ModItems.EMU_BANNER_PATTERN,
+                industries.angelic.mobrewind.common.item.ModItems.KANGAROO_BANNER_PATTERN,
+                industries.angelic.mobrewind.common.item.ModItems.SNAKE_BANNER_PATTERN,
+                industries.angelic.mobrewind.common.item.ModItems.BEAR_BANNER_PATTERN }) {
+                String key = ((industries.angelic.mobrewind.common.item.ItemBannerPattern) item).key();
+                ganymedes01.etfuturum.api.BannerPatternHelper
+                    .addPattern("mobrewind_" + key, PATTERN_IDS.get(key), new ItemStack(item));
+            }
             // EFR's public extension API updates enum values(), but its recipes/NEI iterate a separate cached array.
             // Refresh that cache through Forge's supported enum field writer, retaining every registered pattern.
             net.minecraftforge.common.util.EnumHelper.setFailsafeFieldValue(

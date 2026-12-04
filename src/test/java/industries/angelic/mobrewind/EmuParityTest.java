@@ -18,7 +18,8 @@ public final class EmuParityTest {
 
     @Test
     public void patternStackAndReuse() {
-        industries.angelic.mobrewind.common.item.ItemEmuBannerPattern item = new industries.angelic.mobrewind.common.item.ItemEmuBannerPattern();
+        industries.angelic.mobrewind.common.item.ItemBannerPattern item = new industries.angelic.mobrewind.common.item.ItemBannerPattern(
+            "australia_1");
         net.minecraft.item.ItemStack stack = new net.minecraft.item.ItemStack(item);
         stack.setStackDisplayName("Custom pattern");
         assertEquals(1, item.getItemStackLimit());

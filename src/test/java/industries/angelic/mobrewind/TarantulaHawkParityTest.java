@@ -74,8 +74,9 @@ public final class TarantulaHawkParityTest {
                 "af7cc7f1c8f23cd96262efa95743c28c3fdb25088f6ff0361537172a270bb364" },
             { "mobrewind/sounds/tarantula_hawk_wing_2.ogg",
                 "48c1a21d838d992e4773df2c37319e11c515cbd0e5a35a929a59a7b56b9e3aa2" },
+            // Alex's Mobs' grey-and-alpha mask, which Et Futurum Requiem skips, as RGBA with the same samples.
             { "minecraft/textures/entity/banner/mobrewind_new_mexico.png",
-                "97b8dd1f5b2c6360dc6a70c27c18481b49d485491bc7e6a12ffb2b338138d793" } };
+                "c563110aa2eea342c56e96b396460400545b96e5c0ed057e5c07b52af425c7d3" } };
         assertEquals(17, entries.length);
         for (String[] e : entries) {
             StringBuilder hash = new StringBuilder();

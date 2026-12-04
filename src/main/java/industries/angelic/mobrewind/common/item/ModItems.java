@@ -75,7 +75,7 @@ public final class ModItems {
         .setCreativeTab(CreativeTabs.tabMaterials);
     public static final Item TARANTULA_HAWK_ELYTRA = new ItemTarantulaHawkElytra(
         EnumHelper.addArmorMaterial("MOBREWIND_HAWK_ELYTRA", 9, new int[] { 3, 3, 3, 3 }, 5));
-    public static final Item HAWK_BANNER_PATTERN = new ItemHawkBannerPattern();
+    public static final Item HAWK_BANNER_PATTERN = new ItemBannerPattern("new_mexico");
 
     public static final Item TIGER_SPAWN_EGG = new ItemMobSpawnEgg(
         "tiger",
@@ -190,7 +190,8 @@ public final class ModItems {
         .setTextureName("mobrewind:kangaroo_hide")
         .setCreativeTab(CreativeTabs.tabMaterials);
     public static final Item EMU_LEGGINGS = new ItemEmuLeggings();
-    public static final Item EMU_BANNER_PATTERN = new ItemEmuBannerPattern();
+    public static final Item EMU_BANNER_PATTERN = new ItemBannerPattern("australia_1");
+    public static final Item KANGAROO_BANNER_PATTERN = new ItemBannerPattern("australia_0");
 
     public static final Item STRADDLER_SPAWN_EGG = new ItemMobSpawnEgg(
         "straddler",
@@ -514,6 +515,7 @@ public final class ModItems {
         industries.angelic.mobrewind.common.entity.EntityTusklin::new);
     public static final Item STINK_BOTTLE = new ItemStinkBottle();
     public static final Item GHOSTLY_PICKAXE = new ItemGhostlyPickaxe();
+    public static final Item SNAKE_BANNER_PATTERN = new ItemBannerPattern("brazil");
     public static final Item SHED_SNAKE_SKIN = new Item().setUnlocalizedName("shed_snake_skin")
         .setTextureName("mobrewind:shed_snake_skin")
         .setCreativeTab(CreativeTabs.tabMaterials);
@@ -824,6 +826,7 @@ public final class ModItems {
     private static final ItemArmor.ArmorMaterial CROCODILE_ARMOR = EnumHelper
         .addArmorMaterial("MOBREWIND_CROCODILE", 22, new int[] { 3, 7, 5, 2 }, 25);
 
+    public static final Item BEAR_BANNER_PATTERN = new ItemBannerPattern("bear");
     public static final Item BEAR_FUR = new Item().setUnlocalizedName("bear_fur")
         .setTextureName(MobRewind.MODID + ":bear_fur")
         .setCreativeTab(CreativeTabs.tabMaterials);
@@ -1123,6 +1126,8 @@ public final class ModItems {
         GameRegistry.registerItem(EMU_FEATHER, "emu_feather");
         GameRegistry.registerItem(BOILED_EMU_EGG, "boiled_emu_egg");
         GameRegistry.registerItem(KANGAROO_HIDE, "kangaroo_hide");
+        GameRegistry.registerItem(KANGAROO_BANNER_PATTERN, "banner_pattern_australia_0");
+        GameRegistry.addShapelessRecipe(new ItemStack(KANGAROO_BANNER_PATTERN), Items.paper, KANGAROO_HIDE);
         GameRegistry.registerItem(EMU_LEGGINGS, "emu_leggings");
         GameRegistry.registerItem(EMU_BANNER_PATTERN, "banner_pattern_australia_1");
         GameRegistry.addShapelessRecipe(new ItemStack(EMU_BANNER_PATTERN), Items.paper, EMU_FEATHER);
@@ -1347,6 +1352,8 @@ public final class ModItems {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new ItemGhostlyPickaxe.Drops());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new ItemGhostlyPickaxe.Breaking());
         GameRegistry.registerItem(SHED_SNAKE_SKIN, "shed_snake_skin");
+        GameRegistry.registerItem(SNAKE_BANNER_PATTERN, "banner_pattern_brazil");
+        GameRegistry.addShapelessRecipe(new ItemStack(SNAKE_BANNER_PATTERN), Items.paper, SHED_SNAKE_SKIN);
         GameRegistry.registerItem(FROSTSTALKER_HORN, "froststalker_horn");
         GameRegistry.registerItem(FROSTSTALKER_HELMET, "froststalker_helmet");
         GameRegistry.addRecipe(
@@ -1496,6 +1503,8 @@ public final class ModItems {
         GameRegistry.registerItem(RATTLESNAKE_RATTLE, "rattlesnake_rattle");
         GameRegistry.registerItem(POISON_BOTTLE, "poison_bottle");
         GameRegistry.registerItem(BEAR_FUR, "bear_fur");
+        GameRegistry.registerItem(BEAR_BANNER_PATTERN, "banner_pattern_bear");
+        GameRegistry.addShapelessRecipe(new ItemStack(BEAR_BANNER_PATTERN), Items.paper, BEAR_FUR);
         GameRegistry.registerItem(BEAR_DUST, "bear_dust");
         GameRegistry.registerItem(GRIZZLY_BEAR_SPAWN_EGG, "spawn_egg_grizzly_bear");
         GameRegistry.registerItem(ROADRUNNER_FEATHER, "roadrunner_feather");
