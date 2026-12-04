@@ -837,6 +837,20 @@ public final class MobConfig {
     @Config.DefaultInt(2)
     @Config.RangeInt(min = 0, max = 1000)
     public static int jerboaSpawnRolls = 2;
+
+    @Config.Comment("Enable Tusklins in snowy plains.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableTusklinSpawning = true;
+    @Config.Comment("Tusklin natural spawn weight; groups 3-5.")
+    @Config.DefaultInt(18)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int tusklinSpawnWeight = 18;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int tusklinSpawnRolls = 0;
     @Config.Comment("Mungal spores given to an Et Futurum rabbit may turn it into a Bunfungus.")
     @Config.DefaultBoolean(true)
     public static boolean bunfungusTransformation = true;

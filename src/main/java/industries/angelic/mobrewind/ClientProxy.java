@@ -386,6 +386,9 @@ public class ClientProxy extends CommonProxy {
             industries.angelic.mobrewind.common.entity.EntityBananaSlug.class,
             new industries.angelic.mobrewind.client.render.RenderBananaSlug());
         RenderingRegistry.registerEntityRenderingHandler(
+            industries.angelic.mobrewind.common.entity.EntityTusklin.class,
+            new industries.angelic.mobrewind.client.render.RenderTusklin());
+        RenderingRegistry.registerEntityRenderingHandler(
             industries.angelic.mobrewind.common.entity.EntityJerboa.class,
             new industries.angelic.mobrewind.client.render.RenderJerboa());
         RenderingRegistry.registerEntityRenderingHandler(

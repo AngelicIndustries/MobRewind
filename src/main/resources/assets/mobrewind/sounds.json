@@ -325,5 +325,7 @@
   "entity.bunfungus.hurt": {"category":"neutral","sounds":["mobrewind:bunfungus_hurt_0","mobrewind:bunfungus_hurt_1"]},
   "entity.bunfungus.attack": {"category":"neutral","sounds":["mobrewind:bunfungus_attack_0","mobrewind:bunfungus_attack_1","mobrewind:bunfungus_attack_2"]},
   "entity.jerboa.idle": {"category":"neutral","sounds":["mobrewind:jerboa_idle_0","mobrewind:jerboa_idle_1","mobrewind:jerboa_idle_2"]},
-  "entity.jerboa.hurt": {"category":"neutral","sounds":["mobrewind:jerboa_hurt_0","mobrewind:jerboa_hurt_1"]}
+  "entity.jerboa.hurt": {"category":"neutral","sounds":["mobrewind:jerboa_hurt_0","mobrewind:jerboa_hurt_1"]},
+  "entity.tusklin.idle": {"category":"neutral","sounds":["mobrewind:tusklin_idle_0","mobrewind:tusklin_idle_1","mobrewind:tusklin_idle_2","mobrewind:tusklin_idle_3"]},
+  "entity.tusklin.hurt": {"category":"neutral","sounds":["mobrewind:tusklin_hurt_0","mobrewind:tusklin_hurt_1"]}
 }

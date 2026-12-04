@@ -500,6 +500,16 @@ public final class ModItems {
         0xDEC48A,
         0xDE9D90,
         industries.angelic.mobrewind.common.entity.EntityJerboa::new);
+    /** Alex's Mobs' pig shoes: a tusklin wearing them bucks its rider later and gentler. */
+    public static final Item PIGSHOES = new Item().setUnlocalizedName("pigshoes")
+        .setTextureName("mobrewind:pigshoes")
+        .setMaxStackSize(1)
+        .setCreativeTab(net.minecraft.creativetab.CreativeTabs.tabMisc);
+    public static final Item TUSKLIN_SPAWN_EGG = new ItemMobSpawnEgg(
+        "tusklin",
+        0x735841,
+        0xE8E2D5,
+        industries.angelic.mobrewind.common.entity.EntityTusklin::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -947,6 +957,11 @@ public final class ModItems {
         ((ItemMobSpawnEgg) BUNFUNGUS_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(JERBOA_SPAWN_EGG, "spawn_egg_jerboa");
         ((ItemMobSpawnEgg) JERBOA_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(PIGSHOES, "pigshoes");
+        // Alex's Mobs gets them from piglin bartering, which 1.7.10 lacks.
+        GameRegistry.addRecipe(new ItemStack(PIGSHOES), "N N", "G G", 'N', Items.gold_nugget, 'G', Items.gold_ingot);
+        GameRegistry.registerItem(TUSKLIN_SPAWN_EGG, "spawn_egg_tusklin");
+        ((ItemMobSpawnEgg) TUSKLIN_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");
