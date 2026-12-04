@@ -982,6 +982,26 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int blueJaySpawnRolls = 0;
+
+    @Config.Comment("Enable Seagulls on beaches.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSeagullSpawning = true;
+    @Config.Comment("Seagull natural spawn weight; groups 3-6.")
+    @Config.DefaultInt(21)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int seagullSpawnWeight = 21;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int seagullSpawnRolls = 0;
+    @Config.Comment("Let Seagulls swoop on players in survival and steal food from their hotbar.")
+    @Config.DefaultBoolean(true)
+    public static boolean seagullStealing = true;
+    @Config.Comment("Registry names of foods Seagulls never steal, such as minecraft:golden_apple.")
+    @Config.DefaultStringList({})
+    public static String[] seagullStealingBlacklist = {};
     @Config.Comment("How near a player in survival comes before an underminer fades from sight.")
     @Config.DefaultDouble(8)
     @Config.RangeDouble(min = 0, max = 64)

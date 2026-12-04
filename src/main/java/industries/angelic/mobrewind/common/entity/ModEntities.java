@@ -37,7 +37,7 @@ public final class ModEntities {
     private static final int BANANA_SLUG_ID = 65, MANED_WOLF_ID = 66, RAIN_FROG_ID = 67, RHINOCEROS_ID = 68,
         ANTEATER_ID = 69, GELADA_MONKEY_ID = 70, BUNFUNGUS_ID = 71, JERBOA_ID = 72, TUSKLIN_ID = 73, BISON_ID = 74,
         ROCKY_ROLLER_ID = 75, SUGAR_GLIDER_ID = 76, SKUNK_ID = 77, CAIMAN_ID = 78, FROSTSTALKER_ID = 79,
-        ICE_SHARD_ID = 80, ANACONDA_ID = 81, UNDERMINER_ID = 82, BLUE_JAY_ID = 83;
+        ICE_SHARD_ID = 80, ANACONDA_ID = 81, UNDERMINER_ID = 82, BLUE_JAY_ID = 83, SEAGULL_ID = 84;
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
@@ -225,6 +225,8 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityBananaSlug.class, "banana_slug", BANANA_SLUG_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".banana_slug", EntityBananaSlug.class, EntityBananaSlug.BEHAVIOR);
+        EntityRegistry.registerModEntity(EntitySeagull.class, "seagull", SEAGULL_ID, MobRewind.MODID, 160, 1, true);
+        Replacements.own(MobRewind.MODID + ".seagull", EntitySeagull.class, EntitySeagull.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityBlueJay.class, "blue_jay", BLUE_JAY_ID, MobRewind.MODID, 160, 1, true);
         Replacements.own(MobRewind.MODID + ".blue_jay", EntityBlueJay.class, EntityBlueJay.BEHAVIOR);
         EntityBlueJay.registerRaccoonTeaming();
@@ -902,6 +904,20 @@ public final class ModEntities {
                 MobConfig.blueJaySpawnWeight,
                 2,
                 4,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableSeagullSpawning && MobConfig.seagullSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.BEACH)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntitySeagull.class,
+                MobConfig.seagullSpawnWeight,
+                3,
+                6,
                 EnumCreatureType.creature,
                 biomes.toArray(new BiomeGenBase[biomes.size()]));
         }
