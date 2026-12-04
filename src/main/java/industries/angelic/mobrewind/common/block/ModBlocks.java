@@ -46,6 +46,7 @@ public final class ModBlocks {
     public static final BlockSkunkSpray SKUNK_SPRAY = new BlockSkunkSpray();
     public static final BlockSandCircle SAND_CIRCLE = new BlockSandCircle();
     public static final BlockTriopsEggs TRIOPS_EGGS = new BlockTriopsEggs();
+    public static final BlockTerrapinEgg TERRAPIN_EGG = new BlockTerrapinEgg();
 
     private static boolean registered;
 
@@ -116,6 +117,8 @@ public final class ModBlocks {
         GameRegistry.registerBlock(BANANA_PEEL, ItemBlockBananaPeel.class, "banana_peel");
         GameRegistry.registerBlock(CROCODILE_EGG, ItemBlockReptileEgg.class, "crocodile_egg");
         GameRegistry.registerBlock(CAIMAN_EGG, ItemBlockReptileEgg.class, "caiman_egg");
+        GameRegistry.registerBlock(TERRAPIN_EGG, ItemBlockReptileEgg.class, "terrapin_egg");
+        GameRegistry.registerTileEntity(TileEntityTerrapinEgg.class, "mobrewind.terrapin_egg");
         GameRegistry.registerBlock(HUMMINGBIRD_FEEDER, ItemBlockHummingbirdFeeder.class, "hummingbird_feeder");
         GameRegistry.registerTileEntity(TileEntityHummingbirdFeeder.class, "mobrewind.hummingbird_feeder");
         GameRegistry.addRecipe(

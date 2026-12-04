@@ -131,6 +131,61 @@ public final class ReptileEggRenderer implements ISimpleBlockRenderingHandler {
             uv(6.5F, 5.5F, 4, 7)) };
     private static final EggBox[] CROCODILE = { CROCODILE_MAIN, CROCODILE_SECOND, CROCODILE_THIRD, CROCODILE_FOURTH };
 
+    /** Alex's Mobs' terrapin egg templates: the eggs in the order a clutch fills up. */
+    private static final EggBox[] TERRAPIN = {
+        new EggBox(
+            7,
+            0,
+            8,
+            10,
+            4,
+            11,
+            uv(1.5F, 1.5F, 3, 3.5F),
+            uv(0, 1.5F, 1.5F, 3.5F),
+            uv(4.5F, 1.5F, 6, 3.5F),
+            uv(3, 1.5F, 4.5F, 3.5F),
+            uv(3, 1.5F, 1.5F, 0),
+            uv(4.5F, 0, 3, 1.5F)),
+        new EggBox(
+            9,
+            0,
+            6,
+            11,
+            3,
+            8,
+            uv(6.5F, 4, 7.5F, 5.5F),
+            uv(5.5F, 4, 6.5F, 5.5F),
+            uv(8.5F, 4, 9.5F, 5.5F),
+            uv(7.5F, 4, 8.5F, 5.5F),
+            uv(7.5F, 4, 6.5F, 3),
+            uv(8.5F, 3, 7.5F, 4)),
+        new EggBox(
+            5,
+            0,
+            7,
+            7,
+            3,
+            9,
+            uv(5.5F, 7, 6.5F, 8.5F),
+            uv(4.5F, 7, 5.5F, 8.5F),
+            uv(7.5F, 7, 8.5F, 8.5F),
+            uv(6.5F, 7, 7.5F, 8.5F),
+            uv(6.5F, 7, 5.5F, 6),
+            uv(7.5F, 6, 6.5F, 7)),
+        new EggBox(
+            7,
+            0,
+            4,
+            10,
+            2,
+            6,
+            uv(1, 5, 2.5F, 6),
+            uv(0, 5, 1, 6),
+            uv(3.5F, 5, 5, 6),
+            uv(2.5F, 5, 3.5F, 6),
+            uv(2.5F, 5, 1, 4),
+            uv(4, 4, 2.5F, 5)) };
+
     private final int renderId = RenderingRegistry.getNextAvailableRenderId();
 
     @Override
@@ -149,7 +204,8 @@ public final class ReptileEggRenderer implements ISimpleBlockRenderingHandler {
         tessellator.setBrightness(block.getMixedBrightnessForBlock(world, x, y, z));
         int turns = coordinateRotation(x, y, z);
         int eggs = BlockReptileEgg.getEggCount(metadata);
-        EggBox[] layout = block == ModBlocks.CAIMAN_EGG ? CAIMAN : CROCODILE;
+        EggBox[] layout = block == ModBlocks.CAIMAN_EGG ? CAIMAN
+            : block == ModBlocks.TERRAPIN_EGG ? TERRAPIN : CROCODILE;
         for (int i = 0; i < eggs && i < layout.length; i++) layout[i].render(tessellator, icon, x, y, z, turns);
         tessellator.setColorOpaque_F(1, 1, 1);
         return true;

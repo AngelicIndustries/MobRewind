@@ -680,6 +680,14 @@ public final class ModItems {
     public static final Item MIMIC_OCTOPUS_BUCKET = new ItemMobBucket(
         "mimic_octopus_bucket",
         industries.angelic.mobrewind.common.entity.EntityMimicOctopus::new);
+    public static final Item TERRAPIN_SPAWN_EGG = new ItemMobSpawnEgg(
+        "terrapin",
+        0x6E6E30,
+        0x929647,
+        industries.angelic.mobrewind.common.entity.EntityTerrapin::new);
+    public static final Item TERRAPIN_BUCKET = new ItemMobBucket(
+        "terrapin_bucket",
+        industries.angelic.mobrewind.common.entity.EntityTerrapin::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1234,6 +1242,10 @@ public final class ModItems {
         ((ItemMobSpawnEgg) MIMIC_OCTOPUS_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(MIMIC_OCTOPUS_BUCKET, "mimic_octopus_bucket");
         ((ItemMobBucket) MIMIC_OCTOPUS_BUCKET).registerDispenserBehavior();
+        GameRegistry.registerItem(TERRAPIN_SPAWN_EGG, "spawn_egg_terrapin");
+        ((ItemMobSpawnEgg) TERRAPIN_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(TERRAPIN_BUCKET, "terrapin_bucket");
+        ((ItemMobBucket) TERRAPIN_BUCKET).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

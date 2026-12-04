@@ -1169,6 +1169,20 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int mimicOctopusSpawnRolls = 0;
+
+    @Config.Comment("Enable Terrapins in rivers that are not cold.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableTerrapinSpawning = true;
+    @Config.Comment("Terrapin natural spawn weight; groups 1-2.")
+    @Config.DefaultInt(4)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int terrapinSpawnWeight = 4;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int terrapinSpawnRolls = 0;
     @Config.Comment("Keep Devils Hole Pupfish to one cave pool in the world, as in real life, hollowed out when its chunk generates.")
     @Config.DefaultBoolean(true)
     public static boolean restrictPupfishSpawns = true;

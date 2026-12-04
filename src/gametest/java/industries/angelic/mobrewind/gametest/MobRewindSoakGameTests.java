@@ -84,6 +84,7 @@ import industries.angelic.mobrewind.common.entity.EntitySugarGlider;
 import industries.angelic.mobrewind.common.entity.EntitySunbird;
 import industries.angelic.mobrewind.common.entity.EntityTarantulaHawk;
 import industries.angelic.mobrewind.common.entity.EntityTasmanianDevil;
+import industries.angelic.mobrewind.common.entity.EntityTerrapin;
 import industries.angelic.mobrewind.common.entity.EntityTiger;
 import industries.angelic.mobrewind.common.entity.EntityToucan;
 import industries.angelic.mobrewind.common.entity.EntityTriops;
@@ -430,6 +431,11 @@ public final class MobRewindSoakGameTests {
     @GameTest(timeout = 700, description = SOAK)
     public static void bananaSlug(TestContext t) {
         soak(t, EntityBananaSlug::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void terrapin(TestContext t) {
+        soak(t, EntityTerrapin::new, Place.WATER);
     }
 
     @GameTest(timeout = 700, description = SOAK)

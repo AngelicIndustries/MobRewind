@@ -405,6 +405,9 @@ public class ClientProxy extends CommonProxy {
             industries.angelic.mobrewind.common.entity.EntityBananaSlug.class,
             new industries.angelic.mobrewind.client.render.RenderBananaSlug());
         RenderingRegistry.registerEntityRenderingHandler(
+            industries.angelic.mobrewind.common.entity.EntityTerrapin.class,
+            new industries.angelic.mobrewind.client.render.RenderTerrapin());
+        RenderingRegistry.registerEntityRenderingHandler(
             industries.angelic.mobrewind.common.entity.EntityMimicOctopus.class,
             new industries.angelic.mobrewind.client.render.RenderMimicOctopus());
         RenderingRegistry.registerEntityRenderingHandler(
@@ -518,6 +521,7 @@ public class ClientProxy extends CommonProxy {
         ReptileEggRenderer eggRenderer = new ReptileEggRenderer();
         ModBlocks.CROCODILE_EGG.setEggRenderType(eggRenderer.getRenderId());
         ModBlocks.CAIMAN_EGG.setEggRenderType(eggRenderer.getRenderId());
+        ModBlocks.TERRAPIN_EGG.setEggRenderType(eggRenderer.getRenderId());
         RenderingRegistry.registerBlockHandler(eggRenderer);
         HummingbirdFeederRenderer feederRenderer = new HummingbirdFeederRenderer();
         ModBlocks.HUMMINGBIRD_FEEDER.setFeederRenderType(feederRenderer.getRenderId());

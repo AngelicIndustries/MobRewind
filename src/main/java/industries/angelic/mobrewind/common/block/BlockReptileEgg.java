@@ -11,6 +11,8 @@ import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityAgeable;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.passive.EntityBat;
@@ -29,26 +31,25 @@ import industries.angelic.mobrewind.api.crocodile.CrocodileHabitatRegistry;
 
 /**
  * Alex's Mobs' reptile eggs: a clutch of up to four that cracks in two steps, mostly around dawn, on fitting ground,
- * and
- * hatches babies tamed to a player nearby. Trampling them sets the parents on the trampler.
+ * and hatches babies, tamed to a player nearby if they can be. Trampling them sets tameable parents on the trampler.
  */
-public final class BlockReptileEgg extends Block {
+public class BlockReptileEgg extends Block {
 
     /** Makes one baby to hatch from an egg at x, y, z. */
     public interface Hatchling {
 
-        EntityTameable hatch(World world, int x, int y, int z);
+        EntityAgeable hatch(World world, int x, int y, int z);
     }
 
     private final String name;
-    private final Class<? extends EntityTameable> parent;
+    private final Class<? extends EntityLiving> parent;
     private final Hatchling hatchling;
     private IIcon normalIcon;
     private IIcon slightlyCrackedIcon;
     private IIcon veryCrackedIcon;
     private int renderType;
 
-    public BlockReptileEgg(String name, Class<? extends EntityTameable> parent, Hatchling hatchling) {
+    public BlockReptileEgg(String name, Class<? extends EntityLiving> parent, Hatchling hatchling) {
         super(Material.sand);
         this.name = name;
         this.parent = parent;
@@ -138,19 +139,23 @@ public final class BlockReptileEgg extends Block {
             return;
         }
         world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "random.glass", 0.7F, 0.9F + random.nextFloat() * 0.2F);
+        // The babies hatch while the block, and any tile entity with what they inherit, is still there.
+        EntityAgeable[] babies = new EntityAgeable[eggs];
+        for (int i = 0; i < eggs; ++i) babies[i] = hatchling.hatch(world, x, y, z);
         world.setBlockToAir(x, y, z);
         EntityPlayer closest = world.getClosestPlayer(x + 0.5D, y + 0.5D, z + 0.5D, 20);
         for (int i = 0; i < eggs; ++i) {
-            EntityTameable baby = hatchling.hatch(world, x, y, z);
+            EntityAgeable baby = babies[i];
             baby.setGrowingAge(-24000);
             baby.setHomeArea(x, y, z, 20);
             baby.setLocationAndAngles(x + 0.3D + i * 0.2D, y, z + 0.3D, 0, 0);
-            if (closest != null) {
-                baby.setTamed(true);
-                baby.func_152115_b(
+            if (closest != null && baby instanceof EntityTameable) {
+                EntityTameable tame = (EntityTameable) baby;
+                tame.setTamed(true);
+                tame.func_152115_b(
                     closest.getUniqueID()
                         .toString());
-                baby.setSitting(true);
+                tame.setSitting(true);
             }
             world.spawnEntityInWorld(baby);
         }
@@ -193,6 +198,7 @@ public final class BlockReptileEgg extends Block {
         AxisAlignedBB range = AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 1, z + 1)
             .expand(25, 25, 25);
         for (Object o : world.getEntitiesWithinAABB(parent, range)) {
+            if (!(o instanceof EntityTameable)) continue;
             EntityTameable reptile = (EntityTameable) o;
             if (!reptile.isEntityAlive()) continue;
             if (reptile.isTamed() && reptile.func_152114_e(trampler)) continue;
