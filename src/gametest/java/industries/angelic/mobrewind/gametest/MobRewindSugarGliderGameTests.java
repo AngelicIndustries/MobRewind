@@ -44,20 +44,30 @@ public final class MobRewindSugarGliderGameTests {
             .setCurrentItemOrArmor(0, null);
     }
 
-    @GameTest(timeout = 1500, description = "a sugar glider climbs a tall wall, clings to it, then glides down")
+    @GameTest(timeout = 1500, description = "a sugar glider climbs a tall wall, clings to it, then glides off")
     public static void climbsThenGlides(TestContext t) {
         t.player("Watcher", 0, -12)
             .gameMode(WorldSettings.GameType.CREATIVE);
-        t.fill(-4, 0, 3, 4, 6, 3, Blocks.log);
-        EntitySugarGlider glider = glider(t, 0, 0, 1);
-        boolean[] seen = new boolean[2];
+        // Trunks all round, as in a forest: it picks its climb by aiming at random spots nearby.
+        t.fill(-3, 0, -3, 3, 6, 3, Blocks.log);
+        t.fill(-2, 0, -2, 2, 6, 2, Blocks.air);
+        EntitySugarGlider glider = glider(t, 0, 0, 0);
+        boolean[] seen = new boolean[1];
+        double[] from = new double[2];
         t.sequence()
             .waitUntil("it clings to the wall up high", () -> {
                 seen[0] |= glider.getAttachmentFacing() != ForgeDirection.DOWN && glider.posY > t.y(2);
                 return seen[0];
             }, 1200)
             .waitUntil("it glides", glider::isGliding, 300)
-            .waitUntil("it lands", () -> glider.onGround && !glider.isGliding(), 200)
+            .then(() -> {
+                from[0] = glider.posX;
+                from[1] = glider.posZ;
+            })
+            .waitUntil("its glide carries it across and ends", () -> {
+                double dx = glider.posX - from[0], dz = glider.posZ - from[1];
+                return !glider.isGliding() && dx * dx + dz * dz > 1.5 * 1.5;
+            }, 200)
             .succeed();
     }
 
