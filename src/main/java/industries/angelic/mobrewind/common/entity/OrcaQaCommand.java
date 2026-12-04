@@ -617,7 +617,7 @@ public final class OrcaQaCommand extends CommandBase {
         player.moveStrafing = 0;
         player.setSprinting(false);
         // Et Futurum replaces entities whose class is exactly EntityBoat during EntityJoinWorldEvent.
-        // A trivial subclass keeps this a vanilla control. BoatQaCommand separately tests actual EFR boats.
+        // A trivial subclass keeps this a vanilla control. The boat game tests cover the boats that join the world.
         EntityBoat boat = new QaBoat(world, player.posX, player.posY, player.posZ);
         boat.rotationYaw = player.rotationYaw;
         boat.motionZ = 0.08D;

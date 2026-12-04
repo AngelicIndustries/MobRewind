@@ -193,9 +193,6 @@ public class CommonProxy {
             industries.angelic.mobrewind.common.entity.AquaticQaCommand aquatic = new industries.angelic.mobrewind.common.entity.AquaticQaCommand();
             event.registerServerCommand(aquatic);
             aquatic.registerTickHandler();
-            industries.angelic.mobrewind.common.entity.BoatQaCommand boats = new industries.angelic.mobrewind.common.entity.BoatQaCommand();
-            event.registerServerCommand(boats);
-            boats.registerTickHandler();
             industries.angelic.mobrewind.common.entity.KomodoQaCommand komodo = new industries.angelic.mobrewind.common.entity.KomodoQaCommand();
             event.registerServerCommand(komodo);
             komodo.registerTickHandler();
