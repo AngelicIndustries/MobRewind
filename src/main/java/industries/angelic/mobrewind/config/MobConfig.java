@@ -691,6 +691,20 @@ public final class MobConfig {
     @Config.RangeInt(min = 0, max = 1000)
     public static int bananaSlugSpawnRolls = 1;
 
+    @Config.Comment("Enable Maned Wolves in savanna biomes.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableManedWolfSpawning = true;
+    @Config.Comment("Maned Wolf natural spawn weight; alone.")
+    @Config.DefaultInt(8)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int manedWolfSpawnWeight = 8;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int manedWolfSpawnRolls = 0;
+
     @Config.Comment("Enable Hammerhead Sharks in hot ocean biomes.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

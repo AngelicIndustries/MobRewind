@@ -34,7 +34,7 @@ public final class ModEntities {
     private static final int KOMODO_DRAGON_ID = 17;
     private static final int CAPUCHIN_MONKEY_ID = 18, TOSSED_ITEM_ID = 19;
     private static final int CAVE_CENTIPEDE_ID = 20;
-    private static final int BANANA_SLUG_ID = 65;
+    private static final int BANANA_SLUG_ID = 65, MANED_WOLF_ID = 66;
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
@@ -222,6 +222,9 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityBananaSlug.class, "banana_slug", BANANA_SLUG_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".banana_slug", EntityBananaSlug.class, EntityBananaSlug.BEHAVIOR);
+        EntityRegistry
+            .registerModEntity(EntityManedWolf.class, "maned_wolf", MANED_WOLF_ID, MobRewind.MODID, 80, 3, true);
+        Replacements.own(MobRewind.MODID + ".maned_wolf", EntityManedWolf.class, EntityManedWolf.BEHAVIOR);
         EntityRegistry.registerModEntity(
             EntitySharkToothArrow.class,
             "shark_tooth_arrow",
@@ -574,6 +577,20 @@ public final class ModEntities {
                 MobConfig.bananaSlugSpawnWeight,
                 1,
                 2,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableManedWolfSpawning && MobConfig.manedWolfSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.SAVANNA)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityManedWolf.class,
+                MobConfig.manedWolfSpawnWeight,
+                1,
+                1,
                 EnumCreatureType.creature,
                 biomes.toArray(new BiomeGenBase[biomes.size()]));
         }

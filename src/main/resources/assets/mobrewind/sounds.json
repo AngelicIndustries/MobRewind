@@ -311,5 +311,7 @@
   "kangaroo_hurt": {"category":"neutral","sounds":["mobrewind:kangaroo_hurt_0","mobrewind:kangaroo_hurt_1"]},
   "entity.tarantula_hawk.hurt": {"category":"neutral","sounds":["mobrewind:tarantula_hawk_hurt_0","mobrewind:tarantula_hawk_hurt_1"]},
   "entity.tarantula_hawk.wing": {"category":"neutral","sounds":["mobrewind:tarantula_hawk_wing_0","mobrewind:tarantula_hawk_wing_1","mobrewind:tarantula_hawk_wing_2"]},
-  "entity.banana_slug.hurt": {"category":"neutral","sounds":["mobrewind:banana_slug_hurt_0","mobrewind:banana_slug_hurt_1","mobrewind:banana_slug_hurt_2"]}
+  "entity.banana_slug.hurt": {"category":"neutral","sounds":["mobrewind:banana_slug_hurt_0","mobrewind:banana_slug_hurt_1","mobrewind:banana_slug_hurt_2"]},
+  "entity.maned_wolf.idle": {"category":"neutral","sounds":["mobrewind:maned_wolf_idle_0","mobrewind:maned_wolf_idle_1","mobrewind:maned_wolf_idle_2"]},
+  "entity.maned_wolf.hurt": {"category":"neutral","sounds":["mobrewind:maned_wolf_hurt_0","mobrewind:maned_wolf_hurt_1"]}
 }

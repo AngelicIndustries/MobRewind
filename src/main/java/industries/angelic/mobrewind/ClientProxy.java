@@ -50,6 +50,11 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public void manedWolfStench(industries.angelic.mobrewind.common.entity.EntityManedWolf wolf) {
+        industries.angelic.mobrewind.client.particle.SmellyParticles.spawn(wolf);
+    }
+
+    @Override
     public void voidWormParticles(net.minecraft.entity.Entity entity, boolean burst) {
         industries.angelic.mobrewind.client.particle.VoidWormParticles.portal(entity, burst);
     }
@@ -182,6 +187,8 @@ public class ClientProxy extends CommonProxy {
         industries.angelic.mobrewind.client.particle.VoidWormParticles.register();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS
             .register(new industries.angelic.mobrewind.client.particle.TigerParticles());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS
+            .register(new industries.angelic.mobrewind.client.particle.SmellyParticles());
         cpw.mods.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
             industries.angelic.mobrewind.common.entity.EntityTiger.class,
             new industries.angelic.mobrewind.client.render.RenderTiger());
@@ -371,6 +378,9 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(
             industries.angelic.mobrewind.common.entity.EntityBananaSlug.class,
             new industries.angelic.mobrewind.client.render.RenderBananaSlug());
+        RenderingRegistry.registerEntityRenderingHandler(
+            industries.angelic.mobrewind.common.entity.EntityManedWolf.class,
+            new industries.angelic.mobrewind.client.render.RenderManedWolf());
         RenderingRegistry.registerEntityRenderingHandler(EntityCrocodile.class, new RenderCrocodile());
         RenderingRegistry.registerEntityRenderingHandler(EntityFly.class, new RenderFly());
         RenderingRegistry.registerEntityRenderingHandler(EntityHummingbird.class, new RenderHummingbird());

@@ -465,6 +465,11 @@ public final class ModItems {
     public static final Item BANANA_SLUG_SLIME = new Item().setUnlocalizedName("banana_slug_slime")
         .setTextureName("mobrewind:banana_slug_slime")
         .setCreativeTab(net.minecraft.creativetab.CreativeTabs.tabMisc);
+    public static final Item MANED_WOLF_SPAWN_EGG = new ItemMobSpawnEgg(
+        "maned_wolf",
+        0xBB7A47,
+        0x40271A,
+        industries.angelic.mobrewind.common.entity.EntityManedWolf::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -898,6 +903,8 @@ public final class ModItems {
         GameRegistry.registerItem(BANANA_SLUG_SLIME, "banana_slug_slime");
         // Alex's Mobs only bakes it into a slime block; here it does what slime balls do.
         net.minecraftforge.oredict.OreDictionary.registerOre("slimeball", BANANA_SLUG_SLIME);
+        GameRegistry.registerItem(MANED_WOLF_SPAWN_EGG, "spawn_egg_maned_wolf");
+        ((ItemMobSpawnEgg) MANED_WOLF_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

@@ -62,6 +62,8 @@ public class CommonProxy {
 
     public void platypusParticles(industries.angelic.mobrewind.common.entity.EntityPlatypus p) {}
 
+    public void manedWolfStench(industries.angelic.mobrewind.common.entity.EntityManedWolf wolf) {}
+
     public void preInit(FMLPreInitializationEvent event) {
         try {
             ConfigurationManager.registerConfig(DebugConfig.class);
