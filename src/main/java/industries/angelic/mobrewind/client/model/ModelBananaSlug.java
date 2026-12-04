@@ -88,9 +88,9 @@ public class ModelBananaSlug extends AdvancedEntityModel<EntityBananaSlug> {
         body.rotationPointZ -= stretch1 * 2.0F;
         leftAntenna.rotationPointZ -= stretch1 * 1.0F;
         rightAntenna.rotationPointZ -= stretch1 * 1.0F;
-        leftAntenna.rotateAngleY += netHeadYaw * 0.6F * ((float) Math.PI / 180F);
+        leftAntenna.rotateAngleY += ModelLookAngles.yaw(netHeadYaw) * 0.6F * ((float) Math.PI / 180F);
         leftAntenna.rotateAngleX += headPitch * 0.3F * ((float) Math.PI / 180F);
-        rightAntenna.rotateAngleY += netHeadYaw * 0.6F * ((float) Math.PI / 180F);
+        rightAntenna.rotateAngleY += ModelLookAngles.yaw(netHeadYaw) * 0.6F * ((float) Math.PI / 180F);
         rightAntenna.rotateAngleX += headPitch * 0.3F * ((float) Math.PI / 180F);
         float yaw = entity.prevRenderYawOffset + (entity.renderYawOffset - entity.prevRenderYawOffset) * partialTick;
         float slimeYaw = MathHelper.wrapAngleTo180_float(
