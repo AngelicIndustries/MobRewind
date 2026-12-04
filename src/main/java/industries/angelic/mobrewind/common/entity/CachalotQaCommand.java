@@ -453,7 +453,7 @@ public final class CachalotQaCommand extends CommandBase {
         set(p, "hasRewardedPlayer", false);
         set(p, "rewardPlayer", player.getUniqueID());
         joinMode = 1;
-        invoke(p, "brain");
+        invoke(p, "rewardTick");
         invoke(p, "deliverPending");
         check(
             "reward_outbox",

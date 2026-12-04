@@ -2,6 +2,7 @@
 package industries.angelic.mobrewind.common.entity;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,8 +16,6 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.IEntityMultiPart;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.ai.EntityLookHelper;
 import net.minecraft.entity.boss.EntityDragonPart;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityXPOrb;
@@ -36,21 +35,63 @@ import net.minecraftforge.common.MinecraftForge;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import industries.angelic.behavioral.compat.alexsmobs.goal.AnimalAIHurtByTargetNotBaby;
+import industries.angelic.behavioral.compat.modern.Flag;
+import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.ModernGoals;
+import industries.angelic.behavioral.core.nav.Free;
+import industries.angelic.behavioral.core.node.Nodes;
+import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.boat.BoatRegistry;
 import industries.angelic.mobrewind.api.cachalot.CachalotActionEvent;
 import industries.angelic.mobrewind.api.cachalot.CachalotActionEvent.Kind;
 import industries.angelic.mobrewind.api.cachalot.CachalotRegistry;
 import industries.angelic.mobrewind.api.orca.OrcaBreakableRegistry;
-import industries.angelic.mobrewind.common.entity.ai.CachalotMoveHelper;
-import industries.angelic.mobrewind.common.entity.ai.WaterPathNavigator;
+import industries.angelic.mobrewind.common.entity.ai.CachalotMotor;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 import industries.angelic.mobrewind.mixins.early.minecraft.AccessorAnimalLove;
-import industries.angelic.mobrewind.mixins.early.minecraft.AccessorEntityLiving;
 
 /** Large air-breathing multipart whale. One orientation controller owns travel, combat and body yaw. */
 public final class EntityCachalotWhale extends EntityAnimal implements IEntityMultiPart {
+
+    /** Its navigator keeps to water. */
+    private static final NavProfile NAV = NavProfile.of(Free.swimmer());
+
+    /**
+     * Mob Rewind's cachalot brain, in the order it had: breathing, beached, swimming to the player who saved it with
+     * ambergris, breeding, sleeping at night, hunting, a calf following its mother, swimming about or escorting a boat.
+     * Alex's Mobs' AIBreathe, BreedGoal, AnimalAIFollowParentRanged, AnimalAIRandomSwimming and FollowBoatGoal in all
+     * but name, and its echo hunt.
+     */
+    public static final Behavior<EntityCachalotWhale> BEHAVIOR = Behavior
+        .builder(
+            Nodes.parallel(
+                "ai",
+                ModernGoals.<EntityCachalotWhale>targetSelector()
+                    .add(1, "hurtBy", p -> new AnimalAIHurtByTargetNotBaby<>(p, NAV, true))
+                    .add(2, "prey", PreyTarget::new)
+                    .build(),
+                ModernGoals.<EntityCachalotWhale>goalSelector()
+                    .add(0, "breathe", Breathe::new)
+                    .add(1, "beached", Beached::new)
+                    .add(2, "reward", Reward::new)
+                    .add(3, "breed", Breed::new)
+                    .add(4, "sleep", Sleep::new)
+                    .add(5, "hunt", Hunt::new)
+                    .add(6, "followParent", FollowParent::new)
+                    .add(7, "swim", Swim::new)
+                    .build(),
+                // Its move control arrives within 0.35 blocks.
+                ModernGoals.controls(EntityCachalotWhale::isNoAI, .35)))
+        .motor((body, behavior) -> new CachalotMotor(body))
+        .headAlongBody()
+        .build();
+
+    /** How its brain moves it: the controls of the goal running it this tick, or nothing outside a goal. */
+    private Steer steer = Steer.NONE;
 
     public static final int MAX_AIR = 4000;
     public final EntityCachalotPart headPart, bodyFrontPart, bodyPart, tail1Part, tail2Part, tail3Part;
@@ -59,7 +100,6 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
     public int ringBufferIndex = -1, grabTime;
     public float prevChargingProgress, chargeProgress, prevSleepProgress, sleepProgress, prevBeachedProgress,
         beachedProgress, prevGrabProgress, grabProgress;
-    private final CachalotMoveHelper movement;
     private boolean noAI, acting, delivering, breedingCommit, receivedEcho, prevEyesInWater, hasRewardedPlayer;
     private int chargeCooldown, echoTimer, spoutTimer, blockBreakCounter, despawnDelay = 47999, echoEpoch, preySearch,
         randomSwim, babyFollow, breedTime, forcedAge, growthParticles, revengeStamp;
@@ -81,37 +121,6 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
         tail2Part = new EntityCachalotPart(this, "tail2", 3, 2);
         tail3Part = new EntityCachalotPart(this, "tail3", 3, .7F);
         whaleParts = new EntityCachalotPart[] { headPart, bodyFrontPart, bodyPart, tail1Part, tail2Part, tail3Part };
-        movement = new CachalotMoveHelper(this);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setMoveHelper(movement);
-        ((AccessorEntityLiving) (Object) this).mobrewind$setNavigator(new WaterPathNavigator(this, world, 8));
-        ((AccessorEntityLiving) (Object) this).mobrewind$setLookHelper(new EntityLookHelper(this) {
-
-            @Override
-            public void onUpdateLook() {
-                rotationYawHead = renderYawOffset = rotationYaw;
-            }
-        });
-        tasks.addTask(0, new EntityAIBase() {
-
-            {
-                setMutexBits(7);
-            }
-
-            @Override
-            public boolean shouldExecute() {
-                return !noAI;
-            }
-
-            @Override
-            public void updateTask() {
-                brain();
-            }
-
-            @Override
-            public void resetTask() {
-                stopMoving();
-            }
-        });
     }
 
     @Override
@@ -248,10 +257,6 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
         return hasRewardedPlayer;
     }
 
-    public CachalotMoveHelper movement() {
-        return movement;
-    }
-
     public void setTrace(boolean v) {
         trace = v;
     }
@@ -264,11 +269,6 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
     @Override
     public boolean isCreatureType(net.minecraft.entity.EnumCreatureType type, boolean counting) {
         return type == net.minecraft.entity.EnumCreatureType.waterCreature;
-    }
-
-    @Override
-    protected void updateAITasks() {
-        if (!noAI) super.updateAITasks();
     }
 
     @Override
@@ -390,10 +390,7 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
     }
 
     public void stopMoving() {
-        getNavigator().clearPathEntity();
-        if (movement != null) movement.stop();
-        setMoveForward(0);
-        setAIMoveSpeed(0);
+        steer.halt();
     }
 
     public boolean sleepTime() {
@@ -423,6 +420,11 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
         if (!worldObj.isRemote) {
             if (isEntityAlive() && ticksExisted % 200 == 0) heal(2);
             if (chargeCooldown > 0) chargeCooldown--;
+            if (preySearch > 0) preySearch--;
+            if (babyFollow > 0) babyFollow--;
+            if (randomSwim > 0) randomSwim--;
+            EntityLivingBase target = getAttackTarget();
+            if (target != null && (!validTarget(target) || isChild() && target == getAITarget())) setAttackTarget(null);
             if (!noAI && onGround && !isInWater()) {
                 setBeached(true);
                 setSleeping(false);
@@ -490,8 +492,8 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
                 + isBeached()
                 + " asleep="
                 + isSleeping()
-                + " move="
-                + movement.debugState());
+                + " target="
+                + getAttackTarget());
     }
 
     private static float progress(float p, boolean on) {
@@ -527,103 +529,74 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
         } else super.moveEntityWithHeading(noAI ? 0 : strafe, noAI ? 0 : forward);
     }
 
-    private void brain() {
-        if (noAI || !isEntityAlive()) {
-            stopMoving();
-            return;
-        }
-        EntityLivingBase revenge = getAITarget();
-        if (func_142015_aE() != revengeStamp) {
-            revengeStamp = func_142015_aE();
-            if (validTarget(revenge)) {
-                if (!isChild()) setAttackTarget(revenge);
-                for (Object o : worldObj
-                    .getEntitiesWithinAABB(EntityCachalotWhale.class, boundingBox.expand(32, 16, 32))) {
-                    EntityCachalotWhale w = (EntityCachalotWhale) o;
-                    if (w != this && !w.isChild() && !w.noAI && w.getAttackTarget() == null && w.validTarget(revenge))
-                        w.setAttackTarget(revenge);
-                }
+    /** Swims to the player who freed it from a beach, in the water, and gives them ambergris from within 10 blocks. */
+    private boolean owesReward() {
+        if (rewardPlayer == null || hasRewardedPlayer) return false;
+        EntityPlayer p = worldObj.func_152378_a(rewardPlayer);
+        return p != null && p.isEntityAlive() && p.worldObj == worldObj && isInWater();
+    }
+
+    private void rewardTick() {
+        EntityPlayer p = worldObj.func_152378_a(rewardPlayer);
+        if (p == null) return;
+        if (getDistanceSqToEntity(p) < 100) reward(p);
+        else path(p.posX, p.posY, p.posZ, .5);
+    }
+
+    private void sleepTick() {
+        setSleeping(true);
+        setCharging(false);
+        stopMoving();
+        int y = MathHelper.floor_double(posY);
+        while (y < worldObj.getActualHeight() - 1
+            && water(MathHelper.floor_double(posX), y, MathHelper.floor_double(posZ))) y++;
+        if (y - posY < (isChild() ? 7 : 12)) motionY = Math.max(-.2, motionY - .06);
+        else if (rand.nextInt(100) == 0)
+            motionY = MathHelper.clamp_double(motionY + rand.nextGaussian() * .06, -.2, .2);
+    }
+
+    /** Prey of the cachalot registry in the water within 32 blocks, looked for every 30 ticks. */
+    private EntityLivingBase findPrey() {
+        if (getAttackTarget() != null || preySearch > 0 || isInLove() || isSleeping() || isBeached()) return null;
+        preySearch = 30;
+        EntityLivingBase target = null;
+        double best = 32 * 32;
+        for (Object o : worldObj.getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(32, 32, 32))) {
+            EntityLivingBase v = (EntityLivingBase) o;
+            double d = getDistanceSqToEntity(v);
+            if (d < best && validTarget(v) && v.isInWater() && CachalotRegistry.prey(v)) {
+                best = d;
+                target = v;
             }
         }
-        EntityLivingBase target = getAttackTarget();
-        if (!validTarget(target) || isChild() && target == revenge) {
-            setAttackTarget(null);
-            target = null;
-        }
-        if (getAir() < 140) {
-            setSleeping(false);
-            setCharging(false);
-            breathe();
-            return;
-        }
-        if (isBeached()) {
-            setCharging(false);
-            stopMoving();
-            return;
-        }
-        if (rewardPlayer != null && !hasRewardedPlayer) {
-            EntityPlayer p = worldObj.func_152378_a(rewardPlayer);
-            if (p != null && p.isEntityAlive() && p.worldObj == worldObj && isInWater()) {
-                if (getDistanceSqToEntity(p) < 100) reward(p);
-                else path(p.posX, p.posY, p.posZ, .5);
-                return;
+        return target;
+    }
+
+    /** A calf's mother, the nearest adult within 32 blocks, looked for every 10 ticks while she is 10 or more off. */
+    private EntityCachalotWhale parentAway() {
+        if (!isChild() || babyFollow > 0) return null;
+        babyFollow = 10;
+        EntityCachalotWhale parent = null;
+        double best = 32 * 32;
+        for (Object o : worldObj.getEntitiesWithinAABB(EntityCachalotWhale.class, boundingBox.expand(32, 16, 32))) {
+            EntityCachalotWhale p = (EntityCachalotWhale) o;
+            double d = getDistanceSqToEntity(p);
+            if (p != this && !p.isChild() && p.isEntityAlive() && d < best) {
+                best = d;
+                parent = p;
             }
         }
-        if (target == null && isInLove() && getGrowingAge() == 0 && breedGoal()) return;
-        if (target == null && sleepTime()) {
-            setSleeping(true);
-            setCharging(false);
-            stopMoving();
-            int y = MathHelper.floor_double(posY);
-            while (y < worldObj.getActualHeight() - 1
-                && water(MathHelper.floor_double(posX), y, MathHelper.floor_double(posZ))) y++;
-            if (y - posY < (isChild() ? 7 : 12)) motionY = Math.max(-.2, motionY - .06);
-            else if (rand.nextInt(100) == 0)
-                motionY = MathHelper.clamp_double(motionY + rand.nextGaussian() * .06, -.2, .2);
-            return;
-        }
-        setSleeping(false);
-        if (target == null && --preySearch <= 0 && !isInLove()) {
-            preySearch = 30;
-            double best = 32 * 32;
-            for (Object o : worldObj.getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(32, 32, 32))) {
-                EntityLivingBase v = (EntityLivingBase) o;
-                double d = getDistanceSqToEntity(v);
-                if (d < best && validTarget(v) && v.isInWater() && CachalotRegistry.prey(v)) {
-                    best = d;
-                    target = v;
-                }
-            }
-            if (target != null) setAttackTarget(target);
-        }
-        if (target != null) {
-            combat(target);
-            return;
-        }
+        return parent != null && best >= 100 ? parent : null;
+    }
+
+    private void swimTick() {
         setCharging(false);
         setGrabbing(false);
-        if (isChild() && --babyFollow <= 0) {
-            babyFollow = 10;
-            EntityCachalotWhale parent = null;
-            double best = 32 * 32;
-            for (Object o : worldObj.getEntitiesWithinAABB(EntityCachalotWhale.class, boundingBox.expand(32, 16, 32))) {
-                EntityCachalotWhale p = (EntityCachalotWhale) o;
-                double d = getDistanceSqToEntity(p);
-                if (p != this && !p.isChild() && p.isEntityAlive() && d < best) {
-                    best = d;
-                    parent = p;
-                }
-            }
-            if (parent != null && best >= 100) {
-                path(parent.posX, parent.posY, parent.posZ, 1.1);
-                return;
-            }
-        }
         if (!isInWater()) {
             stopMoving();
             return;
         }
-        if (--randomSwim <= 0 || getNavigator().noPath()) {
+        if (randomSwim <= 0 || steer.pathDone()) {
             randomSwim = 40;
             Entity boat = BoatRegistry.findMovingBoat(worldObj, boundingBox.expand(5, 5, 5));
             if (boat != null) {
@@ -638,7 +611,7 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
                 int x = MathHelper.floor_double(posX) + rand.nextInt(49) - 24,
                     y = MathHelper.floor_double(posY) + rand.nextInt(17) - 8,
                     z = MathHelper.floor_double(posZ) + rand.nextInt(49) - 24;
-                if (water(x, y, z) && getNavigator().tryMoveToXYZ(x + .5, y, z + .5, .6)) break;
+                if (water(x, y, z) && steer.path(x + .5, y, z + .5, .6)) break;
             }
         }
         if (!isInsideOfMaterial(Material.water) && getAir() > 140) motionY -= .06;
@@ -652,7 +625,7 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
     }
 
     private void path(double x, double y, double z, double speed) {
-        if (ticksExisted % 10 == 0 || getNavigator().noPath()) getNavigator().tryMoveToXYZ(x, y, z, speed);
+        if (ticksExisted % 10 == 0 || steer.pathDone()) steer.path(x, y, z, speed);
     }
 
     private void breathe() {
@@ -665,7 +638,7 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
                 break;
             }
         if (isInsideOfMaterial(Material.water)) motionY = Math.min(.3, motionY + .05F);
-        movement.setMoveTo(posX, goal, posZ, .7);
+        steer.straight(posX, goal, posZ, .7);
     }
 
     private void combat(EntityLivingBase v) {
@@ -706,13 +679,12 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
         } else setCharging(false);
         if (getDistanceSqToEntity(v) < width * width * .5 && !isCharging()) {
             stopMoving();
-            movement.face(v.posX, v.posY, v.posZ);
+            steer.face(v.posX, v.posY, v.posZ);
             motionX *= .8;
             motionZ *= .8;
-        } else if (isCharging() && isInWater() && v.isInWater() && canEntityBeSeen(v)) {
-            getNavigator().clearPathEntity();
-            movement.setMoveTo(v.posX, v.posY, v.posZ, 1);
-        } else path(v.posX, v.posY, v.posZ, 1);
+        } else if (isCharging() && isInWater() && v.isInWater() && canEntityBeSeen(v))
+            steer.straight(v.posX, v.posY, v.posZ, 1);
+        else path(v.posX, v.posY, v.posZ, 1);
     }
 
     public boolean chargeHit(EntityLivingBase v) {
@@ -1042,7 +1014,7 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
             motionX *= .5;
             motionY *= .5;
             motionZ *= .5;
-            movement.face(mate.posX, mate.posY, mate.posZ);
+            steer.face(mate.posX, mate.posY, mate.posZ);
         } else path(mate.posX, mate.posY, mate.posZ, 1);
         if (++breedTime >= 60 && getDistanceSqToEntity(mate) < 9) {
             breedWith(mate);
@@ -1274,6 +1246,340 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
             return UUID.fromString(value);
         } catch (IllegalArgumentException ignored) {
             return null;
+        }
+    }
+
+    /** How a goal moves the whale; its brain's helpers steer through whichever goal is running them. */
+    private interface Steer {
+
+        /** Outside a goal nothing steers it. */
+        Steer NONE = new Steer() {
+
+            @Override
+            public boolean path(double x, double y, double z, double speed) {
+                return false;
+            }
+
+            @Override
+            public void straight(double x, double y, double z, double speed) {}
+
+            @Override
+            public void face(double x, double y, double z) {}
+
+            @Override
+            public void halt() {}
+
+            @Override
+            public boolean pathDone() {
+                return true;
+            }
+        };
+
+        boolean path(double x, double y, double z, double speed);
+
+        void straight(double x, double y, double z, double speed);
+
+        /** Turns it toward a point without moving it. */
+        void face(double x, double y, double z);
+
+        void halt();
+
+        boolean pathDone();
+    }
+
+    /**
+     * A goal running part of the whale's brain every tick, as its brain ran, while its AI is on. Its selector checks
+     * whether it may go on every other tick only, so what it acts on can be gone in between.
+     */
+    private abstract static class WhaleGoal extends ModernGoal<EntityCachalotWhale> implements Steer {
+
+        WhaleGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        abstract boolean when();
+
+        abstract void act();
+
+        @Override
+        public boolean canUse() {
+            return !mob.noAI && mob.isEntityAlive() && when();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public final void tick() {
+            mob.steer = this;
+            try {
+                act();
+            } finally {
+                mob.steer = Steer.NONE;
+            }
+        }
+
+        @Override
+        public void stop() {
+            halt();
+        }
+
+        @Override
+        public boolean path(double x, double y, double z, double speed) {
+            return navigation().moveTo(x, y, z, speed);
+        }
+
+        @Override
+        public void straight(double x, double y, double z, double speed) {
+            navigation().stop();
+            moveControl().setWantedPosition(x, y, z, speed);
+        }
+
+        @Override
+        public void face(double x, double y, double z) {
+            double dx = x - mob.posX, dy = y - mob.posY, dz = z - mob.posZ;
+            moveControl().face(
+                (float) Math.toDegrees(Math.atan2(dz, dx)) - 90,
+                (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
+        }
+
+        @Override
+        public void halt() {
+            navigation().stop();
+            moveControl().stop();
+        }
+
+        @Override
+        public boolean pathDone() {
+            return navigation().isDone();
+        }
+    }
+
+    /** Alex's Mobs' {@code AIBreathe}: short of air it rises to the surface. */
+    private static final class Breathe extends WhaleGoal {
+
+        Breathe(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return mob.getAir() < 140;
+        }
+
+        @Override
+        public boolean isInterruptable() {
+            return false;
+        }
+
+        @Override
+        void act() {
+            mob.setSleeping(false);
+            mob.setCharging(false);
+            mob.breathe();
+        }
+    }
+
+    /** Beached, it lies where it is until the water reaches it. */
+    private static final class Beached extends WhaleGoal {
+
+        Beached(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return mob.isBeached();
+        }
+
+        @Override
+        void act() {
+            mob.setCharging(false);
+            mob.stopMoving();
+        }
+    }
+
+    /** Freed from a beach by a player, it swims to them and gives them ambergris. */
+    private static final class Reward extends WhaleGoal {
+
+        Reward(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return mob.owesReward();
+        }
+
+        @Override
+        void act() {
+            mob.rewardTick();
+        }
+    }
+
+    /** Alex's Mobs' {@code BreedGoal}: two whales in love swim to each other and calve. */
+    private static final class Breed extends WhaleGoal {
+
+        Breed(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return mob.getAttackTarget() == null && mob.isInLove() && mob.getGrowingAge() == 0;
+        }
+
+        @Override
+        void act() {
+            mob.breedGoal();
+        }
+
+        @Override
+        public void stop() {
+            mob.mate = null;
+            mob.breedTime = 0;
+            super.stop();
+        }
+    }
+
+    /** By night it sleeps hanging still below the surface. */
+    private static final class Sleep extends WhaleGoal {
+
+        Sleep(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return mob.getAttackTarget() == null && mob.sleepTime();
+        }
+
+        @Override
+        void act() {
+            mob.sleepTick();
+        }
+
+        @Override
+        public void stop() {
+            mob.setSleeping(false);
+            super.stop();
+        }
+    }
+
+    /**
+     * Its hunt: it clicks echoes at prey in the water until one comes back, then charges it, hitting it, or grabbing a
+     * squid in its jaws; what hurt it, or a player, it charges at once.
+     */
+    private static final class Hunt extends WhaleGoal {
+
+        Hunt(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return mob.validTarget(mob.getAttackTarget());
+        }
+
+        @Override
+        void act() {
+            mob.setSleeping(false);
+            EntityLivingBase target = mob.getAttackTarget();
+            if (mob.validTarget(target)) mob.combat(target);
+        }
+
+        @Override
+        public void stop() {
+            mob.setCharging(false);
+            mob.setGrabbing(false);
+            super.stop();
+        }
+    }
+
+    /** Alex's Mobs' {@code AnimalAIFollowParentRanged(1.1, 32, 10)}: a calf keeps within 10 blocks of its mother. */
+    private static final class FollowParent extends WhaleGoal {
+
+        private EntityCachalotWhale parent;
+
+        FollowParent(String path) {
+            super(path);
+        }
+
+        @Override
+        public boolean canUse() {
+            return !mob.noAI && mob.isEntityAlive() && (parent = mob.parentAway()) != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return !mob.noAI && parent != null && parent.isEntityAlive() && mob.getDistanceSqToEntity(parent) >= 100;
+        }
+
+        @Override
+        boolean when() {
+            return true;
+        }
+
+        @Override
+        void act() {
+            if (parent == null) return;
+            mob.setCharging(false);
+            mob.setGrabbing(false);
+            mob.path(parent.posX, parent.posY, parent.posZ, 1.1);
+        }
+    }
+
+    /** Alex's Mobs' {@code AnimalAIRandomSwimming} and {@code FollowBoatGoal}: it swims about, or ahead of a boat. */
+    private static final class Swim extends WhaleGoal {
+
+        Swim(String path) {
+            super(path);
+        }
+
+        @Override
+        boolean when() {
+            return true;
+        }
+
+        @Override
+        void act() {
+            mob.swimTick();
+        }
+    }
+
+    /** Prey of the cachalot registry in the water within 32 blocks, every 30 ticks, while it is awake and afloat. */
+    private static final class PreyTarget extends ModernGoal<EntityCachalotWhale> {
+
+        private EntityLivingBase candidate;
+
+        PreyTarget(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.TARGET));
+        }
+
+        @Override
+        public boolean canUse() {
+            candidate = mob.noAI ? null : mob.findPrey();
+            return candidate != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return false;
+        }
+
+        @Override
+        public void start() {
+            mob.setAttackTarget(candidate);
+            candidate = null;
         }
     }
 }
