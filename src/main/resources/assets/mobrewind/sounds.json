@@ -323,5 +323,7 @@
   "entity.gelada_monkey.hurt": {"category":"neutral","sounds":["mobrewind:gelada_monkey_hurt_0","mobrewind:gelada_monkey_hurt_1","mobrewind:gelada_monkey_hurt_2"]},
   "entity.bunfungus.idle": {"category":"neutral","sounds":["mobrewind:bunfungus_idle_0","mobrewind:bunfungus_idle_1","mobrewind:bunfungus_idle_2"]},
   "entity.bunfungus.hurt": {"category":"neutral","sounds":["mobrewind:bunfungus_hurt_0","mobrewind:bunfungus_hurt_1"]},
-  "entity.bunfungus.attack": {"category":"neutral","sounds":["mobrewind:bunfungus_attack_0","mobrewind:bunfungus_attack_1","mobrewind:bunfungus_attack_2"]}
+  "entity.bunfungus.attack": {"category":"neutral","sounds":["mobrewind:bunfungus_attack_0","mobrewind:bunfungus_attack_1","mobrewind:bunfungus_attack_2"]},
+  "entity.jerboa.idle": {"category":"neutral","sounds":["mobrewind:jerboa_idle_0","mobrewind:jerboa_idle_1","mobrewind:jerboa_idle_2"]},
+  "entity.jerboa.hurt": {"category":"neutral","sounds":["mobrewind:jerboa_hurt_0","mobrewind:jerboa_hurt_1"]}
 }

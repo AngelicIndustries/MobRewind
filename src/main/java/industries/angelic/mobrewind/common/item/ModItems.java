@@ -495,6 +495,11 @@ public final class ModItems {
         0x6F6D91,
         0xC92B29,
         industries.angelic.mobrewind.common.entity.EntityBunfungus::new);
+    public static final Item JERBOA_SPAWN_EGG = new ItemMobSpawnEgg(
+        "jerboa",
+        0xDEC48A,
+        0xDE9D90,
+        industries.angelic.mobrewind.common.entity.EntityJerboa::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -940,6 +945,8 @@ public final class ModItems {
         ((ItemMobSpawnEgg) GELADA_MONKEY_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(BUNFUNGUS_SPAWN_EGG, "spawn_egg_bunfungus");
         ((ItemMobSpawnEgg) BUNFUNGUS_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(JERBOA_SPAWN_EGG, "spawn_egg_jerboa");
+        ((ItemMobSpawnEgg) JERBOA_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

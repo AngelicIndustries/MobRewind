@@ -57,6 +57,11 @@ public final class MobConfig {
     @Config.RequiresMcRestart
     public static int debilitatingStingPotionId = 38;
 
+    @Config.DefaultInt(39)
+    @Config.RangeInt(min = 0, max = 127)
+    @Config.RequiresMcRestart
+    public static int fleetFootedPotionId = 39;
+
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
     public static boolean enableTigerSpawning = true;
@@ -818,6 +823,20 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int bunfungusSpawnRolls = 0;
+
+    @Config.Comment("Enable Jerboas in deserts at night.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableJerboaSpawning = true;
+    @Config.Comment("Jerboa natural spawn weight; groups 1-3.")
+    @Config.DefaultInt(12)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int jerboaSpawnWeight = 12;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(2)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int jerboaSpawnRolls = 2;
     @Config.Comment("Mungal spores given to an Et Futurum rabbit may turn it into a Bunfungus.")
     @Config.DefaultBoolean(true)
     public static boolean bunfungusTransformation = true;

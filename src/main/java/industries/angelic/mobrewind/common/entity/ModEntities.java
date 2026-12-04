@@ -35,7 +35,7 @@ public final class ModEntities {
     private static final int CAPUCHIN_MONKEY_ID = 18, TOSSED_ITEM_ID = 19;
     private static final int CAVE_CENTIPEDE_ID = 20;
     private static final int BANANA_SLUG_ID = 65, MANED_WOLF_ID = 66, RAIN_FROG_ID = 67, RHINOCEROS_ID = 68,
-        ANTEATER_ID = 69, GELADA_MONKEY_ID = 70, BUNFUNGUS_ID = 71;
+        ANTEATER_ID = 69, GELADA_MONKEY_ID = 70, BUNFUNGUS_ID = 71, JERBOA_ID = 72;
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
@@ -223,6 +223,8 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityBananaSlug.class, "banana_slug", BANANA_SLUG_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".banana_slug", EntityBananaSlug.class, EntityBananaSlug.BEHAVIOR);
+        EntityRegistry.registerModEntity(EntityJerboa.class, "jerboa", JERBOA_ID, MobRewind.MODID, 80, 3, true);
+        Replacements.own(MobRewind.MODID + ".jerboa", EntityJerboa.class, EntityJerboa.BEHAVIOR);
         EntityRegistry
             .registerModEntity(EntityBunfungus.class, "bunfungus", BUNFUNGUS_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".bunfungus", EntityBunfungus.class, EntityBunfungus.BEHAVIOR);
@@ -689,6 +691,23 @@ public final class ModEntities {
                 MobConfig.bunfungusSpawnWeight,
                 1,
                 1,
+                EnumCreatureType.creature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableJerboaSpawning && MobConfig.jerboaSpawnWeight > 0) {
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.DRY)
+                    && BiomeDictionary.isBiomeOfType(biome, Type.HOT)
+                    && BiomeDictionary.isBiomeOfType(biome, Type.SANDY)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.MESA)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityJerboa.class,
+                MobConfig.jerboaSpawnWeight,
+                1,
+                3,
                 EnumCreatureType.creature,
                 biomes.toArray(new BiomeGenBase[biomes.size()]));
         }
