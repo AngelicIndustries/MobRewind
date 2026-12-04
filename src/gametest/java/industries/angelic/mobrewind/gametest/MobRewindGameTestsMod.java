@@ -35,6 +35,7 @@ public class MobRewindGameTestsMod {
         GameTests.register(MobRewindVoidWormGameTests.class);
         GameTests.register(MobRewindBoatGameTests.class);
         GameTests.register(MobRewindBananaSlugGameTests.class);
+        GameTests.register(MobRewindPotooGameTests.class);
         GameTests.register(MobRewindToucanGameTests.class);
         GameTests.register(MobRewindSeagullGameTests.class);
         GameTests.register(MobRewindBlueJayGameTests.class);
