@@ -511,6 +511,7 @@ public final class ModItems {
         0xE8E2D5,
         industries.angelic.mobrewind.common.entity.EntityTusklin::new);
     public static final Item STINK_BOTTLE = new ItemStinkBottle();
+    public static final Item GHOSTLY_PICKAXE = new ItemGhostlyPickaxe();
     public static final Item SHED_SNAKE_SKIN = new Item().setUnlocalizedName("shed_snake_skin")
         .setTextureName("mobrewind:shed_snake_skin")
         .setCreativeTab(CreativeTabs.tabMaterials);
@@ -558,6 +559,11 @@ public final class ModItems {
         0x565C22,
         0xD3763F,
         industries.angelic.mobrewind.common.entity.EntityAnaconda::new);
+    public static final Item UNDERMINER_SPAWN_EGG = new ItemMobSpawnEgg(
+        "underminer",
+        0xD6E2FF,
+        0x6C84C4,
+        industries.angelic.mobrewind.common.entity.EntityUnderminer::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1012,6 +1018,9 @@ public final class ModItems {
         ((ItemMobSpawnEgg) TUSKLIN_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(BISON_FUR, "bison_fur");
         GameRegistry.registerItem(STINK_BOTTLE, "stink_bottle");
+        GameRegistry.registerItem(GHOSTLY_PICKAXE, "ghostly_pickaxe");
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new ItemGhostlyPickaxe.Drops());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new ItemGhostlyPickaxe.Breaking());
         GameRegistry.registerItem(SHED_SNAKE_SKIN, "shed_snake_skin");
         GameRegistry.registerItem(FROSTSTALKER_HORN, "froststalker_horn");
         GameRegistry.registerItem(FROSTSTALKER_HELMET, "froststalker_helmet");
@@ -1038,6 +1047,8 @@ public final class ModItems {
         ((ItemMobSpawnEgg) FROSTSTALKER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(ANACONDA_SPAWN_EGG, "spawn_egg_anaconda");
         ((ItemMobSpawnEgg) ANACONDA_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(UNDERMINER_SPAWN_EGG, "spawn_egg_underminer");
+        ((ItemMobSpawnEgg) UNDERMINER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

@@ -954,6 +954,24 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int anacondaSpawnRolls = 0;
+
+    @Config.Comment("Enable Underminers in mineshafts.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableUnderminerSpawning = true;
+    @Config.Comment("Underminer natural spawn weight; groups 1-1.")
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int underminerSpawnWeight = 10;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int underminerSpawnRolls = 1;
+    @Config.Comment("How near a player in survival comes before an underminer fades from sight.")
+    @Config.DefaultDouble(8)
+    @Config.RangeDouble(min = 0, max = 64)
+    public static double underminerDisappearDistance = 8;
     @Config.Comment("Mungal spores given to an Et Futurum rabbit may turn it into a Bunfungus.")
     @Config.DefaultBoolean(true)
     public static boolean bunfungusTransformation = true;

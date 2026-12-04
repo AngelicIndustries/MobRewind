@@ -345,5 +345,8 @@
   "entity.froststalker.hurt": {"category":"neutral","sounds":["mobrewind:froststalker_hurt_0","mobrewind:froststalker_hurt_1"]},
   "entity.anaconda.attack": {"category":"neutral","sounds":["mobrewind:anaconda_attack_0","mobrewind:anaconda_attack_1"]},
   "entity.anaconda.hurt": {"category":"neutral","sounds":["mobrewind:anaconda_hurt_0","mobrewind:anaconda_hurt_1"]},
-  "entity.anaconda.slither": {"category":"neutral","sounds":["mobrewind:anaconda_slither_0","mobrewind:anaconda_slither_1","mobrewind:anaconda_slither_2","mobrewind:anaconda_slither_3"]}
+  "entity.anaconda.slither": {"category":"neutral","sounds":["mobrewind:anaconda_slither_0","mobrewind:anaconda_slither_1","mobrewind:anaconda_slither_2","mobrewind:anaconda_slither_3"]},
+  "entity.underminer.idle": {"category":"neutral","sounds":["mobrewind:underminer_idle_0","mobrewind:underminer_idle_1","mobrewind:underminer_idle_2","mobrewind:underminer_idle_3"]},
+  "entity.underminer.hurt": {"category":"neutral","sounds":["mobrewind:underminer_hurt_0","mobrewind:underminer_hurt_1"]},
+  "entity.underminer.step": {"category":"neutral","sounds":["mobrewind:underminer_step_0","mobrewind:underminer_step_1","mobrewind:underminer_step_2","mobrewind:underminer_step_3"]}
 }
