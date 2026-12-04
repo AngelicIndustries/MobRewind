@@ -736,6 +736,29 @@ public final class ModItems {
         0x33374F,
         0x91FF59,
         industries.angelic.mobrewind.common.entity.EntityFarseer::new);
+    private static final ItemArmor.ArmorMaterial ROCKY_ARMOR = EnumHelper
+        .addArmorMaterial("MOBREWIND_ROCKY", 20, new int[] { 3, 7, 5, 2 }, 10);
+    private static final ItemArmor.ArmorMaterial FLYING_FISH_ARMOR = EnumHelper
+        .addArmorMaterial("MOBREWIND_FLYING_FISH", 9, new int[] { 1, 1, 1, 1 }, 8);
+    private static final ItemArmor.ArmorMaterial NOVELTY_HAT_ARMOR = EnumHelper
+        .addArmorMaterial("MOBREWIND_NOVELTY_HAT", 10, new int[] { 2, 2, 2, 2 }, 30);
+    public static final Item ROCKY_SHELL = new Item().setUnlocalizedName("rocky_shell")
+        .setTextureName("mobrewind:rocky_shell")
+        .setCreativeTab(CreativeTabs.tabMaterials);
+    public static final Item ROCKY_CHESTPLATE = new ItemAlexsArmor("rocky_chestplate", ROCKY_ARMOR, 1, ROCKY_SHELL);
+    public static final Item FLYING_FISH_BOOTS = new ItemAlexsArmor(
+        "flying_fish_boots",
+        FLYING_FISH_ARMOR,
+        3,
+        FLYING_FISH);
+    public static final Item NOVELTY_HAT = new ItemAlexsArmor("novelty_hat", NOVELTY_HAT_ARMOR, 0, Items.bone);
+    public static final Item MUSIC_DISC_THIME = new ItemThimeRecord();
+    public static final Item SOPA_DE_MACACO = new ItemBowlFood("sopa_de_macaco", 5, .4F)
+        .setCreativeTab(CreativeTabs.tabFood);
+    public static final Item LAVA_BOTTLE = new Item().setUnlocalizedName("lava_bottle")
+        .setTextureName("mobrewind:lava_bottle")
+        .setMaxStackSize(1)
+        .setCreativeTab(CreativeTabs.tabMisc);
     public static final Item STRADDLE_HELMET = new Item().setUnlocalizedName("straddle_helmet")
         .setTextureName("mobrewind:straddle_helmet")
         .setMaxStackSize(1)
@@ -877,6 +900,14 @@ public final class ModItems {
         ((ItemMobSpawnEgg) BALD_EAGLE_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(FALCONRY_GLOVE, "falconry_glove");
         GameRegistry.registerItem(FALCONRY_HOOD, "falconry_hood");
+        GameRegistry.addRecipe(new ItemStack(ROCKY_CHESTPLATE), "S S", "SSS", "SSS", 'S', ROCKY_SHELL);
+        GameRegistry.addRecipe(new ItemStack(FLYING_FISH_BOOTS), "S S", "F F", 'S', Items.string, 'F', FLYING_FISH);
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(SOPA_DE_MACACO),
+            Items.bowl,
+            industries.angelic.mobrewind.common.block.ModBlocks.BANANA_PEEL,
+            net.minecraft.init.Blocks.brown_mushroom,
+            Items.bone);
         // Alex's Mobs' straddlite tack and saddle, for riding laviathans.
         GameRegistry.addRecipe(new ItemStack(STRADDLE_HELMET), "S  ", "SS ", "LL ", 'S', STRADDLITE, 'L', Items.string);
         GameRegistry.addRecipe(new ItemStack(STRADDLE_SADDLE), "EE", "SS", 'S', STRADDLITE, 'E', Items.saddle);
@@ -1336,6 +1367,13 @@ public final class ModItems {
         ((ItemMobSpawnEgg) FARSEER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LAVIATHAN_SPAWN_EGG, "spawn_egg_laviathan");
         GameRegistry.registerItem(STRADDLE_HELMET, "straddle_helmet");
+        GameRegistry.registerItem(ROCKY_SHELL, "rocky_shell");
+        GameRegistry.registerItem(ROCKY_CHESTPLATE, "rocky_chestplate");
+        GameRegistry.registerItem(FLYING_FISH_BOOTS, "flying_fish_boots");
+        GameRegistry.registerItem(NOVELTY_HAT, "novelty_hat");
+        GameRegistry.registerItem(MUSIC_DISC_THIME, "music_disc_thime");
+        GameRegistry.registerItem(SOPA_DE_MACACO, "sopa_de_macaco");
+        GameRegistry.registerItem(LAVA_BOTTLE, "lava_bottle");
         GameRegistry.registerItem(STRADDLE_SADDLE, "straddle_saddle");
         ((ItemMobSpawnEgg) LAVIATHAN_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");

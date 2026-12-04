@@ -275,8 +275,9 @@ public final class EntityRockyRoller extends EntityMob {
 
     @Override
     protected void dropFewItems(boolean hitByPlayer, int looting) {
-        // Alex's Mobs drops tuff and pointed dripstone, which Et Futurum adds to 1.7.10; its rocky shell waits on the
-        // rocky chestplate.
+        // Alex's Mobs drops its shell three times in four, and tuff and pointed dripstone, which Et Futurum adds.
+        if (rand.nextFloat() < .75F + .1F * looting)
+            dropItem(industries.angelic.mobrewind.common.item.ModItems.ROCKY_SHELL, 1);
         drop("etfuturum:tuff", rand.nextInt(3) + (looting > 0 ? rand.nextInt(looting + 1) : 0));
         drop("etfuturum:pointed_dripstone", rand.nextInt(3) + (looting > 0 ? rand.nextInt(looting + 1) : 0));
     }

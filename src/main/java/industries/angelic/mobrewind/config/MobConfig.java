@@ -1226,6 +1226,10 @@ public final class MobConfig {
     @Config.RangeInt(min = 0, max = 1000)
     public static int cosmawSpawnRolls = 0;
 
+    @Config.Comment("Let glass bottles be filled from lava sources into lava bottles, at the cost of a few seconds on fire.")
+    @Config.DefaultBoolean(true)
+    public static boolean lavaBottleEnabled = true;
+
     @Config.Comment("Enable Laviathans in Nether lava lakes.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

@@ -143,6 +143,7 @@ public class CommonProxy {
         RoadrunnerFoodRegistry.registerBreedingFood(RoadrunnerFoodRegistry.item(ModItems.MOSQUITO_LARVA));
         ModernBabyGrowthHandler.register();
         RoadrunnerBootsHandler.register();
+        industries.angelic.mobrewind.common.event.AlexsArmorHandler.register();
         ModEntities.register();
         MobRewind.LOG.info("I am {} at version {}", MobRewind.MODNAME, Tags.VERSION);
     }

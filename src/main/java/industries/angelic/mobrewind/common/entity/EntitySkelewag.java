@@ -163,6 +163,7 @@ public final class EntitySkelewag extends EntityMob implements IAnimatedEntity {
         if (byPlayer && rand.nextFloat() < .3F + .2F * looting) entityDropItem(new ItemStack(ModItems.FISH_BONES), 0);
         if (byPlayer && rand.nextFloat() < .1F + .05F * looting)
             entityDropItem(new ItemStack(ModItems.SKELEWAG_SWORD), 0);
+        if (rand.nextFloat() < .01F + .015F * looting) entityDropItem(new ItemStack(ModItems.NOVELTY_HAT), 0);
     }
 
     /** Alex's Mobs': in deep water, in the dark, rarely; never on peaceful. */

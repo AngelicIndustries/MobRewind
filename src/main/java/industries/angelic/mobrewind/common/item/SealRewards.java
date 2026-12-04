@@ -123,6 +123,7 @@ public final class SealRewards {
             .registerReward("alexsmobs:serrated_shark_tooth", () -> new ItemStack(ModItems.SERRATED_SHARK_TOOTH));
         SealRegistry.registerReward("alexsmobs:fish_bones", () -> new ItemStack(ModItems.FISH_BONES));
         SealRegistry.registerReward("alexsmobs:lobster_bucket", () -> new ItemStack(ModItems.LOBSTER_BUCKET));
+        SealRegistry.registerReward("alexsmobs:music_disc_thime", () -> new ItemStack(ModItems.MUSIC_DISC_THIME));
     }
 
     private SealRewards() {}

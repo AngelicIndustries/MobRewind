@@ -214,6 +214,7 @@ public class ClientProxy extends CommonProxy {
             new industries.angelic.mobrewind.client.render.MysteriousWormRenderer());
         industries.angelic.mobrewind.client.render.ShatteredCarverRenderer shattered = new industries.angelic.mobrewind.client.render.ShatteredCarverRenderer();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(shattered);
+        industries.angelic.mobrewind.client.AlexsArmorClient.register();
         industries.angelic.mobrewind.client.VoidWormMusic.register();
         industries.angelic.mobrewind.client.ColossoteusCameraShake.register();
         net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
