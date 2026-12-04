@@ -265,7 +265,7 @@ public final class ColossoteusGoals {
 
         private Vec3 strike, anchor;
         private boolean bit, withdraw;
-        private int phaseTicks, seenSince = -1, lurk = -1;
+        private int phaseTicks, topTicks, seenSince = -1, lurk = -1;
 
         public Leap(String path, NavProfile nav) {
             super(path, nav);
@@ -316,7 +316,7 @@ public final class ColossoteusGoals {
             EntityLivingBase target = mob.getAttackTarget();
             navigation().stop();
             bit = withdraw = false;
-            phaseTicks = 0;
+            phaseTicks = topTicks = 0;
             // The breach ceiling first, so the rise isn't held at the deeper one.
             mob.setSwimDepth(ColossoteusMotor.Depth.BREACH);
             anchor = Vec3.createVectorHelper(mob.posX, mob.posY, mob.posZ);
@@ -349,18 +349,20 @@ public final class ColossoteusGoals {
             if (!withdraw) {
                 mob.setSwimDepth(ColossoteusMotor.Depth.BREACH);
                 moveControl().setWantedPosition(strike.xCoord, strike.yCoord, strike.zCoord, 1);
+                // Each tick its jaws are in reach it snaps, until a bite lands: early on they may still be under the
+                // bank's edge.
                 if (!bit && target != null
                     && phaseTicks >= 5
                     && ColossoteusCombatRules.inBiteArc(
                         target.posX - mob.mouthX(),
                         target.posY - mob.mouthY(),
                         target.posZ - mob.mouthZ(),
-                        mob.rotationYaw)) {
+                        mob.rotationYaw)
+                    && mob.bite(target, ColossoteusCombatRules.SHORE_REACH * ColossoteusCombatRules.SHORE_REACH))
                     bit = true;
-                    mob.bite(target, ColossoteusCombatRules.SHORE_REACH * ColossoteusCombatRules.SHORE_REACH);
-                }
-                // It has two seconds to rise from where it hides and bite.
-                if (bit || mob.posY >= strike.yCoord - .5 || phaseTicks >= 2 * ColossoteusCombatRules.LUNGE) {
+                if (mob.posY >= strike.yCoord - .5) topTicks++;
+                // It has two seconds to rise from where it hides and bite, and a moment at the top of its breach.
+                if (bit || topTicks > 4 || phaseTicks >= 2 * ColossoteusCombatRules.LUNGE) {
                     withdraw = true;
                     phaseTicks = 0;
                     mob.traceCombat("LUNGE_WITHDRAW", "bit=" + bit);
@@ -472,11 +474,15 @@ public final class ColossoteusGoals {
     /**
      * Its hunt. Prey in the water it chases, rising to bite when close, and bites when its jaws reach. Prey on the
      * shore it closes on through deep water, to the most hidden spot within leaping range that can see them, and
-     * waits there facing them; it gives up prey it can't get near for a while.
+     * waits there facing them. Prey it can't get near, or waits on twenty seconds without breaching, it gives up, and
+     * passes over for twenty seconds more, so prey within reach gets its turn.
      */
     public static final class Hunt extends Goal {
 
-        private int pathFails;
+        /** How long it waits in its spot for a breach that doesn't come before it gives the prey up. */
+        private static final int WAIT_LIMIT = 400;
+
+        private int pathFails, waited;
 
         public Hunt(String path, NavProfile nav) {
             super(path, nav);
@@ -489,7 +495,7 @@ public final class ColossoteusGoals {
 
         @Override
         public void start() {
-            pathTicks = pathFails = 0;
+            pathTicks = pathFails = waited = 0;
         }
 
         @Override
@@ -524,17 +530,26 @@ public final class ColossoteusGoals {
             pathTicks = 10;
             Vec3 standoff = standoff(target);
             if (standoff != null) {
+                // Within two blocks across, which keeps it in leaping range: its depth is its motor's to keep.
                 double dx = standoff.xCoord - mob.posX, dz = standoff.zCoord - mob.posZ;
-                if (dx * dx + dz * dz < 9) {
+                if (dx * dx + dz * dz < 4) {
                     navigation().stop();
                     face(target);
                     pathFails = 0;
+                    // Its breach never coming from here, as when the prey is just out of its reach, it gives it up.
+                    if ((waited += 10) > WAIT_LIMIT) giveUp();
                     return;
                 }
                 if (navigation().moveTo(standoff.xCoord, standoff.yCoord, standoff.zCoord, 1)) {
                     pathFails = 0;
                     return;
                 }
+            }
+            // No spot within a leap of them: it closes in as far as it can, where it may yet get a breach in, but
+            // gives them up if none comes, as a path that ends short of them still counts as one.
+            if ((waited += 10) > WAIT_LIMIT) {
+                giveUp();
+                return;
             }
             if (swimToward(target.posX, target.posY, target.posZ)) {
                 pathFails = 0;
@@ -547,8 +562,8 @@ public final class ColossoteusGoals {
         }
 
         private void giveUp() {
-            pathFails = 0;
-            mob.setAttackTarget(null);
+            pathFails = waited = 0;
+            mob.giveUp(mob.getAttackTarget());
         }
 
         @Override
@@ -582,6 +597,13 @@ public final class ColossoteusGoals {
                     Vec3.createVectorHelper(bx + .5, y + mob.getEyeHeight(), bz + .5),
                     Vec3.createVectorHelper(target.posX, target.posY + target.getEyeHeight(), target.posZ),
                     false) != null) continue;
+                // Its whole body has to fit there facing them, with a block to spare ahead for its jaws' swing: its
+                // head reaches well past its root, and a spot by the bank that fits its root alone leaves its head in
+                // the bank.
+                double tx = target.posX - (bx + .5), tz = target.posZ - (bz + .5);
+                double tl = Math.max(.001, Math.sqrt(tx * tx + tz * tz));
+                float yaw = (float) Math.toDegrees(Math.atan2(tz, tx)) - 90;
+                if (mob.partsInBlocksAt(bx + .5 + tx / tl, y, bz + .5 + tz / tl, yaw, 0) != 0) continue;
                 double score = (surface - (y + mob.height)) * 4 - Math.sqrt(mob.getDistanceSq(bx + .5, y, bz + .5));
                 if (score > bestScore) {
                     bestScore = score;

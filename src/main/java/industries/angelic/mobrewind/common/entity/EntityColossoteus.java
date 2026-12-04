@@ -61,48 +61,35 @@ public final class EntityColossoteus extends EntityMob
             ModernGoals.<EntityColossoteus>targetSelector()
                 .add(0, "reengage", p -> new ColossoteusGoals.Reengage(p, NAV))
                 .add(1, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, false))
-                .add(
-                    2,
-                    "players",
-                    p -> new EntityAINearestTarget3D<EntityColossoteus, EntityPlayer>(
-                        p,
-                        NAV,
-                        EntityPlayer.class,
-                        10,
-                        false,
-                        false,
-                        target -> true) {
+                .add(2, "players", p -> new Prey<EntityPlayer>(p, EntityPlayer.class, 10, target -> true) {
 
-                        private boolean retaining;
+                    private boolean retaining;
 
-                        @Override
-                        public boolean canContinueToUse() {
-                            retaining = true;
-                            try {
-                                return super.canContinueToUse();
-                            } finally {
-                                retaining = false;
-                            }
+                    @Override
+                    public boolean canContinueToUse() {
+                        retaining = true;
+                        try {
+                            return super.canContinueToUse();
+                        } finally {
+                            retaining = false;
                         }
+                    }
 
-                        @Override
-                        protected double getFollowDistance() {
-                            // It finds prey as far as it follows, but keeps it through a wide turn of its long body.
-                            return retaining ? Math.max(64, super.getFollowDistance()) : super.getFollowDistance();
-                        }
-                    })
+                    @Override
+                    protected double getFollowDistance() {
+                        // It finds prey as far as it follows, but keeps it through a wide turn of its long body.
+                        return retaining ? Math.max(64, super.getFollowDistance()) : super.getFollowDistance();
+                    }
+                })
                 // Not in the original: it takes villagers as it takes players.
-                .add(3, "villagers", p -> new EntityAINearestTarget3D<>(p, NAV, EntityVillager.class, false))
+                .add(3, "villagers", p -> new Prey<>(p, EntityVillager.class, 10, target -> true))
                 .add(
                     4,
                     "swimmers",
-                    p -> new EntityAINearestTarget3D<EntityColossoteus, EntityLivingBase>(
+                    p -> new Prey<>(
                         p,
-                        NAV,
                         EntityLivingBase.class,
                         20,
-                        false,
-                        false,
                         e -> e instanceof EntityWaterMob || e instanceof EntityCachalotWhale
                             || e instanceof EntityOrca))
                 .build(),
@@ -121,6 +108,26 @@ public final class EntityColossoteus extends EntityMob
         .rotationOwnedByMob()
         .build();
 
+    /** How long it passes over prey it gave up on as out of its reach, as a villager standing back from the shore. */
+    private static final int GIVE_UP_TIME = 400;
+
+    /**
+     * Its target goals, which pass over prey it gave up on for a while: the nearest prey is often one it can't reach,
+     * and taking it again at once kept it waiting on it while others stood within a leap.
+     */
+    private static class Prey<T extends EntityLivingBase> extends EntityAINearestTarget3D<EntityColossoteus, T> {
+
+        Prey(String path, Class<T> type, int chance, java.util.function.Predicate<T> which) {
+            super(path, NAV, type, chance, false, false, which);
+        }
+
+        @Override
+        protected boolean canAttack(EntityLivingBase target) {
+            return !mob.gaveUpOn(target) && super.canAttack(target);
+        }
+    }
+
+    private final java.util.Map<Entity, Integer> givenUp = new java.util.WeakHashMap<>();
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
     /** What its goals ask of its motor, and what the motor asks of its travel. */
     private ColossoteusMotor.Depth swimDepth = ColossoteusMotor.Depth.DEEP;
@@ -349,6 +356,11 @@ public final class EntityColossoteus extends EntityMob
 
     /** {@link #partsInBlocks(float)} at a pitch too, which swings its tail up or down. */
     public int partsInBlocks(float yaw, float pitch) {
+        return partsInBlocksAt(posX, posY, posZ, yaw, pitch);
+    }
+
+    /** {@link #partsInBlocks(float, float)} were its root at a point, posed as it is now. */
+    public int partsInBlocksAt(double x, double y, double z, float yaw, float pitch) {
         ColossoteusRig rig = ColossoteusRig.get();
         if (rig == null) return 0;
         float oldPitch = rotationPitch, oldPrevPitch = prevRotationPitch;
@@ -365,11 +377,18 @@ public final class EntityColossoteus extends EntityMob
             double[] b = bounds[i];
             if (b == null || !Double.isFinite(b[0]) || !Double.isFinite(b[5])) continue;
             AxisAlignedBB box = AxisAlignedBB
-                .getBoundingBox(posX + b[0], posY + b[1], posZ + b[2], posX + b[3], posY + b[4], posZ + b[5]);
+                .getBoundingBox(x + b[0], y + b[1], z + b[2], x + b[3], y + b[4], z + b[5]);
             if (!worldObj.func_147461_a(box)
                 .isEmpty()) inside |= 1 << i;
         }
         return inside;
+    }
+
+    /** Whether swimming this far along its body, ahead or, negative, astern, would put a clear part in blocks. */
+    public boolean wayBlocked(double distance) {
+        double yaw = Math.toRadians(rotationYaw);
+        return (partsInBlocksMoved(-Math.sin(yaw) * distance, 0, Math.cos(yaw) * distance)
+            & ~partsInBlocksMoved(0, 0, 0)) != 0;
     }
 
     /** Which of its parts, where they are now, would sit in blocks moved by this much, one bit each. */
@@ -381,6 +400,18 @@ public final class EntityColossoteus extends EntityMob
                 .isEmpty()) inside |= 1 << i;
         }
         return inside;
+    }
+
+    /** Gives up its prey as out of reach: its target goals pass over it for {@link #GIVE_UP_TIME} ticks. */
+    public void giveUp(EntityLivingBase target) {
+        if (target != null) givenUp.put(target, ticksExisted + GIVE_UP_TIME);
+        traceCombat("GIVE_UP", "target=" + (target == null ? "none" : target.getEntityId()));
+        setAttackTarget(null);
+    }
+
+    public boolean gaveUpOn(Entity target) {
+        Integer until = givenUp.get(target);
+        return until != null && ticksExisted < until;
     }
 
     public boolean isLunging() {
@@ -454,7 +485,7 @@ public final class EntityColossoteus extends EntityMob
             || !target.isEntityAlive()
             || target instanceof EntityPlayer && ((EntityPlayer) target).capabilities.isCreativeMode
             || mouthDistanceSq(target) > reachSq
-            || !canEntityBeSeen(target)) return false;
+            || !(isLunging() ? jawsSee(target) : canEntityBeSeen(target))) return false;
         Entity boat = ColossoteusBoatCombat.boat(target);
         boolean accepted = boat != null ? ColossoteusBoatCombat.bite(this, boat)
             : target.attackEntityFrom(
@@ -463,6 +494,17 @@ public final class EntityColossoteus extends EntityMob
         if (accepted) playAction(BITE, 16);
         trace("BITE", "target=" + target.getEntityId() + " accepted=" + accepted);
         return accepted;
+    }
+
+    /**
+     * Breaching, it bites what its jaws can see from over the bank. Its eyes, high on its root, can still be under the
+     * bank's edge then, where the bank hides the shore.
+     */
+    private boolean jawsSee(Entity target) {
+        return worldObj.rayTraceBlocks(
+            Vec3.createVectorHelper(mouthX(), mouthY(), mouthZ()),
+            Vec3.createVectorHelper(target.posX, target.posY + target.getEyeHeight(), target.posZ),
+            false) == null;
     }
 
     public double mouthX() {

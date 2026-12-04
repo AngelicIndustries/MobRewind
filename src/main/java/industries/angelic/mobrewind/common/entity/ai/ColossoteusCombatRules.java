@@ -11,6 +11,8 @@ public final class ColossoteusCombatRules {
      * this needs comfortable headroom to actually run a boat down.
      */
     public static final double SWIM_ACCEL = .19;
+    /** Its thrust backing up, a third of its full: it backs off a bank or out of a corner slowly. */
+    public static final float REVERSE_THRUST = .35F;
 
     /** Depth control. The whole visible body stays under water except a deliberate shore breach. */
     public static final double SUBMERGE_MARGIN = .5;

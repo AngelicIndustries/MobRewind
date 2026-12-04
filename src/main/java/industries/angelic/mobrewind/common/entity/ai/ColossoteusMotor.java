@@ -24,8 +24,15 @@ public final class ColossoteusMotor implements Motor {
         BREACH
     }
 
+    /** Its head and jaw, one bit each, as {@link EntityColossoteus#partsInBlocks}. */
+    private static final int FRONT = 1 | 1 << 1;
+
     private final EntityColossoteus mob;
     private int stuckTicks;
+    /** Turning the long way round, -1 or 1, as the short way swings its tail into something; 0 the short way. */
+    private int longWay;
+    /** Ticks it goes on backing up to make room, boxed in where it can turn neither way onto its course. */
+    private int asternTicks;
     private double lastX, lastY, lastZ;
 
     public ColossoteusMotor(EntityColossoteus mob) {
@@ -50,6 +57,24 @@ public final class ColossoteusMotor implements Motor {
             mob.motionZ = move.launchZ();
             return;
         }
+        float base = (float) mob.getEntityAttribute(SharedMonsterAttributes.movementSpeed)
+            .getAttributeValue();
+        // Its head in blocks, as after a breach at a bank or its jaws opening by a wall: it backs off half a second,
+        // whatever its goals want, as nothing it does turns its head out, and far enough that its jaws' swing stays
+        // clear. Boxed in where it can turn neither way onto its course, it backs off a second to make room. Its tail
+        // swaying into a wall is left be: that is its swim, not where it goes.
+        if (mob.swimDepth() != Depth.BREACH) {
+            if ((mob.partsInBlocks(mob.rotationYaw) & FRONT) != 0) asternTicks = Math.max(asternTicks, 10);
+            if (asternTicks > 0) {
+                asternTicks--;
+                if (!mob.wayBlocked(-1)) {
+                    stuckTicks = 0;
+                    astern(base);
+                    return;
+                }
+                asternTicks = 0;
+            }
+        } else asternTicks = 0;
         boolean moving = move != null && move.isTowardPoint() && move.speed() > 0f && !move.isArriving();
         boolean facing = move != null && !move.isTowardPoint();
         if (!moving && !facing) {
@@ -59,8 +84,6 @@ public final class ColossoteusMotor implements Motor {
             return;
         }
 
-        float base = (float) mob.getEntityAttribute(SharedMonsterAttributes.movementSpeed)
-            .getAttributeValue();
         if (facing) {
             stuckTicks = 0;
             turn(move.yawFrom(mob.posX, mob.posZ));
@@ -80,11 +103,18 @@ public final class ColossoteusMotor implements Motor {
         }
 
         float desiredYaw = horizontal < 1E-4 ? mob.rotationYaw : (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
-        boolean turned = turn(desiredYaw);
-        float alignment = turnThrust(MathHelper.wrapAngleTo180_float(desiredYaw - mob.rotationYaw));
         boolean breach = mob.swimDepth() == Depth.BREACH;
-        // A breach erupts at full power whatever its heading: the leap must not wait to be on course. Hemmed in so its
-        // tail can't swing round, it swims on ahead to make room.
+        boolean turned = turn(desiredYaw);
+        // Boxed in so it can turn neither way onto its course: it backs off, as above, then tries again; where it can't
+        // back up, it swims on ahead.
+        if (!turned && !breach && !mob.wayBlocked(-1)) {
+            stuckTicks = 0;
+            asternTicks = 20;
+            astern(base);
+            return;
+        }
+        float alignment = turnThrust(MathHelper.wrapAngleTo180_float(desiredYaw - mob.rotationYaw));
+        // A breach erupts at full power whatever its heading: the leap must not wait to be on course.
         mob.swimThrust = breach ? 1 : turned ? arrivalThrust(horizontal, dy) * alignment : .35F;
         // A slow turn commands no thrust on purpose; only a collision while trying to move is a stall.
         stuckTicks = breach ? 0
@@ -117,10 +147,6 @@ public final class ColossoteusMotor implements Motor {
         submerge();
     }
 
-    /**
-     * Turns toward a heading, as far as its tail stays out of blocks: no step that puts a part in blocks that isn't
-     * already, a half step if the whole one does. Returns false when it can't turn at all.
-     */
     /** Tilts toward a pitch, unless the step swings a part of it into blocks that isn't already. */
     private void pitch(float target, float step) {
         float next = approachAngle(mob.rotationPitch, target, step);
@@ -129,18 +155,46 @@ public final class ColossoteusMotor implements Motor {
         if ((mob.partsInBlocks(mob.rotationYaw, next) & ~now) == 0) mob.rotationPitch = next;
     }
 
+    /**
+     * Turns toward a heading, as far as its tail stays out of blocks: no step that puts a part in blocks that isn't
+     * already, a half step if the whole one does, the long way round if neither does. Returns false when it can't
+     * turn at all.
+     */
     private boolean turn(float yaw) {
-        float next = approachAngle(mob.rotationYaw, yaw, ColossoteusCombatRules.YAW_SPEED);
+        float speed = ColossoteusCombatRules.YAW_SPEED, delta = MathHelper.wrapAngleTo180_float(yaw - mob.rotationYaw);
+        if (Math.abs(delta) <= speed) longWay = 0;
+        float next = longWay != 0 ? mob.rotationYaw + longWay * speed : approachAngle(mob.rotationYaw, yaw, speed);
         if (next != mob.rotationYaw) {
             int now = mob.partsInBlocks(mob.rotationYaw);
             if ((mob.partsInBlocks(next) & ~now) != 0) {
-                next = approachAngle(mob.rotationYaw, yaw, ColossoteusCombatRules.YAW_SPEED / 2);
-                if ((mob.partsInBlocks(next) & ~now) != 0) return false;
+                float half = longWay != 0 ? mob.rotationYaw + longWay * speed / 2
+                    : approachAngle(mob.rotationYaw, yaw, speed / 2);
+                if ((mob.partsInBlocks(half) & ~now) == 0) next = half;
+                else {
+                    // The short way swings its tail into a wall: it goes round the other way, and keeps to it until
+                    // on course, as its tail swinging clear would otherwise send it back the short way.
+                    float other = mob.rotationYaw - Math.signum(delta) * speed;
+                    if (longWay != 0 || delta == 0 || (mob.partsInBlocks(other) & ~now) != 0) {
+                        longWay = 0;
+                        return false;
+                    }
+                    longWay = delta > 0 ? -1 : 1;
+                    next = other;
+                }
             }
         }
         mob.rotationYaw = next;
         mob.renderYawOffset = mob.rotationYawHead = mob.rotationYaw;
         return true;
+    }
+
+    /** Backs straight up its own wake, level and slowly. */
+    private void astern(float base) {
+        pitch(0, 2);
+        mob.swimThrust = ColossoteusCombatRules.REVERSE_THRUST;
+        mob.setAIMoveSpeed(base);
+        mob.setMoveForward(-base);
+        submerge();
     }
 
     @Override
