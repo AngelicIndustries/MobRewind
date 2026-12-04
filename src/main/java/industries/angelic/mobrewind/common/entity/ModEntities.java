@@ -39,7 +39,7 @@ public final class ModEntities {
         ROCKY_ROLLER_ID = 75, SUGAR_GLIDER_ID = 76, SKUNK_ID = 77, CAIMAN_ID = 78, FROSTSTALKER_ID = 79,
         ICE_SHARD_ID = 80, ANACONDA_ID = 81, UNDERMINER_ID = 82, BLUE_JAY_ID = 83, SEAGULL_ID = 84, TOUCAN_ID = 85,
         POTOO_ID = 86, COMB_JELLY_ID = 87, SEA_BEAR_ID = 88, SKELEWAG_ID = 89, FRILLED_SHARK_ID = 90,
-        FLYING_FISH_ID = 91, TRIOPS_ID = 92;
+        FLYING_FISH_ID = 91, TRIOPS_ID = 92, MUDSKIPPER_ID = 93, MUD_BALL_ID = 94;
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
@@ -227,6 +227,10 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityBananaSlug.class, "banana_slug", BANANA_SLUG_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".banana_slug", EntityBananaSlug.class, EntityBananaSlug.BEHAVIOR);
+        EntityRegistry
+            .registerModEntity(EntityMudskipper.class, "mudskipper", MUDSKIPPER_ID, MobRewind.MODID, 80, 3, true);
+        Replacements.own(MobRewind.MODID + ".mudskipper", EntityMudskipper.class, EntityMudskipper.BEHAVIOR);
+        EntityRegistry.registerModEntity(EntityMudBall.class, "mud_ball", MUD_BALL_ID, MobRewind.MODID, 64, 10, true);
         EntityRegistry.registerModEntity(EntityTriops.class, "triops", TRIOPS_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".triops", EntityTriops.class, EntityTriops.BEHAVIOR);
         EntityRegistry
@@ -1058,6 +1062,21 @@ public final class ModEntities {
                 2,
                 6,
                 EnumCreatureType.waterCreature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableMudskipperSpawning && MobConfig.mudskipperSpawnWeight > 0) {
+            // Alex's Mobs' mangrove swamps: swamps, on Et Futurum's mud or a shore beside water.
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.SWAMP)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
+                    && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityMudskipper.class,
+                MobConfig.mudskipperSpawnWeight,
+                2,
+                4,
+                EnumCreatureType.creature,
                 biomes.toArray(new BiomeGenBase[biomes.size()]));
         }
         if (MobConfig.enableLobsterSpawning && MobConfig.lobsterSpawnWeight > 0) {

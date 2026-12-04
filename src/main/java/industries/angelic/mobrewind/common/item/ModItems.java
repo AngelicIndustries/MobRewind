@@ -627,6 +627,14 @@ public final class ModItems {
     public static final Item TRIOPS_BUCKET = new ItemMobBucket(
         "triops_bucket",
         industries.angelic.mobrewind.common.entity.EntityTriops::new);
+    public static final Item MUDSKIPPER_SPAWN_EGG = new ItemMobSpawnEgg(
+        "mudskipper",
+        0x60704A,
+        0x49806C,
+        industries.angelic.mobrewind.common.entity.EntityMudskipper::new);
+    public static final Item MUDSKIPPER_BUCKET = new ItemMobBucket(
+        "mudskipper_bucket",
+        industries.angelic.mobrewind.common.entity.EntityMudskipper::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1141,6 +1149,10 @@ public final class ModItems {
         ((ItemMobSpawnEgg) TRIOPS_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(TRIOPS_BUCKET, "triops_bucket");
         ((ItemMobBucket) TRIOPS_BUCKET).registerDispenserBehavior();
+        GameRegistry.registerItem(MUDSKIPPER_SPAWN_EGG, "spawn_egg_mudskipper");
+        ((ItemMobSpawnEgg) MUDSKIPPER_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(MUDSKIPPER_BUCKET, "mudskipper_bucket");
+        ((ItemMobBucket) MUDSKIPPER_BUCKET).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");
