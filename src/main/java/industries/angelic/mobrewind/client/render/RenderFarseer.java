@@ -149,7 +149,7 @@ public final class RenderFarseer extends RenderLiving {
             GL11.glColor4f(1, 1, 1, 1);
             bindTexture(TEXTURE_EYE);
             EYE_MODEL.renderPose(SCALE);
-            staticOver(3, () -> EYE_MODEL.renderPose(SCALE));
+            StaticOverlay.draw(3, () -> EYE_MODEL.renderPose(SCALE));
         }
         float hurt = Math.max(farseer.hurtTime, farseer.deathTime), afterimageSpeed = .3F;
         if (hurt > 0) {
@@ -158,7 +158,7 @@ public final class RenderFarseer extends RenderLiving {
             GL11.glColor4f(1, 1, 1, .3F);
             bindTexture(TEXTURE_SCARS);
             SCARS_MODEL.renderPose(SCALE);
-            staticOver(3, () -> SCARS_MODEL.renderPose(SCALE));
+            StaticOverlay.draw(3, () -> SCARS_MODEL.renderPose(SCALE));
         }
         setLight(light);
         GL11.glColor4f(1, 1, 1, alpha);
@@ -230,7 +230,7 @@ public final class RenderFarseer extends RenderLiving {
         GL11.glColor4f(1, 1, 1, alpha);
         bindTexture(PORTALS[frame]);
         portalQuad();
-        staticOver(1.1F, RenderFarseer::portalQuad);
+        StaticOverlay.draw(1.1F, RenderFarseer::portalQuad);
         GL11.glEnable(GL11.GL_LIGHTING);
         GL11.glPopMatrix();
     }
@@ -294,34 +294,6 @@ public final class RenderFarseer extends RenderLiving {
         GL11.glDepthMask(true);
         GL11.glEnable(GL11.GL_LIGHTING);
         GL11.glPopMatrix();
-    }
-
-    /**
-     * Static over what was just drawn: its texture scrolled down and across the same shapes in steps, as Alex's Mobs'
-     * {@code setupStaticTexturing(scale, 12)}, added on, fullbright.
-     */
-    private void staticOver(float scale, Runnable shapes) {
-        long i = Minecraft.getSystemTime() * 12;
-        float across = (i % 30000L) / 30000F, step = (float) Math.floor((i % 3000L) / 3000F * 4),
-            wobble = (float) Math.sin(i / 30000F) * .05F;
-        bindTexture(STATIC);
-        GL11.glEnable(GL11.GL_BLEND);
-        GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE);
-        GL11.glDepthFunc(GL11.GL_EQUAL);
-        GL11.glDepthMask(false);
-        GL11.glColor4f(.5F, .5F, .5F, 1);
-        setLight(240 << 16 | 240);
-        GL11.glMatrixMode(GL11.GL_TEXTURE);
-        GL11.glLoadIdentity();
-        GL11.glTranslatef(across, step * .25F + wobble, 0);
-        GL11.glScalef(scale * 1.5F, scale * .25F, scale);
-        GL11.glMatrixMode(GL11.GL_MODELVIEW);
-        shapes.run();
-        resetTextureMatrix();
-        GL11.glDepthFunc(GL11.GL_LEQUAL);
-        GL11.glDepthMask(true);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glColor4f(1, 1, 1, 1);
     }
 
     private static void resetTextureMatrix() {

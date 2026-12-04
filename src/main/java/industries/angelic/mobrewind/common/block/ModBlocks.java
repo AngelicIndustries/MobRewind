@@ -50,6 +50,7 @@ public final class ModBlocks {
     public static final BlockCrystalizedMucus CRYSTALIZED_BANANA_SLUG_MUCUS = new BlockCrystalizedMucus();
     public static final BlockRainbowGlass RAINBOW_GLASS = new BlockRainbowGlass();
     public static final BlockSculkBoomer SCULK_BOOMER = new BlockSculkBoomer();
+    public static final BlockTransmutationTable TRANSMUTATION_TABLE = new BlockTransmutationTable();
     public static final BlockTerrapinEgg TERRAPIN_EGG = new BlockTerrapinEgg();
 
     private static boolean registered;
@@ -83,6 +84,19 @@ public final class ModBlocks {
         GameRegistry.registerBlock(RAINBOW_GLASS, "rainbow_glass");
         GameRegistry.registerBlock(SCULK_BOOMER, "sculk_boomer");
         GameRegistry.registerTileEntity(TileEntitySculkBoomer.class, "mobrewind:sculk_boomer");
+        GameRegistry.registerBlock(TRANSMUTATION_TABLE, "transmutation_table");
+        GameRegistry.registerTileEntity(TileEntityTransmutationTable.class, "mobrewind:transmutation_table");
+        GameRegistry.addRecipe(
+            new ItemStack(TRANSMUTATION_TABLE),
+            " N ",
+            "S S",
+            "OOO",
+            'N',
+            net.minecraft.init.Items.nether_star,
+            'S',
+            industries.angelic.mobrewind.common.item.ModItems.FARSEER_ARM,
+            'O',
+            net.minecraft.init.Blocks.obsidian);
         GameRegistry.addRecipe(
             new ItemStack(BISON_FUR_BLOCK),
             "FFF",

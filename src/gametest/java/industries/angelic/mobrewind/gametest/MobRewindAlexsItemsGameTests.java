@@ -8,9 +8,11 @@ import net.minecraft.entity.passive.EntityPig;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.WorldSettings;
@@ -23,6 +25,7 @@ import industries.angelic.mobrewind.api.seal.SealRegistry;
 import industries.angelic.mobrewind.common.block.BlockRainbowGlass;
 import industries.angelic.mobrewind.common.block.BlockSculkBoomer;
 import industries.angelic.mobrewind.common.block.ModBlocks;
+import industries.angelic.mobrewind.common.block.TileEntityTransmutationTable;
 import industries.angelic.mobrewind.common.effect.ModEffects;
 import industries.angelic.mobrewind.common.entity.EntityCombJelly;
 import industries.angelic.mobrewind.common.entity.EntityCrimsonMosquito;
@@ -35,6 +38,7 @@ import industries.angelic.mobrewind.common.event.Lassos;
 import industries.angelic.mobrewind.common.item.ItemTendonWhip;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.common.rainbow.Rainbows;
+import industries.angelic.mobrewind.common.transmutation.ContainerTransmutationTable;
 
 /**
  * Alex's Mobs' later items: lava bottles, the rock shell chestplate's roll and the shells for it, and the recipes and
@@ -543,6 +547,87 @@ public final class MobRewindAlexsItemsGameTests {
                 t.check(!EntityTendonSegment.canLaunch(whipper.entity()), "the hit lashed no tendon");
             })
             .waitUntil("the tendon chains on to the second pig", () -> second.getHealth() < second.getMaxHealth(), 30)
+            .succeed();
+    }
+
+    @GameTest(
+        timeout = 60,
+        description = "a transmutation table opens for a player, offers three things and turns a stack into one for three experience")
+    public static void transmutationTableTransmutes(TestContext t) {
+        t.setBlock(0, 0, 2, ModBlocks.TRANSMUTATION_TABLE);
+        TestPlayer player = t.player("Transmuter", 0, 0)
+            .gameMode(WorldSettings.GameType.SURVIVAL);
+        int x = (int) Math.floor(t.x(0)), y = (int) t.y(0), z = (int) Math.floor(t.z(2));
+        TileEntityTransmutationTable table = (TileEntityTransmutationTable) t.world()
+            .getTileEntity(x, y, z);
+        ContainerTransmutationTable[] menu = new ContainerTransmutationTable[1];
+        t.sequence()
+            .then(() -> {
+                t.check(table != null, "the table has no tile entity");
+                t.check(
+                    ModBlocks.TRANSMUTATION_TABLE.onBlockActivated(t.world(), x, y, z, player.entity(), 1, .5F, 1, .5F),
+                    "the table didn't open");
+                t.check(
+                    player.entity().openContainer instanceof ContainerTransmutationTable,
+                    "the player has " + player.entity().openContainer + " open");
+                menu[0] = (ContainerTransmutationTable) player.entity().openContainer;
+            })
+            .waitUntil("it offers three things", table::hasPossibilities, 5)
+            .then(() -> {
+                ItemStack cobble = new ItemStack(Blocks.cobblestone, 64);
+                menu[0].transmuteSlot()
+                    .putStack(cobble);
+                player.entity()
+                    .addExperienceLevel(2);
+                t.check(!menu[0].transmute(player.entity(), 2), "it transmuted for two levels");
+                player.entity()
+                    .addExperienceLevel(3);
+                ItemStack offer = table.getPossibility(2);
+                t.check(menu[0].transmute(player.entity(), 2), "it didn't transmute for five levels");
+                ItemStack result = menu[0].transmuteSlot()
+                    .getStack();
+                t.check(
+                    result != null && result.getItem() == offer.getItem()
+                        && result.stackSize == Math.max(1, 64 * offer.getMaxStackSize() / 64),
+                    "the cobblestone became " + result);
+                // Five levels are 85 points; three fewer leave level four and 14 of 17.
+                t.check(
+                    player.entity().experienceLevel == 4 && Math.round(
+                        player.entity().experience * player.entity()
+                            .xpBarCap())
+                        == 14,
+                    "the player has level " + player.entity().experienceLevel + " and " + player.entity().experience);
+                t.check(
+                    table.getData(player.entity())
+                        .getWeight(cobble) > 0,
+                    "it didn't remember the cobblestone");
+                t.check(table.getTotalTransmuteCount() == 64, table.getTotalTransmuteCount() + " transmuted");
+                NBTTagCompound tag = new NBTTagCompound();
+                table.writeToNBT(tag);
+                TileEntityTransmutationTable copy = new TileEntityTransmutationTable();
+                copy.readFromNBT(tag);
+                t.check(
+                    copy.getTotalTransmuteCount() == 64 && copy.hasPossibilities()
+                        && copy.getData(player.entity()) != null
+                        && copy.getData(player.entity())
+                            .getWeight(cobble)
+                            == table.getData(player.entity())
+                                .getWeight(cobble),
+                    "the table didn't survive a save");
+                boolean recipe = false;
+                for (Object o : CraftingManager.getInstance()
+                    .getRecipeList()) {
+                    ItemStack output = ((IRecipe) o).getRecipeOutput();
+                    recipe |= output != null
+                        && output.getItem() == Item.getItemFromBlock(ModBlocks.TRANSMUTATION_TABLE);
+                }
+                t.check(recipe, "the table has no recipe");
+                player.entity()
+                    .closeScreen();
+                t.check(
+                    player.entity().inventory.hasItem(result.getItem()),
+                    "closing the table didn't hand back its stack");
+            })
             .succeed();
     }
 }

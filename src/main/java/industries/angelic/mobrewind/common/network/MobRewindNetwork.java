@@ -31,6 +31,7 @@ public final class MobRewindNetwork {
         CHANNEL.registerMessage(PacketRainbow.Handler.class, PacketRainbow.class, 4, Side.CLIENT);
         CHANNEL.registerMessage(PacketLasso.Handler.class, PacketLasso.class, 5, Side.CLIENT);
         CHANNEL.registerMessage(PacketTendonWhip.Handler.class, PacketTendonWhip.class, 6, Side.SERVER);
+        CHANNEL.registerMessage(PacketTransmutables.Handler.class, PacketTransmutables.class, 7, Side.CLIENT);
         FMLCommonHandler.instance()
             .bus()
             .register(new MobRewindNetwork());
@@ -80,6 +81,11 @@ public final class MobRewindNetwork {
     public static void sendRainbowTo(net.minecraft.entity.Entity entity, int type,
         net.minecraft.entity.player.EntityPlayerMP player) {
         CHANNEL.sendTo(new PacketRainbow(entity.getEntityId(), type), player);
+    }
+
+    public static void sendTransmutables(net.minecraft.entity.player.EntityPlayerMP player,
+        net.minecraft.item.ItemStack a, net.minecraft.item.ItemStack b, net.minecraft.item.ItemStack c) {
+        CHANNEL.sendTo(new PacketTransmutables(a, b, c), player);
     }
 
     public static void requestTendonWhip() {

@@ -82,6 +82,24 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public void showTransmutables(net.minecraft.item.ItemStack a, net.minecraft.item.ItemStack b,
+        net.minecraft.item.ItemStack c) {
+        industries.angelic.mobrewind.client.gui.GuiTransmutationTable.setResults(a, b, c);
+    }
+
+    @Override
+    public Object clientGui(int id, net.minecraft.entity.player.EntityPlayer player, net.minecraft.world.World world,
+        int x, int y, int z) {
+        net.minecraft.tileentity.TileEntity tile = world.getTileEntity(x, y, z);
+        if (id == industries.angelic.mobrewind.common.MobRewindGuiHandler.TRANSMUTATION_TABLE
+            && tile instanceof industries.angelic.mobrewind.common.block.TileEntityTransmutationTable)
+            return new industries.angelic.mobrewind.client.gui.GuiTransmutationTable(
+                player.inventory,
+                (industries.angelic.mobrewind.common.block.TileEntityTransmutationTable) tile);
+        return null;
+    }
+
+    @Override
     public void applyLasso(int entityId, int ownerId) {
         net.minecraft.world.World world = Minecraft.getMinecraft().theWorld;
         net.minecraft.entity.Entity entity = world == null ? null : world.getEntityByID(entityId);
@@ -279,6 +297,14 @@ public class ClientProxy extends CommonProxy {
             industries.angelic.mobrewind.common.entity.EntityEnderiophageRocket.class,
             new net.minecraft.client.renderer.entity.RenderSnowball(
                 industries.angelic.mobrewind.common.item.ModItems.ENDERIOPHAGE_ROCKET));
+        industries.angelic.mobrewind.client.render.RenderTransmutationTable transmutationTable = new industries.angelic.mobrewind.client.render.RenderTransmutationTable();
+        cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
+            industries.angelic.mobrewind.common.block.TileEntityTransmutationTable.class,
+            transmutationTable);
+        net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
+            net.minecraft.item.Item
+                .getItemFromBlock(industries.angelic.mobrewind.common.block.ModBlocks.TRANSMUTATION_TABLE),
+            transmutationTable);
         cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
             industries.angelic.mobrewind.common.block.TileEntityCapsid.class,
             new industries.angelic.mobrewind.client.render.RenderCapsid());

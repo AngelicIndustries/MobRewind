@@ -35,6 +35,9 @@ public class MobRewind {
 
     private static boolean environmentDebugMode;
 
+    @Mod.Instance(MODID)
+    public static MobRewind instance;
+
     @SidedProxy(
         clientSide = MODGROUP + "." + MODID + ".ClientProxy",
         serverSide = MODGROUP + "." + MODID + ".CommonProxy")

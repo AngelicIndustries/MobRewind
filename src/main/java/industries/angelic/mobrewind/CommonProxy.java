@@ -152,6 +152,8 @@ public class CommonProxy {
 
     public void init(FMLInitializationEvent event) {
         OptionalIntegrations.register();
+        cpw.mods.fml.common.network.NetworkRegistry.INSTANCE
+            .registerGuiHandler(MobRewind.instance, new industries.angelic.mobrewind.common.MobRewindGuiHandler());
     }
 
     public void postInit(FMLPostInitializationEvent event) {
@@ -180,6 +182,7 @@ public class CommonProxy {
                 'C',
                 net.minecraftforge.oredict.OreDictionary.getOres("ingotCopper")
                     .isEmpty() ? "ingotIron" : "ingotCopper"));
+        industries.angelic.mobrewind.common.transmutation.Transmutables.resolve();
         BoneSerpentLoot.resolveBoneBlock();
         GazelleLoot.resolveMutton();
         ModEntities.registerSpawns();
@@ -366,6 +369,16 @@ public class CommonProxy {
 
     /** Who holds an entity this client sees on a vine lasso, as the server sent it. */
     public void applyLasso(int entityId, int ownerId) {}
+
+    /** A transmutation table's offers, shown on the client's open table. */
+    public void showTransmutables(net.minecraft.item.ItemStack a, net.minecraft.item.ItemStack b,
+        net.minecraft.item.ItemStack c) {}
+
+    /** A client screen by {@link industries.angelic.mobrewind.common.MobRewindGuiHandler} id. */
+    public Object clientGui(int id, net.minecraft.entity.player.EntityPlayer player, net.minecraft.world.World world,
+        int x, int y, int z) {
+        return null;
+    }
 
     public void spawnGusterParticle(boolean spin, int variant, double x, double y, double z, double mx, double my,
         double mz) {}
