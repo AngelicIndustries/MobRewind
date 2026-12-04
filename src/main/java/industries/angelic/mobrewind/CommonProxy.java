@@ -145,6 +145,7 @@ public class CommonProxy {
         RoadrunnerBootsHandler.register();
         industries.angelic.mobrewind.common.event.AlexsArmorHandler.register();
         industries.angelic.mobrewind.common.rainbow.Rainbows.register();
+        industries.angelic.mobrewind.common.event.Lassos.register();
         ModEntities.register();
         MobRewind.LOG.info("I am {} at version {}", MobRewind.MODNAME, Tags.VERSION);
     }
@@ -348,6 +349,9 @@ public class CommonProxy {
 
     /** A rainbow jelly look the server sent for an entity this client sees. */
     public void applyRainbow(int entityId, int type) {}
+
+    /** Who holds an entity this client sees on a vine lasso, as the server sent it. */
+    public void applyLasso(int entityId, int ownerId) {}
 
     public void spawnGusterParticle(boolean spin, int variant, double x, double y, double z, double mx, double my,
         double mz) {}

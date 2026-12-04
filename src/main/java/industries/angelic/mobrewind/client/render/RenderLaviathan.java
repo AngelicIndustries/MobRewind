@@ -2,7 +2,6 @@
 package industries.angelic.mobrewind.client.render;
 
 import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
@@ -34,6 +33,8 @@ public final class RenderLaviathan extends RenderLiving {
         TEXTURE_OBSIDIAN = new ResourceLocation("mobrewind:textures/entity/laviathan_obsidian.png"),
         TEXTURE_GEAR = new ResourceLocation("mobrewind:textures/entity/laviathan_gear.png"),
         TEXTURE_HELMET = new ResourceLocation("mobrewind:textures/entity/laviathan_helmet.png");
+    private static final float[] REIN_LIGHT = { .38431373F, .3019608F, .20392157F },
+        REIN_DARK = { .22745098F, .15686275F, .13333334F };
     private boolean eyes;
 
     public RenderLaviathan() {
@@ -146,33 +147,11 @@ public final class RenderLaviathan extends RenderLiving {
         double rz = lerp(partial, rider.prevPosZ, rider.posZ) + handSide * Math.sin(riderYaw)
             + .07 * Math.cos(riderYaw);
         float dx = (float) (rx - hx), dy = (float) (ry - hy), dz = (float) (rz - hz);
-        float across = MathHelper.sqrt_float(dx * dx + dz * dz);
-        float perp = across > 0 ? .025F / 2 / across : 0, px = dz * perp, pz = dx * perp, width = .05F;
         GL11.glPushMatrix();
         GL11.glTranslated(x + hx - ox, y + hy - oy, z + hz - oz);
-        GL11.glDisable(GL11.GL_TEXTURE_2D);
-        GL11.glDisable(GL11.GL_LIGHTING);
-        GL11.glDisable(GL11.GL_CULL_FACE);
         int light = laviathan.getBrightnessForRender(partial);
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, light % 65536, light / 65536);
-        Tessellator t = Tessellator.instance;
-        for (int pass = 0; pass < 2; pass++) {
-            t.startDrawing(GL11.GL_TRIANGLE_STRIP);
-            for (int k = 0; k <= 24; k++) {
-                int i = pass == 0 ? k : 24 - k;
-                boolean dark = i % 2 == (pass == 1 ? 1 : 0);
-                if (dark) t.setColorRGBA_F(.22745098F, .15686275F, .13333334F, 1);
-                else t.setColorRGBA_F(.38431373F, .3019608F, .20392157F, 1);
-                float f = i / 24F;
-                float sx = dx * f, sy = dy > 0 ? dy * f * f : dy - dy * (1 - f) * (1 - f), sz = dz * f;
-                t.addVertex(sx - px, sy + width, sz + pz);
-                t.addVertex(sx + px, sy, sz - pz);
-            }
-            t.draw();
-        }
-        GL11.glEnable(GL11.GL_TEXTURE_2D);
-        GL11.glEnable(GL11.GL_LIGHTING);
-        GL11.glEnable(GL11.GL_CULL_FACE);
+        RopeStrip.draw(dx, dy, dz, .05F, REIN_LIGHT, REIN_DARK);
         GL11.glPopMatrix();
     }
 }

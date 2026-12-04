@@ -26,7 +26,9 @@ import industries.angelic.mobrewind.common.effect.ModEffects;
 import industries.angelic.mobrewind.common.entity.EntityCombJelly;
 import industries.angelic.mobrewind.common.entity.EntityCrimsonMosquito;
 import industries.angelic.mobrewind.common.entity.EntityRockyRoller;
+import industries.angelic.mobrewind.common.entity.EntityVineLasso;
 import industries.angelic.mobrewind.common.event.AlexsArmorHandler;
+import industries.angelic.mobrewind.common.event.Lassos;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.common.rainbow.Rainbows;
 
@@ -333,6 +335,46 @@ public final class MobRewindAlexsItemsGameTests {
             .waitUntil("the pig in the ring is hurt", () -> pig.getHealth() < health, 30)
             .waitTicks(25)
             .then(() -> t.check(calm.getHealth() == calmHealth, "the powered boomer screamed"))
+            .succeed();
+    }
+
+    @GameTest(
+        timeout = 200,
+        description = "a thrown vine lasso catches a pig, which is dragged after its holder and untied by hand")
+    public static void vineLassoLeadsAPig(TestContext t) {
+        TestPlayer holder = t.player("Holder", -3, 0)
+            .gameMode(WorldSettings.GameType.SURVIVAL);
+        EntityPig pig = t.spawnVanilla(EntityPig::new, 1, 0);
+        double[] far = new double[1];
+        t.sequence()
+            .then(() -> {
+                EntityVineLasso lasso = new EntityVineLasso(t.world(), holder.entity());
+                lasso.setThrowableHeading(
+                    pig.posX - lasso.posX,
+                    pig.posY + .5 - lasso.posY,
+                    pig.posZ - lasso.posZ,
+                    1,
+                    0);
+                t.world()
+                    .spawnEntityInWorld(lasso);
+            })
+            .waitUntil("the lasso catches the pig", () -> Lassos.lassoedTo(pig) == holder.entity(), 40)
+            .then(() -> {
+                holder.entity()
+                    .setPositionAndUpdate(t.x(-12), t.y(0), t.z(0));
+                far[0] = pig.getDistanceToEntity(holder.entity());
+            })
+            .waitUntil(
+                "the pig is dragged after its holder",
+                () -> pig.getDistanceToEntity(holder.entity()) < far[0] - 3,
+                80)
+            .then(() -> {
+                holder.entity()
+                    .setCurrentItemOrArmor(0, null);
+                holder.entity()
+                    .interactWith(pig);
+                t.check(!Lassos.isLassoed(pig), "the pig is still lassoed after untying");
+            })
             .succeed();
     }
 }

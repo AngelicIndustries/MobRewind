@@ -29,6 +29,7 @@ public final class MobRewindNetwork {
         CHANNEL.registerMessage(PacketStraddleboardJump.Handler.class, PacketStraddleboardJump.class, 2, Side.SERVER);
         CHANNEL.registerMessage(PacketFalconry.Handler.class, PacketFalconry.class, 3, Side.SERVER);
         CHANNEL.registerMessage(PacketRainbow.Handler.class, PacketRainbow.class, 4, Side.CLIENT);
+        CHANNEL.registerMessage(PacketLasso.Handler.class, PacketLasso.class, 5, Side.CLIENT);
         FMLCommonHandler.instance()
             .bus()
             .register(new MobRewindNetwork());
@@ -56,6 +57,23 @@ public final class MobRewindNetwork {
                 entity.posY,
                 entity.posZ,
                 160));
+    }
+
+    /** Who holds an entity on a vine lasso, to everyone who sees it. */
+    public static void sendLasso(net.minecraft.entity.Entity entity, int ownerId) {
+        CHANNEL.sendToAllAround(
+            new PacketLasso(entity.getEntityId(), ownerId),
+            new cpw.mods.fml.common.network.NetworkRegistry.TargetPoint(
+                entity.dimension,
+                entity.posX,
+                entity.posY,
+                entity.posZ,
+                160));
+    }
+
+    public static void sendLassoTo(net.minecraft.entity.Entity entity, int ownerId,
+        net.minecraft.entity.player.EntityPlayerMP player) {
+        CHANNEL.sendTo(new PacketLasso(entity.getEntityId(), ownerId), player);
     }
 
     public static void sendRainbowTo(net.minecraft.entity.Entity entity, int type,

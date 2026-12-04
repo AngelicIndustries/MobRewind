@@ -82,6 +82,13 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public void applyLasso(int entityId, int ownerId) {
+        net.minecraft.world.World world = Minecraft.getMinecraft().theWorld;
+        net.minecraft.entity.Entity entity = world == null ? null : world.getEntityByID(entityId);
+        if (entity != null) industries.angelic.mobrewind.common.event.Lassos.applyOnClient(entity, ownerId);
+    }
+
+    @Override
     public void applyRainbow(int entityId, int type) {
         net.minecraft.world.World world = Minecraft.getMinecraft().theWorld;
         net.minecraft.entity.Entity entity = world == null ? null : world.getEntityByID(entityId);
@@ -223,6 +230,7 @@ public class ClientProxy extends CommonProxy {
         industries.angelic.mobrewind.client.render.ShatteredCarverRenderer shattered = new industries.angelic.mobrewind.client.render.ShatteredCarverRenderer();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(shattered);
         industries.angelic.mobrewind.client.AlexsArmorClient.register();
+        industries.angelic.mobrewind.client.render.RenderVineLasso.register();
         industries.angelic.mobrewind.client.VoidWormMusic.register();
         industries.angelic.mobrewind.client.ColossoteusCameraShake.register();
         net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(

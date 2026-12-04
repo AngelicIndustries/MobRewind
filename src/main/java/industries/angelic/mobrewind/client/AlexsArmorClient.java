@@ -44,7 +44,7 @@ public final class AlexsArmorClient {
     private static java.lang.reflect.Field timer;
 
     /** Minecraft's private timer's partial tick, which 1.7.10's render events don't carry. */
-    private static float partialTicks() {
+    public static float partialTicks() {
         try {
             if (timer == null)
                 timer = cpw.mods.fml.relauncher.ReflectionHelper.findField(Minecraft.class, "timer", "field_71428_T");
