@@ -19,6 +19,7 @@ public final class ModEffects {
     public static Potion TIGERS_BLESSING;
     public static Potion FEAR;
     public static Potion DEBILITATING_STING;
+    public static Potion MOSQUITO_REPELLENT;
     public static Potion FLEET_FOOTED;
     public static Potion EARTHQUAKE;
     public static Potion EXSANGUINATION;
@@ -73,6 +74,8 @@ public final class ModEffects {
         EARTHQUAKE = new PotionEarthquake(MobConfig.earthquakePotionId);
         validateSlot("Exsanguination", MobConfig.exsanguinationPotionId);
         EXSANGUINATION = new PotionExsanguination(MobConfig.exsanguinationPotionId);
+        validateSlot("Mosquito Repellent", MobConfig.mosquitoRepellentPotionId);
+        MOSQUITO_REPELLENT = new PotionMosquitoRepellent(MobConfig.mosquitoRepellentPotionId);
     }
 
     public static void clearResistedPoison(net.minecraft.entity.EntityLivingBase entity) {

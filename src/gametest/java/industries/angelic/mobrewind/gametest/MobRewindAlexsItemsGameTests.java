@@ -3,7 +3,9 @@ package industries.angelic.mobrewind.gametest;
 import java.util.List;
 
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -17,6 +19,9 @@ import industries.angelic.behavioral.gametest.GameTest;
 import industries.angelic.behavioral.gametest.TestContext;
 import industries.angelic.behavioral.gametest.TestPlayer;
 import industries.angelic.mobrewind.api.seal.SealRegistry;
+import industries.angelic.mobrewind.common.block.ModBlocks;
+import industries.angelic.mobrewind.common.effect.ModEffects;
+import industries.angelic.mobrewind.common.entity.EntityCrimsonMosquito;
 import industries.angelic.mobrewind.common.entity.EntityRockyRoller;
 import industries.angelic.mobrewind.common.event.AlexsArmorHandler;
 import industries.angelic.mobrewind.common.item.ModItems;
@@ -142,6 +147,95 @@ public final class MobRewindAlexsItemsGameTests {
                 ItemStack disc = SealRegistry.reward("alexsmobs:music_disc_thime");
                 t.check(disc != null && disc.getItem() == ModItems.MUSIC_DISC_THIME, "seals don't bring up Thime");
             })
+            .succeed();
+    }
+
+    @GameTest(
+        timeout = 200,
+        description = "a zombie leaves a kimono's wearer be until it is hit, and the kimono reaches further")
+    public static void kimonoCalmsUndead(TestContext t) {
+        TestPlayer wearer = t.player("Wearer", 0, -4)
+            .gameMode(WorldSettings.GameType.SURVIVAL);
+        wearer.undying();
+        EntityZombie zombie = t.spawnVanilla(EntityZombie::new, 0, 3);
+        double reach = ((EntityPlayerMP) wearer.entity()).theItemInWorldManager.getBlockReachDistance();
+        t.sequence()
+            .then(
+                () -> wearer.entity()
+                    .setCurrentItemOrArmor(3, new ItemStack(ModItems.UNSETTLING_KIMONO)))
+            .waitTicks(100)
+            .then(() -> {
+                t.check(zombie.getAttackTarget() != wearer.entity(), "the zombie went for the kimono's wearer");
+                t.check(!wearer.wasHurt(), "the zombie hurt the kimono's wearer");
+                double now = ((EntityPlayerMP) wearer.entity()).theItemInWorldManager.getBlockReachDistance();
+                t.check(Math.abs(now - reach - 2) < .01, "the kimono reach is " + now + " over " + reach);
+                zombie.attackEntityFrom(net.minecraft.util.DamageSource.causePlayerDamage(wearer.entity()), 1);
+            })
+            .waitUntil("the hit zombie fights back", () -> zombie.getAttackTarget() == wearer.entity(), 60)
+            .succeed();
+    }
+
+    @GameTest(timeout = 300, description = "mosquito repellent stew keeps crimson mosquitoes away")
+    public static void repellentStewRepels(TestContext t) {
+        TestPlayer eater = t.player("Eater", 0, 0)
+            .gameMode(WorldSettings.GameType.SURVIVAL);
+        eater.undying();
+        EntityCrimsonMosquito mosquito = t.spawnAt(EntityCrimsonMosquito::new, 4, 2, 0, false);
+        t.sequence()
+            .then(() -> {
+                ItemStack stew = new ItemStack(ModItems.MOSQUITO_REPELLENT_STEW);
+                ItemStack left = stew.getItem()
+                    .onEaten(stew, t.world(), eater.entity());
+                t.check(left != null && left.getItem() == Items.bowl, "the stew left no bowl");
+                t.check(
+                    eater.entity()
+                        .isPotionActive(ModEffects.MOSQUITO_REPELLENT),
+                    "the stew gave no repellent");
+            })
+            .waitUntil(
+                "the mosquito keeps away",
+                () -> mosquito.getFleeingEntityId() == eater.entity()
+                    .getEntityId(),
+                120)
+            .waitTicks(100)
+            .then(() -> {
+                t.check(mosquito.getAttackTarget() != eater.entity(), "the mosquito hunts the repellent's wearer");
+                t.check(!eater.wasHurt(), "the mosquito got at the repellent's wearer");
+            })
+            .succeed();
+    }
+
+    @GameTest(
+        timeout = 100,
+        description = "a banana slug slime block soaks up water as mucus, which wastes away without it")
+    public static void slimeSoaksUpWater(TestContext t) {
+        t.player("Watcher", 0, -14)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        t.fill(-3, 0, -3, 3, 0, 3, Blocks.glass);
+        t.fill(-2, 0, -2, 2, 0, 2, Blocks.water);
+        int x = (int) Math.floor(t.x(0)), y = (int) Math.floor(t.y(1)), z = (int) Math.floor(t.z(0));
+        t.sequence()
+            .then(
+                () -> t.world()
+                    .setBlock(x, y, z, ModBlocks.BANANA_SLUG_SLIME_BLOCK))
+            .waitTicks(5)
+            .then(() -> {
+                int mucus = 0, water = 0;
+                for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                    net.minecraft.block.Block block = t.world()
+                        .getBlock(x + dx, y - 1, z + dz);
+                    mucus += block == ModBlocks.CRYSTALIZED_BANANA_SLUG_MUCUS ? 1 : 0;
+                    water += block.getMaterial() == net.minecraft.block.material.Material.water ? 1 : 0;
+                }
+                t.check(mucus == 25 && water == 0, mucus + " mucus and " + water + " water left");
+                t.world()
+                    .setBlockToAir(x, y, z);
+            })
+            .waitUntil("the mucus wastes away", () -> {
+                for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) if (t.world()
+                    .getBlock(x + dx, y - 1, z + dz) == ModBlocks.CRYSTALIZED_BANANA_SLUG_MUCUS) return false;
+                return true;
+            }, 80)
             .succeed();
     }
 }

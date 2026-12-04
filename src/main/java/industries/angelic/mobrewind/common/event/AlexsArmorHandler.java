@@ -22,14 +22,19 @@ import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
 /**
- * Alex's Mobs' rock shell chestplate, which rolls its sprinting wearer into a ball that bowls over what it hits, and
- * its lava bottles, filled from lava at the cost of a few seconds on fire.
+ * Alex's Mobs' rock shell chestplate, which rolls its sprinting wearer into a ball that bowls over what it hits; its
+ * unsettling kimono, which most undead leave be and which reaches two blocks further; and its lava bottles, filled
+ * from lava at the cost of a few seconds on fire.
  * <p>
  * The roll runs on both sides from what both know, the wearer's sprinting and sneaking, as players move themselves.
  */
 public final class AlexsArmorHandler {
 
     public static final String ROLL_TICKS = "MobRewindRockyRoll", ROLL_STAMP = "MobRewindRockyRollStamp";
+    /** The players whose reach the kimono now extends; not saved, as a new login gets a new reach. */
+    private static final java.util.Set<EntityPlayer> EXTENDED = java.util.Collections
+        .newSetFromMap(new java.util.WeakHashMap<>());
+    public static final float KIMONO_REACH = 2;
     private static final int MAX_ROLL_TICKS = 30;
 
     public static void register() {
@@ -49,9 +54,53 @@ public final class AlexsArmorHandler {
             .getInteger(ROLL_TICKS) > 0;
     }
 
+    public static boolean isWearingKimono(EntityLivingBase entity) {
+        if (entity == null) return false;
+        ItemStack chest = entity.getEquipmentInSlot(3);
+        return chest != null && chest.getItem() == ModItems.UNSETTLING_KIMONO;
+    }
+
+    /**
+     * Undead that would take a kimono's wearer for their target leave it be, unless it hurt them; murmurs and the
+     * wither take no notice of it.
+     */
+    @SubscribeEvent
+    public void onSetTarget(net.minecraftforge.event.entity.living.LivingSetAttackTargetEvent event) {
+        if (event.entityLiving instanceof net.minecraft.entity.EntityLiving
+            && calmedBy((net.minecraft.entity.EntityLiving) event.entityLiving, event.target))
+            ((net.minecraft.entity.EntityLiving) event.entityLiving).setAttackTarget(null);
+    }
+
+    private static boolean calmedBy(net.minecraft.entity.EntityLiving mob, EntityLivingBase target) {
+        return target != null && mob.getCreatureAttribute() == net.minecraft.entity.EnumCreatureAttribute.UNDEAD
+            && !(mob instanceof industries.angelic.mobrewind.common.entity.EntityMurmur)
+            && !(mob instanceof industries.angelic.mobrewind.common.entity.EntityMurmurHead)
+            && !(mob instanceof net.minecraft.entity.boss.EntityWither)
+            && isWearingKimono(target)
+            && mob.getAITarget() != target;
+    }
+
+    /** The server's reach for a kimono's wearer, two blocks past Forge's five. */
+    private static void kimonoReach(EntityPlayer player) {
+        if (!(player instanceof net.minecraft.entity.player.EntityPlayerMP)) return;
+        net.minecraft.server.management.ItemInWorldManager manager = ((net.minecraft.entity.player.EntityPlayerMP) player).theItemInWorldManager;
+        boolean wearing = isWearingKimono(player), extended = EXTENDED.contains(player);
+        if (wearing == extended) return;
+        manager.setBlockReachDistance(manager.getBlockReachDistance() + (wearing ? KIMONO_REACH : -KIMONO_REACH));
+        if (wearing) EXTENDED.add(player);
+        else EXTENDED.remove(player);
+    }
+
     @SubscribeEvent
     public void onLivingUpdate(LivingUpdateEvent event) {
         EntityLivingBase roller = event.entityLiving;
+        if (roller instanceof EntityPlayer && !roller.worldObj.isRemote) kimonoReach((EntityPlayer) roller);
+        // A target put on its kimono after it was taken is let go too.
+        if (!roller.worldObj.isRemote && roller instanceof net.minecraft.entity.EntityLiving
+            && calmedBy(
+                (net.minecraft.entity.EntityLiving) roller,
+                ((net.minecraft.entity.EntityLiving) roller).getAttackTarget()))
+            ((net.minecraft.entity.EntityLiving) roller).setAttackTarget(null);
         if (!isWearingRockyChestplate(roller)) {
             if (roller.getEntityData()
                 .hasKey(ROLL_TICKS))

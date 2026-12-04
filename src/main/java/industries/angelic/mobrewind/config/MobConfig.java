@@ -72,6 +72,11 @@ public final class MobConfig {
     @Config.RequiresMcRestart
     public static int exsanguinationPotionId = 41;
 
+    @Config.DefaultInt(42)
+    @Config.RangeInt(min = 0, max = 127)
+    @Config.RequiresMcRestart
+    public static int mosquitoRepellentPotionId = 42;
+
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
     public static boolean enableTigerSpawning = true;

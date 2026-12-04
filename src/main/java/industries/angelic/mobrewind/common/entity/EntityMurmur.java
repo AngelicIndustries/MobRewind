@@ -37,7 +37,7 @@ import industries.angelic.mobrewind.config.MobConfig;
  * <p>
  * Its head is grown anew each time the body loads rather than saved, so a murmur never ends up with two heads or
  * none, as Alex's Mobs' can after a reload; and Alex's Mobs' head takes hits the body shrugs off and can die apart
- * from it, where this one's never does. Its kimono is not ported yet.
+ * from it, where this one's never does.
  */
 public final class EntityMurmur extends EntityMob implements SemiAquatic {
 
@@ -144,11 +144,14 @@ public final class EntityMurmur extends EntityMob implements SemiAquatic {
         return new ItemStack(ModItems.MURMUR_SPAWN_EGG);
     }
 
-    /** Red wool from its clothes and its elastic tendons, more of each with looting. */
+    /** Its kimono one time in ten, else red wool from it; and its elastic tendons, more of each with looting. */
     @Override
     protected void dropFewItems(boolean byPlayer, int looting) {
-        int wool = rand.nextInt(2) + Math.round(looting * rand.nextFloat());
-        if (wool > 0) entityDropItem(new ItemStack(Blocks.wool, wool, 14), 0);
+        if (rand.nextInt(10) == 0) dropItem(ModItems.UNSETTLING_KIMONO, 1);
+        else {
+            int wool = rand.nextInt(2) + Math.round(looting * rand.nextFloat());
+            if (wool > 0) entityDropItem(new ItemStack(Blocks.wool, wool, 14), 0);
+        }
         int tendons = rand.nextInt(3) + Math.round(looting * rand.nextFloat());
         if (tendons > 0) dropItem(ModItems.ELASTIC_TENDON, tendons);
     }

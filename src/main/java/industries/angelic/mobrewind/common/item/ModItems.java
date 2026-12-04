@@ -742,6 +742,17 @@ public final class ModItems {
         .addArmorMaterial("MOBREWIND_FLYING_FISH", 9, new int[] { 1, 1, 1, 1 }, 8);
     private static final ItemArmor.ArmorMaterial NOVELTY_HAT_ARMOR = EnumHelper
         .addArmorMaterial("MOBREWIND_NOVELTY_HAT", 10, new int[] { 2, 2, 2, 2 }, 30);
+    private static final ItemArmor.ArmorMaterial KIMONO_ARMOR = EnumHelper
+        .addArmorMaterial("MOBREWIND_KIMONO", 8, new int[] { 3, 3, 3, 3 }, 15);
+    public static final Item UNSETTLING_KIMONO = new ItemAlexsArmor(
+        "unsettling_kimono",
+        KIMONO_ARMOR,
+        1,
+        Item.getItemFromBlock(net.minecraft.init.Blocks.wool));
+    public static final Item MOSQUITO_REPELLENT_STEW = new ItemBowlFood("mosquito_repellent_stew", 4, .3F)
+        .setAlwaysEdible()
+        .setPotionEffect(industries.angelic.mobrewind.config.MobConfig.mosquitoRepellentPotionId, 1200, 0, 1)
+        .setCreativeTab(CreativeTabs.tabFood);
     public static final Item ROCKY_SHELL = new Item().setUnlocalizedName("rocky_shell")
         .setTextureName("mobrewind:rocky_shell")
         .setCreativeTab(CreativeTabs.tabMaterials);
@@ -901,6 +912,22 @@ public final class ModItems {
         GameRegistry.registerItem(FALCONRY_GLOVE, "falconry_glove");
         GameRegistry.registerItem(FALCONRY_HOOD, "falconry_hood");
         GameRegistry.addRecipe(new ItemStack(ROCKY_CHESTPLATE), "S S", "SSS", "SSS", 'S', ROCKY_SHELL);
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(MOSQUITO_REPELLENT_STEW),
+            Items.bowl,
+            industries.angelic.mobrewind.common.block.ModBlocks.TRIOPS_EGGS,
+            STINK_BOTTLE,
+            industries.angelic.mobrewind.common.block.ModBlocks.TRIOPS_EGGS);
+        GameRegistry.addRecipe(
+            new ItemStack(industries.angelic.mobrewind.common.block.ModBlocks.BANANA_SLUG_SLIME_BLOCK),
+            "FFF",
+            "FFF",
+            "FFF",
+            'F',
+            BANANA_SLUG_SLIME);
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(BANANA_SLUG_SLIME, 9),
+            industries.angelic.mobrewind.common.block.ModBlocks.BANANA_SLUG_SLIME_BLOCK);
         GameRegistry.addRecipe(new ItemStack(FLYING_FISH_BOOTS), "S S", "F F", 'S', Items.string, 'F', FLYING_FISH);
         GameRegistry.addShapelessRecipe(
             new ItemStack(SOPA_DE_MACACO),
@@ -1368,6 +1395,8 @@ public final class ModItems {
         GameRegistry.registerItem(LAVIATHAN_SPAWN_EGG, "spawn_egg_laviathan");
         GameRegistry.registerItem(STRADDLE_HELMET, "straddle_helmet");
         GameRegistry.registerItem(ROCKY_SHELL, "rocky_shell");
+        GameRegistry.registerItem(UNSETTLING_KIMONO, "unsettling_kimono");
+        GameRegistry.registerItem(MOSQUITO_REPELLENT_STEW, "mosquito_repellent_stew");
         GameRegistry.registerItem(ROCKY_CHESTPLATE, "rocky_chestplate");
         GameRegistry.registerItem(FLYING_FISH_BOOTS, "flying_fish_boots");
         GameRegistry.registerItem(NOVELTY_HAT, "novelty_hat");

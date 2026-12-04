@@ -64,7 +64,7 @@ public class EntityCrimsonMosquito extends EntityMob {
                         20,
                         true,
                         false,
-                        player -> !player.capabilities.isCreativeMode))
+                        player -> !player.capabilities.isCreativeMode && !repellent(player)))
                 .add(
                     2,
                     "prey",
@@ -78,6 +78,7 @@ public class EntityCrimsonMosquito extends EntityMob {
                         CrimsonMosquitoTargetRegistry::isTarget))
                 .build(),
             ModernGoals.<EntityCrimsonMosquito>goalSelector()
+                .add(1, "fleeRepellent", FleeRepellentGoal::new)
                 .add(1, "luredByLaviathan", LuredGoal::new)
                 .add(2, "flyTowardsTarget", FlyTowardsTargetGoal::new)
                 .add(2, "flyAwayFromTarget", FlyAwayFromTargetGoal::new)
@@ -133,6 +134,7 @@ public class EntityCrimsonMosquito extends EntityMob {
     private boolean traceRiding;
     private boolean traceShooting;
     private int traceBlood = -1;
+    private int repellentCheckTime;
     private float traceScale = -1;
 
     public EntityCrimsonMosquito(World world) {
@@ -185,6 +187,7 @@ public class EntityCrimsonMosquito extends EntityMob {
         updateRandomWingFlap();
         if (!worldObj.isRemote) {
             followLure();
+            avoidRepellent();
             updateDrinking();
             updateTakeoffAndLanding();
             updateShooting();
@@ -922,6 +925,89 @@ public class EntityCrimsonMosquito extends EntityMob {
             double z = target.posZ + radius * MathHelper.cos(angle);
             if (mob.distanceSq(x, y, z) > 30 && mob.isFlightRouteOpen(x, y, z)) return Vec3.createVectorHelper(x, y, z);
             return Vec3.createVectorHelper(mob.posX, mob.posY, mob.posZ);
+        }
+    }
+
+    /** Wearing mosquito repellent, or a triops, which preys on mosquito larvae. */
+    static boolean repellent(EntityLivingBase entity) {
+        return entity instanceof EntityTriops
+            || industries.angelic.mobrewind.common.effect.ModEffects.MOSQUITO_REPELLENT != null
+                && entity.isPotionActive(industries.angelic.mobrewind.common.effect.ModEffects.MOSQUITO_REPELLENT);
+    }
+
+    /** The repellent wearer it keeps away from, if any. */
+    EntityLivingBase fleeing() {
+        Entity entity = worldObj.getEntityByID(getFleeingEntityId());
+        return entity instanceof EntityLivingBase && repellent((EntityLivingBase) entity)
+            && getDistanceToEntity(entity) < 20 ? (EntityLivingBase) entity : null;
+    }
+
+    /**
+     * Alex's Mobs' mosquito keeps away from what wears repellent within 20 blocks, giving up whatever it hunts; it
+     * looks around for repellent within 30 blocks every two and a half seconds when it hunts nothing.
+     */
+    private void avoidRepellent() {
+        EntityLivingBase target = getAttackTarget();
+        if (getFleeingEntityId() != -1) {
+            if (fleeing() == null) {
+                setFleeingEntityId(-1);
+                return;
+            }
+            setAttackTarget(null);
+            setRevengeTarget(null);
+            if (ridingEntity != null) mountEntity(null);
+            return;
+        }
+        if (target == null && ticksExisted - repellentCheckTime > 50) {
+            repellentCheckTime = ticksExisted;
+            EntityLivingBase closest = null;
+            for (Object o : worldObj.getEntitiesWithinAABB(EntityLivingBase.class, boundingBox.expand(30, 30, 30))) {
+                EntityLivingBase entity = (EntityLivingBase) o;
+                if (repellent(entity)
+                    && (closest == null || getDistanceToEntity(entity) < getDistanceToEntity(closest)))
+                    closest = entity;
+            }
+            if (closest != null) setFleeingEntityId(closest.getEntityId());
+        }
+        if (target != null && repellent(target) && getDistanceToEntity(target) < 20)
+            setFleeingEntityId(target.getEntityId());
+    }
+
+    /** Alex's Mobs' mosquito fleeing repellent: it flies at 1.2 to spots eight blocks away from it. */
+    private static final class FleeRepellentGoal extends ModernGoal<EntityCrimsonMosquito> {
+
+        private Vec3 fleePos;
+
+        FleeRepellentGoal(String path) {
+            super(path, NAV);
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return mob.fleeing() != null;
+        }
+
+        @Override
+        public void stop() {
+            fleePos = null;
+        }
+
+        @Override
+        public void tick() {
+            EntityLivingBase from = mob.fleeing();
+            if (from == null) return;
+            if (fleePos == null || fleePos.squareDistanceTo(mob.posX, mob.posY, mob.posZ) < 9
+                || random().nextInt(40) == 0) {
+                double dx = mob.posX - from.posX, dz = mob.posZ - from.posZ,
+                    length = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+                fleePos = Vec3.createVectorHelper(
+                    mob.posX + dx / length * 8 + random().nextInt(5) - 2,
+                    mob.posY + random().nextInt(5) - 2,
+                    mob.posZ + dz / length * 8 + random().nextInt(5) - 2);
+            }
+            mob.setFlying(true);
+            moveControl().setWantedPosition(fleePos.xCoord, fleePos.yCoord + 1, fleePos.zCoord, 1.2D);
         }
     }
 
