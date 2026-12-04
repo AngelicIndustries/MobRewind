@@ -45,6 +45,7 @@ public final class ModBlocks {
     public static final BlockBisonCarpet BISON_CARPET = new BlockBisonCarpet();
     public static final BlockSkunkSpray SKUNK_SPRAY = new BlockSkunkSpray();
     public static final BlockSandCircle SAND_CIRCLE = new BlockSandCircle();
+    public static final BlockTriopsEggs TRIOPS_EGGS = new BlockTriopsEggs();
 
     private static boolean registered;
 
@@ -71,6 +72,7 @@ public final class ModBlocks {
         GameRegistry.registerBlock(SKUNK_SPRAY, null, "skunk_spray");
         GameRegistry.registerBlock(SAND_CIRCLE, ItemBlockSandCircle.class, "sand_circle");
         BlockSandCircle.Drawing.register();
+        GameRegistry.registerBlock(TRIOPS_EGGS, net.minecraft.item.ItemLilyPad.class, "triops_eggs");
         GameRegistry.addRecipe(
             new ItemStack(BISON_FUR_BLOCK),
             "FFF",
