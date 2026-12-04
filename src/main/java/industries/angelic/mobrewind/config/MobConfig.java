@@ -62,6 +62,11 @@ public final class MobConfig {
     @Config.RequiresMcRestart
     public static int fleetFootedPotionId = 39;
 
+    @Config.DefaultInt(40)
+    @Config.RangeInt(min = 0, max = 127)
+    @Config.RequiresMcRestart
+    public static int earthquakePotionId = 40;
+
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
     public static boolean enableTigerSpawning = true;
@@ -865,6 +870,20 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int bisonSpawnRolls = 0;
+
+    @Config.Comment("Enable Rocky Rollers in caves.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableRockyRollerSpawning = true;
+    @Config.Comment("Rocky Roller natural spawn weight; groups 1-1.")
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int rockyRollerSpawnWeight = 10;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int rockyRollerSpawnRolls = 0;
     @Config.Comment("Mungal spores given to an Et Futurum rabbit may turn it into a Bunfungus.")
     @Config.DefaultBoolean(true)
     public static boolean bunfungusTransformation = true;

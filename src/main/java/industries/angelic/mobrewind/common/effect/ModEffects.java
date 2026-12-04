@@ -20,6 +20,7 @@ public final class ModEffects {
     public static Potion FEAR;
     public static Potion DEBILITATING_STING;
     public static Potion FLEET_FOOTED;
+    public static Potion EARTHQUAKE;
 
     public static void register() {
         int mightId = MobConfig.orcasMightPotionId;
@@ -67,6 +68,8 @@ public final class ModEffects {
         DEBILITATING_STING = new PotionDebilitatingSting(MobConfig.debilitatingStingPotionId);
         validateSlot("Fleet Footed", MobConfig.fleetFootedPotionId);
         FLEET_FOOTED = new PotionFleetFooted(MobConfig.fleetFootedPotionId);
+        validateSlot("Earthquake", MobConfig.earthquakePotionId);
+        EARTHQUAKE = new PotionEarthquake(MobConfig.earthquakePotionId);
     }
 
     public static void clearResistedPoison(net.minecraft.entity.EntityLivingBase entity) {

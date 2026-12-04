@@ -518,6 +518,11 @@ public final class ModItems {
         0x4C3A2E,
         0x7A6546,
         industries.angelic.mobrewind.common.entity.EntityBison::new);
+    public static final Item ROCKY_ROLLER_SPAWN_EGG = new ItemMobSpawnEgg(
+        "rocky_roller",
+        0xB0856F,
+        0x999184,
+        industries.angelic.mobrewind.common.entity.EntityRockyRoller::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -973,6 +978,8 @@ public final class ModItems {
         GameRegistry.registerItem(BISON_FUR, "bison_fur");
         GameRegistry.registerItem(BISON_SPAWN_EGG, "spawn_egg_bison");
         ((ItemMobSpawnEgg) BISON_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(ROCKY_ROLLER_SPAWN_EGG, "spawn_egg_rocky_roller");
+        ((ItemMobSpawnEgg) ROCKY_ROLLER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");
