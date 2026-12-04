@@ -12,7 +12,7 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/** Alex's Mobs' green stench puffs off a maned wolf, its eight frames batched into the item atlas. */
+/** Alex's Mobs' green stench puffs off a maned wolf or skunk spray, its eight frames batched into the item atlas. */
 @SideOnly(Side.CLIENT)
 public final class SmellyParticles {
 
@@ -37,6 +37,13 @@ public final class SmellyParticles {
                 r.nextGaussian() * .02,
                 .05 + r.nextGaussian() * .02,
                 r.nextGaussian() * .02));
+    }
+
+    /** One puff at a point, moving off with the given motion. */
+    public static void spawnAt(World world, double x, double y, double z, double motionX, double motionY,
+        double motionZ) {
+        if (FRAMES[0] == null || !world.isRemote) return;
+        Minecraft.getMinecraft().effectRenderer.addEffect(new Smelly(world, x, y, z, motionX, motionY, motionZ));
     }
 
     private static final class Smelly extends EntityFX {

@@ -510,6 +510,7 @@ public final class ModItems {
         0x735841,
         0xE8E2D5,
         industries.angelic.mobrewind.common.entity.EntityTusklin::new);
+    public static final Item STINK_BOTTLE = new ItemStinkBottle();
     public static final Item BISON_FUR = new Item().setUnlocalizedName("bison_fur")
         .setTextureName("mobrewind:bison_fur")
         .setCreativeTab(net.minecraft.creativetab.CreativeTabs.tabMaterials);
@@ -528,6 +529,11 @@ public final class ModItems {
         0x868181,
         0xEBEBE0,
         industries.angelic.mobrewind.common.entity.EntitySugarGlider::new);
+    public static final Item SKUNK_SPAWN_EGG = new ItemMobSpawnEgg(
+        "skunk",
+        0x222D36,
+        0xE4E5F2,
+        industries.angelic.mobrewind.common.entity.EntitySkunk::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -981,12 +987,15 @@ public final class ModItems {
         GameRegistry.registerItem(TUSKLIN_SPAWN_EGG, "spawn_egg_tusklin");
         ((ItemMobSpawnEgg) TUSKLIN_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(BISON_FUR, "bison_fur");
+        GameRegistry.registerItem(STINK_BOTTLE, "stink_bottle");
         GameRegistry.registerItem(BISON_SPAWN_EGG, "spawn_egg_bison");
         ((ItemMobSpawnEgg) BISON_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(ROCKY_ROLLER_SPAWN_EGG, "spawn_egg_rocky_roller");
         ((ItemMobSpawnEgg) ROCKY_ROLLER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(SUGAR_GLIDER_SPAWN_EGG, "spawn_egg_sugar_glider");
         ((ItemMobSpawnEgg) SUGAR_GLIDER_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(SKUNK_SPAWN_EGG, "spawn_egg_skunk");
+        ((ItemMobSpawnEgg) SKUNK_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

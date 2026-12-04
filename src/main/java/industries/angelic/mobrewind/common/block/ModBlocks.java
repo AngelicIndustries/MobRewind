@@ -28,6 +28,7 @@ public final class ModBlocks {
     public static final BlockHummingbirdFeeder HUMMINGBIRD_FEEDER = new BlockHummingbirdFeeder();
     public static final BlockBisonFur BISON_FUR_BLOCK = new BlockBisonFur();
     public static final BlockBisonCarpet BISON_CARPET = new BlockBisonCarpet();
+    public static final BlockSkunkSpray SKUNK_SPRAY = new BlockSkunkSpray();
 
     private static boolean registered;
 
@@ -50,6 +51,8 @@ public final class ModBlocks {
         GameRegistry.registerBlock(PLATYPUS_EGG, ItemBlockPlatypusEgg.class, "platypus_egg");
         GameRegistry.registerBlock(BISON_FUR_BLOCK, "bison_fur_block");
         GameRegistry.registerBlock(BISON_CARPET, "bison_carpet");
+        // Its item is the stink bottle.
+        GameRegistry.registerBlock(SKUNK_SPRAY, null, "skunk_spray");
         GameRegistry.addRecipe(
             new ItemStack(BISON_FUR_BLOCK),
             "FFF",

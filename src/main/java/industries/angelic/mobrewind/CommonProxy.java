@@ -66,6 +66,10 @@ public class CommonProxy {
 
     public void bunfungusParticles(industries.angelic.mobrewind.common.entity.EntityBunfungus bunfungus) {}
 
+    /** A stench puff at a point, moving off with the given motion, as skunk spray gives off. */
+    public void smelly(net.minecraft.world.World world, double x, double y, double z, double motionX, double motionY,
+        double motionZ) {}
+
     public void preInit(FMLPreInitializationEvent event) {
         try {
             ConfigurationManager.registerConfig(DebugConfig.class);

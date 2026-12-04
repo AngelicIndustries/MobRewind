@@ -31,6 +31,7 @@ import industries.angelic.mobrewind.api.grizzly.GrizzlyBearPreyRegistry;
 import industries.angelic.mobrewind.api.orca.OrcaBreakableRegistry;
 import industries.angelic.mobrewind.api.sunbird.SunbirdScorchTargetRegistry;
 import industries.angelic.mobrewind.common.entity.EntityGrizzlyBear;
+import industries.angelic.mobrewind.common.entity.EntitySkunk;
 import industries.angelic.mobrewind.common.entity.EntitySugarGlider;
 
 final class EtFuturumIntegration {
@@ -257,6 +258,7 @@ final class EtFuturumIntegration {
         }
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BunfungusTransformation());
         if (ModItems.SWEET_BERRIES.isEnabled()) {
+            EntitySkunk.registerFood(s -> s.getItem() == ModItems.SWEET_BERRIES.get());
             EntitySugarGlider.registerTamingFood(s -> s.getItem() == ModItems.SWEET_BERRIES.get());
             EntitySugarGlider.registerForage(10, new ItemStack(ModItems.SWEET_BERRIES.get()));
         }

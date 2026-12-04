@@ -898,6 +898,20 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int sugarGliderSpawnRolls = 0;
+
+    @Config.Comment("Enable Skunks in temperate forests.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableSkunkSpawning = true;
+    @Config.Comment("Skunk natural spawn weight; groups 1-2.")
+    @Config.DefaultInt(7)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int skunkSpawnWeight = 7;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int skunkSpawnRolls = 0;
     @Config.Comment("Mungal spores given to an Et Futurum rabbit may turn it into a Bunfungus.")
     @Config.DefaultBoolean(true)
     public static boolean bunfungusTransformation = true;

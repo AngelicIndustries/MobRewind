@@ -60,6 +60,12 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public void smelly(net.minecraft.world.World world, double x, double y, double z, double motionX, double motionY,
+        double motionZ) {
+        industries.angelic.mobrewind.client.particle.SmellyParticles.spawnAt(world, x, y, z, motionX, motionY, motionZ);
+    }
+
+    @Override
     public void voidWormParticles(net.minecraft.entity.Entity entity, boolean burst) {
         industries.angelic.mobrewind.client.particle.VoidWormParticles.portal(entity, burst);
     }
@@ -385,6 +391,9 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(
             industries.angelic.mobrewind.common.entity.EntityBananaSlug.class,
             new industries.angelic.mobrewind.client.render.RenderBananaSlug());
+        RenderingRegistry.registerEntityRenderingHandler(
+            industries.angelic.mobrewind.common.entity.EntitySkunk.class,
+            new industries.angelic.mobrewind.client.render.RenderSkunk());
         RenderingRegistry.registerEntityRenderingHandler(
             industries.angelic.mobrewind.common.entity.EntitySugarGlider.class,
             new industries.angelic.mobrewind.client.render.RenderSugarGlider());

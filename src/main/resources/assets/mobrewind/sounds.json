@@ -334,5 +334,8 @@
   "entity.rocky_roller.hurt": {"category":"neutral","sounds":["mobrewind:rocky_roller_hurt_0","mobrewind:rocky_roller_hurt_1"]},
   "entity.rocky_roller.earthquake": {"category":"neutral","sounds":["mobrewind:rocky_roller_earthquake_0","mobrewind:rocky_roller_earthquake_1","mobrewind:rocky_roller_earthquake_2"]},
   "entity.sugar_glider.idle": {"category":"neutral","sounds":["mobrewind:sugar_glider_idle_0","mobrewind:sugar_glider_idle_1","mobrewind:sugar_glider_idle_2","mobrewind:sugar_glider_idle_3"]},
-  "entity.sugar_glider.hurt": {"category":"neutral","sounds":["mobrewind:sugar_glider_hurt_0","mobrewind:sugar_glider_hurt_1"]}
+  "entity.sugar_glider.hurt": {"category":"neutral","sounds":["mobrewind:sugar_glider_hurt_0","mobrewind:sugar_glider_hurt_1"]},
+  "entity.skunk.idle": {"category":"neutral","sounds":["mobrewind:skunk_idle_0","mobrewind:skunk_idle_1","mobrewind:skunk_idle_2"]},
+  "entity.skunk.hurt": {"category":"neutral","sounds":["mobrewind:skunk_hurt_0","mobrewind:skunk_hurt_1","mobrewind:skunk_hurt_2"]},
+  "entity.skunk.spray": {"category":"neutral","sounds":["mobrewind:skunk_spray_0","mobrewind:skunk_spray_1"]}
 }
