@@ -19,12 +19,15 @@ import industries.angelic.behavioral.gametest.GameTest;
 import industries.angelic.behavioral.gametest.TestContext;
 import industries.angelic.behavioral.gametest.TestPlayer;
 import industries.angelic.mobrewind.api.seal.SealRegistry;
+import industries.angelic.mobrewind.common.block.BlockRainbowGlass;
 import industries.angelic.mobrewind.common.block.ModBlocks;
 import industries.angelic.mobrewind.common.effect.ModEffects;
+import industries.angelic.mobrewind.common.entity.EntityCombJelly;
 import industries.angelic.mobrewind.common.entity.EntityCrimsonMosquito;
 import industries.angelic.mobrewind.common.entity.EntityRockyRoller;
 import industries.angelic.mobrewind.common.event.AlexsArmorHandler;
 import industries.angelic.mobrewind.common.item.ModItems;
+import industries.angelic.mobrewind.common.rainbow.Rainbows;
 
 /**
  * Alex's Mobs' later items: lava bottles, the rock shell chestplate's roll and the shells for it, and the recipes and
@@ -158,6 +161,8 @@ public final class MobRewindAlexsItemsGameTests {
             .gameMode(WorldSettings.GameType.SURVIVAL);
         wearer.undying();
         EntityZombie zombie = t.spawnVanilla(EntityZombie::new, 0, 3);
+        // A helmet keeps it from burning up in the sun.
+        zombie.setCurrentItemOrArmor(4, new ItemStack(Items.leather_helmet));
         double reach = ((EntityPlayerMP) wearer.entity()).theItemInWorldManager.getBlockReachDistance();
         t.sequence()
             .then(
@@ -236,6 +241,66 @@ public final class MobRewindAlexsItemsGameTests {
                     .getBlock(x + dx, y - 1, z + dz) == ModBlocks.CRYSTALIZED_BANANA_SLUG_MUCUS) return false;
                 return true;
             }, 80)
+            .succeed();
+    }
+
+    @GameTest(
+        timeout = 40,
+        description = "rainbow jelly makes a pig rainbow, a renamed one a flag, and a sponge washes it off")
+    public static void rainbowJellyAndSponge(TestContext t) {
+        TestPlayer player = t.player("Painter", 0, -3)
+            .gameMode(WorldSettings.GameType.SURVIVAL);
+        EntityPig pig = t.spawnVanilla(EntityPig::new, 0, 0);
+        t.sequence()
+            .then(() -> {
+                player.entity()
+                    .setCurrentItemOrArmor(0, new ItemStack(ModItems.RAINBOW_JELLY, 2));
+                t.check(
+                    player.entity()
+                        .interactWith(pig),
+                    "the jelly did nothing");
+                t.check(Rainbows.get(pig) == 1, "the pig is " + Rainbows.get(pig) + ", not rainbow");
+                ItemStack trans = new ItemStack(ModItems.RAINBOW_JELLY);
+                trans.setStackDisplayName("Trans Jelly");
+                player.entity()
+                    .setCurrentItemOrArmor(0, trans);
+                player.entity()
+                    .interactWith(pig);
+                t.check(Rainbows.get(pig) == 2, "the renamed jelly gave " + Rainbows.get(pig));
+                player.entity()
+                    .setCurrentItemOrArmor(0, new ItemStack(Blocks.sponge));
+                player.entity()
+                    .interactWith(pig);
+                t.check(Rainbows.get(pig) == 0, "the sponge left " + Rainbows.get(pig));
+            })
+            .succeed();
+    }
+
+    @GameTest(
+        timeout = 60,
+        description = "comb jellies drop rainbow jelly, and rainbow glass drifts in colour from block to block")
+    public static void rainbowJellyAndGlass(TestContext t) {
+        t.player("Watcher", 0, -14)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(t.x(-12), t.y(-1), t.z(-12), t.x(12), t.y(6), t.z(12));
+        t.sequence()
+            .then(() -> {
+                for (int i = 0; i < 8; i++) t.spawnAt(EntityCombJelly::new, -8 + i * 2, 1, 0, false)
+                    .attackEntityFrom(DamageSource.outOfWorld, 1000);
+            })
+            .waitTicks(30)
+            .then(() -> {
+                int jellies = 0;
+                for (Object o : t.world()
+                    .getEntitiesWithinAABB(EntityItem.class, box)) {
+                    ItemStack stack = ((EntityItem) o).getEntityItem();
+                    if (stack.getItem() == ModItems.RAINBOW_JELLY) jellies += stack.stackSize;
+                }
+                t.check(jellies > 0, "eight comb jellies dropped no rainbow jelly");
+                java.util.Set<Integer> colors = new java.util.HashSet<>();
+                for (int x = 0; x < 64; x += 8) colors.add(BlockRainbowGlass.color(x, 64, 0));
+                t.check(colors.size() >= 4, "rainbow glass along a row shows " + colors.size() + " colours");
+            })
             .succeed();
     }
 }

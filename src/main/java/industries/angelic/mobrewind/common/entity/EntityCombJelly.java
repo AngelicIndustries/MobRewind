@@ -163,6 +163,13 @@ public final class EntityCombJelly extends EntityWaterMob implements Bucketable 
         return getHurtSound();
     }
 
+    /** Up to two rainbow jellies, more with looting. */
+    @Override
+    protected void dropFewItems(boolean byPlayer, int looting) {
+        int jellies = rand.nextInt(3) + Math.round(looting * rand.nextFloat());
+        if (jellies > 0) dropItem(industries.angelic.mobrewind.common.item.ModItems.RAINBOW_JELLY, jellies);
+    }
+
     @Override
     public ItemStack getPickedResult(MovingObjectPosition hit) {
         return new ItemStack(ModItems.COMB_JELLY_SPAWN_EGG);

@@ -28,6 +28,7 @@ public final class MobRewindNetwork {
         CHANNEL.registerMessage(PacketElephantCharge.Handler.class, PacketElephantCharge.class, 1, Side.SERVER);
         CHANNEL.registerMessage(PacketStraddleboardJump.Handler.class, PacketStraddleboardJump.class, 2, Side.SERVER);
         CHANNEL.registerMessage(PacketFalconry.Handler.class, PacketFalconry.class, 3, Side.SERVER);
+        CHANNEL.registerMessage(PacketRainbow.Handler.class, PacketRainbow.class, 4, Side.CLIENT);
         FMLCommonHandler.instance()
             .bus()
             .register(new MobRewindNetwork());
@@ -43,6 +44,23 @@ public final class MobRewindNetwork {
 
     public static void requestEagleControl(int id, int epoch, float yaw, float pitch, boolean release) {
         CHANNEL.sendToServer(new PacketFalconry(id, epoch, yaw, pitch, release));
+    }
+
+    /** An entity's rainbow jelly look, to everyone who sees it. */
+    public static void sendRainbow(net.minecraft.entity.Entity entity, int type) {
+        CHANNEL.sendToAllAround(
+            new PacketRainbow(entity.getEntityId(), type),
+            new cpw.mods.fml.common.network.NetworkRegistry.TargetPoint(
+                entity.dimension,
+                entity.posX,
+                entity.posY,
+                entity.posZ,
+                160));
+    }
+
+    public static void sendRainbowTo(net.minecraft.entity.Entity entity, int type,
+        net.minecraft.entity.player.EntityPlayerMP player) {
+        CHANNEL.sendTo(new PacketRainbow(entity.getEntityId(), type), player);
     }
 
     public static void requestElephantCharge() {

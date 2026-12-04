@@ -144,6 +144,7 @@ public class CommonProxy {
         ModernBabyGrowthHandler.register();
         RoadrunnerBootsHandler.register();
         industries.angelic.mobrewind.common.event.AlexsArmorHandler.register();
+        industries.angelic.mobrewind.common.rainbow.Rainbows.register();
         ModEntities.register();
         MobRewind.LOG.info("I am {} at version {}", MobRewind.MODNAME, Tags.VERSION);
     }
@@ -344,6 +345,9 @@ public class CommonProxy {
     public void spawnInkParticle(double x, double y, double z, double mx, double my, double mz) {}
 
     public void spawnStaticSpark(double x, double y, double z, double mx, double my, double mz) {}
+
+    /** A rainbow jelly look the server sent for an entity this client sees. */
+    public void applyRainbow(int entityId, int type) {}
 
     public void spawnGusterParticle(boolean spin, int variant, double x, double y, double z, double mx, double my,
         double mz) {}

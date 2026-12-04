@@ -82,6 +82,14 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public void applyRainbow(int entityId, int type) {
+        net.minecraft.world.World world = Minecraft.getMinecraft().theWorld;
+        net.minecraft.entity.Entity entity = world == null ? null : world.getEntityByID(entityId);
+        if (entity != null) entity.getEntityData()
+            .setInteger(industries.angelic.mobrewind.common.rainbow.Rainbows.TAG, type);
+    }
+
+    @Override
     public void spawnStaticSpark(double x, double y, double z, double mx, double my, double mz) {
         Minecraft.getMinecraft().effectRenderer.addEffect(
             new industries.angelic.mobrewind.client.particle.StaticSparkFX(

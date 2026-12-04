@@ -1231,6 +1231,11 @@ public final class MobConfig {
     @Config.RangeInt(min = 0, max = 1000)
     public static int cosmawSpawnRolls = 0;
 
+    @Config.Comment("How many blocks apart rainbow glass runs through its colours; higher spreads the rainbow wider.")
+    @Config.DefaultDouble(16)
+    @Config.RangeDouble(min = 1, max = 10000)
+    public static double rainbowGlassFidelity = 16;
+
     @Config.Comment("Let glass bottles be filled from lava sources into lava bottles, at the cost of a few seconds on fire.")
     @Config.DefaultBoolean(true)
     public static boolean lavaBottleEnabled = true;

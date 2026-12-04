@@ -48,6 +48,7 @@ public final class ModBlocks {
     public static final BlockTriopsEggs TRIOPS_EGGS = new BlockTriopsEggs();
     public static final BlockBananaSlugSlime BANANA_SLUG_SLIME_BLOCK = new BlockBananaSlugSlime();
     public static final BlockCrystalizedMucus CRYSTALIZED_BANANA_SLUG_MUCUS = new BlockCrystalizedMucus();
+    public static final BlockRainbowGlass RAINBOW_GLASS = new BlockRainbowGlass();
     public static final BlockTerrapinEgg TERRAPIN_EGG = new BlockTerrapinEgg();
 
     private static boolean registered;
@@ -78,6 +79,7 @@ public final class ModBlocks {
         GameRegistry.registerBlock(TRIOPS_EGGS, net.minecraft.item.ItemLilyPad.class, "triops_eggs");
         GameRegistry.registerBlock(BANANA_SLUG_SLIME_BLOCK, "banana_slug_slime_block");
         GameRegistry.registerBlock(CRYSTALIZED_BANANA_SLUG_MUCUS, "crystalized_banana_slug_mucus");
+        GameRegistry.registerBlock(RAINBOW_GLASS, "rainbow_glass");
         GameRegistry.addRecipe(
             new ItemStack(BISON_FUR_BLOCK),
             "FFF",
