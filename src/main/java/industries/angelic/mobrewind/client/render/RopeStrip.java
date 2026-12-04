@@ -2,6 +2,8 @@
 package industries.angelic.mobrewind.client.render;
 
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.MathHelper;
 
 import org.lwjgl.opengl.GL11;
@@ -17,6 +19,25 @@ import cpw.mods.fml.relauncher.SideOnly;
 public final class RopeStrip {
 
     private RopeStrip() {}
+
+    /**
+     * Where a holder holds a rope, as modern's {@code getRopeHoldPosition}: by a player's right hand or a mob's left,
+     * a block below the top of its head, a little ahead of its body or behind while sneaking.
+     */
+    public static double[] holdPosition(EntityLivingBase holder, float partial) {
+        double yaw = Math
+            .toRadians(holder.prevRenderYawOffset + (holder.renderYawOffset - holder.prevRenderYawOffset) * partial);
+        double side = holder instanceof EntityPlayer ? -.22 : .22, ahead = holder.isSneaking() ? -.2 : .07;
+        double feet = holder.lastTickPosY + (holder.posY - holder.lastTickPosY) * partial - holder.yOffset;
+        return new double[] {
+            holder.lastTickPosX + (holder.posX - holder.lastTickPosX) * partial
+                + side * Math.cos(yaw)
+                - ahead * Math.sin(yaw),
+            feet + holder.height - 1,
+            holder.lastTickPosZ + (holder.posZ - holder.lastTickPosZ) * partial
+                + side * Math.sin(yaw)
+                + ahead * Math.cos(yaw) };
+    }
 
     public static void draw(float dx, float dy, float dz, float width, float[] light, float[] dark) {
         float across = MathHelper.sqrt_float(dx * dx + dz * dz);

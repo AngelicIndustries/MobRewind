@@ -755,6 +755,7 @@ public final class ModItems {
         .setCreativeTab(CreativeTabs.tabFood);
     public static final Item RAINBOW_JELLY = new ItemRainbowJelly();
     public static final Item VINE_LASSO = new ItemVineLasso();
+    public static final Item SQUID_GRAPPLE = new ItemSquidGrapple();
     public static final Item STINK_RAY = new ItemStinkRay();
     public static final Item ROCKY_SHELL = new Item().setUnlocalizedName("rocky_shell")
         .setTextureName("mobrewind:rocky_shell")
@@ -1449,6 +1450,7 @@ public final class ModItems {
         GameRegistry.registerItem(ROCKY_SHELL, "rocky_shell");
         GameRegistry.registerItem(RAINBOW_JELLY, "rainbow_jelly");
         GameRegistry.registerItem(VINE_LASSO, "vine_lasso");
+        GameRegistry.registerItem(SQUID_GRAPPLE, "squid_grapple");
         GameRegistry.registerItem(STINK_RAY, "stink_ray");
         GameRegistry.registerItem(UNSETTLING_KIMONO, "unsettling_kimono");
         GameRegistry.registerItem(MOSQUITO_REPELLENT_STEW, "mosquito_repellent_stew");

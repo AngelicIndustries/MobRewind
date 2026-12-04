@@ -85,20 +85,12 @@ public final class RenderVineLasso extends Render {
         double turn = Math.toRadians(body) + Math.PI / 2, side = left ? -.05 : .05;
         double sx = ox + Math.cos(turn) * ahead + Math.sin(turn) * side, sy = oy + eye,
             sz = oz + Math.sin(turn) * ahead - Math.cos(turn) * side;
-        double holderYaw = Math
-            .toRadians(holder.prevRenderYawOffset + (holder.renderYawOffset - holder.prevRenderYawOffset) * partial);
-        double feet = lerp(partial, holder.prevPosY, holder.posY) - holder.yOffset;
-        double hand = holder instanceof EntityPlayer ? -.22 : .22;
-        double hx = lerp(partial, holder.prevPosX, holder.posX) + hand * Math.cos(holderYaw)
-            - .07 * Math.sin(holderYaw);
-        double hy = feet + holder.height - 1;
-        double hz = lerp(partial, holder.prevPosZ, holder.posZ) + hand * Math.sin(holderYaw)
-            + .07 * Math.cos(holderYaw);
+        double[] hand = RopeStrip.holdPosition(holder, partial);
         GL11.glPushMatrix();
         GL11.glTranslated(x + sx - ox, y + sy - oy, z + sz - oz);
         int light = from.getBrightnessForRender(partial);
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, light % 65536, light / 65536);
-        RopeStrip.draw((float) (hx - sx), (float) (hy - sy), (float) (hz - sz), .1F, LIGHT, DARK);
+        RopeStrip.draw((float) (hand[0] - sx), (float) (hand[1] - sy), (float) (hand[2] - sz), .1F, LIGHT, DARK);
         GL11.glPopMatrix();
     }
 

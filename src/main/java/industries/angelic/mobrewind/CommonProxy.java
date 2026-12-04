@@ -166,6 +166,20 @@ public class CommonProxy {
             new net.minecraft.item.ItemStack(ModItems.CHORUS_ON_A_STICK),
             net.minecraft.init.Items.fishing_rod,
             chorus);
+        // Alex's Mobs wants a crossbow and copper ingots; 1.7.10 has no crossbow, and copper only with a mod.
+        cpw.mods.fml.common.registry.GameRegistry.addRecipe(
+            new net.minecraftforge.oredict.ShapedOreRecipe(
+                new net.minecraft.item.ItemStack(ModItems.SQUID_GRAPPLE),
+                "TTT",
+                "CBC",
+                " C ",
+                'T',
+                ModItems.LOST_TENTACLE,
+                'B',
+                net.minecraft.init.Items.bow,
+                'C',
+                net.minecraftforge.oredict.OreDictionary.getOres("ingotCopper")
+                    .isEmpty() ? "ingotIron" : "ingotCopper"));
         BoneSerpentLoot.resolveBoneBlock();
         GazelleLoot.resolveMutton();
         ModEntities.registerSpawns();

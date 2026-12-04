@@ -14,6 +14,7 @@ import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.WorldSettings;
+import net.minecraftforge.common.util.ForgeDirection;
 
 import industries.angelic.behavioral.gametest.GameTest;
 import industries.angelic.behavioral.gametest.TestContext;
@@ -26,6 +27,7 @@ import industries.angelic.mobrewind.common.effect.ModEffects;
 import industries.angelic.mobrewind.common.entity.EntityCombJelly;
 import industries.angelic.mobrewind.common.entity.EntityCrimsonMosquito;
 import industries.angelic.mobrewind.common.entity.EntityRockyRoller;
+import industries.angelic.mobrewind.common.entity.EntitySquidGrapple;
 import industries.angelic.mobrewind.common.entity.EntityVineLasso;
 import industries.angelic.mobrewind.common.event.AlexsArmorHandler;
 import industries.angelic.mobrewind.common.event.Lassos;
@@ -411,6 +413,80 @@ public final class MobRewindAlexsItemsGameTests {
                 t.check(ray.getItemDamage() == 0, "the stink bottle didn't load it");
                 t.check(shooter.entity().inventory.hasItem(Items.glass_bottle), "no glass bottle came back");
             })
+            .succeed();
+    }
+
+    /** Grappling squok tentacles stuck to a stone wall eight blocks east. */
+    private static EntitySquidGrapple[] grapples(TestContext t, TestPlayer owner, int count) {
+        EntitySquidGrapple[] hooks = new EntitySquidGrapple[count];
+        for (int i = 0; i < count; i++) {
+            hooks[i] = new EntitySquidGrapple(t.world(), owner.entity(), true);
+            hooks[i].shoot(1, .05, (i - count / 2) * .1, 3, 0);
+            t.world()
+                .spawnEntityInWorld(hooks[i]);
+            EntitySquidGrapple.fired(owner.entity(), hooks[i]);
+        }
+        return hooks;
+    }
+
+    @GameTest(
+        timeout = 200,
+        description = "a grappling squok's tentacle sticks to a wall and pulls its owner there, and lets go when they sneak")
+    public static void squidGrapplePulls(TestContext t) {
+        t.fill(8, 0, -3, 8, 6, 3, Blocks.stone);
+        TestPlayer owner = t.player("Grappler", -3, 0)
+            .gameMode(WorldSettings.GameType.SURVIVAL);
+        ItemStack squok = new ItemStack(ModItems.SQUID_GRAPPLE);
+        EntitySquidGrapple[] hook = new EntitySquidGrapple[1];
+        t.sequence()
+            .then(() -> {
+                EntityPlayerMP player = owner.entity();
+                player.rotationYaw = player.rotationYawHead = -90;
+                player.rotationPitch = -5;
+                player.setCurrentItemOrArmor(0, squok);
+                squok.getItem()
+                    .onPlayerStoppedUsing(squok, t.world(), player, squok.getMaxItemUseDuration() - 20);
+                List<?> shot = t.world()
+                    .getEntitiesWithinAABB(EntitySquidGrapple.class, player.boundingBox.expand(3, 3, 3));
+                t.check(shot.size() == 1, shot.size() + " tentacles shot");
+                t.check(squok.getItemDamage() == 1, "the squok took " + squok.getItemDamage() + " damage");
+                hook[0] = (EntitySquidGrapple) shot.get(0);
+            })
+            .waitUntil("the tentacle sticks", () -> hook[0].isStuck(), 20)
+            .then(() -> {
+                t.check(hook[0].face() == ForgeDirection.WEST, "it stuck to the " + hook[0].face() + " face");
+                t.check(hook[0].posX > t.x(7) && hook[0].posX < t.x(8), "it hangs at x " + hook[0].posX);
+            })
+            .waitUntil("it pulls its owner to the wall", () -> owner.entity().posX > t.x(4), 120)
+            .then(() -> owner.sneak(true))
+            .waitUntil("it lets go and comes back", () -> hook[0].isDead, 30)
+            .succeed();
+    }
+
+    @GameTest(
+        timeout = 100,
+        description = "a fifth squid grapple tentacle makes the oldest let go, and one whose block goes lets go too")
+    public static void squidGrapplesLetGo(TestContext t) {
+        t.fill(8, 0, -3, 8, 6, 3, Blocks.stone);
+        TestPlayer owner = t.player("Grappler", -3, 0)
+            .gameMode(WorldSettings.GameType.SURVIVAL);
+        EntitySquidGrapple[][] hooks = new EntitySquidGrapple[2][];
+        t.sequence()
+            .then(() -> hooks[0] = grapples(t, owner, 4))
+            .waitUntil("four tentacles stick", () -> {
+                for (EntitySquidGrapple hook : hooks[0]) if (!hook.isStuck()) return false;
+                return true;
+            }, 20)
+            .then(() -> {
+                hooks[1] = grapples(t, owner, 1);
+                t.check(hooks[0][0].isWithdrawing(), "the oldest tentacle holds on");
+                for (int i = 1; i < 4; i++) t.check(!hooks[0][i].isWithdrawing(), "tentacle " + i + " let go");
+                EntitySquidGrapple hook = hooks[0][1];
+                t.world()
+                    .setBlockToAir(hook.stuckX(), hook.stuckY(), hook.stuckZ());
+            })
+            .waitUntil("the tentacle on the broken block lets go", () -> hooks[0][1].isWithdrawing(), 5)
+            .then(() -> t.check(!hooks[0][2].isWithdrawing(), "another tentacle let go"))
             .succeed();
     }
 }
