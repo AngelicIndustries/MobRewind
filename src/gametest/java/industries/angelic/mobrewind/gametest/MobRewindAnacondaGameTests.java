@@ -33,7 +33,7 @@ public final class MobRewindAnacondaGameTests {
 
     @GameTest(timeout = 300, description = "an anaconda's seven segments trail behind its head as it goes")
     public static void bodyTrailsBehind(TestContext t) {
-        TestPlayer feeder = t.player("Feeder", 8, 0)
+        TestPlayer feeder = t.player("Feeder", 5, 0)
             .undying();
         feeder.entity()
             .setCurrentItemOrArmor(0, new ItemStack(Items.chicken));
