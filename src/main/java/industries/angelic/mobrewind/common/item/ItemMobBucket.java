@@ -36,9 +36,16 @@ import industries.angelic.mobrewind.common.entity.Bucketable;
 public final class ItemMobBucket extends Item {
 
     private final Function<World, ? extends EntityLiving> mob;
+    private final boolean water;
 
     public ItemMobBucket(String name, Function<World, ? extends EntityLiving> mob) {
+        this(name, mob, true);
+    }
+
+    /** A bucket that releases its mob into open air, leaving no water, for mobs that live out of it. */
+    public ItemMobBucket(String name, Function<World, ? extends EntityLiving> mob, boolean water) {
         this.mob = mob;
+        this.water = water;
         setMaxStackSize(1);
         setUnlocalizedName(name);
         setTextureName("mobrewind:" + name);
@@ -84,7 +91,7 @@ public final class ItemMobBucket extends Item {
         if (!world.getCollidingBoundingBoxes(released, released.boundingBox)
             .isEmpty()) return false;
         BlockSnapshot snapshot = BlockSnapshot.getBlockSnapshot(world, x, y, z);
-        boolean changed = !world.provider.isHellWorld;
+        boolean changed = water && !world.provider.isHellWorld;
         if (changed && !world.setBlock(x, y, z, Blocks.flowing_water, 0, 2) && original.getMaterial() != Material.water)
             return false;
         if (ForgeEventFactory.onPlayerBlockPlace(player, snapshot, ForgeDirection.getOrientation(side))
@@ -101,7 +108,7 @@ public final class ItemMobBucket extends Item {
                 .isLiquid()) original.dropBlockAsItem(world, x, y, z, metadata, 0);
             world.notifyBlockChange(x, y, z, Blocks.flowing_water);
             world.markBlockForUpdate(x, y, z);
-        } else world.playSoundEffect(x + .5, y + .5, z + .5, "random.fizz", .5F, 2.6F);
+        } else if (water) world.playSoundEffect(x + .5, y + .5, z + .5, "random.fizz", .5F, 2.6F);
         return true;
     }
 

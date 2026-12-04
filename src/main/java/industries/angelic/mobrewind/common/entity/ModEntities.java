@@ -40,7 +40,7 @@ public final class ModEntities {
         ICE_SHARD_ID = 80, ANACONDA_ID = 81, UNDERMINER_ID = 82, BLUE_JAY_ID = 83, SEAGULL_ID = 84, TOUCAN_ID = 85,
         POTOO_ID = 86, COMB_JELLY_ID = 87, SEA_BEAR_ID = 88, SKELEWAG_ID = 89, FRILLED_SHARK_ID = 90,
         FLYING_FISH_ID = 91, TRIOPS_ID = 92, MUDSKIPPER_ID = 93, MUD_BALL_ID = 94, CATFISH_ID = 95,
-        DEVILS_HOLE_PUPFISH_ID = 96, GIANT_SQUID_ID = 97, MIMIC_OCTOPUS_ID = 98, TERRAPIN_ID = 99;
+        DEVILS_HOLE_PUPFISH_ID = 96, GIANT_SQUID_ID = 97, MIMIC_OCTOPUS_ID = 98, TERRAPIN_ID = 99, COSMIC_COD_ID = 100;
 
     private static final int GRIZZLY_BEAR_ID = 0;
     private static final int ROADRUNNER_ID = 1;
@@ -228,6 +228,9 @@ public final class ModEntities {
         EntityRegistry
             .registerModEntity(EntityBananaSlug.class, "banana_slug", BANANA_SLUG_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".banana_slug", EntityBananaSlug.class, EntityBananaSlug.BEHAVIOR);
+        EntityRegistry
+            .registerModEntity(EntityCosmicCod.class, "cosmic_cod", COSMIC_COD_ID, MobRewind.MODID, 80, 3, true);
+        Replacements.own(MobRewind.MODID + ".cosmic_cod", EntityCosmicCod.class, EntityCosmicCod.BEHAVIOR);
         EntityRegistry.registerModEntity(EntityTerrapin.class, "terrapin", TERRAPIN_ID, MobRewind.MODID, 80, 3, true);
         Replacements.own(MobRewind.MODID + ".terrapin", EntityTerrapin.class, EntityTerrapin.BEHAVIOR);
         EntityRegistry.registerModEntity(
@@ -1209,6 +1212,19 @@ public final class ModEntities {
                 2,
                 3,
                 EnumCreatureType.waterCreature,
+                biomes.toArray(new BiomeGenBase[biomes.size()]));
+        }
+        if (MobConfig.enableCosmicCodSpawning && MobConfig.cosmicCodSpawnWeight > 0) {
+            // Alex's Mobs' End biomes, as an ambient school.
+            List<BiomeGenBase> biomes = new ArrayList<>();
+            for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
+                if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
+            EntityRegistry.addSpawn(
+                EntityCosmicCod.class,
+                MobConfig.cosmicCodSpawnWeight,
+                3,
+                7,
+                EnumCreatureType.ambient,
                 biomes.toArray(new BiomeGenBase[biomes.size()]));
         }
         if (MobConfig.enableEndergradeSpawning && MobConfig.endergradeSpawnWeight > 0) {

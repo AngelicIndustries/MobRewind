@@ -688,6 +688,19 @@ public final class ModItems {
     public static final Item TERRAPIN_BUCKET = new ItemMobBucket(
         "terrapin_bucket",
         industries.angelic.mobrewind.common.entity.EntityTerrapin::new);
+    public static final Item COSMIC_COD_SPAWN_EGG = new ItemMobSpawnEgg(
+        "cosmic_cod",
+        0x6985C7,
+        0xE2D1FF,
+        industries.angelic.mobrewind.common.entity.EntityCosmicCod::new);
+    public static final Item COSMIC_COD_BUCKET = new ItemMobBucket(
+        "cosmic_cod_bucket",
+        industries.angelic.mobrewind.common.entity.EntityCosmicCod::new,
+        false);
+    public static final Item COSMIC_COD = new ItemFood(6, .3F, false)
+        .setPotionEffect(industries.angelic.mobrewind.config.MobConfig.enderFluPotionId, 600, 0, .15F)
+        .setUnlocalizedName("cosmic_cod")
+        .setTextureName("mobrewind:cosmic_cod");
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1246,6 +1259,16 @@ public final class ModItems {
         ((ItemMobSpawnEgg) TERRAPIN_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(TERRAPIN_BUCKET, "terrapin_bucket");
         ((ItemMobBucket) TERRAPIN_BUCKET).registerDispenserBehavior();
+        GameRegistry.registerItem(COSMIC_COD_SPAWN_EGG, "spawn_egg_cosmic_cod");
+        ((ItemMobSpawnEgg) COSMIC_COD_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(COSMIC_COD_BUCKET, "cosmic_cod_bucket");
+        ((ItemMobBucket) COSMIC_COD_BUCKET).registerDispenserBehavior();
+        GameRegistry.registerItem(COSMIC_COD, "cosmic_cod");
+        industries.angelic.mobrewind.api.enderiophage.EnderiophageRegistry.registerRecipe(
+            new industries.angelic.mobrewind.api.enderiophage.EnderiophageRegistry.Recipe(
+                s -> s.getItem() == Items.fish && s.getItemDamage() == 0,
+                new ItemStack(COSMIC_COD),
+                120));
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

@@ -1183,6 +1183,20 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int terrapinSpawnRolls = 0;
+
+    @Config.Comment("Enable Cosmic Cod schools in the End.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCosmicCodSpawning = true;
+    @Config.Comment("Cosmic Cod natural spawn weight; schools of up to seven.")
+    @Config.DefaultInt(5)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int cosmicCodSpawnWeight = 5;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int cosmicCodSpawnRolls = 0;
     @Config.Comment("Keep Devils Hole Pupfish to one cave pool in the world, as in real life, hollowed out when its chunk generates.")
     @Config.DefaultBoolean(true)
     public static boolean restrictPupfishSpawns = true;
