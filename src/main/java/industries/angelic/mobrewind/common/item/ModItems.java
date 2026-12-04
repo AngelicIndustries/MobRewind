@@ -701,6 +701,12 @@ public final class ModItems {
         .setPotionEffect(industries.angelic.mobrewind.config.MobConfig.enderFluPotionId, 600, 0, .15F)
         .setUnlocalizedName("cosmic_cod")
         .setTextureName("mobrewind:cosmic_cod");
+    public static final Item FLUTTER_SPAWN_EGG = new ItemMobSpawnEgg(
+        "flutter",
+        0x70922D,
+        0xD07BE3,
+        industries.angelic.mobrewind.common.entity.EntityFlutter::new);
+    public static final Item POTTED_FLUTTER = new ItemFlutterPot();
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1269,6 +1275,9 @@ public final class ModItems {
                 s -> s.getItem() == Items.fish && s.getItemDamage() == 0,
                 new ItemStack(COSMIC_COD),
                 120));
+        GameRegistry.registerItem(FLUTTER_SPAWN_EGG, "spawn_egg_flutter");
+        ((ItemMobSpawnEgg) FLUTTER_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(POTTED_FLUTTER, "potted_flutter");
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

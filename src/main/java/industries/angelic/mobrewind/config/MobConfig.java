@@ -1197,6 +1197,20 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int cosmicCodSpawnRolls = 0;
+
+    @Config.Comment("Enable Flutters on moss blocks under the surface; 1.7.10 has no lush caves.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableFlutterSpawning = true;
+    @Config.Comment("Flutter natural spawn weight; groups 2-4.")
+    @Config.DefaultInt(13)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int flutterSpawnWeight = 13;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int flutterSpawnRolls = 0;
     @Config.Comment("Keep Devils Hole Pupfish to one cave pool in the world, as in real life, hollowed out when its chunk generates.")
     @Config.DefaultBoolean(true)
     public static boolean restrictPupfishSpawns = true;
