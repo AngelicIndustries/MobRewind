@@ -510,6 +510,14 @@ public final class ModItems {
         0x735841,
         0xE8E2D5,
         industries.angelic.mobrewind.common.entity.EntityTusklin::new);
+    public static final Item BISON_FUR = new Item().setUnlocalizedName("bison_fur")
+        .setTextureName("mobrewind:bison_fur")
+        .setCreativeTab(net.minecraft.creativetab.CreativeTabs.tabMaterials);
+    public static final Item BISON_SPAWN_EGG = new ItemMobSpawnEgg(
+        "bison",
+        0x4C3A2E,
+        0x7A6546,
+        industries.angelic.mobrewind.common.entity.EntityBison::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -962,6 +970,9 @@ public final class ModItems {
         GameRegistry.addRecipe(new ItemStack(PIGSHOES), "N N", "G G", 'N', Items.gold_nugget, 'G', Items.gold_ingot);
         GameRegistry.registerItem(TUSKLIN_SPAWN_EGG, "spawn_egg_tusklin");
         ((ItemMobSpawnEgg) TUSKLIN_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(BISON_FUR, "bison_fur");
+        GameRegistry.registerItem(BISON_SPAWN_EGG, "spawn_egg_bison");
+        ((ItemMobSpawnEgg) BISON_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

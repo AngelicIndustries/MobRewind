@@ -26,6 +26,8 @@ public final class ModBlocks {
 
     public static final BlockCrocodileEgg CROCODILE_EGG = new BlockCrocodileEgg();
     public static final BlockHummingbirdFeeder HUMMINGBIRD_FEEDER = new BlockHummingbirdFeeder();
+    public static final BlockBisonFur BISON_FUR_BLOCK = new BlockBisonFur();
+    public static final BlockBisonCarpet BISON_CARPET = new BlockBisonCarpet();
 
     private static boolean registered;
 
@@ -46,6 +48,25 @@ public final class ModBlocks {
         GameRegistry.registerBlock(LEAFCUTTER_ANT_CHAMBER, "leafcutter_ant_chamber");
         GameRegistry.registerTileEntity(TileEntityLeafcutterAnthill.class, "mobrewind.leafcutter_anthill");
         GameRegistry.registerBlock(PLATYPUS_EGG, ItemBlockPlatypusEgg.class, "platypus_egg");
+        GameRegistry.registerBlock(BISON_FUR_BLOCK, "bison_fur_block");
+        GameRegistry.registerBlock(BISON_CARPET, "bison_carpet");
+        GameRegistry.addRecipe(
+            new ItemStack(BISON_FUR_BLOCK),
+            "FFF",
+            "FFF",
+            "FFF",
+            'F',
+            industries.angelic.mobrewind.common.item.ModItems.BISON_FUR);
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(industries.angelic.mobrewind.common.item.ModItems.BISON_FUR, 9),
+            new ItemStack(BISON_FUR_BLOCK));
+        GameRegistry.addRecipe(new ItemStack(BISON_CARPET, 3), "FF", 'F', BISON_FUR_BLOCK);
+        GameRegistry.addRecipe(
+            new ItemStack(net.minecraft.init.Blocks.wool, 1, 12),
+            "FF",
+            "FF",
+            'F',
+            industries.angelic.mobrewind.common.item.ModItems.BISON_FUR);
         GameRegistry.registerBlock(STRADDLITE_BLOCK, "straddlite_block");
         GameRegistry.addRecipe(
             new ItemStack(STRADDLITE_BLOCK),

@@ -1,0 +1,114 @@
+package industries.angelic.mobrewind.gametest;
+
+import java.util.List;
+
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.WorldSettings;
+
+import industries.angelic.behavioral.gametest.GameTest;
+import industries.angelic.behavioral.gametest.TestContext;
+import industries.angelic.behavioral.gametest.TestPlayer;
+import industries.angelic.mobrewind.common.entity.EntityBison;
+import industries.angelic.mobrewind.common.item.ModItems;
+
+/** The bison: it charges players close by, is shorn for fur, wears a snow coat, and bulls butt heads. */
+public final class MobRewindBisonGameTests {
+
+    private MobRewindBisonGameTests() {}
+
+    private static EntityBison bison(TestContext t, double x, double z) {
+        EntityBison bison = t.spawn(EntityBison::new, x, z);
+        t.turnOff(bison, "wander");
+        t.always(
+            "its brain runs",
+            () -> !t.brain(bison)
+                .hasFailed());
+        t.always(
+            "nothing but its motor turns it",
+            () -> t.brain(bison)
+                .foreignWrites() == 0);
+        return bison;
+    }
+
+    private static int chargeCooldown(EntityBison bison) {
+        NBTTagCompound tag = new NBTTagCompound();
+        bison.writeEntityToNBT(tag);
+        return tag.getInteger("ChargeCooldown");
+    }
+
+    private static void readyToCharge(EntityBison bison) {
+        NBTTagCompound tag = new NBTTagCompound();
+        bison.writeEntityToNBT(tag);
+        tag.setInteger("ChargeCooldown", 0);
+        bison.readEntityFromNBT(tag);
+    }
+
+    @GameTest(timeout = 500, description = "a bison gores a player standing next to it")
+    public static void goresAPlayerClose(TestContext t) {
+        TestPlayer player = t.player("Victim", 0, 0)
+            .undying();
+        bison(t, 2.5, 0);
+        t.sequence()
+            .waitUntil("it gores the player", player::wasHurt, 450)
+            .succeed();
+    }
+
+    @GameTest(timeout = 100, description = "a bison shorn gives two or three furs")
+    public static void shornForFur(TestContext t) {
+        t.player("Watcher", 0, -8)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        EntityBison bison = bison(t, 0, 0);
+        t.sequence()
+            .waitTicks(3)
+            .then(() -> {
+                ItemStack shears = new ItemStack(Items.shears);
+                t.check(bison.isShearable(shears, t.world(), 0, 0, 0), "it can't be shorn");
+                List<ItemStack> drops = bison.onSheared(shears, t.world(), 0, 0, 0, 0);
+                t.check(
+                    drops.size() >= 2 && drops.get(0)
+                        .getItem() == ModItems.BISON_FUR,
+                    "it gives no fur");
+                t.check(bison.isSheared() && !bison.isShearable(shears, t.world(), 0, 0, 0), "it isn't shorn");
+            })
+            .succeed();
+    }
+
+    @GameTest(timeout = 100, description = "a snow block gives a bison a snow coat, and a shovel takes it off")
+    public static void snowCoat(TestContext t) {
+        TestPlayer keeper = t.player("Keeper", 0, -3);
+        EntityBison bison = bison(t, 0, 0);
+        t.sequence()
+            .waitTicks(3)
+            .then(() -> {
+                keeper.entity()
+                    .setCurrentItemOrArmor(0, new ItemStack(Blocks.snow));
+                t.check(bison.interact(keeper.entity()), "it won't take the snow");
+                t.check(bison.isSnowy(), "it has no snow coat");
+            })
+            .waitTicks(20)
+            .then(() -> {
+                t.check(bison.isSnowy(), "its snow coat melted without snowfall");
+                keeper.entity()
+                    .setCurrentItemOrArmor(0, new ItemStack(Items.iron_shovel));
+                t.check(bison.interact(keeper.entity()), "the shovel does nothing");
+                t.check(!bison.isSnowy(), "its snow coat stays");
+            })
+            .succeed();
+    }
+
+    @GameTest(timeout = 900, description = "two bulls charge and butt heads, then wait before the next")
+    public static void bullsButtHeads(TestContext t) {
+        t.player("Watcher", 0, -14)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        EntityBison a = bison(t, -5, 0), b = bison(t, 5, 0);
+        readyToCharge(a);
+        readyToCharge(b);
+        t.sequence()
+            .waitUntil("they charge", () -> a.isCharging() || b.isCharging(), 600)
+            .waitUntil("they butt heads", () -> chargeCooldown(a) > 0 || chargeCooldown(b) > 0, 250)
+            .succeed();
+    }
+}
