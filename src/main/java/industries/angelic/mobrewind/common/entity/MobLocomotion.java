@@ -28,13 +28,26 @@ public final class MobLocomotion {
 
     /** Same horizontal gait envelope as vanilla, but usable by tracker-only client travel and custom physics. */
     public static void updateHorizontalGait(EntityLivingBase mob) {
+        updateHorizontalGait(mob, 4);
+    }
+
+    /** The gait with its own gain on the distance moved, as a modern {@code calculateEntityAnimation} override. */
+    public static void updateHorizontalGait(EntityLivingBase mob, float gain) {
         mob.prevLimbSwingAmount = mob.limbSwingAmount;
-        mob.limbSwingAmount = nextLimbAmount(mob.limbSwingAmount, mob.posX - mob.prevPosX, mob.posZ - mob.prevPosZ);
+        mob.limbSwingAmount = nextLimbAmount(
+            mob.limbSwingAmount,
+            mob.posX - mob.prevPosX,
+            mob.posZ - mob.prevPosZ,
+            gain);
         mob.limbSwing += mob.limbSwingAmount;
     }
 
     public static float nextLimbAmount(float current, double dx, double dz) {
-        float target = (float) Math.min(1, Math.sqrt(dx * dx + dz * dz) * 4);
+        return nextLimbAmount(current, dx, dz, 4);
+    }
+
+    public static float nextLimbAmount(float current, double dx, double dz, float gain) {
+        float target = (float) Math.min(1, Math.sqrt(dx * dx + dz * dz) * gain);
         return current + (target - current) * .4F;
     }
 }

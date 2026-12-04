@@ -46,6 +46,7 @@ import industries.angelic.mobrewind.common.entity.EntityMungus;
 import industries.angelic.mobrewind.common.entity.EntityOrca;
 import industries.angelic.mobrewind.common.entity.EntityPlatypus;
 import industries.angelic.mobrewind.common.entity.EntityRaccoon;
+import industries.angelic.mobrewind.common.entity.EntityRainFrog;
 import industries.angelic.mobrewind.common.entity.EntityRattlesnake;
 import industries.angelic.mobrewind.common.entity.EntityRoadrunner;
 import industries.angelic.mobrewind.common.entity.EntitySeal;
@@ -405,5 +406,10 @@ public final class MobRewindSoakGameTests {
     @GameTest(timeout = 700, description = SOAK)
     public static void manedWolf(TestContext t) {
         soak(t, EntityManedWolf::new, Place.LAND);
+    }
+
+    @GameTest(timeout = 700, description = SOAK)
+    public static void rainFrog(TestContext t) {
+        soak(t, EntityRainFrog::new, Place.LAND);
     }
 }

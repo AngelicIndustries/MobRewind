@@ -470,6 +470,11 @@ public final class ModItems {
         0xBB7A47,
         0x40271A,
         industries.angelic.mobrewind.common.entity.EntityManedWolf::new);
+    public static final Item RAIN_FROG_SPAWN_EGG = new ItemMobSpawnEgg(
+        "rain_frog",
+        0xC0B59B,
+        0x7B664F,
+        industries.angelic.mobrewind.common.entity.EntityRainFrog::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -905,6 +910,8 @@ public final class ModItems {
         net.minecraftforge.oredict.OreDictionary.registerOre("slimeball", BANANA_SLUG_SLIME);
         GameRegistry.registerItem(MANED_WOLF_SPAWN_EGG, "spawn_egg_maned_wolf");
         ((ItemMobSpawnEgg) MANED_WOLF_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(RAIN_FROG_SPAWN_EGG, "spawn_egg_rain_frog");
+        ((ItemMobSpawnEgg) RAIN_FROG_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");

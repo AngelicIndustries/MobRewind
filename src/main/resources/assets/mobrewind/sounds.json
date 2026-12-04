@@ -313,5 +313,7 @@
   "entity.tarantula_hawk.wing": {"category":"neutral","sounds":["mobrewind:tarantula_hawk_wing_0","mobrewind:tarantula_hawk_wing_1","mobrewind:tarantula_hawk_wing_2"]},
   "entity.banana_slug.hurt": {"category":"neutral","sounds":["mobrewind:banana_slug_hurt_0","mobrewind:banana_slug_hurt_1","mobrewind:banana_slug_hurt_2"]},
   "entity.maned_wolf.idle": {"category":"neutral","sounds":["mobrewind:maned_wolf_idle_0","mobrewind:maned_wolf_idle_1","mobrewind:maned_wolf_idle_2"]},
-  "entity.maned_wolf.hurt": {"category":"neutral","sounds":["mobrewind:maned_wolf_hurt_0","mobrewind:maned_wolf_hurt_1"]}
+  "entity.maned_wolf.hurt": {"category":"neutral","sounds":["mobrewind:maned_wolf_hurt_0","mobrewind:maned_wolf_hurt_1"]},
+  "entity.rain_frog.idle": {"category":"neutral","sounds":["mobrewind:rain_frog_idle_0","mobrewind:rain_frog_idle_1","mobrewind:rain_frog_idle_2","mobrewind:rain_frog_idle_3","mobrewind:rain_frog_idle_4","mobrewind:rain_frog_idle_5"]},
+  "entity.rain_frog.hurt": {"category":"neutral","sounds":["mobrewind:rain_frog_hurt_0","mobrewind:rain_frog_hurt_1","mobrewind:rain_frog_hurt_2","mobrewind:rain_frog_hurt_3"]}
 }

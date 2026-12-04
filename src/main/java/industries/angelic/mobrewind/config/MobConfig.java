@@ -705,6 +705,20 @@ public final class MobConfig {
     @Config.RangeInt(min = 0, max = 1000)
     public static int manedWolfSpawnRolls = 0;
 
+    @Config.Comment("Enable Rain Frogs on desert sand while it rains.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableRainFrogSpawning = true;
+    @Config.Comment("Rain Frog natural spawn weight; groups 1-3.")
+    @Config.DefaultInt(10)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int rainFrogSpawnWeight = 10;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int rainFrogSpawnRolls = 0;
+
     @Config.Comment("Enable Hammerhead Sharks in hot ocean biomes.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
