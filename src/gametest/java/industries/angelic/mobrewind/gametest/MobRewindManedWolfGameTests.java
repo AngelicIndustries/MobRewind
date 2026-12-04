@@ -2,15 +2,19 @@ package industries.angelic.mobrewind.gametest;
 
 import net.minecraft.block.BlockJukebox;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityCow;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraft.pathfinding.PathEntity;
+import net.minecraft.pathfinding.PathPoint;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.WorldSettings;
 
 import industries.angelic.behavioral.compat.modern.Controls;
+import industries.angelic.behavioral.core.nav.Path;
 import industries.angelic.behavioral.gametest.GameTest;
 import industries.angelic.behavioral.gametest.TestContext;
 import industries.angelic.behavioral.gametest.TestPlayer;
@@ -35,25 +39,48 @@ public final class MobRewindManedWolfGameTests {
                 .foreignWrites() == 0);
     }
 
-    private static boolean near(EntityLiving animal, EntityManedWolf wolf, double distance) {
-        return animal.getDistanceSqToEntity(wolf) < distance * distance;
+    /** Whether the point lies on the wolf's side of the animal. */
+    private static boolean towardWolf(EntityLiving animal, EntityManedWolf wolf, double x, double z) {
+        return (x - animal.posX) * (wolf.posX - animal.posX) + (z - animal.posZ) * (wolf.posZ - animal.posZ) > 0;
     }
 
+    /**
+     * Its stench sends the animals about toward it, a vanilla cow by its navigator and a gazelle through its brain's
+     * controls. Alex's Mobs' lure is a walk to random spots on the wolf's side, so the test looks for those paths
+     * rather than for the animals arriving.
+     */
     @GameTest(
-        timeout = 400,
-        description = "a maned wolf takes an apple off the ground, and its stench lures a vanilla cow and a gazelle to it")
+        timeout = 300,
+        description = "a maned wolf takes an apple off the ground, and its stench sends a vanilla cow and a gazelle its way")
     public static void anAppleLuresAnimals(TestContext t) {
         t.player("Watcher", 0, -20)
             .gameMode(WorldSettings.GameType.CREATIVE);
         EntityManedWolf wolf = t.spawn(EntityManedWolf::new, 0, 0);
-        EntityCow cow = t.spawnVanilla(EntityCow::new, 14, 0);
-        EntityGazelle gazelle = t.spawn(EntityGazelle::new, -14, 0);
+        EntityCow cow = t.spawnVanilla(EntityCow::new, 10, 0);
+        EntityGazelle gazelle = t.spawn(EntityGazelle::new, -10, 0);
+        // Any path the gazelle takes is the lure's; the cow is held within the lure's 16 blocks, though paths still
+        // reach it.
+        t.turnOff(gazelle, "wander");
+        cow.getEntityAttribute(SharedMonsterAttributes.movementSpeed)
+            .setBaseValue(0);
         runs(t, wolf);
         boolean[] lured = new boolean[2];
         t.always("tracking", () -> {
-            if (wolf.isShaking()) {
-                lured[0] |= near(cow, wolf, 5);
-                lured[1] |= near(gazelle, wolf, 5);
+            if (!wolf.isShaking()) return true;
+            PathEntity cowPath = cow.getNavigator()
+                .getPath();
+            if (cowPath != null && !cowPath.isFinished()) {
+                PathPoint end = cowPath.getFinalPathPoint();
+                lured[0] |= towardWolf(cow, wolf, end.xCoord + .5, end.zCoord + .5);
+            }
+            Controls controls = Controls.of(gazelle);
+            Path gazellePath = controls == null ? null
+                : controls.navigation()
+                    .getPath();
+            if (gazellePath != null && controls.navigation()
+                .isInProgress()) {
+                int end = gazellePath.length() - 1;
+                lured[1] |= towardWolf(gazelle, wolf, gazellePath.centerX(end), gazellePath.centerZ(end));
             }
             return true;
         });
@@ -62,7 +89,6 @@ public final class MobRewindManedWolfGameTests {
             .then(() -> {
                 t.check(Controls.of(cow) == null, "the cow has a brain");
                 t.check(Controls.of(gazelle) != null, "the gazelle has no modern controls");
-                t.check(!near(cow, wolf, 10) && !near(gazelle, wolf, 10), "they start next to it");
                 EntityItem apple = new EntityItem(
                     t.world(),
                     wolf.posX + 1.5,
@@ -73,7 +99,7 @@ public final class MobRewindManedWolfGameTests {
                     .spawnEntityInWorld(apple);
             })
             .waitUntil("it takes the apple and stinks", wolf::isShaking, 120)
-            .waitUntil("the cow and the gazelle come to it", () -> lured[0] && lured[1], 140)
+            .waitUntil("the cow and the gazelle are sent its way", () -> lured[0] && lured[1], 40)
             .succeed();
     }
 
