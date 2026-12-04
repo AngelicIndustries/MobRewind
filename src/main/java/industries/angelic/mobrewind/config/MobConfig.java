@@ -1024,6 +1024,20 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int potooSpawnRolls = 0;
+
+    @Config.Comment("Enable Comb Jellies in cold and deep oceans.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableCombJellySpawning = true;
+    @Config.Comment("Comb Jelly natural spawn weight; groups 2-3.")
+    @Config.DefaultInt(5)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int combJellySpawnWeight = 5;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(1)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int combJellySpawnRolls = 1;
     @Config.Comment("Fruits Toucans eat and the saplings they plant for them, as item[@meta]|block[@meta]; an item without a meta matches any.")
     @Config.DefaultStringList({ "minecraft:apple|minecraft:sapling@0", "minecraft:golden_apple|minecraft:sapling@0",
         "mobrewind:banana|minecraft:sapling@3" })

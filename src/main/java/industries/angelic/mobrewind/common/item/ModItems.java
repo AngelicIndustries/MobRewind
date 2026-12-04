@@ -584,6 +584,14 @@ public final class ModItems {
         0x8C7753,
         0xFFC042,
         industries.angelic.mobrewind.common.entity.EntityPotoo::new);
+    public static final Item COMB_JELLY_SPAWN_EGG = new ItemMobSpawnEgg(
+        "comb_jelly",
+        0xCFE9FE,
+        0x6EFF8B,
+        industries.angelic.mobrewind.common.entity.EntityCombJelly::new);
+    public static final Item COMB_JELLY_BUCKET = new ItemMobBucket(
+        "comb_jelly_bucket",
+        industries.angelic.mobrewind.common.entity.EntityCombJelly::new);
     public static final Item LOBSTER_SPAWN_EGG = new ItemMobSpawnEgg(
         "lobster",
         0xC43123,
@@ -1077,6 +1085,10 @@ public final class ModItems {
         ((ItemMobSpawnEgg) TOUCAN_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(POTOO_SPAWN_EGG, "spawn_egg_potoo");
         ((ItemMobSpawnEgg) POTOO_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(COMB_JELLY_SPAWN_EGG, "spawn_egg_comb_jelly");
+        ((ItemMobSpawnEgg) COMB_JELLY_SPAWN_EGG).registerDispenserBehavior();
+        GameRegistry.registerItem(COMB_JELLY_BUCKET, "comb_jelly_bucket");
+        ((ItemMobBucket) COMB_JELLY_BUCKET).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_SPAWN_EGG, "spawn_egg_lobster");
         ((ItemMobSpawnEgg) LOBSTER_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(LOBSTER_BUCKET, "lobster_bucket");
