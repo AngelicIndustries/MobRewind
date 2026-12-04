@@ -791,6 +791,20 @@ public final class MobConfig {
     @Config.RangeInt(min = 0, max = 1000)
     public static int anteaterSpawnRolls = 0;
 
+    @Config.Comment("Enable Gelada Monkeys in extreme hills, the nearest to the highland meadows they live in.")
+    @Config.DefaultBoolean(true)
+    @Config.RequiresMcRestart
+    public static boolean enableGeladaMonkeySpawning = true;
+    @Config.Comment("Gelada Monkey natural spawn weight; groups 9-16.")
+    @Config.DefaultInt(5)
+    @Config.RangeInt(min = 0, max = 1000)
+    @Config.RequiresMcRestart
+    public static int geladaMonkeySpawnWeight = 5;
+    @Config.Comment("Extra 1-in-N spawn roll; zero or one always passes.")
+    @Config.DefaultInt(0)
+    @Config.RangeInt(min = 0, max = 1000)
+    public static int geladaMonkeySpawnRolls = 0;
+
     @Config.Comment("Allow Mob Rewind to add Grizzly Bears to its built-in natural spawn biomes.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart

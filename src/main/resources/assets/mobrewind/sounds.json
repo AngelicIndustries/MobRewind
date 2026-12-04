@@ -318,5 +318,7 @@
   "entity.rain_frog.hurt": {"category":"neutral","sounds":["mobrewind:rain_frog_hurt_0","mobrewind:rain_frog_hurt_1","mobrewind:rain_frog_hurt_2","mobrewind:rain_frog_hurt_3"]},
   "entity.rhinoceros.idle": {"category":"neutral","sounds":["mobrewind:rhinoceros_idle_0","mobrewind:rhinoceros_idle_1","mobrewind:rhinoceros_idle_2"]},
   "entity.rhinoceros.hurt": {"category":"neutral","sounds":["mobrewind:rhinoceros_hurt_0","mobrewind:rhinoceros_hurt_1"]},
-  "entity.anteater.hurt": {"category":"neutral","sounds":["mobrewind:anteater_hurt_0","mobrewind:anteater_hurt_1"]}
+  "entity.anteater.hurt": {"category":"neutral","sounds":["mobrewind:anteater_hurt_0","mobrewind:anteater_hurt_1"]},
+  "entity.gelada_monkey.idle": {"category":"neutral","sounds":["mobrewind:gelada_monkey_idle_0","mobrewind:gelada_monkey_idle_1","mobrewind:gelada_monkey_idle_2"]},
+  "entity.gelada_monkey.hurt": {"category":"neutral","sounds":["mobrewind:gelada_monkey_hurt_0","mobrewind:gelada_monkey_hurt_1","mobrewind:gelada_monkey_hurt_2"]}
 }
