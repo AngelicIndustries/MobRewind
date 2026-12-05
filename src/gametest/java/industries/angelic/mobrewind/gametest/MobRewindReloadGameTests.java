@@ -77,8 +77,6 @@ public final class MobRewindReloadGameTests {
             "mobrewind.tarantula_hawk.Digging",
             // Shooting follows from its shooting ticks, which are loaded.
             "mobrewind.crimson_mosquito.Shooting",
-            // A diagnostics switch.
-            "mobrewind.colossoteus.TraceColossoteus",
             // Echoes from before the load are dropped by moving the epoch on.
             "mobrewind.cachalot_whale.EchoEpoch",
             // The segment count is rebuilt from the body.
@@ -115,23 +113,34 @@ public final class MobRewindReloadGameTests {
                         String key = (String) o;
                         if (BASE.contains(key)) continue;
                         NBTBase value = saved.getTag(key);
-                        NBTBase changed;
+                        List<NBTBase> changes = new ArrayList<>();
                         if (value instanceof NBTTagByte)
-                            changed = new NBTTagByte((byte) (((NBTTagByte) value).func_150290_f() == 0 ? 1 : 0));
-                        else if (value instanceof NBTTagInt)
-                            changed = new NBTTagInt(((NBTTagInt) value).func_150287_d() + 1);
-                        else continue;
-                        NBTTagCompound tag = (NBTTagCompound) saved.copy();
-                        tag.setTag(key, changed);
-                        Entity loaded = EntityList.createEntityFromNBT(tag, t.world());
-                        if (loaded == null) {
-                            lost.add(entry.getKey() + " didn't load with " + key + " " + changed);
-                            continue;
+                            changes.add(new NBTTagByte((byte) (((NBTTagByte) value).func_150290_f() == 0 ? 1 : 0)));
+                        else if (value instanceof NBTTagInt) {
+                            // Up and down, so a time or count saved at either end of its range still has a valid
+                            // neighbour to load back.
+                            int number = ((NBTTagInt) value).func_150287_d();
+                            changes.add(new NBTTagInt(number + 1));
+                            changes.add(new NBTTagInt(number - 1));
+                        } else continue;
+                        String failure = null;
+                        for (NBTBase changed : changes) {
+                            NBTTagCompound tag = (NBTTagCompound) saved.copy();
+                            tag.setTag(key, changed);
+                            Entity loaded = EntityList.createEntityFromNBT(tag, t.world());
+                            if (loaded == null) {
+                                failure = entry.getKey() + " didn't load with " + key + " " + changed;
+                                continue;
+                            }
+                            NBTTagCompound again = new NBTTagCompound();
+                            loaded.writeToNBTOptional(again);
+                            if (changed.equals(again.getTag(key)) || DERIVED.contains(entry.getKey() + "." + key)) {
+                                failure = null;
+                                break;
+                            }
+                            failure = entry.getKey() + "." + key + " " + changed + " -> " + again.getTag(key);
                         }
-                        NBTTagCompound again = new NBTTagCompound();
-                        loaded.writeToNBTOptional(again);
-                        if (!changed.equals(again.getTag(key)) && !DERIVED.contains(entry.getKey() + "." + key))
-                            lost.add(entry.getKey() + "." + key + " " + changed + " -> " + again.getTag(key));
+                        if (failure != null) lost.add(failure);
                     }
                 }
                 t.check(mobs > 80, "only " + mobs + " mobs saved");

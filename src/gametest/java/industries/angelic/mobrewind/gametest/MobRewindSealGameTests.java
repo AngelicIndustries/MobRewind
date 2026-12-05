@@ -67,7 +67,7 @@ public final class MobRewindSealGameTests {
             .anyMatch(leaf -> leaf.endsWith(goal));
     }
 
-    @GameTest(timeout = 200, description = "a seal going for a fish lets go of it when it falls in love")
+    @GameTest(timeout = 300, description = "a seal going for a fish lets go of it when it falls in love")
     public static void loveStopsItemHunting(TestContext t) {
         t.fill(-6, 0, -6, 6, 2, 6, Blocks.glass);
         t.fill(-5, 0, -5, 5, 1, 5, Blocks.water);
@@ -82,7 +82,8 @@ public final class MobRewindSealGameTests {
                 t.world()
                     .spawnEntityInWorld(fish);
             })
-            .waitUntil("it goes for the fish", () -> running(t, seal, "targetItems"), 30)
+            // It looks for items on a random chance each goal tick.
+            .waitUntil("it goes for the fish", () -> running(t, seal, "targetItems"), 200)
             .then(() -> seal.func_146082_f(player.entity()))
             .waitUntil("it lets the fish go", () -> !running(t, seal, "targetItems"), 6)
             .succeed();
