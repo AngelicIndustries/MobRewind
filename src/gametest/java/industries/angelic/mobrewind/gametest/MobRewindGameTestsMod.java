@@ -28,7 +28,6 @@ public class MobRewindGameTestsMod {
         GameTests.register(MobRewindLeafcutterAntGameTests.class);
         GameTests.register(MobRewindBaldEagleGameTests.class);
         GameTests.register(MobRewindOrcaGameTests.class);
-        GameTests.register(MobRewindColossoteusGameTests.class);
         GameTests.register(MobRewindCachalotGameTests.class);
         GameTests.register(MobRewindMantisShrimpGameTests.class);
         GameTests.register(MobRewindCaveCentipedeGameTests.class);

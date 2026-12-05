@@ -77,19 +77,6 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
-        // Keep third-party IDs separate from the sequential Alex's Mobs ports, and stable without imported assets.
-        EntityRegistry.registerModEntity(EntityColossoteus.class, "colossoteus", 1000, MobRewind.MODID, 320, 1, true);
-        Replacements.own(MobRewind.MODID + ".colossoteus", EntityColossoteus.class, EntityColossoteus.BEHAVIOR);
-        EntityRegistry
-            .registerModEntity(EntityColossoteusSonar.class, "colossoteus_sonar", 1001, MobRewind.MODID, 160, 1, true);
-        EntityRegistry.registerModEntity(
-            EntityColossoteusFossil.class,
-            "colossoteus_fossil",
-            1002,
-            MobRewind.MODID,
-            224,
-            1,
-            true);
         EntityRegistry.registerModEntity(EntityVoidWorm.class, "void_worm", 60, MobRewind.MODID, 320, 1, true);
         Replacements.own(MobRewind.MODID + ".void_worm", EntityVoidWorm.class, EntityVoidWorm.BEHAVIOR);
         EntityRegistry
@@ -463,13 +450,6 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
-        if (MobConfig.enableColossoteusSpawning && MobConfig.colossoteusSpawnWeight > 0) EntityRegistry.addSpawn(
-            EntityColossoteus.class,
-            MobConfig.colossoteusSpawnWeight,
-            1,
-            1,
-            EnumCreatureType.waterCreature,
-            BiomeGenBase.deepOcean);
         if (MobConfig.enableCachalotWhaleSpawning && MobConfig.cachalotWhaleSpawnWeight > 0)
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.cachalot.CachalotRegistry.habitat(b)) EntityRegistry.addSpawn(

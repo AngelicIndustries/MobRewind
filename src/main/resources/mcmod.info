@@ -3,7 +3,7 @@
 	"modList": [{
 		"modid": "${modId}",
 		"name": "${modName}",
-		"description": "Miscellaneous mob backports for Minecraft 1.7.10.",
+		"description": "Alex's Mobs, backported to Minecraft 1.7.10.",
 		"version": "${modVersion}",
 		"mcversion": "${minecraftVersion}",
 		"url": "https://github.com/AngelicIndustries/MobRewind",
@@ -13,8 +13,8 @@
 		"logoFile": "assets/${modId}/logo.png",
 		"screenshots": [],
 		"parent": "",
-		"requiredMods": ["gtnhlib", "angellib", "salamander", "depensurer"],
-		"dependencies": ["gtnhlib", "angellib", "salamander", "depensurer"],
+		"requiredMods": ["gtnhlib", "angellib", "salamander", "behavioral"],
+		"dependencies": ["gtnhlib", "angellib", "salamander", "behavioral"],
 		"dependants": [],
 		"useDependencyInformation": false
 	}]

@@ -14,32 +14,6 @@ import industries.angelic.mobrewind.MobRewind;
 
 public final class ModItems {
 
-    public static final Item COLOSSOTEUS_SPAWN_EGG = new ItemMobSpawnEgg(
-        "colossoteus",
-        0x43525A,
-        0xADB8AB,
-        industries.angelic.mobrewind.common.entity.EntityColossoteus::new,
-        () -> industries.angelic.mobrewind.thirdparty.ThirdPartyAssets.has("thalassophobia"));
-    public static final Item COLOSSOTEUS_SONAR_ORGAN = new ItemThirdPartyAsset("sonar_organ");
-    public static final Item COLOSSOTEUS_FOSSIL = new ItemColossoteusFossil();
-    public static final Item THALASSOPHOBIA_RAW_FISH = new ItemFood(2, .1F, true) {
-
-        @Override
-        @cpw.mods.fml.relauncher.SideOnly(cpw.mods.fml.relauncher.Side.CLIENT)
-        public void registerIcons(net.minecraft.client.renderer.texture.IIconRegister icons) {
-            itemIcon = industries.angelic.mobrewind.thirdparty.ThirdPartyAssets.has("thalassophobia")
-                ? icons.registerIcon("thalassophobia:raw_fish_meat")
-                : Items.fish.getIconFromDamage(0);
-        }
-
-        @Override
-        @cpw.mods.fml.relauncher.SideOnly(cpw.mods.fml.relauncher.Side.CLIENT)
-        public void getSubItems(Item item, CreativeTabs tab, java.util.List items) {
-            if (industries.angelic.mobrewind.thirdparty.ThirdPartyAssets.has("thalassophobia"))
-                super.getSubItems(item, tab, items);
-        }
-    }.setUnlocalizedName("thalassophobia_raw_fish_meat");
-
     public static final Item VOID_WORM_SPAWN_EGG = new ItemMobSpawnEgg(
         "void_worm",
         0x0F1026,
@@ -886,11 +860,6 @@ public final class ModItems {
     private static boolean registered;
 
     public static void register() {
-        GameRegistry.registerItem(COLOSSOTEUS_SPAWN_EGG, "spawn_egg_colossoteus");
-        ((ItemMobSpawnEgg) COLOSSOTEUS_SPAWN_EGG).registerDispenserBehavior();
-        GameRegistry.registerItem(COLOSSOTEUS_SONAR_ORGAN, "colossoteus_sonar_organ");
-        GameRegistry.registerItem(COLOSSOTEUS_FOSSIL, "colossoteus_fossil");
-        GameRegistry.registerItem(THALASSOPHOBIA_RAW_FISH, "thalassophobia_raw_fish_meat");
         GameRegistry.registerItem(VOID_WORM_SPAWN_EGG, "spawn_egg_void_worm");
         ((ItemMobSpawnEgg) VOID_WORM_SPAWN_EGG).registerDispenserBehavior();
         GameRegistry.registerItem(MYSTERIOUS_WORM, "mysterious_worm");

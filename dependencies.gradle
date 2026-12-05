@@ -34,14 +34,6 @@
  * For more details, see https://docs.gradle.org/8.0.1/userguide/java_library_plugin.html#sec:java_library_configurations_graph
  */
 dependencies {
-    // Dep Ensurer serves the Thalassophobia assets declared in gradle.properties (depensurer.*). Dev runs download the
-    // jar on first launch; -PdepEnsurerDir=../DepEnsurer uses a local build instead of the published version.
-    def depEnsurerVersion = project.property("depensurer.version")
-    def depEnsurerDependency = "industries.angelic.depensurer:DepEnsurer:${depEnsurerVersion}:dev"
-    if (project.hasProperty("depEnsurerDir")) {
-        depEnsurerDependency = files("${project.property('depEnsurerDir')}/build/libs/+depensurer-${depEnsurerVersion}-dev.jar")
-    }
-
     // Pure runtime
     runtimeOnlyNonPublishable("industries.angelic.wawelauth:WawelAuth:1.0.6:dev")
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:Hodgepodge:2.8.6:dev")
@@ -62,35 +54,27 @@ dependencies {
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:WailaHarvestability:1.4.0-GTNH:dev")
     runtimeOnlyNonPublishable(rfg.deobf("maven.modrinth:euphoria-patches:1.10.0-r5.9-forge1.7.10"))
 
-    // Behavioral runs every ported mob's AI. It isn't published yet: build it (VERSION=0.1.0 ./gradlew build) and
-    // point -PbehavioralJar, or behavioralJar in local.properties, at its dev jar if it isn't the sibling checkout.
+    // Behavioral runs every ported mob's AI. To build against an unpublished Behavioral, point -PbehavioralJar, or
+    // behavioralJar in local.properties, at its dev jar (VERSION=0.1.0 ./gradlew build there gives a fixed name).
     def localProperties = new Properties()
     if (file("local.properties").exists()) {
         file("local.properties").withInputStream { localProperties.load(it) }
     }
-    def behavioralJar = project.findProperty("behavioralJar") ?: localProperties.getProperty("behavioralJar",
-        "${rootDir}/../Behavioral/build/libs/behavioral-0.1.0-dev.jar")
+    def behavioralJar = project.findProperty("behavioralJar") ?: localProperties.getProperty("behavioralJar")
 
     // Compile + runtime
-    implementation(files(behavioralJar))
+    implementation(behavioralJar ? files(behavioralJar) : "industries.angelic.behavioral:Behavioral:0.1.0:dev")
     implementation("com.github.GTNewHorizons:GTNHLib:0.12.10:dev")
     implementation("industries.angelic.angellib:AngelLib:1.0.4:dev")
     implementation("industries.angelic.salamander:Salamander:c897c64-snapshot:dev")
-    implementation(depEnsurerDependency)
 
     // Optional integrations under development
     compileOnly("com.github.GTNewHorizons:Angelica:2.2.46:dev")
-    // Transitives are its own obfuscated dev mods (Dynamic Surroundings, Shoulder Surfing) plus a second AngelLib;
-    // GTNHLib/AngelLib/UniMixins are already pinned above, so take the jar alone.
-    devOnlyNonPublishable("industries.angelic.anextratouch:AnExtraTouch:c49b5f4-snapshot:dev") { transitive = false }
     devOnlyNonPublishable("ganymedes01.etfuturum:Et-Futurum-Requiem:2.7.4-GTNH:dev")
     devOnlyNonPublishable("com.github.GTNewHorizons:ServerUtilities:2.5.5:dev")
     devOnlyNonPublishable("com.github.GTNewHorizons:waila:1.20.1:dev")
 
     // Test
     testImplementation("junit:junit:4.13.2")
-    // Exercise the optional bridge against the same real API used in dev clients; not a published dependency.
-    testImplementation("industries.angelic.anextratouch:AnExtraTouch:c49b5f4-snapshot:dev") { transitive = false }
-    testRuntimeOnly("it.unimi.dsi:fastutil:8.5.18") // AET client caches; normally supplied by GTNHExtLib's dependency loader.
     testRuntimeOnly("org.joml:joml:1.10.9") // GTNHLib loads this in game; CPU collision-pose tests have no mod loader.
 }

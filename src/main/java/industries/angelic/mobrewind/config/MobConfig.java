@@ -10,19 +10,6 @@ import industries.angelic.mobrewind.MobRewind;
 public final class MobConfig {
 
     @Config.DefaultBoolean(true)
-    public static boolean enableColossoteusSpawning = true;
-    @Config.DefaultInt(10)
-    @Config.RangeInt(min = 0, max = 1000)
-    @Config.RequiresMcRestart
-    public static int colossoteusSpawnWeight = 10;
-    @Config.DefaultBoolean(true)
-    public static boolean colossoteusBlockBreaking = true;
-    @Config.Comment("Colossoteus despawns only when the nearest player is farther than this many blocks (0 = never despawn). Vanilla mobs use ~32; this keeps the mini-boss around while you fight it.")
-    @Config.DefaultInt(128)
-    @Config.RangeInt(min = 0, max = 256)
-    public static int colossoteusDespawnRange = 128;
-
-    @Config.DefaultBoolean(true)
     public static boolean voidWormSummonable = true;
     @Config.DefaultStringList({ "1" })
     public static String[] voidWormSpawnDimensions = { "1" };

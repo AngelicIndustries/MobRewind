@@ -213,15 +213,6 @@ public class ClientProxy extends CommonProxy {
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
         RenderingRegistry.registerEntityRenderingHandler(
-            industries.angelic.mobrewind.common.entity.EntityColossoteus.class,
-            new industries.angelic.mobrewind.client.render.RenderColossoteus());
-        RenderingRegistry.registerEntityRenderingHandler(
-            industries.angelic.mobrewind.common.entity.EntityColossoteusSonar.class,
-            new industries.angelic.mobrewind.client.render.RenderColossoteusSonar());
-        RenderingRegistry.registerEntityRenderingHandler(
-            industries.angelic.mobrewind.common.entity.EntityColossoteusFossil.class,
-            new industries.angelic.mobrewind.client.render.RenderColossoteusFossil());
-        RenderingRegistry.registerEntityRenderingHandler(
             industries.angelic.mobrewind.common.entity.EntityVoidWorm.class,
             new industries.angelic.mobrewind.client.render.RenderVoidWorm());
         RenderingRegistry.registerEntityRenderingHandler(
@@ -259,7 +250,6 @@ public class ClientProxy extends CommonProxy {
             industries.angelic.mobrewind.common.entity.EntityTendonSegment.class,
             new industries.angelic.mobrewind.client.render.RenderTendonSegment());
         industries.angelic.mobrewind.client.VoidWormMusic.register();
-        industries.angelic.mobrewind.client.ColossoteusCameraShake.register();
         net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
             industries.angelic.mobrewind.common.item.ModItems.SHATTERED_DIMENSIONAL_CARVER,
             shattered);

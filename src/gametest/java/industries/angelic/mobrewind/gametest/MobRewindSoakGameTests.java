@@ -25,7 +25,6 @@ import industries.angelic.mobrewind.common.entity.EntityCapuchinMonkey;
 import industries.angelic.mobrewind.common.entity.EntityCatfish;
 import industries.angelic.mobrewind.common.entity.EntityCaveCentipede;
 import industries.angelic.mobrewind.common.entity.EntityCockroach;
-import industries.angelic.mobrewind.common.entity.EntityColossoteus;
 import industries.angelic.mobrewind.common.entity.EntityCombJelly;
 import industries.angelic.mobrewind.common.entity.EntityCosmaw;
 import industries.angelic.mobrewind.common.entity.EntityCosmicCod;
@@ -171,18 +170,6 @@ public final class MobRewindSoakGameTests {
             .waitTicks(300)
             .then(() -> t.check(mob[0].isEntityAlive(), "it died"))
             .succeed();
-    }
-
-    @GameTest(timeout = 700, description = SOAK)
-    public static void colossoteus(TestContext t) {
-        // Stone, not glass, which it breaks; as big a pool as the arena holds, for a body 28 blocks long.
-        t.player("Watcher", 0, 0)
-            .gameMode(WorldSettings.GameType.CREATIVE);
-        t.fill(-24, -3, -24, 24, 9, 24, Blocks.stone);
-        t.fill(-23, -3, -23, 23, 8, 23, Blocks.water);
-        t.fill(-23, 9, -23, 23, 9, 23, Blocks.air);
-        EntityLiving[] mob = { t.spawnAt(EntityColossoteus::new, 0, 2, 0, false) };
-        check(t, mob);
     }
 
     @GameTest(timeout = 700, description = SOAK)

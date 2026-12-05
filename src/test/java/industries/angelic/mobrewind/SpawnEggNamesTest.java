@@ -32,6 +32,6 @@ public class SpawnEggNamesTest {
             assertEquals(key, "Spawn " + names.get(entity), entry.getValue());
             eggs++;
         }
-        assertEquals("Audit all currently registered eggs (including optional Colossoteus)", 91, eggs);
+        assertEquals("Audit all currently registered eggs", 90, eggs);
     }
 }
