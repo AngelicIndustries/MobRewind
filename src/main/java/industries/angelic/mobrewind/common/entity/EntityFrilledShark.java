@@ -49,7 +49,7 @@ import industries.angelic.mobrewind.config.MobConfig;
  * blobfish, and turns on zombies in the water as it does on drowned. Its bite bleeds what it bites. Away from deep
  * water above it looks depressurized. A water bucket scoops it up; named Kamata-kun it is a kaiju.
  */
-public final class EntityFrilledShark extends EntityWaterMob implements IAnimatedEntity, Bucketable {
+public final class EntityFrilledShark extends EntityWaterMob implements IAnimatedEntity, Bucketable, ModernGait {
 
     /** Alex's Mobs' water-bound navigator. */
     private static final NavProfile NAV = NavProfile.of(Free.swimmer());
@@ -281,6 +281,12 @@ public final class EntityFrilledShark extends EntityWaterMob implements IAnimate
         motionY *= .6;
         motionZ *= .9;
         if (getAttackTarget() == null) motionY -= .005;
+    }
+
+    /** Its gait follows how far it swam, up and down too. */
+    @Override
+    public float gaitTarget(double dx, double dy, double dz) {
+        return (float) Math.sqrt(dx * dx + dy * dy + dz * dz) * 8;
     }
 
     /** Alex's Mobs' {@code doHurtTarget}: it starts its bite, which lands later. */

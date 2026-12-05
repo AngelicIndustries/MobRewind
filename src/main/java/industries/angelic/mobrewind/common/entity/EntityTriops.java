@@ -41,7 +41,7 @@ import industries.angelic.mobrewind.config.MobConfig;
  * seeks a mate; the pair meet and one lays a clutch of eggs on the surface, which hatch into babies. It eats
  * mosquito larvae too. A water bucket scoops it up.
  */
-public final class EntityTriops extends EntityWaterMob implements TargetsDroppedItems, Bucketable {
+public final class EntityTriops extends EntityWaterMob implements TargetsDroppedItems, Bucketable, ModernGait {
 
     /** Alex's Mobs' water-bound navigator. */
     private static final NavProfile NAV = NavProfile.of(Free.swimmer());
@@ -316,6 +316,12 @@ public final class EntityTriops extends EntityWaterMob implements TargetsDropped
         motionY *= .8;
         motionZ *= .9;
         if (getAttackTarget() == null) motionY -= .005;
+    }
+
+    /** Its gait follows how far it swam, up and down too. */
+    @Override
+    public float gaitTarget(double dx, double dy, double dz) {
+        return (float) Math.sqrt(dx * dx + dy * dy + dz * dz) * 6;
     }
 
     @Override

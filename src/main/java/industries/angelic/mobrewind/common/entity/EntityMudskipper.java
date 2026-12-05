@@ -55,7 +55,7 @@ import industries.angelic.mobrewind.config.MobConfig;
  * now and then, fins raised, circling and bumping; one that is fought spits mud. A lobster tail may tame it, and it
  * follows, wanders or sits as told. A water bucket scoops it up.
  */
-public final class EntityMudskipper extends EntityTameable implements SemiAquatic, Follower, Bucketable {
+public final class EntityMudskipper extends EntityTameable implements SemiAquatic, Follower, Bucketable, ModernGait {
 
     /** Alex's Mobs' wide ground navigator on land, its semi-aquatic one in water. */
     private static final NavProfile NAV = NavProfile.of(Either.of(Ground.walker(), Free.swimmer()));
@@ -419,6 +419,12 @@ public final class EntityMudskipper extends EntityTameable implements SemiAquati
         motionX *= .9;
         motionY *= .9;
         motionZ *= .9;
+    }
+
+    /** Its gait follows how far it went across. */
+    @Override
+    public float gaitTarget(double dx, double dy, double dz) {
+        return (float) Math.hypot(dx, dz) * 8;
     }
 
     @Override

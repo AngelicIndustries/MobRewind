@@ -73,6 +73,14 @@ public abstract class MixinEntityLivingBase {
             .afterDamage(victim, source, before - victim.getHealth());
     }
 
+    @Inject(method = "moveEntityWithHeading", at = @At("TAIL"), require = 1)
+    private void mobrewind$modernGait(float strafe, float forward, CallbackInfo callback) {
+        if (this instanceof industries.angelic.mobrewind.common.entity.ModernGait)
+            industries.angelic.mobrewind.common.entity.MobLocomotion.redoGait(
+                (EntityLivingBase) (Object) this,
+                (industries.angelic.mobrewind.common.entity.ModernGait) this);
+    }
+
     @Inject(method = "onLivingUpdate", at = @At("HEAD"), require = 1)
     private void mobrewind$centipedeClimbing(CallbackInfo callback) {
         industries.angelic.mobrewind.common.event.CentipedeEquipmentHandler.tick((EntityLivingBase) (Object) this);

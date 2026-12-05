@@ -285,7 +285,7 @@ public final class EntityRainFrog extends EntityAnimal implements TargetsDropped
         return true;
     }
 
-    /** Burrowed or dancing it stays put; in water it paddles and slowly sinks. Any shuffle shows as a hop. */
+    /** Burrowed or dancing it stays put; in water it paddles and slowly sinks. */
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
         float swing = limbSwing, amount = limbSwingAmount;
@@ -300,7 +300,7 @@ public final class EntityRainFrog extends EntityAnimal implements TargetsDropped
         } else super.moveEntityWithHeading(strafe, forward);
         limbSwing = swing;
         limbSwingAmount = amount;
-        MobLocomotion.updateHorizontalGait(this, 128);
+        MobLocomotion.updateHorizontalGait(this);
     }
 
     @Override

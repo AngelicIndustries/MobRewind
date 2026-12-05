@@ -47,6 +47,15 @@ public final class MobLocomotion {
         mob.limbSwing += mob.limbSwingAmount;
     }
 
+    /** Vanilla's gait step, just taken, taken again on the mob's own measure. */
+    public static void redoGait(EntityLivingBase mob, ModernGait gait) {
+        mob.limbSwing -= mob.limbSwingAmount;
+        float target = Math
+            .min(1, gait.gaitTarget(mob.posX - mob.prevPosX, mob.posY - mob.prevPosY, mob.posZ - mob.prevPosZ));
+        mob.limbSwingAmount = mob.prevLimbSwingAmount + (target - mob.prevLimbSwingAmount) * .4F;
+        mob.limbSwing += mob.limbSwingAmount;
+    }
+
     public static float nextLimbAmount(float current, double dx, double dz) {
         return nextLimbAmount(current, dx, dz, 4);
     }

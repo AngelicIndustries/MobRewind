@@ -70,7 +70,7 @@ import industries.angelic.mobrewind.config.MobConfig;
  * upgraded one never despawns; here they are apart. 1.7.10 has no guardians or pufferfish to copy. Scared mobs drop
  * their target; Alex's Mobs also steers them away, which Behavioral's brains don't allow from outside.
  */
-public final class EntityMimicOctopus extends EntityTameable implements SemiAquatic, Follower, Bucketable {
+public final class EntityMimicOctopus extends EntityTameable implements SemiAquatic, Follower, Bucketable, ModernGait {
 
     /** Alex's Mobs' wide ground navigator on land, its semi-aquatic one in water. */
     private static final NavProfile NAV = NavProfile.of(Either.of(Ground.walker(), Free.swimmer()));
@@ -675,6 +675,12 @@ public final class EntityMimicOctopus extends EntityTameable implements SemiAqua
         motionX *= .9;
         motionY *= .9;
         motionZ *= .9;
+    }
+
+    /** Its gait follows how far it went, up and down too, twice as eager ashore. */
+    @Override
+    public float gaitTarget(double dx, double dy, double dz) {
+        return (float) Math.sqrt(dx * dx + dy * dy + dz * dz) * (groundProgress < 2.5F ? 4 : 8);
     }
 
     @Override

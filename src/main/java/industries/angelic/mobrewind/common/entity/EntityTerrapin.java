@@ -62,7 +62,7 @@ import industries.angelic.mobrewind.config.MobConfig;
  * 1.7.10 has no seagrass: lily pads, or Et Futurum's seagrass, breed it. Its own launcher is spared the spinning
  * shell.
  */
-public final class EntityTerrapin extends EntityAnimal implements SemiAquatic, Bucketable, EggLayer {
+public final class EntityTerrapin extends EntityAnimal implements SemiAquatic, Bucketable, EggLayer, ModernGait {
 
     /** Alex's Mobs' ground navigator on land, its semi-aquatic one in water. */
     private static final NavProfile NAV = NavProfile.of(Either.of(Ground.walker(), Free.swimmer()));
@@ -461,6 +461,12 @@ public final class EntityTerrapin extends EntityAnimal implements SemiAquatic, B
         motionY *= .9;
         motionZ *= .9;
         motionY -= .005;
+    }
+
+    /** Its legs follow how far it went across, any shuffle showing unless it spins. */
+    @Override
+    public float gaitTarget(double dx, double dy, double dz) {
+        return (float) Math.hypot(dx, dz) * (isSpinning() ? 4 : 32);
     }
 
     @Override

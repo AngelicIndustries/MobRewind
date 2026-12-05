@@ -35,7 +35,7 @@ import industries.angelic.mobrewind.config.MobConfig;
  * Alex's Mobs' banana slug: a slow slug in four colours that climbs walls, leaves a fading slime trail, and drops a
  * glob of slime every 20 to 30 minutes. It breeds on brown mushrooms.
  */
-public final class EntityBananaSlug extends EntityAnimal {
+public final class EntityBananaSlug extends EntityAnimal implements ModernGait {
 
     /** It walks, and paths up walls it climbs, as a spider does. */
     private static final NavProfile NAV = NavProfile.of(
@@ -247,6 +247,12 @@ public final class EntityBananaSlug extends EntityAnimal {
             dropItem(ModItems.BANANA_SLUG_SLIME, 1);
             timeUntilSlime = rand.nextInt(12000) + 24000;
         }
+    }
+
+    /** Its legs follow how far it slid, climbing counted at half. */
+    @Override
+    public float gaitTarget(double dx, double dy, double dz) {
+        return (float) Math.sqrt(dx * dx + dy * dy * .25 + dz * dz) * 16;
     }
 
     /** Its trail shows on a solid top under its tail, or on the wall it climbs; never in water. */

@@ -46,7 +46,8 @@ import industries.angelic.mobrewind.mixins.early.minecraft.AccessorAnimalLove;
 /**
  * One movement authority, protected leaf/colony transactions, persistent queen state and bounded attachment changes.
  */
-public final class EntityLeafcutterAnt extends EntityAnimal implements IAnimatedEntity, IModernKnockbackEntity {
+public final class EntityLeafcutterAnt extends EntityAnimal
+    implements IAnimatedEntity, IModernKnockbackEntity, ModernGait {
 
     /** Its paths over the ground; off a path, and on walls and ceilings, its brain steers it straight. */
     private static final NavProfile NAV = NavProfile.MODERN_WALKER;
@@ -1070,10 +1071,16 @@ public final class EntityLeafcutterAnt extends EntityAnimal implements IAnimated
         } else super.moveEntityWithHeading(strafe, forward);
     }
 
+    /** Its legs follow how far it went, climbing counted twice. */
+    @Override
+    public float gaitTarget(double dx, double dy, double dz) {
+        return (float) Math.sqrt(dx * dx + dy * dy * 4 + dz * dz) * 4;
+    }
+
     private void updateGait() {
         double dx = posX - prevPosX, dy = posY - prevPosY, dz = posZ - prevPosZ;
         prevLimbSwingAmount = limbSwingAmount;
-        limbSwingAmount += (Math.min(1, Math.sqrt(dx * dx + dy * dy + dz * dz) * 4) - limbSwingAmount) * .4F;
+        limbSwingAmount += (Math.min(1, gaitTarget(dx, dy, dz)) - limbSwingAmount) * .4F;
         limbSwing += limbSwingAmount;
     }
 

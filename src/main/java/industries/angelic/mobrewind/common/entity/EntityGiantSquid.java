@@ -45,7 +45,7 @@ import industries.angelic.mobrewind.config.MobConfig;
  * <p>
  * Alex's Mobs only lets it pick prey while it is out of the water, so it never hunts; this one hunts in the water.
  */
-public final class EntityGiantSquid extends EntityWaterMob implements IEntityMultiPart {
+public final class EntityGiantSquid extends EntityWaterMob implements IEntityMultiPart, ModernGait {
 
     /** Alex's Mobs' {@code WaterBoundPathNavigation}. */
     private static final NavProfile NAV = NavProfile.of(Free.swimmer());
@@ -498,6 +498,12 @@ public final class EntityGiantSquid extends EntityWaterMob implements IEntityMul
         motionY *= getAttackTarget() == null ? .6 : .9;
         motionZ *= .9;
         moveEntity(motionX, motionY, motionZ);
+    }
+
+    /** Its gait follows how far it swam, up and down too. */
+    @Override
+    public float gaitTarget(double dx, double dy, double dz) {
+        return (float) Math.sqrt(dx * dx + dy * dy + dz * dz) * 8;
     }
 
     @Override
