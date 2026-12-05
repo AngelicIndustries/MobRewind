@@ -943,15 +943,19 @@ public final class EntityLaviathan extends EntityAnimal implements IEntityMultiP
 
         @Override
         public boolean canUse() {
-            if (mob.isVehicle() || mob.getAttackTarget() != null || mob.hasHeadGear() || mob.hasBodyGear())
-                return false;
+            // Resting at the surface it stays put, so a mosquito its smoke draws can reach its beak; Alex's Mobs
+            // lets it swim off mid-rest with the mosquito chasing its head.
+            if (mob.isVehicle() || mob.isChilling()
+                || mob.getAttackTarget() != null
+                || mob.hasHeadGear()
+                || mob.hasBodyGear()) return false;
             if (random().nextInt(mob.isAshore() ? 44 : 22) != 0) return false;
             return pick();
         }
 
         @Override
         public boolean canContinueToUse() {
-            return !navigation().isDone() && !mob.isVehicle();
+            return !navigation().isDone() && !mob.isVehicle() && !mob.isChilling();
         }
 
         @Override
