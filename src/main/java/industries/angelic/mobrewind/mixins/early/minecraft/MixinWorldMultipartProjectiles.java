@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import industries.angelic.mobrewind.api.multipart.MultipartRegistry;
 import industries.angelic.mobrewind.common.entity.EntityCaveCentipede;
 import industries.angelic.mobrewind.common.entity.EntityCaveCentipedePart;
 
@@ -31,18 +32,11 @@ public abstract class MixinWorldMultipartProjectiles {
         if (!(excluded instanceof IProjectile) && !(excluded instanceof EntityFireball)) return;
         World world = (World) (Object) this;
         List<Entity> result = callback.getReturnValue();
-        for (Object o : world.getEntitiesWithinAABB(
-            industries.angelic.mobrewind.common.entity.EntityColossoteus.class,
-            bounds.expand(
-                industries.angelic.mobrewind.common.entity.ColossoteusRig.MAX_REACH,
-                industries.angelic.mobrewind.common.entity.ColossoteusRig.MAX_REACH,
-                industries.angelic.mobrewind.common.entity.ColossoteusRig.MAX_REACH))) {
-            for (industries.angelic.mobrewind.common.entity.EntityColossoteusPart part : ((industries.angelic.mobrewind.common.entity.EntityColossoteus) o)
-                .getBodyParts())
-                if (part.canBeCollidedWith() && part.boundingBox.intersectsWith(bounds)
-                    && (filter == null || filter.isEntityApplicable(part))
-                    && !result.contains(part)) result.add(part);
-        }
+        MultipartRegistry.addParts(
+            world,
+            bounds,
+            result,
+            part -> part.canBeCollidedWith() && (filter == null || filter.isEntityApplicable(part)));
         for (Object o : world.getEntitiesWithinAABB(
             industries.angelic.mobrewind.common.entity.EntityCachalotWhale.class,
             bounds.expand(16, 16, 16))) {

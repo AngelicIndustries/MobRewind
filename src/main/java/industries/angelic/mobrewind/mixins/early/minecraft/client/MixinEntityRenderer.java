@@ -83,17 +83,8 @@ public abstract class MixinEntityRenderer {
             .expand(1, 1, 1);
         AxisAlignedBB parentSearch = rayBounds
             .expand(BONE_SERPENT_MAX_REACH, BONE_SERPENT_MAX_REACH, BONE_SERPENT_MAX_REACH);
-        for (Object o : mc.theWorld.getEntitiesWithinAABB(
-            industries.angelic.mobrewind.common.entity.EntityColossoteus.class,
-            rayBounds.expand(
-                industries.angelic.mobrewind.common.entity.ColossoteusRig.MAX_REACH,
-                industries.angelic.mobrewind.common.entity.ColossoteusRig.MAX_REACH,
-                industries.angelic.mobrewind.common.entity.ColossoteusRig.MAX_REACH))) {
-            for (industries.angelic.mobrewind.common.entity.EntityColossoteusPart part : ((industries.angelic.mobrewind.common.entity.EntityColossoteus) o)
-                .getBodyParts())
-                if (part.canBeCollidedWith() && part.boundingBox.intersectsWith(rayBounds)
-                    && !candidates.contains(part)) candidates.add(part);
-        }
+        industries.angelic.mobrewind.api.multipart.MultipartRegistry
+            .addParts(mc.theWorld, rayBounds, candidates, Entity::canBeCollidedWith);
         for (Object o : mc.theWorld.getEntitiesWithinAABB(
             industries.angelic.mobrewind.common.entity.EntityCachalotWhale.class,
             rayBounds.expand(16, 16, 16))) {

@@ -35,7 +35,13 @@ public final class ItemMobSpawnEgg extends Item {
 
     public ItemMobSpawnEgg(String name, int primary, int secondary, Function<World, EntityLiving> factory,
         java.util.function.BooleanSupplier available) {
-        this.entityName = "mobrewind." + name;
+        this("mobrewind", name, primary, secondary, factory, available);
+    }
+
+    /** An egg for another mod's mob, registered under that mod's id, as Mob Rewind add-ons use it. */
+    public ItemMobSpawnEgg(String modid, String name, int primary, int secondary, Function<World, EntityLiving> factory,
+        java.util.function.BooleanSupplier available) {
+        this.entityName = modid + "." + name;
         this.primary = primary;
         this.secondary = secondary;
         this.factory = factory;
