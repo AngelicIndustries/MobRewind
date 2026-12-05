@@ -37,6 +37,7 @@ public class EarlyMixinLoader extends AngelEarlyMixinLoader {
         mixins.add("minecraft.MixinBlockSoulSand");
         mixins.add("minecraft.MixinEntityLivingBase");
         mixins.add("minecraft.MixinWorldServer");
+        mixins.add("minecraft.MixinTrackerSmallMoves");
         mixins.add("minecraft.MixinEntityLivingPheromones");
         mixins.add("minecraft.MixinEntityCreaturePheromones");
         mixins.add("minecraft.MixinEntityMoveHelper");

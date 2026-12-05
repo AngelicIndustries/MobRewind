@@ -21,6 +21,11 @@ public final class MobLocomotion {
 
     private MobLocomotion() {}
 
+    /** Whether the class is one of our entities, or another mod's subclass of one. */
+    public static boolean owns(Class<?> type) {
+        return OWNED.get(type);
+    }
+
     /** Applied at both vanilla hurt writes, without canceling damage, recoil, sounds, timers or status events. */
     public static float damageLimbAmount(Class<?> type, float current, float incoming) {
         return OWNED.get(type) ? current : incoming;
