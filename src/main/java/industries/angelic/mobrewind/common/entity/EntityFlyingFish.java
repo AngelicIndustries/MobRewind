@@ -373,8 +373,12 @@ public final class EntityFlyingFish extends EntityWaterMob implements Bucketable
                 length = 1;
             }
             double up = 0;
-            if (!mob.isGliding()) up = .4F + random().nextFloat() * .2F;
-            else if (mob.isInWater()) {
+            // Water's 0.6 drag carries it 2.5 times its push; Alex's Mobs' 0.4 to 0.6 can't clear the surface from
+            // the block down it often starts at, so it pushes at least enough for that.
+            if (!mob.isGliding()) up = Math.max(.4F + random().nextFloat() * .2F, (surface[1] - mob.posY + .4) / 2.5);
+            // Alex's Mobs gives up on a leap still in the water a tick later, often from a block down where it
+            // hasn't broken the surface yet; one still rising carries on.
+            else if (mob.isInWater() && mob.motionY <= 0) {
                 stop();
                 return;
             }
