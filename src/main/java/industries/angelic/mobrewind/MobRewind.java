@@ -21,7 +21,7 @@ import industries.angelic.mobrewind.config.DebugConfig;
     dependencies = "required-after:gtnhlib@[0.11.30,);required-after:angellib@[1.0.0,);required-after:salamander;required-after:behavioral;"
         + "after:etfuturum",
     guiFactory = MobRewind.MODGROUP + "." + MobRewind.MODID + ".client.gui.GuiFactory",
-    customProperties = { @Mod.CustomProperty(k = "license", v = "GPL-3.0-only"),
+    customProperties = { @Mod.CustomProperty(k = "license", v = "LGPL-3.0-only"),
         @Mod.CustomProperty(k = "issueTrackerUrl", v = "https://github.com/AngelicIndustries/MobRewind/issues"),
         @Mod.CustomProperty(k = "iconFile", v = "assets/mobrewind/logo.png"),
         @Mod.CustomProperty(k = "backgroundFile", v = "assets/mobrewind/background.png") })

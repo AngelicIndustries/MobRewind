@@ -50,8 +50,7 @@ Mob Rewind is not affiliated with or endorsed by the authors of these mods.
 
 ## License
 
-`GPL-3.0-only` for Mob Rewind's own code. Code and assets ported from Alex's Mobs keep their `LGPL-3.0-only` license,
-see [LICENSE-ALEXS-MOBS](LICENSE-ALEXS-MOBS).
+`LGPL-3.0-only`, as is Alex's Mobs, whose code and assets it ports; see [LICENSE-ALEXS-MOBS](LICENSE-ALEXS-MOBS).
 
 ## Buy me some creatine
 
