@@ -118,7 +118,10 @@ public class EntityShoebill extends EntityAnimal implements IAnimatedEntity, Tar
                             new MeleeAttackGoal<>(p, NAV, 1.2D, true)))
                     .add(4, "flightFlee", p -> new ShoebillGoals.FlightFlee(p, NAV))
                     .add(5, "tempt", p -> new TemptGoal<>(p, NAV, 1.1D, ShoebillRegistry::isFood, false))
-                    .add(6, "stroll", p -> new RandomStrollGoal<>(p, NAV, 1.0D, 1400))
+                    .add(
+                        6,
+                        "stroll",
+                        p -> ModernGoals.onlyWhile(EntityShoebill::calm, new RandomStrollGoal<>(p, NAV, 1.0D, 1400)))
                     .add(7, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
                     .add(7, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
                     .build(),

@@ -4,7 +4,6 @@ package industries.angelic.mobrewind.common.entity.ai;
 import java.util.EnumSet;
 
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityItemFrame;
 import net.minecraft.entity.player.EntityPlayer;
@@ -15,6 +14,7 @@ import net.minecraft.world.World;
 
 import industries.angelic.behavioral.compat.modern.Flag;
 import industries.angelic.behavioral.compat.modern.ModernGoal;
+import industries.angelic.behavioral.compat.modern.RandomPos;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.api.crow.CrowRegistry;
 import industries.angelic.mobrewind.common.entity.EntityCrow;
@@ -22,6 +22,9 @@ import industries.angelic.mobrewind.config.MobConfig;
 
 /** The crow's own goals on Behavioral. */
 public final class CrowGoals {
+
+    /** Alex's Mobs' LandRandomPos for a crow on foot: a spot on the ground, never one in the air. */
+    private static final NavProfile WALK = NavProfile.MODERN_WALKER.avoidingWater(true);
 
     /** Its moving goals: on foot by path, in the air straight there, as its navigators do. */
     public abstract static class Move extends ModernGoal<EntityCrow> {
@@ -639,7 +642,7 @@ public final class CrowGoals {
                 flight = true;
                 landing = true;
                 target = BirdFlight.grounding(mob, mob.posX, mob.posZ);
-            } else target = RandomPositionGenerator.findRandomTarget(mob, 10, 7);
+            } else target = RandomPos.find(mob, WALK, 10, 7, RandomPos.Where.LAND);
             return target != null
                 && (!flight || BirdFlight.clearPosition(mob, target.xCoord, target.yCoord, target.zCoord));
         }
