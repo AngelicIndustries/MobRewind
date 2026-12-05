@@ -382,6 +382,13 @@ public final class EntityCosmaw extends EntityTameable implements Follower, Targ
             if (ground[1] > 1) lastSafePosition = ground;
         }
         if (riddenByEntity == null) return;
+        // Caught just over the ground, its rider is safe already: down they go, rather than hang below it in the
+        // ground while it flies back to the last ground it noted. Alex's Mobs carries them on.
+        int[] below = ground(MathHelper.floor_double(posX), MathHelper.floor_double(posZ));
+        if (below[1] > 1 && riddenByEntity.boundingBox.minY - (below[1] + 1) < 1.5) {
+            riddenByEntity.mountEntity(null);
+            return;
+        }
         if (lastSafePosition == null) {
             if (posY < 0) motionY += .75;
             else if (posY < 80) motionY += .1F;
