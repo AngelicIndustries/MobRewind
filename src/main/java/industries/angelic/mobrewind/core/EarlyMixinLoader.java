@@ -25,6 +25,7 @@ public class EarlyMixinLoader extends AngelEarlyMixinLoader {
         mixins.add("minecraft.MixinPotionCapacity");
         mixins.add("minecraft.AccessorEntityAITasks");
         mixins.add("minecraft.AccessorEntityLiving");
+        mixins.add("minecraft.AccessorLivingTurn");
         mixins.add("minecraft.AccessorLivingDamageState");
         mixins.add("minecraft.AccessorVoidWormDragonDamage");
         mixins.add("minecraft.AccessorVoidWormItemUse");
@@ -54,6 +55,7 @@ public class EarlyMixinLoader extends AngelEarlyMixinLoader {
         if (FMLLaunchHandler.side()
             .isClient()) {
             mixins.add("minecraft.client.MixinLivingDamageGait");
+            mixins.add("minecraft.client.MixinMovePacketTurn");
             mixins.add("minecraft.client.MixinStandingMountInput");
             mixins.add("minecraft.client.MixinVoidWormMusic");
             mixins.add("minecraft.client.MixinChunkBiomeFallback");
