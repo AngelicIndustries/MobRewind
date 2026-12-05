@@ -3,7 +3,7 @@
 > [!CAUTION]
 > Mob Rewind is extremely work in progress and not intended for use.
 
-Mobs from Alex's Mobs and Thalassophobia, backported to Minecraft 1.7.10.
+Alex's Mobs, backported to Minecraft 1.7.10.
 
 [![hub](images/badges/github.png)](https://github.com/AngelicIndustries/MobRewind/releases)
 ![forge](images/badges/forge.png)
@@ -23,18 +23,17 @@ Mobs from Alex's Mobs and Thalassophobia, backported to Minecraft 1.7.10.
   swimmers, and turns paced to their size.
 * Alex's Mobs' items, armor, blocks and potions, among them the transmutation table, the squid grapple, the tendon
   whip, the vine lasso, the rock shell chestplate and rainbow jelly.
-* The Colossoteus from Thalassophobia. Its models, textures and sounds come from the original mod's jar, which
-  [Dep Ensurer](https://github.com/AngelicIndustries/DepEnsurer) fetches; nothing from it is redistributed.
 * Et Futurum Requiem support: brewing stands, Elytra, boats, banners and Alex's Mobs' banner patterns, and its blocks.
-* Camera shakes with An Extra Touch.
 * Spawning can be turned off per mob in the config.
+* An API for add-ons: boats, multipart bodies, and each mob's foods, prey and habitats.
+
+Details, among them the full list of mobs, are in the [wiki](wiki/Home.md).
 
 ## Dependencies
 
 * [AngelLib](https://github.com/AngelicIndustries/AngelLib) [![curse](images/icons/curse.png)](https://www.curseforge.com/minecraft/mc-mods/angellib) [![modrinth](images/icons/modrinth.png)](https://modrinth.com/mod/angellib) [![67](images/icons/67.png)](https://67minecraft.com/mod/angellib) [![git](images/icons/git.png)](https://github.com/AngelicIndustries/AngelLib/releases)
 * [Salamander](https://github.com/AngelicIndustries/Salamander) [![curse](images/icons/curse.png)](https://www.curseforge.com/minecraft/mc-mods/salamander) [![67](images/icons/67.png)](https://67minecraft.com/mod/salamander) [![git](images/icons/git.png)](https://github.com/AngelicIndustries/Salamander/releases)
-* [Behavioral](https://github.com/AngelicIndustries/Behavioral) [![git](images/icons/git.png)](https://github.com/AngelicIndustries/Behavioral/releases)
-* [Dep Ensurer](https://github.com/AngelicIndustries/DepEnsurer) [![curse](images/icons/curse.png)](https://www.curseforge.com/minecraft/mc-mods/dep-ensurer) [![67](images/icons/67.png)](https://67minecraft.com/mod/dep-ensurer) [![git](images/icons/git.png)](https://github.com/AngelicIndustries/DepEnsurer/releases)
+* [Behavioral](https://github.com/AngelicIndustries/Behavioral) [![67](images/icons/67.png)](https://67minecraft.com/mod/behavioral) [![git](images/icons/git.png)](https://github.com/AngelicIndustries/Behavioral/releases)
 * [GTNHLib](https://github.com/GTNewHorizons/GTNHLib) [![curse](images/icons/curse.png)](https://www.curseforge.com/minecraft/mc-mods/gtnhlib) [![modrinth](images/icons/modrinth.png)](https://modrinth.com/mod/gtnhlib) [![git](images/icons/git.png)](https://github.com/GTNewHorizons/GTNHLib/releases)
 * [UniMixins](https://github.com/LegacyModdingMC/UniMixins) [![curse](images/icons/curse.png)](https://www.curseforge.com/minecraft/mc-mods/unimixins) [![modrinth](images/icons/modrinth.png)](https://modrinth.com/mod/unimixins/versions) [![git](images/icons/git.png)](https://github.com/LegacyModdingMC/UniMixins/releases)
 
@@ -45,7 +44,6 @@ Mobs from Alex's Mobs and Thalassophobia, backported to Minecraft 1.7.10.
 ## Credits
 
 * [Alex's Mobs](https://github.com/AlexModGuy/AlexsMobs) by Alex and its contributors
-* [Thalassophobia](https://modrinth.com/mod/thalasophobia), for the Colossoteus
 * [GT:NH buildscript](https://github.com/GTNewHorizons/ExampleMod1.7.10)
 
 Mob Rewind is not affiliated with or endorsed by the authors of these mods.
