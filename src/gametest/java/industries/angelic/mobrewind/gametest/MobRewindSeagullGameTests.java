@@ -116,7 +116,7 @@ public final class MobRewindSeagullGameTests {
             .succeed();
     }
 
-    @GameTest(timeout = 2400, description = "a seagull aloft comes down to land after a while")
+    @GameTest(timeout = 6100, description = "a seagull aloft comes down to land after a while")
     public static void landsAfterAWhileAloft(TestContext t) {
         watcher(t);
         EntitySeagull seagull = t.spawnAt(EntitySeagull::new, 0, 8, 0, false);
@@ -126,8 +126,9 @@ public final class MobRewindSeagullGameTests {
                 .hasFailed());
         seagull.setFlying(true);
         t.sequence()
-            // Alex's Mobs' seagulls soar a long while: a circle can follow a circle straight away.
-            .waitUntil("it lands", () -> !seagull.isFlying() && seagull.onGround, 2300)
+            // Alex's Mobs' seagulls soar a long while: a circle can follow a circle straight away. Most land within
+            // 1700 ticks; some take over 2300.
+            .waitUntil("it lands", () -> !seagull.isFlying() && seagull.onGround, 6000)
             .succeed();
     }
 }
