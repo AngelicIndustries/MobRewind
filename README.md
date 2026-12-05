@@ -7,13 +7,13 @@ Alex's Mobs, backported to Minecraft 1.7.10.
 
 [![hub](images/badges/github.png)](https://github.com/AngelicIndustries/MobRewind/releases)
 ![forge](images/badges/forge.png)
+[![maven](images/badges/maven.png)](https://maven.angelic.industries/#/releases/industries/angelic/mobrewind/MobRewind)
 [![cord](images/badges/cord.png)](https://discord.gg/xAWCqGrguG)
 
 <!-- Not published yet
+[![67](images/badges/67.png)](https://67minecraft.com/mod/mob-rewind)
 [![curse](images/badges/curse.png)](https://www.curseforge.com/minecraft/mc-mods/mob-rewind)
 [![modrinth](images/badges/modrinth.png)](https://modrinth.com/mod/mob-rewind)
-[![67](images/badges/67.png)](https://67minecraft.com/mod/mob-rewind)
-[![maven](images/badges/maven.png)](https://maven.angelic.industries/#/releases/industries/angelic/mobrewind/MobRewind)
 -->
 
 ## Features
