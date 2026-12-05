@@ -289,13 +289,16 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
     }
 
     /**
-     * The 1.7 client normally stretches every mob correction across three ticks. That is visible as rubber-banding
-     * on a fast ballistic breach, even when the server sends an update every tick.
+     * Eases to each position the server sends over vanilla's three ticks, which absorbs packets bunching up between
+     * client ticks and the server sending only every other tick when it is slow; snapped straight there, it moved in
+     * uneven jerks. With no physics of its own on the client it can't overshoot. Only a jump of several blocks, a
+     * teleport, is taken at once.
      */
     @Override
     @SideOnly(Side.CLIENT)
     public void setPositionAndRotation2(double x, double y, double z, float yaw, float pitch, int increments) {
-        super.setPositionAndRotation2(x, y, z, yaw, pitch, 1);
+        double dx = x - posX, dy = y - posY, dz = z - posZ;
+        super.setPositionAndRotation2(x, y, z, yaw, pitch, dx * dx + dy * dy + dz * dz > 9 ? 1 : increments);
     }
 
     private void updateSegmentPositions() {
