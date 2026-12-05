@@ -90,7 +90,9 @@ public class EntitySeal extends EntityAnimal
                     .add(
                         2,
                         "targetItems",
-                        p -> ModernGoals.onlyWhen(
+                        // It walks to the item from the target selector, so it must also let go when the seal is
+                        // hit or in love, or it and the panic or breed goal would both drive it.
+                        p -> ModernGoals.onlyWhile(
                             mob -> mob.available() && !mob.hasPendingReward(),
                             new CreatureAITargetItems<>(p, NAV, false)))
                     .build(),
@@ -291,7 +293,9 @@ public class EntitySeal extends EntityAnimal
             && (swimTimer > 600 || getAttackTarget() != null && !getAttackTarget().isInWater());
     }
 
+    /** Whether it owes its feeder a reward it can still bring: one to dig for, or one in its mouth. */
     public boolean hasPendingReward() {
+        if (reward != null && getHeldItem() == null) return false;
         return feederUUID != null || reward != null;
     }
 
@@ -455,6 +459,7 @@ public class EntitySeal extends EntityAnimal
 
     public boolean wantsFood(ItemStack item) {
         return getHeldItem() == null && !hasPendingReward()
+            && reward == null
             && !isInLove()
             && revengeCooldown == 0
             && (SealRegistry.isOffering(item) || SealRegistry.isBreedable(item));
@@ -524,6 +529,15 @@ public class EntitySeal extends EntityAnimal
         materializeReward();
         setDigging(false);
         trace("REWARD_COMMIT");
+    }
+
+    /**
+     * Whether a committed reward is in its mouth, trying once more to make a pending one: its item's provider may have
+     * arrived since.
+     */
+    boolean rewardInMouth() {
+        materializeReward();
+        return getHeldItem() != null;
     }
 
     private void materializeReward() {
@@ -776,8 +790,13 @@ public class EntitySeal extends EntityAnimal
         @Override
         public boolean canUse() {
             if (!mob.available() || mob.feeder() == null || mob.ticksExisted < nextSearch) return false;
-            if (mob.getHeldItem() != null || !mob.pendingRewardKey()
-                .isEmpty()) return true;
+            if (mob.rewardInMouth()) return true;
+            // A reward still waiting for its item holds nothing: the seal goes about its business meanwhile.
+            if (!mob.pendingRewardKey()
+                .isEmpty()) {
+                nextSearch = mob.ticksExisted + 20;
+                return false;
+            }
             nextSearch = mob.ticksExisted + 20;
             dig = null;
             World world = mob.worldObj;
@@ -810,8 +829,9 @@ public class EntitySeal extends EntityAnimal
         public boolean canContinueToUse() {
             return mob.available() && mob.feeder() != null
                 && elapsed < 1200
-                && (mob.getHeldItem() != null || !mob.pendingRewardKey()
-                    .isEmpty() || dig != null && water(mob.worldObj, dig[0], dig[1] + 1, dig[2]));
+                && (mob.getHeldItem() != null || mob.pendingRewardKey()
+                    .isEmpty() && dig != null
+                    && water(mob.worldObj, dig[0], dig[1] + 1, dig[2]));
         }
 
         @Override
@@ -826,28 +846,24 @@ public class EntitySeal extends EntityAnimal
                     return;
                 }
                 navigation().moveTo(player, 1.0D);
-            } else if (!mob.pendingRewardKey()
-                .isEmpty()) {
-                    mob.setDigging(false);
+            } else if (dig != null) {
+                if (mob.getDistanceSq(dig[0] + .5, dig[1] + 1.5, dig[2] + .5) < 2) {
                     navigation().stop();
-                } else if (dig != null) {
-                    if (mob.getDistanceSq(dig[0] + .5, dig[1] + 1.5, dig[2] + .5) < 2) {
-                        navigation().stop();
-                        mob.setDigging(true);
-                        digTicks++;
-                        if (digTicks % 5 == 0) mob.playSound(
-                            mob.worldObj.getBlock(dig[0], dig[1], dig[2]).stepSound.getStepResourcePath(),
-                            1,
-                            .5F + random().nextFloat() * .5F);
-                        if (digTicks >= 100) {
-                            mob.commitReward();
-                            digTicks = 0;
-                        }
-                    } else {
-                        mob.setDigging(false);
-                        navigation().moveTo(dig[0] + .5, dig[1] + 1, dig[2] + .5, 1.0D);
+                    mob.setDigging(true);
+                    digTicks++;
+                    if (digTicks % 5 == 0) mob.playSound(
+                        mob.worldObj.getBlock(dig[0], dig[1], dig[2]).stepSound.getStepResourcePath(),
+                        1,
+                        .5F + random().nextFloat() * .5F);
+                    if (digTicks >= 100) {
+                        mob.commitReward();
+                        digTicks = 0;
                     }
+                } else {
+                    mob.setDigging(false);
+                    navigation().moveTo(dig[0] + .5, dig[1] + 1, dig[2] + .5, 1.0D);
                 }
+            }
         }
 
         @Override
