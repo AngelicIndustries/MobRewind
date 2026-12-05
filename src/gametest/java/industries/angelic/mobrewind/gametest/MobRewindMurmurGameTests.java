@@ -29,6 +29,15 @@ public final class MobRewindMurmurGameTests {
             "its brain runs",
             () -> !t.brain(murmur)
                 .hasFailed());
+        // The head is a mob of its own with its own brain, which the body only places.
+        t.always("its head's brain runs, and nothing but its motor turns it", () -> {
+            EntityMurmurHead head = murmur.getHead();
+            if (head == null || head.isDead) return true;
+            return !t.brain(head)
+                .hasFailed()
+                && t.brain(head)
+                    .foreignWrites() == 0;
+        });
         return murmur;
     }
 
