@@ -94,8 +94,10 @@ public final class EntitySkunk extends EntityAnimal {
                         @Override
                         public void tick() {
                             super.tick();
-                            if (toAvoid != null)
+                            if (toAvoid != null) {
                                 mob.sprayAt = Vec3.createVectorHelper(toAvoid.posX, toAvoid.posY, toAvoid.posZ);
+                                mob.sprayTarget = toAvoid;
+                            }
                             mob.harassedTime += 4;
                         }
                     })
@@ -123,6 +125,8 @@ public final class EntitySkunk extends EntityAnimal {
     public float sprayProgress, prevSprayProgress;
     private int harassedTime, sprayCooldown;
     private Vec3 sprayAt;
+    /** What it last fled or was hurt by, not saved: after a reload it aims at {@link #sprayAt}. */
+    private EntityLivingBase sprayTarget;
 
     public EntitySkunk(World world) {
         super(world);
@@ -238,7 +242,10 @@ public final class EntitySkunk extends EntityAnimal {
         if (harassedTime > 0) harassedTime--;
         if (sprayCooldown > 0) sprayCooldown--;
         Entity lastHurt = getAITarget();
-        if (lastHurt != null) sprayAt = Vec3.createVectorHelper(lastHurt.posX, lastHurt.posY, lastHurt.posZ);
+        if (lastHurt != null) {
+            sprayAt = Vec3.createVectorHelper(lastHurt.posX, lastHurt.posY, lastHurt.posZ);
+            if (lastHurt instanceof EntityLivingBase) sprayTarget = (EntityLivingBase) lastHurt;
+        }
     }
 
     /**
@@ -319,7 +326,9 @@ public final class EntitySkunk extends EntityAnimal {
             Vec3 from = Vec3.createVectorHelper(mob.posX, mob.posY + mob.getEyeHeight(), mob.posZ);
             Vec3 direction = Vec3.createVectorHelper(back * Math.sin(yaw), -5 * Math.sin(pitch), back * Math.cos(yaw));
             Vec3 to = from.addVector(direction.xCoord, direction.yCoord, direction.zCoord);
-            MovingObjectPosition hit = mob.worldObj.func_147447_a(from, to, false, true, false);
+            // 1.7.10's block trace moves the start it is given, which the entity checks below still need.
+            MovingObjectPosition hit = mob.worldObj
+                .func_147447_a(Vec3.createVectorHelper(from.xCoord, from.yCoord, from.zCoord), to, false, true, false);
             double reach = 1;
             if (hit != null && hit.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK) {
                 ForgeDirection side = ForgeDirection.getOrientation(hit.sideHit);
@@ -352,7 +361,16 @@ public final class EntitySkunk extends EntityAnimal {
             }
         }
 
+        /**
+         * Where it turns its back: on whatever it fled or was hurt by, wherever that is now. Alex's Mobs aims at where
+         * it last saw it while fleeing, which a chaser still closing in has left.
+         */
         private Vec3 sprayAt() {
+            EntityLivingBase target = mob.sprayTarget;
+            if (target != null && target.isEntityAlive()
+                && target.worldObj == mob.worldObj
+                && mob.getDistanceSqToEntity(target) < 16 * 16)
+                return Vec3.createVectorHelper(target.posX, target.posY, target.posZ);
             if (mob.sprayAt != null) return mob.sprayAt;
             EntityLivingBase last = mob.getAITarget();
             if (last != null) return Vec3.createVectorHelper(last.posX, last.posY, last.posZ);

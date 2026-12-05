@@ -110,7 +110,9 @@ public final class EntityGust extends Entity {
         if (age > 4) {
             Vec3 from = Vec3.createVectorHelper(posX, posY, posZ),
                 to = Vec3.createVectorHelper(posX + motionX, posY + motionY, posZ + motionZ);
-            MovingObjectPosition block = worldObj.rayTraceBlocks(from, to);
+            // 1.7.10's block trace moves the start it is given, which the entity checks below still need.
+            MovingObjectPosition block = worldObj
+                .rayTraceBlocks(Vec3.createVectorHelper(from.xCoord, from.yCoord, from.zCoord), to);
             double nearest = block == null ? from.distanceTo(to) : from.distanceTo(block.hitVec);
             Entity hit = null;
             for (Object o : worldObj.getEntitiesWithinAABBExcludingEntity(

@@ -168,7 +168,9 @@ public final class EntityVoidWormShot extends Entity {
             .intersectsWith(boundingBox))) leftOwner = true;
         Vec3 from = Vec3.createVectorHelper(posX, posY, posZ),
             to = Vec3.createVectorHelper(posX + motionX, posY + motionY, posZ + motionZ);
-        MovingObjectPosition hit = worldObj.rayTraceBlocks(from, to);
+        // 1.7.10's block trace moves the start it is given, which the entity checks below still need.
+        MovingObjectPosition hit = worldObj
+            .rayTraceBlocks(Vec3.createVectorHelper(from.xCoord, from.yCoord, from.zCoord), to);
         double nearest = hit == null ? from.distanceTo(to) : from.distanceTo(hit.hitVec);
         for (Object o : worldObj.getEntitiesWithinAABBExcludingEntity(
             this,

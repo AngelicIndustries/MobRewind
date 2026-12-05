@@ -175,7 +175,9 @@ public final class EntityCachalotEcho extends Entity
                     return;
                 }
                 Vec3 from = Vec3.createVectorHelper(posX, posY, posZ), to = from.addVector(motionX, motionY, motionZ);
-                MovingObjectPosition block = worldObj.rayTraceBlocks(from, to, false);
+                // 1.7.10's block trace moves the start it is given, which the entity checks below still need.
+                MovingObjectPosition block = worldObj
+                    .rayTraceBlocks(Vec3.createVectorHelper(from.xCoord, from.yCoord, from.zCoord), to, false);
                 double best = block == null ? Double.MAX_VALUE : from.squareDistanceTo(block.hitVec);
                 Entity hit = null;
                 for (Object o : worldObj.getEntitiesWithinAABBExcludingEntity(

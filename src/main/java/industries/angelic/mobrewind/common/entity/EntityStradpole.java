@@ -308,7 +308,9 @@ public final class EntityStradpole extends EntityWaterMob {
         }
         Vec3 start = Vec3.createVectorHelper(posX, posY + height * .5, posZ),
             end = start.addVector(motionX, motionY, motionZ);
-        MovingObjectPosition block = worldObj.func_147447_a(start, end, false, true, false);
+        // 1.7.10's block trace moves the start it is given, which the entity checks below still need.
+        MovingObjectPosition block = worldObj
+            .func_147447_a(Vec3.createVectorHelper(start.xCoord, start.yCoord, start.zCoord), end, false, true, false);
         double nearest = block == null ? start.distanceTo(end) : start.distanceTo(block.hitVec);
         MovingObjectPosition result = block;
         for (Object o : worldObj.getEntitiesWithinAABBExcludingEntity(
