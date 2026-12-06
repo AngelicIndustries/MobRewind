@@ -121,6 +121,7 @@ public final class EntityAnaconda extends EntityAnimal
         .walk(WalkProfile.NATURAL)
         // Alex's Mobs lets its head turn 3 degrees off its body and pitch 1.
         .headAlongBody()
+        .fullDetail()
         .build();
 
     public static final int SEGMENTS = 7;

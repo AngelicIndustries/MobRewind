@@ -100,6 +100,7 @@ public class EntityCaveCentipede extends EntityMob
         .walk(WalkProfile.NATURAL)
         // Its root model has no head of its own.
         .headAlongBody()
+        .fullDetail()
         .build();
 
     @Override

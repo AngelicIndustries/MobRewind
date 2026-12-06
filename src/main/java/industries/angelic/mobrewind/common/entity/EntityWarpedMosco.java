@@ -107,6 +107,7 @@ public final class EntityWarpedMosco extends EntityMob implements IAnimatedEntit
                 FlightMotor.Profile.thrust(0.7F)
                     .facingTarget(false)
                     .facingCourse()))
+        .fullDetail()
         .build();
 
     public static final Animation ANIMATION_PUNCH_R = Animation.create(25), ANIMATION_PUNCH_L = Animation.create(25),

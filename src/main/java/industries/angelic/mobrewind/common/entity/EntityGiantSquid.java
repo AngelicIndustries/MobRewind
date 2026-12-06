@@ -86,6 +86,7 @@ public final class EntityGiantSquid extends EntityWaterMob implements IEntityMul
         .motor(AquaticMotor.backingWhile(1.2F, 5.0F, EntityGiantSquid::isBacking, 10.0F))
         // A cachalot holding it in its jaws turns it.
         .rotationOwnedByMobWhile(EntityGiantSquid::heldByWhale)
+        .fullDetail()
         .build();
 
     private static final int PITCH = 20, DEPRESSURIZATION = 21, BACKING = 22, GRABBING = 23, CAPTURED = 24, BLUE = 25,

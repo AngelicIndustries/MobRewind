@@ -65,6 +65,7 @@ public final class EntityVoidWorm extends EntityMob
         })
         .rotationOwnedByMob()
         .headAlongBody()
+        .fullDetail()
         .build();
 
     /** One of its flight goals, running every tick, as its flight did, while its brain may act. */

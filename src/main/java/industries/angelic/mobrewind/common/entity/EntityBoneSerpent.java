@@ -133,6 +133,7 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
         .walk(WalkProfile.NATURAL)
         // Its leaps pitch it along its flight.
         .headOwnedByMob()
+        .fullDetail()
         .build();
 
     public static final int MIN_SEGMENTS = 7;

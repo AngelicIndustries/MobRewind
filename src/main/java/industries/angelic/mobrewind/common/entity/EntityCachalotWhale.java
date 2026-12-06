@@ -88,6 +88,7 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
                 ModernGoals.controls(EntityCachalotWhale::isNoAI, .35)))
         .motor((body, behavior) -> new CachalotMotor(body))
         .headAlongBody()
+        .fullDetail()
         .build();
 
     /** How its brain moves it: the controls of the goal running it this tick, or nothing outside a goal. */

@@ -73,6 +73,7 @@ public final class EntityMurmurHead extends EntityMob {
                     .swaying()))
         // Resting on the body, it turns with it.
         .rotationOwnedByMobWhile(EntityMurmurHead::isPulledIn)
+        .fullDetail()
         .build();
 
     private static final int BODY_ID = 20, FLAGS = 21;
