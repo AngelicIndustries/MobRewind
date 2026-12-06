@@ -56,6 +56,20 @@ were removed in favor of this shared contract; unrelated custom status codes rem
 - Recoil is an external impulse, not a new desired heading. A separate historical Sunbird
   failure came from deriving yaw from knocked-back velocity; use stable controller intent.
 
+## Gait gains
+
+Alex's Mobs sets some mobs' leg speed in its own `calculateEntityAnimation`. Port only the live ones: 1.20.1 calls
+`calculateEntityAnimation(boolean)`, so a leftover 1.19 `calculateEntityAnimation(LivingEntity, boolean)` (the rain
+frog's gain of 128, the caiman's 8) never runs there, and those mobs use vanilla's 4. A mob with a live override
+implements `ModernGait`: vanilla's gait step at the end of `moveEntityWithHeading` is taken again on its measure.
+Its client copy runs that step too, so the legs drawn match. `MobRewindGaitGameTests` checks a few gains.
+
+## Slow walkers on the client
+
+1.7.10's tracker sends a move only after an eighth of a block. A slow mob tracked every tick then reaches the client in
+bursts and its legs hitch. `MixinTrackerSmallMoves` sends our living mobs' moves from a thirty-second of a block, as
+modern versions send any move. Compare client and server gait with the harness's `mobgait` verb.
+
 ## Required regression tests
 
 Use both a real server hit and the real client status handler; server-only tests cannot
