@@ -459,8 +459,9 @@ public final class EntityAlligatorSnappingTurtle extends EntityAnimal
         if (isInWater()) {
             moveFlying(strafe, forward, getAIMoveSpeed());
             moveEntity(motionX, motionY, motionZ);
+            // Once, as the lobster's: Alex's Mobs' .72 tops out a hair under a block in water's drag.
             if (isJumping && onGround && isCollidedHorizontally && jumpCooldown == 0 && !isWaiting()) {
-                motionY = .72;
+                motionY = .8;
                 jumpCooldown = 10;
             } else {
                 motionX *= .4;

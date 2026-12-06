@@ -287,10 +287,11 @@ public final class EntityLobster extends EntityWaterMob implements SemiAquatic {
         if (isInWater()) {
             moveFlying(strafe, forward, getAIMoveSpeed());
             moveEntity(motionX, motionY, motionZ);
-            // A single bounded step jump; never repeatedly multiply an already airborne impulse.
+            // A single bounded step jump; never repeatedly multiply an already airborne impulse. Alex's Mobs' .72,
+            // once, tops out a hair under a block in water's drag, so it would hop at a step forever.
             if (isJumping && onGround && isCollidedHorizontally) {
                 motionX *= 1.4;
-                motionY = .72;
+                motionY = .8;
                 motionZ *= 1.4;
             } else {
                 motionX *= .4;
