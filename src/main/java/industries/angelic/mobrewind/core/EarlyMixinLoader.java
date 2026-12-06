@@ -37,7 +37,7 @@ public class EarlyMixinLoader extends AngelEarlyMixinLoader {
         mixins.add("minecraft.MixinBlockSoulSand");
         mixins.add("minecraft.MixinEntityLivingBase");
         mixins.add("minecraft.MixinWorldServer");
-        mixins.add("minecraft.MixinTrackerSmallMoves");
+        mixins.add("minecraft.MixinTrackerSmallChanges");
         mixins.add("minecraft.MixinEntityLivingPheromones");
         mixins.add("minecraft.MixinEntityCreaturePheromones");
         mixins.add("minecraft.MixinEntityMoveHelper");
@@ -57,6 +57,8 @@ public class EarlyMixinLoader extends AngelEarlyMixinLoader {
             .isClient()) {
             mixins.add("minecraft.client.MixinLivingDamageGait");
             mixins.add("minecraft.client.MixinMovePacketTurn");
+            mixins.add("minecraft.client.MixinHeadLookLerp");
+            mixins.add("minecraft.client.MixinLivingHeadEase");
             mixins.add("minecraft.client.MixinStandingMountInput");
             mixins.add("minecraft.client.MixinVoidWormMusic");
             mixins.add("minecraft.client.MixinChunkBiomeFallback");

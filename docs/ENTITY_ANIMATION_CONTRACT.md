@@ -66,9 +66,12 @@ Its client copy runs that step too, so the legs drawn match. `MobRewindGaitGameT
 
 ## Slow walkers on the client
 
-1.7.10's tracker sends a move only after an eighth of a block. A slow mob tracked every tick then reaches the client in
-bursts and its legs hitch. `MixinTrackerSmallMoves` sends our living mobs' moves from a thirty-second of a block, as
-modern versions send any move. Compare client and server gait with the harness's `mobgait` verb.
+1.7.10's tracker sends a move only after an eighth of a block, and a turn only past 5.6 degrees. A slow mob tracked
+every tick then reaches the client in bursts and its legs hitch; a long neck jerks round in steps, since the client
+also snaps a head to each yaw it gets. `MixinTrackerSmallChanges` sends our living mobs' moves from a thirty-second
+of a block and turns from 1.4 degrees, as modern versions do, and `MixinHeadLookLerp` eases their heads over three
+ticks, as modern's `lerpHeadTo` and Salamander's head for resource-pack models do. Compare client and server with the
+harness's `mobgait` and `mobhead` verbs.
 
 ## Required regression tests
 
