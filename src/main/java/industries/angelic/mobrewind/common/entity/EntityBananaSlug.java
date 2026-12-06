@@ -56,7 +56,8 @@ public final class EntityBananaSlug extends EntityAnimal implements ModernGait {
                     .add(6, "lookAround", p -> new LookGoals.RandomLookAround<>(p, NAV))
                     .build(),
                 ModernGoals.controls()))
-        .walk(WalkProfile.NATURAL)
+        // Alex's Mobs' head: at most 4 degrees off its body, pitching a degree a tick.
+        .walk(WalkProfile.NATURAL.withHead(10, 1, 4))
         .build();
 
     private static final int VARIANT = 20, FACE = 21;

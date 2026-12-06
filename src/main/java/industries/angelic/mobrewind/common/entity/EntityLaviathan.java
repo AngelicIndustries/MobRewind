@@ -89,13 +89,18 @@ public final class EntityLaviathan extends EntityAnimal implements IEntityMultiP
                     .add(7, "lookAtPlayer", p -> new LookGoals.LookAtPlayer<>(p, NAV, EntityPlayer.class, 6.0F))
                     .build(),
                 ModernGoals.controls(mob -> mob.getControllingPlayer() != null)))
-        .walk(WalkProfile.NATURAL)
-        // Its swim control: five degrees of yaw and 25 of pitch a tick, at three times the speed times 0.03.
+        // Alex's Mobs' head: 4 degrees a tick, at most 50 off its body. Its body turns 4 degrees a tick there, and so
+        // does its heading here, ashore and swimming, where Alex's Mobs' turns 90 and 5: a heading that ran ahead would
+        // leave the body behind and swing the head and neck off it.
+        .walk(
+            WalkProfile.NATURAL.withTurnRate(4)
+                .withHead(4, 50, 50))
+        // Its swim control: 25 degrees of pitch a tick, at three times the speed times 0.03.
         .motor(
             SwitchMotor.steering(
                 mob -> !mob.isAshore(),
                 DolphinMotor.of(
-                    DolphinMotor.Profile.sinking(1.5F, 0F, 5F)
+                    DolphinMotor.Profile.sinking(1.5F, 0F, 4F)
                         .withPitchTurn(25F)
                         .throughLava())))
         .rotationOwnedByMobWhile(mob -> mob.getControllingPlayer() != null)

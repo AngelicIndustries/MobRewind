@@ -127,7 +127,8 @@ public class EntitySeal extends EntityAnimal
                                 false)))
                     .build(),
                 ModernGoals.controls()))
-        .walk(WalkProfile.NATURAL)
+        // Alex's Mobs' head: a degree off its body at most, pitching a degree a tick.
+        .walk(WalkProfile.NATURAL.withHead(10, 1, 1))
         .motor(SwitchMotor.amphibious(AquaticMotor.of(1.5F)))
         .build();
 

@@ -6,6 +6,7 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.WorldSettings;
 
 import industries.angelic.behavioral.gametest.GameTest;
@@ -61,6 +62,25 @@ public final class MobRewindLaviathanGameTests {
                     "the lava hurt it");
                 t.check(!laviathan.isObsidian(), "lava turned it to obsidian");
             })
+            .succeed();
+    }
+
+    @GameTest(
+        timeout = 700,
+        description = "a laviathan swimming round a long lava pool keeps its head within 50 degrees of its body")
+    public static void headStaysOnItsBody(TestContext t) {
+        t.player("Watcher", 0, -20)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        t.fill(-7, -1, -15, 7, 5, 15, Blocks.glass);
+        t.fill(-6, 0, -14, 6, 5, 14, Blocks.lava);
+        EntityLaviathan laviathan = t.spawnAt(EntityLaviathan::new, 0, 2, -6, false);
+        // Its body turns 4 degrees a tick; a heading turning faster left it behind, the head and neck swung off it.
+        t.always(
+            "its head stays within 50 degrees of its body",
+            () -> Math.abs(MathHelper.wrapAngleTo180_float(laviathan.rotationYawHead - laviathan.renderYawOffset))
+                <= 51);
+        t.sequence()
+            .waitTicks(600)
             .succeed();
     }
 
