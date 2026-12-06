@@ -45,6 +45,8 @@ import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.DolphinMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
+import industries.angelic.behavioral.entity.body.BodyPose;
+import industries.angelic.behavioral.entity.body.BodyShape;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -104,6 +106,9 @@ public final class EntityLaviathan extends EntityAnimal implements IEntityMultiP
                         .withPitchTurn(25F)
                         .throughLava())))
         .rotationOwnedByMobWhile(mob -> mob.getControllingPlayer() != null)
+        .fullDetail()
+        // Its neck and head stay out of blocks: it turns its head and body, and goes, only so far as keeps them clear.
+        .body(new NeckShape())
         .build();
 
     private static final int FLAGS = 20, HEAD_HEIGHT = 21, CHILL_TIME = 22, ATTACK_TICK = 23, CONTROLLER = 24;
@@ -517,8 +522,10 @@ public final class EntityLaviathan extends EntityAnimal implements IEntityMultiP
     @Override
     public void onUpdate() {
         super.onUpdate();
+        // Its body follows its heading at 4 degrees a tick, as Alex's Mobs' swim control sets it; vanilla would leave a
+        // body that stands still up to 75 degrees off it, and its neck and head with it.
         renderYawOffset = prevRenderYawOffset
-            + MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(renderYawOffset - prevRenderYawOffset), -4, 4);
+            + MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(rotationYaw - prevRenderYawOffset), -4, 4);
         prevSwimProgress = swimProgress;
         prevBiteProgress = biteProgress;
         prevHeadHeight = getHeadHeight();
@@ -646,8 +653,11 @@ public final class EntityLaviathan extends EntityAnimal implements IEntityMultiP
      */
     private void liftHead() {
         if (!isChilling() && headPeakCooldown == 0) {
-            float low = lowHeadHeight();
-            setHeadHeight(getHeadHeight() + (.5F + (low + highHeadHeight()) / 2 - getHeadHeight()) * .2F);
+            // Alex's Mobs' height, between what's below and above its head; or the nearest that keeps it out of blocks.
+            float wanted = .5F + (lowHeadHeight() + highHeadHeight()) / 2;
+            setHeadHeight(
+                getHeadHeight() + (BEHAVIOR.clearance()
+                    .clearLift(this, wanted, -3, 3, .2F) - getHeadHeight()) * .2F);
         } else {
             double fluid = fluidHeight();
             if (fluid <= height * .5F && fluid >= height * .25F) {
@@ -655,6 +665,33 @@ public final class EntityLaviathan extends EntityAnimal implements IEntityMultiP
                 setHeadHeight(MathHelper.clamp_float(getHeadHeight() + .1F - .2F * motion, 0, 2));
                 headPeakCooldown = 5;
             }
+        }
+    }
+
+    /**
+     * Where its neck parts and head sit, as {@link #placeParts} puts them, for a pose: the pose's head turn is its
+     * neck's, its lift how high it holds its head.
+     */
+    private static final class NeckShape implements BodyShape<EntityLaviathan> {
+
+        @Override
+        public void parts(EntityLaviathan body, BodyPose pose, Parts out) {
+            float scale = body.isChild() ? .5F : 1, level = 1 - Math.abs(pose.pitch / 90);
+            float headYaw = MathHelper.clamp_float(pose.headYaw, -50, 50);
+            float contraction = 2 * Math.abs(pose.lift / 3) + .5F * Math.abs(headYaw / 50);
+            for (int l = 0; l < body.theEntireNeck.length; l++) {
+                EntityLaviathanPart part = body.theEntireNeck[l];
+                float f = (float) l / body.theEntireNeck.length, reach = -(2.2F + l - f * contraction) * level * scale;
+                float turn = (float) Math.toRadians(pose.yaw + f * headYaw);
+                double x = MathHelper.sin(turn) * reach, z = -MathHelper.cos(turn) * reach;
+                double y = (.8F + Math.sin(f * Math.PI / 2) * pose.lift * 1.1F) * scale, half = part.width / 2;
+                out.add(x - half, y, z - half, x + half, y + part.height, z + half);
+            }
+        }
+
+        @Override
+        public float lift(EntityLaviathan body) {
+            return body.getHeadHeight();
         }
     }
 

@@ -68,10 +68,16 @@ Its client copy runs that step too, so the legs drawn match. `MobRewindGaitGameT
 
 1.7.10's tracker sends a move only after an eighth of a block, and a turn only past 5.6 degrees. A slow mob tracked
 every tick then reaches the client in bursts and its legs hitch; a long neck jerks round in steps, since the client
-also snaps a head to each yaw it gets. `MixinTrackerSmallChanges` sends our living mobs' moves from a thirty-second
-of a block and turns from 1.4 degrees, as modern versions do, and `MixinHeadLookLerp` eases their heads over three
-ticks, as modern's `lerpHeadTo` and Salamander's head for resource-pack models do. Compare client and server with the
-harness's `mobgait` and `mobhead` verbs.
+also snaps a head to each yaw it gets. Behavioral sends the moves and turns of the non-vanilla mobs it drives in fine
+steps, as modern versions do, and with Salamander installed their heads ease over three ticks. Compare client and
+server with the harness's `mobgait` and `mobhead` verbs.
+
+## Rigid parts and blocks
+
+A mob whose parts stand out rigidly from its body, as the laviathan's neck does, declares a `BodyShape` on its
+behaviour (`Behavior.Builder#body`). Behavioral then keeps those parts out of blocks as it turns the body, moves it and
+turns the head; the laviathan asks it for the nearest clear head height. Keep the body's drawn yaw with its heading,
+since the shape is posed by the heading. `MobRewindLaviathanGameTests.neckStaysOutOfBlocks` checks it.
 
 ## Required regression tests
 

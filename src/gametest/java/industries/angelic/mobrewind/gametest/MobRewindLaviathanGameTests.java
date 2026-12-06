@@ -14,6 +14,7 @@ import industries.angelic.behavioral.gametest.TestContext;
 import industries.angelic.behavioral.gametest.TestPlayer;
 import industries.angelic.mobrewind.common.entity.EntityCrimsonMosquito;
 import industries.angelic.mobrewind.common.entity.EntityLaviathan;
+import industries.angelic.mobrewind.common.entity.EntityLaviathanPart;
 import industries.angelic.mobrewind.common.entity.EntityLaviathanSeat;
 import industries.angelic.mobrewind.common.item.ModItems;
 
@@ -81,6 +82,44 @@ public final class MobRewindLaviathanGameTests {
                 <= 51);
         t.sequence()
             .waitTicks(600)
+            .succeed();
+    }
+
+    @GameTest(
+        timeout = 700,
+        description = "laviathans in a lava lake with banks and pillars keep their heads and necks out of blocks")
+    public static void neckStaysOutOfBlocks(TestContext t) {
+        t.player("Watcher", 0, -20)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        t.fill(-15, 0, -15, 15, 0, 15, Blocks.stone);
+        t.fill(-12, -3, -12, 12, 0, 12, Blocks.lava);
+        t.fill(-12, 0, -12, 12, 0, 12, Blocks.air);
+        t.fill(-4, -3, -4, -3, 2, -3, Blocks.stone);
+        t.fill(5, -3, 2, 6, 2, 3, Blocks.stone);
+        t.fill(-2, -3, 7, -1, 2, 8, Blocks.stone);
+        t.fill(-12, 1, 13, 12, 4, 13, Blocks.stone);
+        EntityLaviathan[] laviathans = { t.spawnAt(EntityLaviathan::new, -6, 0, 0, false),
+            t.spawnAt(EntityLaviathan::new, 6, 0, -6, false) };
+        int[] inBlocks = new int[1], ticks = new int[1];
+        t.always("counting", () -> {
+            for (EntityLaviathan laviathan : laviathans) {
+                ticks[0]++;
+                for (EntityLaviathanPart part : laviathan.theEntireNeck) if (!t.world()
+                    .func_147461_a(part.boundingBox.contract(.05, .05, .05))
+                    .isEmpty()) {
+                        inBlocks[0]++;
+                        break;
+                    }
+            }
+            return true;
+        });
+        // Its neck reaches seven blocks out; held out regardless, it was in a bank or pillar a quarter of the time.
+        t.sequence()
+            .waitTicks(600)
+            .then(
+                () -> t.check(
+                    inBlocks[0] <= ticks[0] / 20,
+                    "its neck was in blocks " + inBlocks[0] + " of " + ticks[0] + " ticks"))
             .succeed();
     }
 
