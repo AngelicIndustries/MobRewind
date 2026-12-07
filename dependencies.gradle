@@ -36,23 +36,23 @@
 dependencies {
     // Pure runtime
     runtimeOnlyNonPublishable("industries.angelic.wawelauth:WawelAuth:1.0.6:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Hodgepodge:2.8.15:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.9.23-GTNH:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:ModularUI2:2.4.4-1.7.10:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Hodgepodge:2.8.21:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.9.28-GTNH:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:ModularUI2:2.4.6-1.7.10:dev")
     runtimeOnlyNonPublishable("curse.maven:archaicfix-677782:6785842")
     runtimeOnlyNonPublishable("com.falsepattern:forgelin-mc1.7.10:2.4.3-2.4.10") // Kotlin for Resourcify
     runtimeOnlyNonPublishable("industries.angelic.vintageresourcify:VintageResourcify:1.0.6:dev") {
         exclude group: "industries.angelic.angellib", module: "AngelLib"
     }
     runtimeOnlyNonPublishable("industries.angelic.vrap:vrap:1.0.3:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Angelica:2.2.49:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Angelica:2.2.51:dev")
     runtimeOnlyNonPublishable(rfg.deobf("curse.maven:catalogue-vintage-1465746:8384975")) // 1.0.8-1.7.10
     runtimeOnlyNonPublishable("jss2a98aj:BugTorch:1.3.1:bugtorch-1.3.1-dev")
     runtimeOnlyNonPublishable(rfg.deobf("curse.maven:biomes-o-plenty-220318:2499612")) // 2.1.0.2308
     runtimeOnlyNonPublishable("industries.angelic.vintagedamageindicators:VintageDamageIndicators:0129e1f-snapshot:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:WAILAPlugins:0.8.0:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:WAILAPlugins:0.8.1:dev")
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:WailaHarvestability:1.4.0-GTNH:dev")
-    runtimeOnlyNonPublishable(rfg.deobf("maven.modrinth:euphoria-patches:1.11.2-r5.10-forge1.7.10"))
+    runtimeOnlyNonPublishable(rfg.deobf("maven.modrinth:euphoria-patches:1.11.5-r5.10.1-forge1.7.10"))
 
     // Behavioral runs every ported mob's AI. To build against an unpublished Behavioral, point -PbehavioralJar, or
     // behavioralJar in local.properties, at its dev jar (VERSION=0.3.0 ./gradlew build there gives a fixed name).
@@ -63,16 +63,16 @@ dependencies {
     def behavioralJar = project.findProperty("behavioralJar") ?: localProperties.getProperty("behavioralJar")
 
     // Compile + runtime
-    implementation(behavioralJar ? files(behavioralJar) : "industries.angelic.behavioral:Behavioral:0.3.0:dev")
-    implementation("com.github.GTNewHorizons:GTNHLib:0.12.12:dev")
+    implementation(behavioralJar ? files(behavioralJar) : "industries.angelic.behavioral:Behavioral:0.3.2:dev")
+    implementation("com.github.GTNewHorizons:GTNHLib:0.12.15:dev")
     implementation("industries.angelic.angellib:AngelLib:1.0.4:dev")
     implementation("industries.angelic.salamander:Salamander:c897c64-snapshot:dev")
 
     // Optional integrations under development
-    compileOnly("com.github.GTNewHorizons:Angelica:2.2.49:dev")
+    compileOnly("com.github.GTNewHorizons:Angelica:2.2.51:dev")
     devOnlyNonPublishable("ganymedes01.etfuturum:Et-Futurum-Requiem:2.7.8-GTNH:dev")
-    devOnlyNonPublishable("com.github.GTNewHorizons:ServerUtilities:2.5.8:dev")
-    devOnlyNonPublishable("com.github.GTNewHorizons:waila:1.20.3:dev")
+    devOnlyNonPublishable("com.github.GTNewHorizons:ServerUtilities:2.5.10:dev")
+    devOnlyNonPublishable("com.github.GTNewHorizons:waila:1.20.4:dev")
 
     // Test
     testImplementation("junit:junit:4.13.2")
