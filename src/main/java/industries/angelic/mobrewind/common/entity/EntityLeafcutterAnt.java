@@ -947,7 +947,6 @@ public final class EntityLeafcutterAnt extends EntityAnimal
             if (getAttackTarget() != null && !valid(getAttackTarget())) setAttackTarget(null);
         }
         super.onLivingUpdate();
-        AnimationHandler.INSTANCE.updateAnimations(this);
         resize();
         prevAttachChangeProgress = attachChangeProgress;
         ForgeDirection face = getAttachmentFacing();
@@ -958,7 +957,11 @@ public final class EntityLeafcutterAnt extends EntityAnimal
         } else attachChangeProgress = Math.max(0, attachChangeProgress - .25F);
         rotationYawHead = renderYawOffset = rotationYaw;
         prevRotationYawHead = prevRenderYawOffset = prevRotationYaw;
-        if (worldObj.isRemote) return;
+        if (!worldObj.isRemote) serverTick();
+        AnimationHandler.INSTANCE.updateAnimations(this);
+    }
+
+    private void serverTick() {
         if (haveBabyCooldown > 0) haveBabyCooldown--;
         if (stayOutOfHiveCountdown > 0) stayOutOfHiveCountdown--;
         if (attackCooldown > 0) attackCooldown--;

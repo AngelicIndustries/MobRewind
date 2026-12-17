@@ -403,8 +403,8 @@ public final class LeafcutterQaCommand extends CommandBase {
         a.setAttackTarget(cow);
         a.attackEntityAsMob(cow);
         hp = cow.getHealth();
-        for (int i = 0; i < 5; i++) a.onLivingUpdate();
-        check("bite_windup", cow.getHealth() == hp, "five ticks");
+        for (int i = 0; i < 6; i++) a.onLivingUpdate();
+        check("bite_windup", a.getAnimationTick() == 6 && cow.getHealth() == hp, "frames zero through five");
         a.onLivingUpdate();
         check("bite_tick6", cow.getHealth() == hp - 2, "actual damage2");
         clearOwned();

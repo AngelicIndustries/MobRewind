@@ -126,4 +126,19 @@ public final class MobRewindLeafcutterAntGameTests {
             .waitUntil("it is near the player", () -> feeder.distanceTo(ant) < 2.5, 200)
             .succeed();
     }
+
+    @GameTest(description = "a bite deals damage on animation frame six, after the full windup")
+    public static void biteFrame(TestContext t) {
+        EntityLeafcutterAnt ant = t.spawn(EntityLeafcutterAnt::new, 0, 0);
+        EntityCow cow = t.spawnVanilla(EntityCow::new, 0, 1);
+        ant.setAttackTarget(cow);
+        t.check(ant.attackEntityAsMob(cow), "no bite started");
+        ant.setAnimationTick(5);
+        ant.onUpdate();
+        t.check(cow.hurtTime == 0 && ant.getAnimationTick() == 6, "bite landed during windup");
+        ant.onUpdate();
+        t.check(cow.hurtTime > 0, "missed frame six");
+        t.sequence()
+            .succeed();
+    }
 }
