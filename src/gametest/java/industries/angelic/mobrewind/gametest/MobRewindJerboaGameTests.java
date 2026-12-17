@@ -31,8 +31,16 @@ public final class MobRewindJerboaGameTests {
         return jerboa;
     }
 
-    @GameTest(timeout = 300, description = "a jerboa gets about in hops")
+    @GameTest(timeout = 300, description = "a jerboa gets about in hops at night")
     public static void getsAboutInHops(TestContext t) {
+        // The runner freezes time at noon. A daytime nap can last the rest of the test.
+        long time = t.world()
+            .getWorldTime();
+        t.world()
+            .setWorldTime(19000);
+        t.onEnd(
+            () -> t.world()
+                .setWorldTime(time));
         t.player("Watcher", 0, -14)
             .gameMode(WorldSettings.GameType.CREATIVE);
         EntityJerboa jerboa = jerboa(t, 0, 0);
