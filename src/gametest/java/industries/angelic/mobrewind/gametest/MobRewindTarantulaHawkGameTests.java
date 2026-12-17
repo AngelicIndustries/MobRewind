@@ -1,5 +1,7 @@
 package industries.angelic.mobrewind.gametest;
 
+import java.util.Random;
+
 import net.minecraft.entity.monster.EntitySpider;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
@@ -33,6 +35,30 @@ public final class MobRewindTarantulaHawkGameTests {
             "nothing but its motor turns it",
             () -> t.brain(hawk[0])
                 .foreignWrites() == 0);
+    }
+
+    @GameTest(description = "the first prey check uses modern's reduced 15-tick search interval")
+    public static void preyInterval(TestContext t) {
+        watcher(t);
+        EntitySpider spider = t.spawnVanilla(EntitySpider::new, 6, 0);
+        EntityTarantulaHawk hawk = t.spawn(EntityTarantulaHawk::new, -6, 0);
+        // Forge packs may replace java.util.Random. Find a draw that distinguishes the two intervals.
+        Random rng = hawk.getRNG();
+        int seed = 0;
+        for (; seed < 10000; seed++) {
+            rng.setSeed(seed);
+            if (rng.nextInt(8) != 0) continue;
+            rng.setSeed(seed);
+            if (rng.nextInt(15) != 0) break;
+        }
+        t.check(seed < 10000, "could not isolate a prey check");
+        rng.setSeed(seed);
+        // Tick only the brain so unrelated entity updates cannot consume the seeded draws.
+        t.brain(hawk)
+            .tick();
+        t.check(hawk.getAttackTarget() == spider, "missed the first spider check");
+        t.sequence()
+            .succeed();
     }
 
     @GameTest(timeout = 500, description = "a tarantula hawk finds a spider by itself and stings it")

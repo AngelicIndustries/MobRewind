@@ -1703,8 +1703,8 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
     }
 
     /**
-     * Prey of the tarantula hawk registry within 32 blocks in sight, one check in 15, for an adult without a
-     * target; a target that is no longer fair game is dropped first.
+     * Look for prey in sight within 32 blocks. Like NearestAttackableTargetGoal, convert the 15-tick
+     * interval to chances per selector check. Drop an invalid target before searching again.
      */
     private static final class PreyTarget extends ModernGoal<EntityTarantulaHawk> {
 
@@ -1719,7 +1719,10 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
         public boolean canUse() {
             EntityLivingBase target = mob.getAttackTarget();
             if (target != null && !mob.validVictim(target)) mob.setAttackTarget(null);
-            if (mob.noAI || mob.isChild() || mob.getAttackTarget() != null || random().nextInt(15) != 0) return false;
+            if (mob.noAI || mob.isChild()
+                || mob.isSitting()
+                || mob.getAttackTarget() != null
+                || random().nextInt(reducedTickDelay(15)) != 0) return false;
             candidate = mob.findPrey();
             return candidate != null;
         }
