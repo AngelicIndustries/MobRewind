@@ -10,7 +10,6 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
@@ -267,17 +266,10 @@ public final class EntityTusklin extends EntityAnimal implements IAnimatedEntity
             if (riddenByEntity == rider) rider.mountEntity(null);
             if (rider instanceof EntityLivingBase) {
                 rider.setPosition(posX, posY + getEyeHeight() + 1, posZ);
-                float rot = (float) Math.toRadians(180 + rotationYaw);
                 double strength = (shod() ? .4 : .9)
                     * (1 - ((EntityLivingBase) rider).getEntityAttribute(SharedMonsterAttributes.knockbackResistance)
                         .getAttributeValue());
-                if (strength > 0) {
-                    rider.motionX += MathHelper.sin(rot) * strength;
-                    rider.motionY = strength;
-                    rider.motionZ += -MathHelper.cos(rot) * strength;
-                    rider.isAirBorne = true;
-                    if (rider instanceof EntityPlayerMP) rider.velocityChanged = true;
-                }
+                if (strength > 0) ModernKnockback.toss(this, (EntityLivingBase) rider, 0, strength, strength);
             }
         }
         if (animation == ANIMATION_BUCK && animationTick >= 5 && playerRidden()) toLaunch = riddenByEntity;

@@ -186,7 +186,8 @@ public final class EntitySeaBear extends EntityWaterMob implements IAnimatedEnti
     /** In water it swims with drag, sinking while it has nothing to chase; pointing, it stays put. */
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
-        if (worldObj.isRemote || animation == ANIMATION_POINT || !isInWater()) {
+        if (MobLocomotion.trackSwimming(this)) return;
+        if (animation == ANIMATION_POINT || !isInWater()) {
             super.moveEntityWithHeading(
                 animation == ANIMATION_POINT ? 0 : strafe,
                 animation == ANIMATION_POINT ? 0 : forward);
@@ -198,6 +199,7 @@ public final class EntitySeaBear extends EntityWaterMob implements IAnimatedEnti
         motionY *= .9;
         motionZ *= .9;
         if (getAttackTarget() == null) motionY -= .005;
+        MobLocomotion.updateSwimGait(this);
     }
 
     void startAnimation(Animation next) {

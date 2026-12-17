@@ -391,7 +391,7 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
         float angle = renderYawOffset * (float) Math.PI / 180;
         double extraX = 2F * MathHelper.sin((float) Math.PI + angle);
         double extraZ = 2F * MathHelper.cos(angle);
-        riddenByEntity.setPosition(posX + extraX, posY + 0.1F, posZ + extraZ);
+        riddenByEntity.setPosition(posX + extraX, posY + 0.1F + riddenByEntity.yOffset, posZ + extraZ);
         ++passengerTimer;
         if (!worldObj.isRemote && isEntityAlive() && passengerTimer % 40 == 0) {
             riddenByEntity.attackEntityFrom(DamageSource.causeMobDamage(this), 2);
@@ -506,6 +506,7 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
+        if (MobLocomotion.trackSwimming(this)) return;
         if (isSitting()) {
             super.moveEntityWithHeading(0, 0);
             return;

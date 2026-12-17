@@ -2,10 +2,12 @@ package industries.angelic.mobrewind.gametest;
 
 import java.util.List;
 
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.DamageSource;
 import net.minecraft.world.WorldSettings;
 
 import industries.angelic.behavioral.gametest.GameTest;
@@ -44,6 +46,31 @@ public final class MobRewindBisonGameTests {
         bison.writeEntityToNBT(tag);
         tag.setInteger("ChargeCooldown", 0);
         bison.readEntityFromNBT(tag);
+    }
+
+    @GameTest(description = "a second gore replaces the previous throw with the bison's momentum")
+    public static void throwMomentum(TestContext t) {
+        EntityBison bison = new EntityBison(t.world());
+        bison.setPosition(t.x(0), t.y(0), t.z(0));
+        bison.motionX = .2;
+        EntityPlayerMP victim = t.player("Victim", 0, 2)
+            .entity();
+        // Isolate the launch on a repeat attack frame from vanilla damage knockback.
+        victim.attackEntityFrom(DamageSource.generic, 10);
+        victim.motionX = -.7;
+        victim.motionZ = 1.5;
+        bison.setAttackTarget(victim);
+        bison.setAnimation(EntityBison.ANIMATION_ATTACK);
+        bison.setAnimationTick(10);
+        bison.onUpdate();
+        double yaw = Math.toRadians(bison.rotationYaw);
+        t.check(Math.abs(victim.motionY - .5) < .001, "no regular toss");
+        t.check(
+            Math.abs(victim.motionX - bison.motionX + Math.sin(yaw) * .6) < .001
+                && Math.abs(victim.motionZ - bison.motionZ - Math.cos(yaw) * .6) < .001,
+            "gore stacked velocity");
+        t.sequence()
+            .succeed();
     }
 
     @GameTest(timeout = 500, description = "a bison gores a player standing next to it")

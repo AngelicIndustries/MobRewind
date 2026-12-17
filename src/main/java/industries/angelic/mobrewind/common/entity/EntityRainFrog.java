@@ -288,6 +288,7 @@ public final class EntityRainFrog extends EntityAnimal implements TargetsDropped
     /** Burrowed or dancing it stays put; in water it paddles and slowly sinks. */
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
+        if (MobLocomotion.trackSwimming(this)) return;
         float swing = limbSwing, amount = limbSwingAmount;
         if (isBurrowed() || getDanceTime() > 0) strafe = forward = 0;
         if (!worldObj.isRemote && isInWater() && !isBurrowed() && getDanceTime() <= 0) {

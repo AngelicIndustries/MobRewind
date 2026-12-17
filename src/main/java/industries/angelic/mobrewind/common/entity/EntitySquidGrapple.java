@@ -227,7 +227,7 @@ public final class EntitySquidGrapple extends Entity implements IEntityAdditiona
             default:
         }
         setRotation(yaw, pitch);
-        if (owner != null && owner.getDistanceToEntity(this) > 2) {
+        if (owner != null && getDistanceSq(owner.posX, owner.boundingBox.minY, owner.posZ) > 4) {
             float swing = 1;
             if (owner instanceof EntityLivingBase) {
                 EntityLivingBase living = (EntityLivingBase) owner;

@@ -227,7 +227,7 @@ public final class EntityPotoo extends EntityAnimal implements FalconryBird, IMo
         double angle = Math.toRadians(player.renderYawOffset - 315);
         setPosition(
             player.posX + .6 * Math.sin(Math.PI + angle),
-            player.posY + player.height * .45,
+            player.boundingBox.minY + player.height * .45,
             player.posZ + .6 * Math.cos(angle));
         renderYawOffset = rotationYaw = MathHelper.wrapAngleTo180_float(player.rotationYaw - 67.5F);
         rotationYawHead = MathHelper.wrapAngleTo180_float(player.rotationYawHead - 67.5F);

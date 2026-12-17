@@ -481,6 +481,7 @@ public final class EntityAnaconda extends EntityAnimal
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
+        if (MobLocomotion.trackSwimming(this)) return;
         if (isStrangling()) {
             // It holds on to its prey with no gravity, as Alex's Mobs' sets none.
             moveEntity(motionX, motionY, motionZ);

@@ -447,11 +447,12 @@ public final class EntityTerrapin extends EntityAnimal implements SemiAquatic, B
     /** Pulled in, it stays put; in water it swims with drag, sinking a little. */
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
+        if (MobLocomotion.trackSwimming(this)) return;
         if (isSpinning() || hasRetreated()) {
             super.moveEntityWithHeading(0, 0);
             return;
         }
-        if (worldObj.isRemote || !isInWater()) {
+        if (!isInWater()) {
             super.moveEntityWithHeading(strafe, forward);
             return;
         }
@@ -461,6 +462,7 @@ public final class EntityTerrapin extends EntityAnimal implements SemiAquatic, B
         motionY *= .9;
         motionZ *= .9;
         motionY -= .005;
+        MobLocomotion.updateSwimGait(this);
     }
 
     /** Its legs follow how far it went across, any shuffle showing unless it spins. */

@@ -13,7 +13,6 @@ import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemSpade;
@@ -306,15 +305,10 @@ public final class EntityBison extends EntityAnimal implements IAnimatedEntity, 
 
     /** Tosses it away, far and high from a charge. */
     private void launch(EntityLivingBase target, boolean huge) {
-        float rot = (float) Math.toRadians(180 + rotationYaw);
         double strength = (huge ? 4 : .6) * (1 - target.getEntityAttribute(SharedMonsterAttributes.knockbackResistance)
             .getAttributeValue());
-        target.motionX += MathHelper.sin(rot) * strength;
-        target.motionY = huge ? 1 : .5;
-        target.motionZ += -MathHelper.cos(rot) * strength;
+        ModernKnockback.toss(this, target, 0, strength, huge ? 1 : .5);
         target.onGround = false;
-        target.isAirBorne = true;
-        if (target instanceof EntityPlayerMP) target.velocityChanged = true;
     }
 
     /** Knocked back by another bison it butts heads with. */

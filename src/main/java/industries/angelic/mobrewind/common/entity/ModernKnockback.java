@@ -2,6 +2,7 @@ package industries.angelic.mobrewind.common.entity;
 
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.MathHelper;
 
 /** Modern resistance scales every impulse, rather than randomly cancelling legacy knockback. */
@@ -25,6 +26,16 @@ public final class ModernKnockback {
 
     public static void bonus(EntityLivingBase mob, double x, double z) {
         apply(mob, x, z, Math.hypot(x, z));
+    }
+
+    /** Horns and bucks carry the thrower's momentum. Consecutive attack frames must not stack throws. */
+    static void toss(EntityLivingBase source, EntityLivingBase target, float angle, double strength, double lift) {
+        double yaw = Math.toRadians(source.rotationYaw + angle);
+        target.motionX = source.motionX - Math.sin(yaw) * strength;
+        target.motionY = lift;
+        target.motionZ = source.motionZ + Math.cos(yaw) * strength;
+        target.isAirBorne = true;
+        if (target instanceof EntityPlayerMP) target.velocityChanged = true;
     }
 
     private ModernKnockback() {}

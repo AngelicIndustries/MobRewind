@@ -552,7 +552,7 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
         double angle = Math.toRadians(owner.renderYawOffset + (getShoulderSlot() == 0 ? -90 : 90));
         setPosition(
             owner.posX + .43 * Math.sin(Math.PI + angle),
-            owner.posY + (owner.isSneaking() ? 1.25 : 1.45),
+            owner.boundingBox.minY + (owner.isSneaking() ? 1.25 : 1.45),
             owner.posZ + .43 * Math.cos(angle));
         motionX = motionY = motionZ = 0;
         fallDistance = 0;

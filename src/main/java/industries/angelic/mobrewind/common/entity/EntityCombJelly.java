@@ -233,7 +233,8 @@ public final class EntityCombJelly extends EntityWaterMob implements Bucketable 
     /** In water it drifts with no gravity and much drag, as Alex's Mobs' travel; on land it flops down. */
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
-        if (worldObj.isRemote || !isInWater()) {
+        if (MobLocomotion.trackSwimming(this)) return;
+        if (!isInWater()) {
             super.moveEntityWithHeading(strafe, forward);
             return;
         }
@@ -242,6 +243,7 @@ public final class EntityCombJelly extends EntityWaterMob implements Bucketable 
         motionX *= .9;
         motionY *= .6;
         motionZ *= .9;
+        MobLocomotion.updateSwimGait(this);
     }
 
     /** Whether the middle of a block is in plain sight, or as good as. */

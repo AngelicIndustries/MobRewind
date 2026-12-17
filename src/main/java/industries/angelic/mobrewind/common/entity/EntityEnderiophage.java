@@ -575,10 +575,7 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
         EntityLivingBase v = getHost();
         if (v == null) return;
         double angle = Math.toRadians(v.renderYawOffset + passengerIndex() * 90), radius = v.width;
-        setPosition(
-            v.posX - radius * Math.sin(angle),
-            v.posY + Math.max(0, v.getEyeHeight() * .25F),
-            v.posZ + radius * Math.cos(angle));
+        setPosition(v.posX - radius * Math.sin(angle), MobLocomotion.attachmentY(v), v.posZ + radius * Math.cos(angle));
         rotationYaw = v.renderYawOffset;
         prevRotationYaw = v.prevRenderYawOffset;
         motionX = motionY = motionZ = 0;

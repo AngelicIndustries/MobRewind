@@ -592,13 +592,16 @@ public final class EntitySugarGlider extends EntityTameable implements Follower 
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
-        if (orderedToSit()) strafe = forward = 0;
-        if (isInWater() && motionY > 0) motionY *= .5;
-        boolean clinging = !worldObj.isRemote && getAttachmentFacing() != ForgeDirection.DOWN && !isGliding();
+        boolean clinging = getAttachmentFacing() != ForgeDirection.DOWN && !isGliding();
         float swing = limbSwing, amount = limbSwingAmount;
-        super.moveEntityWithHeading(strafe, forward);
-        // Clinging it has no gravity, as Alex's Mobs' sets none.
-        if (clinging) motionY += .08 * .98;
+        // During a glide or wall hold, client gravity would pull it off its interpolated path.
+        if (!worldObj.isRemote || !clinging && !isGliding()) {
+            if (orderedToSit()) strafe = forward = 0;
+            if (isInWater() && motionY > 0) motionY *= .5;
+            super.moveEntityWithHeading(strafe, forward);
+            if (clinging) motionY += .08 * .98;
+        }
+        prevLimbSwingAmount = amount;
         // Its legs move as it climbs, too.
         double dx = posX - prevPosX, dy = (posY - prevPosY) * 2, dz = posZ - prevPosZ;
         limbSwingAmount = amount + (Math.min(1, (float) Math.sqrt(dx * dx + dy * dy + dz * dz) * 6) - amount) * .4F;

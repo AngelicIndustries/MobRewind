@@ -12,7 +12,6 @@ import net.minecraft.entity.monster.EntityWitch;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
@@ -318,17 +317,11 @@ public final class EntityRhinoceros extends EntityAnimal implements IAnimatedEnt
 
     /** Tosses it up and away, to the side by {@code angle} degrees. */
     private void launch(EntityLivingBase target, float angle, float scale) {
-        float rot = (float) Math.toRadians(180 + angle + rotationYaw);
         float huge = 1 + rand.nextFloat() * .5F * scale;
         double strength = huge * (1 - target.getEntityAttribute(SharedMonsterAttributes.knockbackResistance)
             .getAttributeValue());
-        double x = MathHelper.sin(rot), z = -MathHelper.cos(rot), length = Math.sqrt(x * x + z * z);
-        target.motionX += x / length * strength;
-        target.motionY = huge * .3F;
-        target.motionZ += z / length * strength;
+        ModernKnockback.toss(this, target, angle, strength, huge * .3F);
         target.onGround = false;
-        target.isAirBorne = true;
-        if (target instanceof EntityPlayerMP) target.velocityChanged = true;
     }
 
     @Override

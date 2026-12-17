@@ -1,6 +1,7 @@
 package industries.angelic.mobrewind.common.entity;
 
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 
 /** Shared modern locomotion contract. Damage is not walking; custom client travel still owns gait upkeep. */
 public final class MobLocomotion {
@@ -20,6 +21,13 @@ public final class MobLocomotion {
     };
 
     private MobLocomotion() {}
+
+    /** Mosquitoes and enderiophages ride a quarter of the way from the host's feet to its eyes. */
+    static double attachmentY(EntityLivingBase host) {
+        // Neither posY nor getEyeHeight() alone uses the same origin on local and remote 1.7 players.
+        if (host instanceof EntityPlayer) return host.boundingBox.minY + 1.62 * .25;
+        return host.posY + Math.max(0, host.getEyeHeight() * .25F);
+    }
 
     /** Applied at both vanilla hurt writes, without canceling damage, recoil, sounds, timers or status events. */
     public static float damageLimbAmount(Class<?> type, float current, float incoming) {
@@ -42,9 +50,28 @@ public final class MobLocomotion {
         mob.limbSwing += mob.limbSwingAmount;
     }
 
+    /** In water, tracker interpolation already moved this client. Leave dry travel to resolve ground contact. */
+    static boolean trackSwimming(EntityLivingBase mob) {
+        if (!mob.worldObj.isRemote || !mob.isInWater()) return false;
+        updateSwimGait(mob);
+        return true;
+    }
+
+    /** Custom swimming skips the gait step at the end of vanilla travel. */
+    static void updateSwimGait(EntityLivingBase mob) {
+        if (mob instanceof ModernGait) {
+            mob.prevLimbSwingAmount = mob.limbSwingAmount;
+            applyGait(mob, (ModernGait) mob);
+        } else updateHorizontalGait(mob);
+    }
+
     /** Vanilla's gait step, just taken, taken again on the mob's own measure. */
     public static void redoGait(EntityLivingBase mob, ModernGait gait) {
         mob.limbSwing -= mob.limbSwingAmount;
+        applyGait(mob, gait);
+    }
+
+    private static void applyGait(EntityLivingBase mob, ModernGait gait) {
         float target = Math
             .min(1, gait.gaitTarget(mob.posX - mob.prevPosX, mob.posY - mob.prevPosY, mob.posZ - mob.prevPosZ));
         mob.limbSwingAmount = mob.prevLimbSwingAmount + (target - mob.prevLimbSwingAmount) * .4F;

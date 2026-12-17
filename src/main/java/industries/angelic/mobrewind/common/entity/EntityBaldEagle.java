@@ -576,7 +576,10 @@ public final class EntityBaldEagle extends EntityTameable
 
     private void positionOnGlove(EntityPlayer p) {
         double angle = Math.toRadians(p.renderYawOffset - 315);
-        setPosition(p.posX + .6 * Math.sin(Math.PI + angle), p.posY + p.height * .45, p.posZ + .6 * Math.cos(angle));
+        setPosition(
+            p.posX + .6 * Math.sin(Math.PI + angle),
+            p.boundingBox.minY + p.height * .45,
+            p.posZ + .6 * Math.cos(angle));
         rotationYaw = p.rotationYaw - 67.5F;
         prevRotationYaw = p.prevRotationYaw - 67.5F;
         motionX = motionY = motionZ = 0;

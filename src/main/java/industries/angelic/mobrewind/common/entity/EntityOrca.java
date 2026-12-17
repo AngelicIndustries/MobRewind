@@ -629,6 +629,7 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
+        if (MobLocomotion.trackSwimming(this)) return;
         if (!worldObj.isRemote && isInWater()) DolphinMotor.travel(this, getAttackTarget() == null);
         else {
             boolean traceLandTravel = isTraceOrca() && ticksExisted <= 600 && !isInWater();

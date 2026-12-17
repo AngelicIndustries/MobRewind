@@ -241,13 +241,12 @@ public final class EntityStraddler extends EntityMob implements IAnimatedEntity 
                 motionZ *= .9F;
                 if (getAttackTarget() == null && !lava) motionY -= .005;
                 if (lava && StraddlerLiquids.depth(this, Material.lava) <= .52) onGround = true;
-            } else super.moveEntityWithHeading(strafe, forward);
+            } else {
+                super.moveEntityWithHeading(strafe, forward);
+                return;
+            }
         }
-        prevLimbSwingAmount = limbSwingAmount;
-        double x = posX - prevPosX, z = posZ - prevPosZ;
-        float gait = Math.min(1, (float) Math.sqrt(x * x + z * z) * 4);
-        limbSwingAmount += (gait - limbSwingAmount) * .4F;
-        limbSwing += limbSwingAmount;
+        MobLocomotion.updateHorizontalGait(this);
     }
 
     @Override

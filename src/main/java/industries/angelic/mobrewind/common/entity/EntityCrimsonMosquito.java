@@ -407,10 +407,7 @@ public class EntityCrimsonMosquito extends EntityMob {
         prevRotationYaw = rotationYaw;
         prevRotationYawHead = rotationYawHead;
         double radians = mount.renderYawOffset * Math.PI / 180;
-        setPosition(
-            mount.posX - Math.sin(radians),
-            Math.max(mount.posY + mount.getEyeHeight() * 0.25F, mount.posY),
-            mount.posZ + Math.cos(radians));
+        setPosition(mount.posX - Math.sin(radians), MobLocomotion.attachmentY(mount), mount.posZ + Math.cos(radians));
     }
 
     @Override

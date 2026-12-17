@@ -460,7 +460,7 @@ public final class EntityWarpedMosco extends EntityMob implements IAnimatedEntit
     private boolean passengerSpace(Entity victim) {
         Vec3 p = passengerPosition();
         AxisAlignedBB box = victim.boundingBox
-            .getOffsetBoundingBox(p.xCoord - victim.posX, p.yCoord - victim.posY, p.zCoord - victim.posZ);
+            .getOffsetBoundingBox(p.xCoord - victim.posX, p.yCoord - victim.boundingBox.minY, p.zCoord - victim.posZ);
         return worldObj.checkChunksExist(
             MathHelper.floor_double(box.minX),
             MathHelper.floor_double(box.minY),
@@ -481,7 +481,7 @@ public final class EntityWarpedMosco extends EntityMob implements IAnimatedEntit
             return;
         }
         Vec3 p = passengerPosition();
-        rider.setPosition(p.xCoord, p.yCoord, p.zCoord);
+        rider.setPosition(p.xCoord, p.yCoord + rider.yOffset, p.zCoord);
         if (!worldObj.isRemote && rider instanceof EntityLivingBase
             && animationTick != lastSuckTick
             && (animationTick - 10) % 4 == 0) {

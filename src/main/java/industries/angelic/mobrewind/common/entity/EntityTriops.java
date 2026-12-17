@@ -306,7 +306,8 @@ public final class EntityTriops extends EntityWaterMob implements TargetsDropped
     /** In water it swims with drag, sinking a little. */
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
-        if (worldObj.isRemote || !isInWater()) {
+        if (MobLocomotion.trackSwimming(this)) return;
+        if (!isInWater()) {
             super.moveEntityWithHeading(strafe, forward);
             return;
         }
@@ -316,6 +317,7 @@ public final class EntityTriops extends EntityWaterMob implements TargetsDropped
         motionY *= .8;
         motionZ *= .9;
         if (getAttackTarget() == null) motionY -= .005;
+        MobLocomotion.updateSwimGait(this);
     }
 
     /** Its gait follows how far it swam, up and down too. */

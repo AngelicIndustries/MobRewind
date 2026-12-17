@@ -434,6 +434,7 @@ public final class EntityCaiman extends EntityTameable implements SemiAquatic, E
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
+        if (MobLocomotion.trackSwimming(this)) return;
         if (orderedToSit()) {
             super.moveEntityWithHeading(0, 0);
             return;

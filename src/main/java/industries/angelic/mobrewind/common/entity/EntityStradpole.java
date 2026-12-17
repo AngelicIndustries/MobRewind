@@ -241,12 +241,12 @@ public final class EntityStradpole extends EntityWaterMob {
                 motionY *= .9F;
                 motionZ *= .9F;
                 if (getAttackTarget() == null) motionY -= .05;
-            } else super.moveEntityWithHeading(strafe, forward);
+            } else {
+                super.moveEntityWithHeading(strafe, forward);
+                return;
+            }
         }
-        double x = posX - prevPosX, z = posZ - prevPosZ;
-        prevLimbSwingAmount = limbSwingAmount;
-        limbSwingAmount += (Math.min(1, (float) Math.sqrt(x * x + z * z) * 4) - limbSwingAmount) * .4F;
-        limbSwing += limbSwingAmount;
+        MobLocomotion.updateHorizontalGait(this);
     }
 
     @Override

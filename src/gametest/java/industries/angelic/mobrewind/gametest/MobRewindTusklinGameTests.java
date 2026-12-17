@@ -1,5 +1,6 @@
 package industries.angelic.mobrewind.gametest;
 
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -26,6 +27,30 @@ public final class MobRewindTusklinGameTests {
             () -> t.brain(tusklin)
                 .foreignWrites() == 0);
         return tusklin;
+    }
+
+    @GameTest(description = "a buck carries the rider forward with the moving tusklin")
+    public static void throwMomentum(TestContext t) {
+        EntityTusklin tusklin = tusklin(t, 0, 0);
+        TestPlayer rider = t.player("Rider", 0, -2)
+            .undying();
+        tusklin.setSaddled(true);
+        rider.ride(tusklin);
+        tusklin.setAnimation(EntityTusklin.ANIMATION_BUCK);
+        tusklin.setAnimationTick(5);
+        tusklin.onUpdate();
+        rider.entity().motionX = -.7;
+        tusklin.motionX = .2;
+        tusklin.onUpdate();
+        EntityPlayerMP victim = rider.entity();
+        double yaw = Math.toRadians(tusklin.rotationYaw);
+        t.check(victim.ridingEntity == null && Math.abs(victim.motionY - .9) < .001, "no buck");
+        t.check(
+            Math.abs(victim.motionX - tusklin.motionX + Math.sin(yaw) * .9) < .001
+                && Math.abs(victim.motionZ - tusklin.motionZ - Math.cos(yaw) * .9) < .001,
+            "buck lost mount velocity");
+        t.sequence()
+            .succeed();
     }
 
     @GameTest(timeout = 500, description = "a tusklin charges and gores a player")

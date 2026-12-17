@@ -271,7 +271,8 @@ public final class EntityFrilledShark extends EntityWaterMob implements IAnimate
     /** In water it swims with drag, sinking while it has nothing to chase. */
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
-        if (worldObj.isRemote || !isInWater()) {
+        if (MobLocomotion.trackSwimming(this)) return;
+        if (!isInWater()) {
             super.moveEntityWithHeading(strafe, forward);
             return;
         }
@@ -281,6 +282,7 @@ public final class EntityFrilledShark extends EntityWaterMob implements IAnimate
         motionY *= .6;
         motionZ *= .9;
         if (getAttackTarget() == null) motionY -= .005;
+        MobLocomotion.updateSwimGait(this);
     }
 
     /** Its gait follows how far it swam, up and down too. */

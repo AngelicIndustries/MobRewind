@@ -49,6 +49,25 @@ public final class MobRewindAlexsItemsGameTests {
 
     private MobRewindAlexsItemsGameTests() {}
 
+    @GameTest(description = "a grapple measures its slack from the feet even on the local player")
+    public static void grappleSlack(TestContext t) {
+        t.fill(3, 0, -2, 3, 4, 2, Blocks.stone);
+        EntityPlayerMP player = t.player("Grappler", 0, 0)
+            .entity();
+        EntitySquidGrapple hook = new EntitySquidGrapple(t.world(), player, true);
+        hook.shoot(1, 0, 0, 4, 0);
+        hook.onUpdate();
+        t.check(hook.isStuck(), "the grapple missed");
+        // Simulate EntityPlayerSP, whose posY is above its feet. The hook is 1.7 east and 1.5 up.
+        MobRewindAttachmentGameTests.localOrigin(player);
+        player.setPosition(hook.posX - 1.7, hook.posY - 1.5 + player.yOffset, hook.posZ);
+        player.motionX = player.motionY = player.motionZ = 0;
+        hook.onUpdate();
+        t.check(player.motionX > .15, "the grapple went slack too early");
+        t.sequence()
+            .succeed();
+    }
+
     @GameTest(
         timeout = 20,
         description = "a glass bottle used on a lava source fills with lava and sets its filler alight")

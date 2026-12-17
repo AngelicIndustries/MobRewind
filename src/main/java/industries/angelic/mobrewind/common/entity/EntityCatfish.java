@@ -463,7 +463,8 @@ public final class EntityCatfish extends EntityWaterMob implements Bucketable {
     /** In water it swims with drag, sinking a little. */
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
-        if (worldObj.isRemote || !isInWater()) {
+        if (MobLocomotion.trackSwimming(this)) return;
+        if (!isInWater()) {
             super.moveEntityWithHeading(strafe, forward);
             return;
         }
@@ -473,6 +474,7 @@ public final class EntityCatfish extends EntityWaterMob implements Bucketable {
         motionY *= .9;
         motionZ *= .9;
         motionY -= .005;
+        MobLocomotion.updateSwimGait(this);
     }
 
     /** Whether nothing but the block itself is between its eyes and the middle of the block. */

@@ -3,6 +3,7 @@ package industries.angelic.mobrewind.gametest;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.passive.EntityVillager;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
@@ -27,6 +28,29 @@ public final class MobRewindRhinocerosGameTests {
             "nothing but its motor turns it",
             () -> t.brain(rhino)
                 .foreignWrites() == 0);
+    }
+
+    @GameTest(description = "the rhino flings a moving player along its own heading")
+    public static void throwMomentum(TestContext t) {
+        EntityRhinoceros rhino = new EntityRhinoceros(t.world());
+        rhino.setPosition(t.x(0), t.y(0), t.z(0));
+        rhino.motionX = .2;
+        EntityPlayerMP victim = t.player("Victim", 0, 2)
+            .entity();
+        victim.motionX = -.7;
+        victim.motionZ = 1.5;
+        rhino.setAttackTarget(victim);
+        rhino.setAnimation(EntityRhinoceros.ANIMATION_FLING);
+        rhino.setAnimationTick(5);
+        rhino.onUpdate();
+        double yaw = Math.toRadians(rhino.rotationYaw), strength = victim.motionY / .3;
+        t.check(strength >= .999 && strength < 1.501, "no fling");
+        t.check(
+            Math.abs(victim.motionX - rhino.motionX + Math.sin(yaw) * strength) < .001
+                && Math.abs(victim.motionZ - rhino.motionZ - Math.cos(yaw) * strength) < .001,
+            "fling stacked velocity");
+        t.sequence()
+            .succeed();
     }
 
     @GameTest(timeout = 500, description = "a rhinoceros charges and gores a player standing next to it")

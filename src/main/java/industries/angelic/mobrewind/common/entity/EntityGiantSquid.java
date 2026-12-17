@@ -416,7 +416,8 @@ public final class EntityGiantSquid extends EntityWaterMob implements IEntityMul
         if (target != null && target.isEntityAlive()) {
             double reach = 2 + (1 - grabProgress * .2F) * 7, yaw = Math.toRadians(bodyYaw());
             target.motionX = posX - Math.sin(yaw) * reach - target.posX;
-            target.motionY = posY - target.posY;
+            // Local players store eye level in posY. Both sides must reel their feet to the same depth.
+            target.motionY = posY - target.boundingBox.minY;
             target.motionZ = posZ + Math.cos(yaw) * reach - target.posZ;
         }
         if (++holdTime > 1000) {
@@ -490,7 +491,8 @@ public final class EntityGiantSquid extends EntityWaterMob implements IEntityMul
     /** In water it swims with drag, and holds its depth better while it hunts. */
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
-        if (worldObj.isRemote || !isInWater()) {
+        if (MobLocomotion.trackSwimming(this)) return;
+        if (!isInWater()) {
             super.moveEntityWithHeading(strafe, forward);
             return;
         }
@@ -499,6 +501,7 @@ public final class EntityGiantSquid extends EntityWaterMob implements IEntityMul
         motionY *= getAttackTarget() == null ? .6 : .9;
         motionZ *= .9;
         moveEntity(motionX, motionY, motionZ);
+        MobLocomotion.updateSwimGait(this);
     }
 
     /** Its gait follows how far it swam, up and down too. */
