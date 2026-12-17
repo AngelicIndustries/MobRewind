@@ -26,6 +26,8 @@ public final class MobRewindGorillaGameTests {
                 .setOrCreateGameRule("mobGriefing", "false"));
         t.setBlock(5, 0, 0, Blocks.leaves);
         EntityGorilla gorilla = t.spawn(EntityGorilla::new, -3, 0);
+        // A random rest can preempt foraging for up to 549 ticks, longer than this test.
+        t.turnOff(gorilla, "sit");
         t.always(
             "its brain runs",
             () -> !t.brain(gorilla)
