@@ -120,4 +120,44 @@ public final class MobRewindRhinocerosGameTests {
             .waitUntil("the villager is poisoned", () -> villager.isPotionActive(Potion.poison), 250)
             .succeed();
     }
+
+    @GameTest(description = "wheat stops an incoming fling against the new trusted player")
+    public static void feedDuringFling(TestContext t) {
+        EntityRhinoceros rhino = t.spawn(EntityRhinoceros::new, 0, 0);
+        EntityPlayerMP player = t.player("Feeder", 0, 2)
+            .entity();
+        rhino.setAttackTarget(player);
+        rhino.setAnimation(EntityRhinoceros.ANIMATION_FLING);
+        rhino.setAnimationTick(4);
+        player.setCurrentItemOrArmor(0, new ItemStack(Items.wheat));
+        t.check(rhino.interact(player) && rhino.trusts(player.getUniqueID()), "wheat refused");
+        rhino.onUpdate();
+        t.check(
+            rhino.getAttackTarget() == null && player.hurtTime == 0 && player.motionY == 0,
+            "trusted feeder still targeted or flung");
+        t.sequence()
+            .succeed();
+    }
+
+    @GameTest(description = "water washes the horn but an awkward potion stays in the player's hand")
+    public static void washHorn(TestContext t) {
+        EntityRhinoceros rhino = t.spawn(EntityRhinoceros::new, 0, 0);
+        EntityPlayerMP player = t.player("Dipper", 0, 2)
+            .entity();
+        player.setCurrentItemOrArmor(0, new ItemStack(Items.potionitem, 1, 8196));
+        t.check(rhino.interact(player) && rhino.getHornPotion() == Potion.poison, "no poison");
+        ItemStack awkward = new ItemStack(Items.potionitem, 1, 16);
+        player.setCurrentItemOrArmor(0, awkward);
+        t.check(
+            !rhino.interact(player) && rhino.getHornPotion() == Potion.poison
+                && player.getCurrentEquippedItem() == awkward
+                && awkward.stackSize == 1,
+            "awkward potion washed the horn");
+        player.setCurrentItemOrArmor(0, new ItemStack(Items.potionitem, 1, 0));
+        t.check(
+            rhino.interact(player) && rhino.getHornPotion() == null && player.inventory.hasItem(Items.glass_bottle),
+            "water failed to wash the horn or return the bottle");
+        t.sequence()
+            .succeed();
+    }
 }

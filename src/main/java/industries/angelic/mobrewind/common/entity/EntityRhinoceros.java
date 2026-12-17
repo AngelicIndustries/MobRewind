@@ -219,9 +219,12 @@ public final class EntityRhinoceros extends EntityAnimal implements IAnimatedEnt
         ItemStack stack = player.getCurrentEquippedItem();
         if (stack == null) return false;
         if (!isChild() && stack.getItem() == Items.potionitem) {
+            List<?> effects = Items.potionitem.getEffects(stack);
+            boolean empty = effects == null || effects.isEmpty();
+            // Only water washes the horn. Ignore the splash bit when identifying the base potion.
+            if (empty && (stack.getItemDamage() & ~0x4000) != 0) return false;
             if (!worldObj.isRemote) {
-                List<?> effects = Items.potionitem.getEffects(stack);
-                if (effects == null || effects.isEmpty()) setHornPotion(0, 0, 0);
+                if (empty) setHornPotion(0, 0, 0);
                 else {
                     PotionEffect first = (PotionEffect) effects.get(0);
                     setHornPotion(first.getPotionID(), first.getAmplifier(), first.getDuration());
@@ -239,6 +242,8 @@ public final class EntityRhinoceros extends EntityAnimal implements IAnimatedEnt
         if (pacifying(stack) && !trusts(player.getUniqueID())) {
             if (!worldObj.isRemote) {
                 addTrusted(player.getUniqueID());
+                EntityLivingBase target = getAttackTarget();
+                if (target != null && isOnSameTeam(target)) setAttackTarget(null);
                 if (!player.capabilities.isCreativeMode && --stack.stackSize <= 0)
                     player.inventory.setInventorySlotContents(player.inventory.currentItem, null);
                 playSound("eating", 1, getSoundPitch());
