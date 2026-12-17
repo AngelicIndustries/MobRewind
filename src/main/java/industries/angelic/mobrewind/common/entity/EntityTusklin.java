@@ -321,7 +321,7 @@ public final class EntityTusklin extends EntityAnimal implements IAnimatedEntity
     private void gore(EntityLivingBase target, float damage, float strength, float angle) {
         target.attackEntityFrom(DamageSource.causeMobDamage(this), damage);
         float rot = (float) Math.toRadians(rotationYaw + angle);
-        target.knockBack(this, strength, -MathHelper.sin(rot), MathHelper.cos(rot));
+        ModernKnockback.apply(target, -MathHelper.sin(rot), MathHelper.cos(rot), strength);
     }
 
     /** Ridden by a player, it charges along their heading, a little to either side as they strafe. */

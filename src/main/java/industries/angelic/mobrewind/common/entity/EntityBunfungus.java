@@ -297,7 +297,7 @@ public final class EntityBunfungus extends EntityCreature implements IAnimatedEn
             if (other != target && !(other instanceof IMob) || other instanceof EntityCreeper) continue;
             hit = true;
             if (belly) launch(other);
-            else other.knockBack(this, .2F, posX - other.posX, posZ - other.posZ);
+            else ModernKnockback.pullBeforeHit(this, other, .2);
             other.attackEntityFrom(DamageSource.causeMobDamage(this), damage);
         }
         if (hit) playSound("mobrewind:entity.bunfungus.attack", getSoundVolume(), getSoundPitch());

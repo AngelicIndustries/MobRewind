@@ -339,7 +339,7 @@ public final class EntityGeladaMonkey extends EntityAnimal implements IAnimatedE
             && animationTick == 7
             && canEntityBeSeen(target)
             && getDistanceToEntity(target) < height + target.height + 1) {
-            target.knockBack(this, .4F, posX - target.posX, posZ - target.posZ);
+            ModernKnockback.pullBeforeHit(this, target, .4);
             float damage = (float) getEntityAttribute(SharedMonsterAttributes.attackDamage).getBaseValue();
             if (isLeader() && target instanceof EntityGeladaMonkey && ((EntityGeladaMonkey) target).isLeader()) {
                 EntityGeladaMonkey rival = (EntityGeladaMonkey) target;

@@ -369,7 +369,7 @@ public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IM
         float yaw = rotationYaw * (float) Math.PI / 180;
         motionX += -MathHelper.sin(yaw) * 0.02F;
         motionZ += MathHelper.cos(yaw) * 0.02F;
-        target.knockBack(this, 1, target.posX - posX, target.posZ - posZ);
+        ModernKnockback.pullBeforeHit(this, target, 1);
         target.attackEntityFrom(
             DamageSource.causeMobDamage(this),
             (float) getEntityAttribute(SharedMonsterAttributes.attackDamage).getBaseValue());

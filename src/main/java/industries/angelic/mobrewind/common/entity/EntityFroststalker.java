@@ -444,8 +444,11 @@ public final class EntityFroststalker extends EntityAnimal implements IAnimatedE
             getEntityAttribute(SharedMonsterAttributes.movementSpeed)
                 .setBaseValue(speedMode == 2 ? .1 : speedMode == 0 ? .35 : .25);
         }
+        if (!worldObj.isRemote) serverTick();
         AnimationHandler.INSTANCE.updateAnimations(this);
-        if (worldObj.isRemote) return;
+    }
+
+    private void serverTick() {
         if (ticksExisted % 200 == 0) {
             if (wet() && !hasSpikes()) setSpiked(true);
             if (hotBiome() && !wet()) {
@@ -492,7 +495,7 @@ public final class EntityFroststalker extends EntityAnimal implements IAnimatedE
             || (current == ANIMATION_SLASH_L || current == ANIMATION_SLASH_R) && animationTick == 7;
         target = getAttackTarget();
         if (target != null && strike) {
-            target.knockBack(this, 0, posX - target.posX, posZ - target.posZ);
+            ModernKnockback.pullBeforeHit(this, target, .2);
             target.attackEntityFrom(
                 DamageSource.causeMobDamage(this),
                 (float) getEntityAttribute(SharedMonsterAttributes.attackDamage).getAttributeValue());

@@ -237,7 +237,7 @@ public final class EntitySkelewag extends EntityMob implements IAnimatedEntity {
             double yaw = Math.toRadians(rotationYaw);
             motionX += -Math.sin(yaw) * .02;
             motionZ += Math.cos(yaw) * .02;
-            target.knockBack(this, 0, posX - target.posX, posZ - target.posZ);
+            ModernKnockback.pullBeforeHit(this, target, 1);
             target.attackEntityFrom(DamageSource.causeMobDamage(this), damage);
         }
         if (animation == ANIMATION_SLASH && animationTick % 5 == 0 && animationTick > 0 && animationTick < 25) {

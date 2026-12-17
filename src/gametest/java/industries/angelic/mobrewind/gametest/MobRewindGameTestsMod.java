@@ -20,6 +20,7 @@ public class MobRewindGameTestsMod {
     public void init(FMLInitializationEvent event) {
         GameTests.register(MobRewindSerpentGameTests.class);
         GameTests.register(MobRewindAttachmentGameTests.class);
+        GameTests.register(MobRewindCombatGameTests.class);
         GameTests.register(MobRewindShoebillGameTests.class);
         GameTests.register(MobRewindStraddlerGameTests.class);
         GameTests.register(MobRewindDropBearGameTests.class);

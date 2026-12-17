@@ -546,7 +546,7 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
         if (animation == ANIMATION_TAILSWING && animationTick == 6) {
             hitAnimatedTarget(target, true);
             float yaw = rotationYaw * (float) Math.PI / 180;
-            target.knockBack(this, 1, MathHelper.sin(yaw), -MathHelper.cos(yaw));
+            ModernKnockback.apply(target, -MathHelper.sin(yaw), MathHelper.cos(yaw), 1);
             target.motionY += clamp(
                 1 - getEntityAttribute(SharedMonsterAttributes.knockbackResistance).getAttributeValue(),
                 0,

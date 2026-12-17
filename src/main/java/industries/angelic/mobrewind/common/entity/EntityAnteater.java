@@ -336,7 +336,7 @@ public final class EntityAnteater extends EntityAnimal implements NeutralMob, IA
                 DamageSource.causeMobDamage(this),
                 (float) getEntityAttribute(SharedMonsterAttributes.attackDamage).getAttributeValue());
             float rot = (float) Math.toRadians(rotationYaw + (animation == ANIMATION_SLASH_L ? 90 : -90));
-            target.knockBack(this, .5F, -MathHelper.sin(rot), MathHelper.cos(rot));
+            ModernKnockback.apply(target, -MathHelper.sin(rot), MathHelper.cos(rot), .5);
         }
         AnimationHandler.INSTANCE.updateAnimations(this);
     }

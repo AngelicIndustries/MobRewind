@@ -24,6 +24,11 @@ public final class ModernKnockback {
         if (mob.onGround) mob.motionY = Math.min(.4, mob.motionY * .5 + strength);
     }
 
+    /** These strikes pull inward first. The damage hit then halves that motion and pushes outward. */
+    static void pullBeforeHit(EntityLivingBase source, EntityLivingBase target, double strength) {
+        apply(target, source.posX - target.posX, source.posZ - target.posZ, strength);
+    }
+
     public static void bonus(EntityLivingBase mob, double x, double z) {
         apply(mob, x, z, Math.hypot(x, z));
     }
