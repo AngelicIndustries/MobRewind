@@ -806,7 +806,12 @@ public class EntityGrizzlyBear extends EntityTameable
     @Override
     public void updateRiderPosition() {
         if (riddenByEntity != null) {
-            riddenByEntity.setPosition(posX, posY + getMountedYOffset() + riddenByEntity.getYOffset(), posZ);
+            double radius = -.065 * sitProgress - .07 * standProgress;
+            double angle = Math.toRadians(renderYawOffset);
+            riddenByEntity.setPosition(
+                posX - Math.sin(angle) * radius,
+                posY + getMountedYOffset() + MobLocomotion.riderOffset(riddenByEntity),
+                posZ + Math.cos(angle) * radius);
         }
     }
 

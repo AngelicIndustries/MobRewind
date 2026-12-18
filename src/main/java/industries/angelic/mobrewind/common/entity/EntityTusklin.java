@@ -346,7 +346,14 @@ public final class EntityTusklin extends EntityAnimal implements IAnimatedEntity
 
     @Override
     public double getMountedYOffset() {
-        return height - .3;
+        double bob = Math.abs(Math.sin(limbSwing * .7) * limbSwingAmount * .1);
+        double lift = 0;
+        if (animation == ANIMATION_FLING) lift = -.1 * Math.max(0, 3 - Math.abs(animationTick - 3));
+        if (animation == ANIMATION_BUCK) {
+            // The fourth and fifth frames share the peak before the rider is thrown.
+            lift = .16 * Math.max(0, Math.min(animationTick, 9 - animationTick));
+        }
+        return height - .3 + bob + lift;
     }
 
     @Override
@@ -360,7 +367,7 @@ public final class EntityTusklin extends EntityAnimal implements IAnimatedEntity
         float angle = (float) Math.toRadians(renderYawOffset);
         riddenByEntity.setPosition(
             posX + radius * MathHelper.sin((float) Math.PI + angle),
-            posY + getMountedYOffset() + riddenByEntity.getYOffset(),
+            posY + getMountedYOffset() + MobLocomotion.riderOffset(riddenByEntity),
             posZ + radius * MathHelper.cos(angle));
     }
 

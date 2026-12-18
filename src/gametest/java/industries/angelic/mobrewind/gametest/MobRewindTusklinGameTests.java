@@ -29,6 +29,35 @@ public final class MobRewindTusklinGameTests {
         return tusklin;
     }
 
+    @GameTest(description = "the saddle rises with a buck, dips in a fling and follows the walking gait")
+    public static void saddleMotion(TestContext t) {
+        EntityTusklin tusklin = tusklin(t, 0, 0);
+        TestPlayer rider = t.player("Rider", 0, -2);
+        tusklin.setSaddled(true);
+        rider.ride(tusklin);
+        tusklin.setAnimation(EntityTusklin.ANIMATION_BUCK);
+        checkSeat(t, tusklin, rider, 0, 0);
+        checkSeat(t, tusklin, rider, 4, .64);
+        checkSeat(t, tusklin, rider, 5, .64);
+        checkSeat(t, tusklin, rider, 6, .48);
+        checkSeat(t, tusklin, rider, 10, 0);
+        tusklin.setAnimation(EntityTusklin.ANIMATION_FLING);
+        checkSeat(t, tusklin, rider, 3, -.3);
+        checkSeat(t, tusklin, rider, 6, 0);
+        tusklin.limbSwing = (float) (Math.PI / 1.4);
+        tusklin.limbSwingAmount = .5F;
+        checkSeat(t, tusklin, rider, 6, .05);
+        t.sequence()
+            .succeed();
+    }
+
+    private static void checkSeat(TestContext t, EntityTusklin tusklin, TestPlayer rider, int tick, double offset) {
+        tusklin.setAnimationTick(tick);
+        tusklin.updateRiderPosition();
+        double actual = rider.entity().boundingBox.minY - tusklin.posY - (tusklin.height - .3 - .35);
+        t.check(Math.abs(actual - offset) < .001, "seat at frame " + tick + " expected " + offset + " got " + actual);
+    }
+
     @GameTest(description = "a buck carries the rider forward with the moving tusklin")
     public static void throwMomentum(TestContext t) {
         EntityTusklin tusklin = tusklin(t, 0, 0);

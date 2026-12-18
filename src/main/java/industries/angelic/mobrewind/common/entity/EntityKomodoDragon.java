@@ -466,6 +466,12 @@ public class EntityKomodoDragon extends EntityTameable
     }
 
     @Override
+    public void updateRiderPosition() {
+        if (riddenByEntity != null) riddenByEntity
+            .setPosition(posX, posY + getMountedYOffset() + MobLocomotion.riderOffset(riddenByEntity), posZ);
+    }
+
+    @Override
     public double getMountedYOffset() {
         return height - .2 + .12 * Math.cos(limbSwing * .7) * .7 * Math.min(.25, limbSwingAmount);
     }

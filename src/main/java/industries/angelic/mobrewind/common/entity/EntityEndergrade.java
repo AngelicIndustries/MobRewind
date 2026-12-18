@@ -264,7 +264,7 @@ public final class EntityEndergrade extends EntityAnimal implements IModernBabyG
         double angle = Math.toRadians(renderYawOffset);
         riddenByEntity.setPosition(
             posX + .25 * Math.sin(angle),
-            posY + getMountedYOffset() + riddenByEntity.getYOffset(),
+            posY + getMountedYOffset() + MobLocomotion.riderOffset(riddenByEntity),
             posZ - .25 * Math.cos(angle));
     }
 

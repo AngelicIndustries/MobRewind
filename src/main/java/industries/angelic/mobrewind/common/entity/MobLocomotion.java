@@ -1,5 +1,6 @@
 package industries.angelic.mobrewind.common.entity;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 
@@ -21,6 +22,11 @@ public final class MobLocomotion {
     };
 
     private MobLocomotion() {}
+
+    /** Modern players sit 0.35 blocks below the seat. Legacy getYOffset subtracts 0.5 from the player origin. */
+    static double riderOffset(Entity rider) {
+        return rider instanceof EntityPlayer ? rider.yOffset - .35 : rider.getYOffset();
+    }
 
     /** Mosquitoes and enderiophages ride a quarter of the way from the host's feet to its eyes. */
     static double attachmentY(EntityLivingBase host) {

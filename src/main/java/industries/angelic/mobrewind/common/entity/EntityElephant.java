@@ -818,7 +818,7 @@ public class EntityElephant extends EntityTameable
         double angle = Math.toRadians(renderYawOffset);
         riddenByEntity.setPosition(
             posX - Math.sin(angle) * radius,
-            posY + getMountedYOffset() + y + riddenByEntity.getYOffset(),
+            posY + getMountedYOffset() + y + MobLocomotion.riderOffset(riddenByEntity),
             posZ + Math.cos(angle) * radius);
     }
 

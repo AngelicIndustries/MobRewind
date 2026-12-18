@@ -75,8 +75,10 @@ public final class EntityLaviathanSeat extends Entity implements IEntityAddition
     public void updateRiderPosition() {
         EntityLaviathan laviathan = getLaviathan();
         if (riddenByEntity == null || laviathan == null) return;
-        riddenByEntity
-            .setPosition(posX, laviathan.posY + laviathan.getMountedYOffset() + riddenByEntity.getYOffset(), posZ);
+        riddenByEntity.setPosition(
+            posX,
+            laviathan.posY + laviathan.getMountedYOffset() + MobLocomotion.riderOffset(riddenByEntity),
+            posZ);
     }
 
     @Override

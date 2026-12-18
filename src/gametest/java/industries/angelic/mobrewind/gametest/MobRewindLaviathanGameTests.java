@@ -171,6 +171,11 @@ public final class MobRewindLaviathanGameTests {
                 for (int i = 0; i < 4; i++)
                     seated += riders[i].entity().ridingEntity instanceof EntityLaviathanSeat ? 1 : 0;
                 t.check(seated == 4, seated + " of the first four sat down");
+                for (int i = 0; i < 4; i++) {
+                    riders[i].entity().ridingEntity.updateRiderPosition();
+                    double seat = laviathan.posY + laviathan.getMountedYOffset();
+                    t.check(Math.abs(riders[i].entity().boundingBox.minY - seat + .35) < .001, "wrong rider height");
+                }
                 t.check(riders[4].entity().ridingEntity == null, "a fifth rider found a seat");
                 t.check(laviathan.isVehicle(), "it doesn't know it carries anyone");
             })
