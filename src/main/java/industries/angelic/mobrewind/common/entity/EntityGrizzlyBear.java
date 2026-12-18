@@ -1086,6 +1086,17 @@ public class EntityGrizzlyBear extends EntityTameable
         }
 
         @Override
+        protected double getAttackReachSqr(EntityLivingBase target) {
+            return 3.0F + target.width;
+        }
+
+        // Alex's Mobs gates the next wind-up on the current animation. Contact has its own range in updateCombat.
+        @Override
+        protected void checkAndPerformAttack(EntityLivingBase target, double distanceSq) {
+            if (distanceSq <= getAttackReachSqr(target)) mob.attackEntityAsMob(target);
+        }
+
+        @Override
         public void stop() {
             mob.setStanding(false);
             super.stop();

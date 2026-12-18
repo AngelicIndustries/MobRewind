@@ -1,5 +1,6 @@
 package industries.angelic.mobrewind.gametest;
 
+import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -33,9 +34,30 @@ public final class MobRewindGrizzlyGameTests {
             .succeed();
     }
 
+    @GameTest(timeout = 150, description = "a bear starts a swing only inside its short melee reach")
+    public static void windUpRange(TestContext t) {
+        EntityGrizzlyBear bear = t.spawn(EntityGrizzlyBear::new, 0, 0);
+        bear.getEntityAttribute(SharedMonsterAttributes.movementSpeed)
+            .setBaseValue(0);
+        t.turnOff(bear, "stroll");
+        TestPlayer hiker = t.player("Visitor", 2.6, 0)
+            .undying();
+        t.sequence()
+            .waitUntil("it targets the player", () -> bear.getAttackTarget() == hiker.entity(), 60)
+            .waitTicks(35)
+            .then(() -> {
+                t.check(!hiker.wasHurt(), "hit without closing to melee range");
+                hiker.entity()
+                    .setPositionAndUpdate(t.x(1.6), t.y(0), t.z(0));
+            })
+            .waitUntil("it hits after the player steps closer", hiker::wasHurt, 40)
+            .succeed();
+    }
+
     @GameTest(timeout = 400, description = "a wild grizzly bear goes for a player within 5 blocks and hurts them")
     public static void attacksAPlayerTooClose(TestContext t) {
         EntityGrizzlyBear bear = t.spawn(EntityGrizzlyBear::new, -2, 0);
+        t.turnOff(bear, "stroll");
         TestPlayer player = t.player("Hiker", 2, 0)
             .undying();
         t.always(
