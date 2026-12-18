@@ -262,7 +262,7 @@ public final class CrowGoals {
 
         private boolean valid(EntityItem e) {
             return e != null && !e.isDead
-                && e.age > 40
+                && e.ticksExisted > 40
                 && e.delayBeforeCanPickup <= 0
                 && e.getEntityItem() != null
                 && e.getEntityItem().stackSize > 0

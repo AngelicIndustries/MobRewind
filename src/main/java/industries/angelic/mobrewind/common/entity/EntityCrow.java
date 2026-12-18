@@ -309,7 +309,7 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
             || item == null
             || item.isDead
             || item.worldObj != worldObj
-            || item.age <= 40
+            || item.ticksExisted <= 40
             || item.delayBeforeCanPickup > 0
             || getDistanceSqToEntity(item) >= 1
             || !clearLine(item.posX, item.posY + .1, item.posZ)) return false;

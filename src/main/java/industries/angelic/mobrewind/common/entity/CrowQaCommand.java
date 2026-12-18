@@ -162,7 +162,7 @@ public final class CrowQaCommand extends CommandBase {
 
     private EntityItem item(ItemStack stack, double dx, double y, double dz) {
         EntityItem item = add(new EntityItem(world, 0, 0, 0, stack), dx, y, dz);
-        item.age = 50;
+        item.ticksExisted = 50;
         item.delayBeforeCanPickup = 0;
         return item;
     }
