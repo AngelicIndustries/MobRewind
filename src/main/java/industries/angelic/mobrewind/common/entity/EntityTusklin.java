@@ -150,7 +150,7 @@ public final class EntityTusklin extends EntityAnimal implements IAnimatedEntity
         dataWatcher.updateObject(SADDLED, (byte) (saddled ? 1 : 0));
     }
 
-    /** Ticks it stays pacified, a minute per brown mushroom. */
+    /** Alex's Mobs saves 1200 per brown mushroom without counting down. Any positive value pacifies it. */
     public int getPassiveTicks() {
         return dataWatcher.getWatchableObjectInt(PASSIVE_TICKS);
     }
@@ -259,7 +259,6 @@ public final class EntityTusklin extends EntityAnimal implements IAnimatedEntity
     }
 
     private void serverTick() {
-        if (getPassiveTicks() > 0) setPassiveTicks(getPassiveTicks() - 1);
         if (toLaunch != null && isEntityAlive()) {
             Entity rider = toLaunch;
             toLaunch = null;
@@ -289,6 +288,11 @@ public final class EntityTusklin extends EntityAnimal implements IAnimatedEntity
             stepHeight = 2;
         } else stepHeight = 1.1F;
         EntityLivingBase target = getAttackTarget();
+        // A player can show or feed a mushroom during the windup. The last attacker is still fair game.
+        if (target != null && !angryAt(target)) {
+            setAttackTarget(null);
+            target = null;
+        }
         if (target != null && canEntityBeSeen(target)
             && getDistanceToEntity(target) < target.width + width + 1.8F
             && animationTick == 6) {

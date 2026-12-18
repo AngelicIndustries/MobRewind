@@ -53,33 +53,95 @@ public final class MobRewindTusklinGameTests {
             .succeed();
     }
 
-    @GameTest(timeout = 500, description = "a tusklin charges and gores a player")
+    @GameTest(timeout = 1400, description = "a tusklin charges and gores a player")
     public static void goresPlayers(TestContext t) {
         TestPlayer player = t.player("Victim", 0, -5)
             .undying();
-        tusklin(t, 0, 4);
+        EntityTusklin tusklin = tusklin(t, 0, 4);
         t.sequence()
-            .waitUntil("it gores the player", player::wasHurt, 450)
+            .waitUntil("it chooses the player", () -> tusklin.getAttackTarget() == player.entity(), 1200)
+            .waitUntil("it gores the player", player::wasHurt, 150)
             .succeed();
     }
 
-    @GameTest(timeout = 400, description = "a tusklin given a brown mushroom leaves its feeder alone")
+    @GameTest(timeout = 1600, description = "a brown mushroom pacifies a charging tusklin")
     public static void brownMushroomsPacifyIt(TestContext t) {
         TestPlayer feeder = t.player("Feeder", 0, -4)
             .undying();
-        EntityTusklin tusklin = tusklin(t, 0, 2);
+        EntityTusklin tusklin = tusklin(t, 0, 0);
         t.sequence()
+            .waitUntil("it targets its feeder", () -> tusklin.getAttackTarget() == feeder.entity(), 1200)
             .then(() -> {
                 feeder.entity()
                     .setCurrentItemOrArmor(0, new ItemStack(Blocks.brown_mushroom));
                 t.check(tusklin.interact(feeder.entity()), "it won't take the mushroom");
                 t.check(tusklin.getPassiveTicks() > 0, "it isn't pacified");
-                feeder.entity()
-                    .setCurrentItemOrArmor(0, null);
-                tusklin.setAttackTarget(null);
-                t.always("it never goes for its feeder", () -> tusklin.getAttackTarget() != feeder.entity());
+                t.check(
+                    feeder.entity()
+                        .getHeldItem() == null,
+                    "the mushroom was not consumed");
             })
+            .waitUntil("it abandons the charge", () -> tusklin.getAttackTarget() == null, 3)
+            .then(() -> t.always("the feeder stays safe", () -> !feeder.wasHurt() && tusklin.getAttackTarget() == null))
             .waitTicks(350)
+            .succeed();
+    }
+
+    @GameTest(timeout = 1400, description = "a fed tusklin stays peaceful after reloading and a minute of play")
+    public static void lastingPacification(TestContext t) {
+        TestPlayer feeder = t.player("Feeder", 0, -3)
+            .undying();
+        EntityTusklin original = t.spawn(EntityTusklin::new, 0, 0);
+        feeder.entity()
+            .setCurrentItemOrArmor(0, new ItemStack(Blocks.brown_mushroom));
+        t.check(original.interact(feeder.entity()), "it refused the mushroom");
+        EntityTusklin loaded = Reload.of(t, original);
+        t.turnOff(loaded, "wander");
+        t.check(loaded.getPassiveTicks() == 1200, "the saved pacification value was lost");
+        t.always("no unprovoked attacks", () -> loaded.getAttackTarget() == null && !feeder.wasHurt());
+        t.sequence()
+            .waitTicks(1250)
+            .then(
+                () -> t.check(
+                    loaded.getPassiveTicks() == 1200 && !loaded.angryAt(feeder.entity()),
+                    "pacification expired"))
+            .succeed();
+    }
+
+    @GameTest(description = "showing a brown mushroom stops a pending fling without consuming it")
+    public static void showMushroom(TestContext t) {
+        TestPlayer player = t.player("Visitor", 0, 2);
+        EntityTusklin tusklin = tusklin(t, 0, 0);
+        tusklin.setAttackTarget(player.entity());
+        tusklin.setAnimation(EntityTusklin.ANIMATION_FLING);
+        tusklin.setAnimationTick(6);
+        ItemStack mushroom = new ItemStack(Blocks.brown_mushroom);
+        player.entity()
+            .setCurrentItemOrArmor(0, mushroom);
+        tusklin.onUpdate();
+        t.check(tusklin.getAttackTarget() == null && !player.wasHurt(), "it still gored the mushroom holder");
+        t.check(
+            player.entity()
+                .getHeldItem() == mushroom && tusklin.getPassiveTicks() == 0,
+            "showing counted as feeding");
+        t.sequence()
+            .succeed();
+    }
+
+    @GameTest(description = "a tusklin fights back against its attacker even with a brown mushroom")
+    public static void mushroomDoesNotBlockRevenge(TestContext t) {
+        TestPlayer attacker = t.player("Attacker", 0, 2)
+            .undying();
+        EntityTusklin tusklin = tusklin(t, 0, 0);
+        t.sequence()
+            .waitTicks(2)
+            .then(() -> {
+                attacker.entity()
+                    .setCurrentItemOrArmor(0, new ItemStack(Blocks.brown_mushroom, 2));
+                t.check(tusklin.interact(attacker.entity()), "it refused the first mushroom");
+                attacker.attack(tusklin);
+            })
+            .waitUntil("it retaliates", attacker::wasHurt, 60)
             .succeed();
     }
 
