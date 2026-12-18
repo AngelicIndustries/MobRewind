@@ -17,6 +17,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 import com.github.alexthe666.citadel.animation.Animation;
@@ -46,7 +47,7 @@ import industries.angelic.mobrewind.config.MobConfig;
  * pacify it and heal it, red ones breed it. Saddled it can be ridden, charging ahead wherever its rider looks and
  * trampling what it runs into, until it bucks them off after three seconds, or eight in pig shoes.
  */
-public final class EntityTusklin extends EntityAnimal implements IAnimatedEntity {
+public final class EntityTusklin extends EntityAnimal implements IAnimatedEntity, DismountPosition {
 
     private static final NavProfile NAV = NavProfile.MODERN_WALKER;
 
@@ -258,18 +259,25 @@ public final class EntityTusklin extends EntityAnimal implements IAnimatedEntity
         AnimationHandler.INSTANCE.updateAnimations(this);
     }
 
+    @Override
+    public Vec3 dismountPosition(EntityLivingBase rider) {
+        return rider == toLaunch && isEntityAlive() ? Vec3.createVectorHelper(posX, posY + getEyeHeight() + 1, posZ)
+            : null;
+    }
+
     private void serverTick() {
-        if (toLaunch != null && isEntityAlive()) {
+        if (toLaunch != null) {
             Entity rider = toLaunch;
-            toLaunch = null;
-            if (riddenByEntity == rider) rider.mountEntity(null);
-            if (rider instanceof EntityLivingBase) {
-                rider.setPosition(posX, posY + getEyeHeight() + 1, posZ);
-                double strength = (shod() ? .4 : .9)
-                    * (1 - ((EntityLivingBase) rider).getEntityAttribute(SharedMonsterAttributes.knockbackResistance)
-                        .getAttributeValue());
-                if (strength > 0) ModernKnockback.toss(this, (EntityLivingBase) rider, 0, strength, strength);
+            if (rider == riddenByEntity && rider.ridingEntity == this && rider.isEntityAlive() && isEntityAlive()) {
+                rider.mountEntity(null);
+                if (rider.ridingEntity == null && rider instanceof EntityLivingBase) {
+                    double strength = (shod() ? .4 : .9) * (1
+                        - ((EntityLivingBase) rider).getEntityAttribute(SharedMonsterAttributes.knockbackResistance)
+                            .getAttributeValue());
+                    if (strength > 0) ModernKnockback.toss(this, (EntityLivingBase) rider, 0, strength, strength);
+                }
             }
+            toLaunch = null;
         }
         if (animation == ANIMATION_BUCK && animationTick >= 5 && playerRidden()) toLaunch = riddenByEntity;
         if (riddenByEntity != null) {

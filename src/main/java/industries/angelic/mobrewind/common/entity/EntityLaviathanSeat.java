@@ -1,8 +1,11 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity;
 
+import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
@@ -13,7 +16,7 @@ import io.netty.buffer.ByteBuf;
  * One rider's seat on a laviathan's back, as modern's laviathan carries four passengers and a 1.7.10 entity only one
  * rider. It exists while someone sits on it, follows its laviathan on both sides and is never saved.
  */
-public final class EntityLaviathanSeat extends Entity implements IEntityAdditionalSpawnData {
+public final class EntityLaviathanSeat extends Entity implements IEntityAdditionalSpawnData, DismountPosition {
 
     private EntityLaviathan laviathan;
     private int laviathanId = -1, index;
@@ -79,6 +82,36 @@ public final class EntityLaviathanSeat extends Entity implements IEntityAddition
             posX,
             laviathan.posY + laviathan.getMountedYOffset() + MobLocomotion.riderOffset(riddenByEntity),
             posZ);
+    }
+
+    private static final double[] DISMOUNT_ANGLES = { 0, -22.5, 22.5, -45, 45 };
+
+    /** Search from the animal's edge, not the invisible seat at the bottom of its body. */
+    @Override
+    public Vec3 dismountPosition(EntityLivingBase rider) {
+        EntityLaviathan mount = getLaviathan();
+        if (mount == null) return null;
+        double distance = (mount.width + 1 + rider.width + 1E-5) / 2;
+        for (double turn : DISMOUNT_ANGLES) {
+            double yaw = Math.toRadians(rider.rotationYaw + turn);
+            double dx = -Math.sin(yaw), dz = Math.cos(yaw);
+            double scale = distance / Math.max(Math.abs(dx), Math.abs(dz));
+            double x = Math.floor(mount.posX + dx * scale) + .5;
+            double z = Math.floor(mount.posZ + dz * scale) + .5;
+            for (double top = mount.boundingBox.maxY; top > mount.boundingBox.minY - .5; top--) {
+                double y = Math.floor(top);
+                // Use the collision surface so stairs and slabs can be a landing too.
+                AxisAlignedBB column = AxisAlignedBB.getBoundingBox(x - .01, y - 1, z - .01, x + .01, y + 1, z + .01);
+                double floor = Double.NEGATIVE_INFINITY;
+                for (Object o : worldObj.func_147461_a(column)) floor = Math.max(floor, ((AxisAlignedBB) o).maxY);
+                if (floor < y || floor >= y + 1) continue;
+                AxisAlignedBB box = rider.boundingBox
+                    .getOffsetBoundingBox(x - rider.posX, floor - rider.boundingBox.minY, z - rider.posZ);
+                if (!worldObj.isMaterialInBB(box, Material.lava) && worldObj.getCollidingBoundingBoxes(rider, box)
+                    .isEmpty()) return Vec3.createVectorHelper(x, floor, z);
+            }
+        }
+        return Vec3.createVectorHelper(mount.posX, mount.boundingBox.maxY, mount.posZ);
     }
 
     @Override

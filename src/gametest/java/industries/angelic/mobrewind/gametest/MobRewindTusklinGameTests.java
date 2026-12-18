@@ -4,7 +4,9 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.NetHandlerPlayServer;
 
+import cpw.mods.fml.relauncher.ReflectionHelper;
 import industries.angelic.behavioral.gametest.GameTest;
 import industries.angelic.behavioral.gametest.TestContext;
 import industries.angelic.behavioral.gametest.TestPlayer;
@@ -74,10 +76,38 @@ public final class MobRewindTusklinGameTests {
         EntityPlayerMP victim = rider.entity();
         double yaw = Math.toRadians(tusklin.rotationYaw);
         t.check(victim.ridingEntity == null && Math.abs(victim.motionY - .9) < .001, "no buck");
+        // This is the position the server sent to the player and expects them to acknowledge.
+        double sentY = ReflectionHelper
+            .getPrivateValue(NetHandlerPlayServer.class, victim.playerNetServerHandler, "lastPosY");
+        t.check(Math.abs(victim.posY - tusklin.posY - tusklin.getEyeHeight() - 1) < .001, "wrong launch height");
+        t.check(Math.abs(sentY - victim.posY) < .001, "sent dismount Y " + sentY + " but launched from " + victim.posY);
         t.check(
             Math.abs(victim.motionX - tusklin.motionX + Math.sin(yaw) * .9) < .001
                 && Math.abs(victim.motionZ - tusklin.motionZ - Math.cos(yaw) * .9) < .001,
             "buck lost mount velocity");
+        t.sequence()
+            .succeed();
+    }
+
+    @GameTest(description = "a delayed buck cannot pull a player off a different mount")
+    public static void changesMountBeforeBuck(TestContext t) {
+        EntityTusklin tusklin = tusklin(t, 0, 0);
+        TestPlayer rider = t.player("Rider", 0, -2);
+        tusklin.setSaddled(true);
+        rider.ride(tusklin);
+        tusklin.setAnimation(EntityTusklin.ANIMATION_BUCK);
+        tusklin.setAnimationTick(5);
+        tusklin.onUpdate();
+        EntityTusklin other = tusklin(t, 4, 0);
+        other.setSaddled(true);
+        rider.ride(other);
+        other.updateRiderPosition();
+        EntityPlayerMP player = rider.entity();
+        double x = player.posX, y = player.posY, z = player.posZ;
+        tusklin.onUpdate();
+        t.check(
+            player.ridingEntity == other && player.getDistanceSq(x, y, z) < .001 && player.motionY == 0,
+            "stale buck moved the new mount's rider");
         t.sequence()
             .succeed();
     }

@@ -153,6 +153,61 @@ public final class MobRewindLaviathanGameTests {
             .succeed();
     }
 
+    private static EntityLaviathan onLava(TestContext t, TestPlayer player) {
+        EntityLaviathan mob = laviathan(t, 0, 0);
+        mob.setBodyGear(true);
+        mob.onUpdate();
+        t.fill(-5, 0, -5, 5, 0, 5, Blocks.lava);
+        t.check(give(player, mob, null) && player.entity().ridingEntity instanceof EntityLaviathanSeat, "no seat");
+        player.entity().ridingEntity.updateRiderPosition();
+        player.entity().rotationYaw = 0;
+        return mob;
+    }
+
+    @GameTest(description = "a rider can step off a laviathan onto a bank ahead across lava")
+    public static void dismountToBank(TestContext t) {
+        TestPlayer player = t.player("Rider", 0, -3);
+        EntityLaviathan mob = onLava(t, player);
+        t.fill(-4, 0, 2, 4, 0, 4, Blocks.stone);
+        player.entity()
+            .mountEntity(null);
+        t.check(
+            player.entity().posZ >= t.z(2) && Math.abs(player.entity().posY - t.y(1)) < .001,
+            "missed the bank at height " + t.y(1) + ", dismounted at " + player.entity().posY);
+        t.check(!mob.isVehicle(), "still seated");
+        t.sequence()
+            .succeed();
+    }
+
+    @GameTest(description = "a rider steps to the side when a low overhang blocks the bank ahead")
+    public static void dismountAroundObstacle(TestContext t) {
+        TestPlayer player = t.player("Rider", 0, -3);
+        onLava(t, player);
+        t.fill(-4, 0, 2, 4, 0, 4, Blocks.stone);
+        t.fill(0, 2, 2, 0, 4, 4, Blocks.stone);
+        player.entity()
+            .mountEntity(null);
+        t.check(
+            Math.abs(player.entity().posX - t.x(0)) > .5 && Math.abs(player.entity().posY - t.y(1)) < .001,
+            "did not sidestep the low ceiling");
+        t.sequence()
+            .succeed();
+    }
+
+    @GameTest(description = "without a bank a dismount starts above the laviathan, clear of lava")
+    public static void dismountOverLava(TestContext t) {
+        TestPlayer player = t.player("Rider", 0, -3);
+        EntityLaviathan mob = onLava(t, player);
+        player.entity()
+            .mountEntity(null);
+        t.check(
+            player.entity()
+                .getDistanceSq(mob.posX, mob.boundingBox.maxY, mob.posZ) < .001,
+            "expected the top at " + mob.boundingBox.maxY + ", dismounted at " + player.entity().posY);
+        t.sequence()
+            .succeed();
+    }
+
     @GameTest(
         timeout = 300,
         description = "a saddled laviathan seats four, and with its tack the front rider steers it")

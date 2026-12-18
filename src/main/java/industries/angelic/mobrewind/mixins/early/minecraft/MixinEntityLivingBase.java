@@ -3,6 +3,7 @@ package industries.angelic.mobrewind.mixins.early.minecraft;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.util.Vec3;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,11 +18,22 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import industries.angelic.mobrewind.common.block.BlockBananaPeel;
+import industries.angelic.mobrewind.common.entity.DismountPosition;
 import industries.angelic.mobrewind.common.entity.EntityBoneSerpent;
 import industries.angelic.mobrewind.common.event.CrocodileChestplateHandler;
 
 @Mixin(EntityLivingBase.class)
 public abstract class MixinEntityLivingBase {
+
+    @Inject(method = "dismountEntity", at = @At("HEAD"), cancellable = true, require = 1)
+    private void mobrewind$dismount(Entity mount, CallbackInfo callback) {
+        if (!(mount instanceof DismountPosition)) return;
+        EntityLivingBase rider = (EntityLivingBase) (Object) this;
+        Vec3 at = ((DismountPosition) mount).dismountPosition(rider);
+        if (at == null) return;
+        rider.setPositionAndUpdate(at.xCoord, at.yCoord, at.zCoord);
+        callback.cancel();
+    }
 
     @WrapOperation(
         method = "attackEntityFrom",
