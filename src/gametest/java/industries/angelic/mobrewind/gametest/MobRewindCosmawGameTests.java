@@ -37,8 +37,11 @@ public final class MobRewindCosmawGameTests {
     public static void eatsCosmicCod(TestContext t) {
         t.player("Watcher", 0, -10)
             .gameMode(WorldSettings.GameType.CREATIVE);
-        cosmaw(t, -4, 4, 0);
+        EntityCosmaw hunter = cosmaw(t, -4, 4, 0);
         EntityCosmicCod cod = t.spawnAt(EntityCosmicCod::new, 4, 4, 0, false);
+        // Keep the pair in sight until the hunter rolls for prey. It still has to acquire and catch the cod.
+        t.turnOff(hunter, "randomFly");
+        t.turnOff(cod, "swimIdle");
         // A bitten cod blinks up to 45 blocks away, often beyond the cosmaw's reach, so the first bite has to kill it.
         cod.setHealth(1);
         AxisAlignedBB box = AxisAlignedBB.getBoundingBox(t.x(-12), t.y(-2), t.z(-12), t.x(12), t.y(12), t.z(12));
