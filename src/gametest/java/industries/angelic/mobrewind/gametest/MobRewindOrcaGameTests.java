@@ -80,19 +80,45 @@ public final class MobRewindOrcaGameTests {
     public static void jumpTriggersThorns(TestContext t) {
         EntityOrca orca = t.spawn(EntityOrca::new, 0, 0);
         EntityPig pig = t.spawnVanilla(EntityPig::new, 2, 0);
-        ItemStack chest = new ItemStack(Items.diamond_chestplate);
-        // Above the chance threshold to make retaliation deterministic.
-        chest.addEnchantment(Enchantment.thorns, 7);
-        pig.setCurrentItemOrArmor(3, chest);
+        orca.getEntityAttribute(SharedMonsterAttributes.attackDamage)
+            .setBaseValue(3.75);
+        equipThorns(pig);
         float before = orca.getHealth();
         orca.onJumpHit(pig);
-        t.check(pig.getHealth() < pig.getMaxHealth(), "jump missed");
+        t.check(pig.isEntityAlive() && pig.getHealth() < pig.getMaxHealth(), "expected a nonfatal jump hit");
         t.check(orca.getHealth() < before, "thorns did not retaliate");
         // Damage immunity rejects another identical hit. Allow the orca itself to take damage again.
         orca.hurtResistantTime = 0;
         float after = orca.getHealth();
         orca.onJumpHit(pig);
         t.check(orca.getHealth() == after, "a rejected hit triggered thorns");
+        t.sequence()
+            .succeed();
+    }
+
+    private static void equipThorns(EntityPig pig) {
+        ItemStack chest = new ItemStack(Items.diamond_chestplate);
+        // Above the chance threshold to make retaliation deterministic.
+        chest.addEnchantment(Enchantment.thorns, 7);
+        pig.setCurrentItemOrArmor(3, chest);
+    }
+
+    @GameTest(description = "an orca takes thorns damage on both animated hit frames")
+    public static void animatedThorns(TestContext t) {
+        EntityOrca orca = t.spawn(EntityOrca::new, 0, 0);
+        orca.getEntityAttribute(SharedMonsterAttributes.attackDamage)
+            .setBaseValue(3.75);
+        EntityPig pig = t.spawnVanilla(EntityPig::new, 0, 3);
+        equipThorns(pig);
+        orca.setAttackTarget(pig);
+        for (int tick : new int[] { 4, 6 }) {
+            orca.hurtResistantTime = pig.hurtResistantTime = 0;
+            orca.setAnimation(tick == 4 ? EntityOrca.ANIMATION_BITE : EntityOrca.ANIMATION_TAILSWING);
+            orca.setAnimationTick(tick);
+            float before = orca.getHealth();
+            orca.onUpdate();
+            t.check(orca.getHealth() < before, "no thorns retaliation on hit frame " + tick);
+        }
         t.sequence()
             .succeed();
     }
