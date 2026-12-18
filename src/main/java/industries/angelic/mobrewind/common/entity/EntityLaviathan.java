@@ -423,7 +423,7 @@ public final class EntityLaviathan extends EntityAnimal implements IEntityMultiP
         double best = Double.MAX_VALUE;
         for (int i = 0; i < 4; i++) {
             if (seats[i] != null && !seats[i].isDead && seats[i].riddenByEntity != null) continue;
-            double d = seatParts[i].getDistanceSq(x, y, z);
+            double d = seatPosition(i).squareDistanceTo(x, y, z);
             if (d < best) {
                 best = d;
                 closest = i;
@@ -450,9 +450,17 @@ public final class EntityLaviathan extends EntityAnimal implements IEntityMultiP
             if (seat != null && seat.riddenByEntity != null) seat.riddenByEntity.mountEntity(null);
     }
 
-    /** Where a seat is: on its back, two blocks up, left and right, fore and aft. */
+    private static final float[] SEAT_ANGLE = { 145, -145, 35, -35 };
+    private static final float[] SEAT_RADIUS = { .75F, .75F, .95F, .95F };
+
+    /** A seat's base follows the current body pose, even before the first tick or just after teleporting. */
     Vec3 seatPosition(int index) {
-        return Vec3.createVectorHelper(seatParts[index].posX, posY, seatParts[index].posZ);
+        float yaw = (float) Math.toRadians(renderYawOffset);
+        float radius = SEAT_RADIUS[index] * (isChild() ? .5F : 1);
+        return Vec3.createVectorHelper(
+            posX + partX(yaw, SEAT_ANGLE[index]) * radius,
+            posY,
+            posZ + partZ(yaw, SEAT_ANGLE[index]) * radius);
     }
 
     /** How high its riders sit. */
@@ -598,13 +606,11 @@ public final class EntityLaviathan extends EntityAnimal implements IEntityMultiP
                 -MathHelper.cos(turn) * level * reach,
                 scale);
         }
-        float[][] seatAt = { { 145, .75F }, { -145, .75F }, { 35, .95F }, { -35, .95F } };
-        for (int i = 0; i < 4; i++) setPartPosition(
-            seatParts[i],
-            partX(yaw, seatAt[i][0]) * seatAt[i][1],
-            2,
-            partZ(yaw, seatAt[i][0]) * seatAt[i][1],
-            scale);
+        for (int i = 0; i < seatParts.length; i++) {
+            Vec3 at = seatPosition(i);
+            seatParts[i].setPosition(at.xCoord, posY + 2 * scale, at.zCoord);
+            seatParts[i].onUpdate();
+        }
         if (worldObj.isRemote && isChilling()) vent(yaw);
         for (int i = 0; i < allParts.length; i++) {
             allParts[i].prevPosX = allParts[i].lastTickPosX = previous[i][0];

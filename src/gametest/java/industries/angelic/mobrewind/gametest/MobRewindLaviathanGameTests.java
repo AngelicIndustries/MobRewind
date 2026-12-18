@@ -180,6 +180,9 @@ public final class MobRewindLaviathanGameTests {
         t.check(rider.entity().ridingEntity == null && !mob.isVehicle(), "riding a cancelled seat");
         give(rider, mob, null);
         t.check(rider.entity().ridingEntity instanceof EntityLaviathanSeat, "could not retry");
+        t.check(
+            rider.entity().ridingEntity.getDistanceSqToEntity(mob) < 1,
+            "seat spawned away from its mount before the first tick");
         t.sequence()
             .succeed();
     }
