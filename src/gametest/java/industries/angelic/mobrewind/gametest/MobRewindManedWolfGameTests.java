@@ -56,6 +56,8 @@ public final class MobRewindManedWolfGameTests {
         t.player("Watcher", 0, -20)
             .gameMode(WorldSettings.GameType.CREATIVE);
         EntityManedWolf wolf = t.spawn(EntityManedWolf::new, 0, 0);
+        // Keep the wolf in pickup range while the apple waits through its 30-tick delay.
+        t.turnOff(wolf, "stroll");
         EntityCow cow = t.spawnVanilla(EntityCow::new, 10, 0);
         EntityGazelle gazelle = t.spawn(EntityGazelle::new, -10, 0);
         // Any path the gazelle takes is the lure's; the cow is held within the lure's 16 blocks, though paths still
@@ -95,8 +97,10 @@ public final class MobRewindManedWolfGameTests {
                     wolf.posY + .5,
                     wolf.posZ,
                     new ItemStack(Items.apple));
+                apple.motionX = apple.motionY = apple.motionZ = 0;
                 t.world()
                     .spawnEntityInWorld(apple);
+                t.onEnd(apple::setDead);
             })
             .waitUntil("it takes the apple and stinks", wolf::isShaking, 120)
             .waitUntil("the cow and the gazelle are sent its way", () -> lured[0] && lured[1], 40)
@@ -136,6 +140,35 @@ public final class MobRewindManedWolfGameTests {
                     "it walks off while dancing"))
             .then(() -> ((BlockJukebox) Blocks.jukebox).func_149925_e(t.world(), x, y, z))
             .waitUntil("it stops dancing", () -> !wolf.isDancing(), 10)
+            .succeed();
+    }
+
+    @GameTest(timeout = 40, description = "the final tick of the stench grows nearby fungus exactly once")
+    public static void lastStenchTick(TestContext t) {
+        t.player("Watcher", 0, -10)
+            .gameMode(WorldSettings.GameType.CREATIVE);
+        t.setBlock(2, -1, 0, ModBlocks.LEAFCUTTER_ANTHILL);
+        t.setBlock(2, -2, 0, ModBlocks.LEAFCUTTER_ANT_CHAMBER);
+        int x = MathHelper.floor_double(t.x(2)), y = MathHelper.floor_double(t.y(-1)),
+            z = MathHelper.floor_double(t.z(0));
+        TileEntityLeafcutterAnthill hill = (TileEntityLeafcutterAnthill) t.world()
+            .getTileEntity(x, y, z);
+        t.check(hill != null && hill.initializeColony(1), "the anthill has no colony");
+        EntityManedWolf wolf = t.spawn(EntityManedWolf::new, 0, 0);
+        t.sequence()
+            .then(() -> wolf.setShakingTime(1))
+            .waitUntil("the stench ends", () -> !wolf.isShaking(), 5)
+            .then(
+                () -> t.check(
+                    t.world()
+                        .getBlockMetadata(x, y - 1, z) == 1,
+                    "missed the last growth tick"))
+            .waitTicks(21)
+            .then(
+                () -> t.check(
+                    t.world()
+                        .getBlockMetadata(x, y - 1, z) == 1,
+                    "growth continued after shaking"))
             .succeed();
     }
 

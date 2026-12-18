@@ -260,7 +260,13 @@ public final class EntityManedWolf extends EntityAnimal implements TargetsDroppe
         if (shaking > 0) {
             setShakingTime(--shaking);
             if (shaking % 5 == 0) attractAnimals();
-            if (shaking % 20 == 0 && !anthillStands()) anthill = findAnthill();
+            // Growth follows the countdown even when another goal owns movement, including the tick it hits zero.
+            if (shaking % 20 == 0) {
+                if (!anthillStands()) anthill = findAnthill();
+                if (anthill != null
+                    && getDistanceSq(anthill.xCoord + .5, anthill.yCoord + .5, anthill.zCoord + .5) < 36)
+                    anthill.growFungus();
+            }
         } else anthill = null;
     }
 
@@ -359,8 +365,7 @@ public final class EntityManedWolf extends EntityAnimal implements TargetsDroppe
     }
 
     /**
-     * While it stinks it goes to the anthill it found and, within 6 blocks, makes its fungus grow once a second, as
-     * Alex's Mobs' maned wolf does outside its goals. Flags: move.
+     * Go to the anthill while shaking. The stench grows fungus independently of navigation. Flags: move.
      */
     static final class SeekAnthill extends ModernGoal<EntityManedWolf> {
 
@@ -385,8 +390,6 @@ public final class EntityManedWolf extends EntityAnimal implements TargetsDroppe
             if (hill == null) return;
             int shaking = mob.getShakingTime();
             if (shaking % 5 == 0) navigation().moveTo(hill.xCoord + .5, hill.yCoord + 1, hill.zCoord + .5, 1.0D);
-            if (shaking % 20 == 0 && mob.getDistanceSq(hill.xCoord + .5, hill.yCoord + .5, hill.zCoord + .5) < 36)
-                hill.growFungus();
         }
 
         @Override
