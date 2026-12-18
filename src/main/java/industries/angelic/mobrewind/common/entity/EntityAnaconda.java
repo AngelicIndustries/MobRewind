@@ -414,11 +414,12 @@ public final class EntityAnaconda extends EntityAnimal
         strangleProgress = MathHelper.clamp_float(strangleProgress + (isStrangling() ? 1 : -1), 0, 5);
         double dx = posX - prevPosX, dz = posZ - prevPosZ;
         walked += Math.sqrt(dx * dx + dz * dz) * .6;
+        // The bite starts at tick zero. Check for a squeeze before advancing the coil timer.
+        if (!worldObj.isRemote) serverTick();
         if (isStrangling()) {
             strangleTimer++;
             fallDistance = 0;
         } else strangleTimer = 0;
-        if (!worldObj.isRemote) serverTick();
         updateSegments();
     }
 

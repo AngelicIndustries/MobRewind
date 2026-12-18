@@ -1,5 +1,6 @@
 package industries.angelic.mobrewind.gametest;
 
+import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.passive.EntityChicken;
 import net.minecraft.entity.passive.EntityPig;
 import net.minecraft.init.Items;
@@ -58,13 +59,34 @@ public final class MobRewindAnacondaGameTests {
         t.player("Watcher", 0, -14)
             .gameMode(WorldSettings.GameType.CREATIVE);
         EntityPig pig = t.spawnVanilla(EntityPig::new, 3, 0);
+        // Keep the six-block approach, but keep the pig from wandering out of the arena before the bite.
+        pig.getEntityAttribute(SharedMonsterAttributes.movementSpeed)
+            .setBaseValue(0);
+        pig.getEntityAttribute(SharedMonsterAttributes.maxHealth)
+            .setBaseValue(32);
+        pig.setHealth(32);
+        int[] bite = new int[1];
         EntityAnaconda anaconda = anaconda(t, -3, 0);
         t.turnOff(anaconda, "wander");
         t.sequence()
             .then(() -> anaconda.setAttackTarget(pig))
             .waitUntil("it coils round the pig", anaconda::isStrangling, 250)
-            .then(() -> pig.setHealth(pig.getMaxHealth()))
-            .waitUntil("it squeezes the pig", () -> pig.getHealth() < pig.getMaxHealth() || !pig.isEntityAlive(), 80)
+            .then(() -> {
+                bite[0] = anaconda.ticksExisted;
+                t.check(pig.getHealth() == 28, "expected a four-point bite");
+            })
+            .waitUntil("it squeezes the pig", () -> pig.getHealth() < 28, 45)
+            .then(() -> {
+                int elapsed = anaconda.ticksExisted - bite[0];
+                t.check(elapsed == 40, "first squeeze after " + elapsed + " ticks");
+                t.check(pig.getHealth() == 20, "expected one quarter of maximum health");
+            })
+            .waitUntil("it squeezes again", () -> pig.getHealth() < 20, 25)
+            .then(() -> {
+                int elapsed = anaconda.ticksExisted - bite[0];
+                t.check(elapsed == 60, "second squeeze after " + elapsed + " ticks");
+                t.check(pig.getHealth() == 12, "expected another quarter of maximum health");
+            })
             .succeed();
     }
 
