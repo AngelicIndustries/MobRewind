@@ -12,6 +12,7 @@ import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.passive.EntityTameable;
@@ -751,6 +752,11 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
     @Override
     public int getMaxSpawnedInChunk() {
         return 4;
+    }
+
+    @Override
+    public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
+        return forSpawnCount ? type == EnumCreatureType.waterCreature : super.isCreatureType(type, false);
     }
 
     @Override

@@ -38,7 +38,7 @@ import industries.angelic.mobrewind.api.guster.GusterRegistry;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
-/** Storm monster. Server owns orbit impulses and combat; client only animates watched state. */
+/** Storm monster. Server chooses the victim and duration. A carried local player integrates the orbit. */
 public final class EntityGuster extends EntityMob implements IModernKnockbackEntity {
 
     /** {@code GroundPathNavigatorWide}, keeping out of water. */
@@ -66,6 +66,8 @@ public final class EntityGuster extends EntityMob implements IModernKnockbackEnt
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9A-FK-OR]");
 
     private static final int VARIANT = 20, LIFT = 21;
+    // The first player on a 1.7 dedicated server can have entity ID zero.
+    private static final int NO_LIFT = -1;
     private int liftingTime, maxLiftTime = 40, shootingTicks;
     private boolean noAI;
     private Entity lifted;
@@ -82,7 +84,7 @@ public final class EntityGuster extends EntityMob implements IModernKnockbackEnt
     protected void entityInit() {
         super.entityInit();
         dataWatcher.addObject(VARIANT, 0);
-        dataWatcher.addObject(LIFT, 0);
+        dataWatcher.addObject(LIFT, NO_LIFT);
     }
 
     @Override
@@ -218,12 +220,15 @@ public final class EntityGuster extends EntityMob implements IModernKnockbackEnt
     }
 
     public Entity getLiftedEntity() {
-        if (worldObj.isRemote) return worldObj.getEntityByID(dataWatcher.getWatchableObjectInt(LIFT));
+        if (worldObj.isRemote) {
+            int id = dataWatcher.getWatchableObjectInt(LIFT);
+            return id == NO_LIFT ? null : worldObj.getEntityByID(id);
+        }
         return lifted != null && !lifted.isDead && lifted.worldObj == worldObj ? lifted : null;
     }
 
     public boolean hasLiftedEntity() {
-        return dataWatcher.getWatchableObjectInt(LIFT) != 0;
+        return worldObj.isRemote ? dataWatcher.getWatchableObjectInt(LIFT) != NO_LIFT : lifted != null;
     }
 
     public boolean beginLift(Entity target) {
@@ -233,7 +238,7 @@ public final class EntityGuster extends EntityMob implements IModernKnockbackEnt
             || !GusterMotion.eligible(this, target)
             || getDistanceSqToEntity(target) > 9) return false;
         lifted = target;
-        dataWatcher.updateObject(LIFT, target.getEntityId());
+        // Publish the lift only after the first server motion event has passed.
         maxLiftTime = 30 + rand.nextInt(30);
         trace("LIFT_START", "target=" + target.getEntityId() + " max=" + maxLiftTime);
         return true;
@@ -242,7 +247,7 @@ public final class EntityGuster extends EntityMob implements IModernKnockbackEnt
     public void releaseLift() {
         if (hasLiftedEntity()) trace("LIFT_END", "time=" + liftingTime);
         lifted = null;
-        dataWatcher.updateObject(LIFT, 0);
+        dataWatcher.updateObject(LIFT, NO_LIFT);
         liftingTime = -20;
     }
 
@@ -255,6 +260,7 @@ public final class EntityGuster extends EntityMob implements IModernKnockbackEnt
     public void onLivingUpdate() {
         super.onLivingUpdate();
         if (worldObj.isRemote) {
+            tickLocalLift();
             if (isEntityAlive()) for (int i = 0; i < 4; i++) MobRewind.proxy.spawnGusterParticle(
                 true,
                 getVariant(),
@@ -294,22 +300,22 @@ public final class EntityGuster extends EntityMob implements IModernKnockbackEnt
                 + getHealth());
     }
 
+    private void tickLocalLift() {
+        Entity carry = getLiftedEntity();
+        // On a remote world only EntityPlayerSP runs its own travel (isClientWorld).
+        if (!(carry instanceof EntityPlayer) || !((EntityPlayer) carry).isClientWorld()) {
+            liftingTime = 0;
+            return;
+        }
+        if (isEntityAlive() && liftingTime < 60) GusterMotion.orbit(this, carry, ++liftingTime);
+    }
+
     private void tickWind() {
         Entity carry = getLiftedEntity();
         if (hasLiftedEntity() && carry == null) releaseLift();
         if (carry != null) {
-            liftingTime++;
-            double resistance = carry instanceof EntityLivingBase ? MathHelper.clamp_double(
-                1 - ((EntityLivingBase) carry).getEntityAttribute(SharedMonsterAttributes.knockbackResistance)
-                    .getAttributeValue(),
-                0,
-                1) : 1;
-            double radius = carry instanceof EntityItem ? .2F + liftingTime * .025F : 1F + liftingTime * .05F;
-            float angle = (float) Math.PI - liftingTime * .25F;
-            double dx = (posX + radius * MathHelper.sin(angle) - carry.posX) * resistance;
-            double dz = (posZ + radius * MathHelper.cos(angle) - carry.posZ) * resistance;
-            if (!GusterMotion.apply(this, carry, dx, .1 * resistance, dz, 8, false) || liftingTime > maxLiftTime)
-                releaseLift();
+            if (!GusterMotion.orbit(this, carry, ++liftingTime) || liftingTime > maxLiftTime) releaseLift();
+            else if (liftingTime == 1) dataWatcher.updateObject(LIFT, carry.getEntityId());
         } else if (liftingTime < 0) liftingTime++;
         else {
             if (ticksExisted % 15 == 0) {

@@ -722,7 +722,7 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
 
     @Override
     public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
-        return type == EnumCreatureType.waterCreature || super.isCreatureType(type, forSpawnCount);
+        return type == EnumCreatureType.waterCreature || !forSpawnCount && super.isCreatureType(type, false);
     }
 
     @Override

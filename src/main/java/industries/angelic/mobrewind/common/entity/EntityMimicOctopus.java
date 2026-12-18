@@ -10,6 +10,7 @@ import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.entity.passive.EntityTameable;
@@ -373,6 +374,11 @@ public final class EntityMimicOctopus extends EntityTameable implements SemiAqua
     protected void dropFewItems(boolean byPlayer, int looting) {
         int count = rand.nextInt(2) + (looting > 0 ? rand.nextInt(looting + 1) : 0);
         if (count > 0) entityDropItem(new ItemStack(Items.dye, count, 0), 0);
+    }
+
+    @Override
+    public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
+        return forSpawnCount ? type == EnumCreatureType.waterCreature : super.isCreatureType(type, false);
     }
 
     /** On the sea floor at sea level or below: stone, dirt, sand, gravel or clay. */

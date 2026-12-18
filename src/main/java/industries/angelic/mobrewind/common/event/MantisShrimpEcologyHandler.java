@@ -34,7 +34,8 @@ public final class MantisShrimpEcologyHandler {
         if (event.entityLiving.worldObj.isRemote || event.entityLiving.getHealth() > 0
             || !(event.source.getEntity() instanceof EntityMantisShrimp)) return;
         EntityMantisShrimp shrimp = (EntityMantisShrimp) event.source.getEntity();
-        if (event.entityLiving instanceof ganymedes01.etfuturum.entities.EntityShulker) {
+        if (cpw.mods.fml.common.Loader.isModLoaded("etfuturum")
+            && event.entityLiving instanceof ganymedes01.etfuturum.entities.EntityShulker) {
             if (!ganymedes01.etfuturum.configuration.configs.ConfigBlocksItems.enableShulkerBoxes) return;
             event.drops.clear();
             event.drops.add(

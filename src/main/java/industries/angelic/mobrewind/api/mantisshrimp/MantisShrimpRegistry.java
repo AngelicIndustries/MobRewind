@@ -118,9 +118,7 @@ public final class MantisShrimpRegistry {
     }
 
     public static boolean prey(EntityLivingBase e) {
-        return e instanceof EntitySquid || e instanceof EntityLobster
-            || e instanceof ganymedes01.etfuturum.entities.EntityShulker
-            || matches(PREY, e);
+        return e instanceof EntitySquid || e instanceof EntityLobster || matches(PREY, e);
     }
 
     public static boolean fishEntity(EntityLivingBase e) {
@@ -140,12 +138,6 @@ public final class MantisShrimpRegistry {
     }
 
     public static boolean spawnBase(World w, int x, int y, int z) {
-        Block b = w.getBlock(x, y, z);
-        if (ganymedes01.etfuturum.configuration.configs.ConfigBlocksItems.enableMud
-            && b == ganymedes01.etfuturum.ModBlocks.MUD.get()
-            || ganymedes01.etfuturum.configuration.configs.ConfigExperiments.enableMangroveBlocks
-                && b == ganymedes01.etfuturum.ModBlocks.MUDDY_MANGROVE_ROOTS.get())
-            return true;
         for (SpawnBase p : BASES) if (p.matches(w, x, y, z)) return true;
         return false;
     }

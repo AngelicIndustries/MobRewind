@@ -109,6 +109,8 @@ public final class MobRewindManedWolfGameTests {
             .gameMode(WorldSettings.GameType.CREATIVE);
         EntityManedWolf wolf = t.spawn(EntityManedWolf::new, 0, 0);
         runs(t, wolf);
+        // A stroll before its first listen can take it out of earshot. Let it stroll again during the dance.
+        t.turnOff(wolf, "stroll");
         t.setBlock(2, 0, 0, Blocks.jukebox);
         int x = MathHelper.floor_double(t.x(2)), y = MathHelper.floor_double(t.y(0)),
             z = MathHelper.floor_double(t.z(0));
@@ -119,6 +121,9 @@ public final class MobRewindManedWolfGameTests {
                 () -> ((BlockJukebox) Blocks.jukebox)
                     .func_149926_b(t.world(), x, y, z, new ItemStack(Items.record_cat)))
             .waitUntil("it dances", wolf::isDancing, 40)
+            .then(
+                () -> t.brain(wolf)
+                    .toggleActivity("stroll"))
             .waitTicks(10)
             .then(() -> {
                 at[0] = wolf.posX;

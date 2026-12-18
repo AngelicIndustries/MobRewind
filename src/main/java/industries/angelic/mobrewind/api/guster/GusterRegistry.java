@@ -13,8 +13,6 @@ import net.minecraft.world.biome.BiomeGenMesa;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.BiomeDictionary.Type;
 
-import ganymedes01.etfuturum.world.nether.biome.BiomeSoulSandValley;
-
 /** Exact modern tag adapters; a generic Nether/desert name is never a soul/badlands identity. */
 public final class GusterRegistry {
 
@@ -53,7 +51,7 @@ public final class GusterRegistry {
 
     public static int variant(BiomeGenBase b) {
         if (b == null) return 0;
-        if (b instanceof BiomeSoulSandValley || matches(SOUL, b)) return 2;
+        if (matches(SOUL, b)) return 2;
         return b instanceof BiomeGenMesa || b == BiomeGenBase.mesa
             || b == BiomeGenBase.mesaPlateau
             || b == BiomeGenBase.mesaPlateau_F

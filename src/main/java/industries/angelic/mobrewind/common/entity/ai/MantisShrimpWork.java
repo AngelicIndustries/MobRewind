@@ -165,32 +165,38 @@ public final class MantisShrimpWork {
     public static boolean furnace(World w, ChunkCoordinates p) {
         Block b = w.getBlock(p.posX, p.posY, p.posZ);
         return b == Blocks.furnace || b == Blocks.lit_furnace
-            || b instanceof ganymedes01.etfuturum.blocks.BlockSmoker
-            || b instanceof ganymedes01.etfuturum.blocks.BlockBlastFurnace
+            || cpw.mods.fml.common.Loader.isModLoaded("etfuturum")
+                && (b instanceof ganymedes01.etfuturum.blocks.BlockSmoker
+                    || b instanceof ganymedes01.etfuturum.blocks.BlockBlastFurnace)
             || MantisShrimpRegistry.campfire(b);
     }
 
     private static boolean lit(Block b) {
-        return b == Blocks.lit_furnace || b == ganymedes01.etfuturum.ModBlocks.LIT_SMOKER.get()
-            || b == ganymedes01.etfuturum.ModBlocks.LIT_BLAST_FURNACE.get();
+        return b == Blocks.lit_furnace || cpw.mods.fml.common.Loader.isModLoaded("etfuturum")
+            && (b == ganymedes01.etfuturum.ModBlocks.LIT_SMOKER.get()
+                || b == ganymedes01.etfuturum.ModBlocks.LIT_BLAST_FURNACE.get());
     }
 
     private static boolean burning(TileEntity tile) {
         return tile instanceof TileEntityFurnace && ((TileEntityFurnace) tile).furnaceBurnTime > 0
-            || tile instanceof ganymedes01.etfuturum.tileentities.TileEntitySmoker
-                && ((ganymedes01.etfuturum.tileentities.TileEntitySmoker) tile).furnaceBurnTime > 0
-            || tile instanceof ganymedes01.etfuturum.tileentities.TileEntityBlastFurnace
-                && ((ganymedes01.etfuturum.tileentities.TileEntityBlastFurnace) tile).furnaceBurnTime > 0;
+            || cpw.mods.fml.common.Loader.isModLoaded("etfuturum")
+                && (tile instanceof ganymedes01.etfuturum.tileentities.TileEntitySmoker
+                    && ((ganymedes01.etfuturum.tileentities.TileEntitySmoker) tile).furnaceBurnTime > 0
+                    || tile instanceof ganymedes01.etfuturum.tileentities.TileEntityBlastFurnace
+                        && ((ganymedes01.etfuturum.tileentities.TileEntityBlastFurnace) tile).furnaceBurnTime > 0);
     }
 
     private static void light(World w, ChunkCoordinates p, boolean value) {
         Block b = w.getBlock(p.posX, p.posY, p.posZ);
+        if (b == Blocks.furnace || b == Blocks.lit_furnace) {
+            BlockFurnace.updateFurnaceBlockState(value, w, p.posX, p.posY, p.posZ);
+            return;
+        }
+        if (!cpw.mods.fml.common.Loader.isModLoaded("etfuturum")) return;
         if (b instanceof ganymedes01.etfuturum.blocks.BlockSmoker)
             ganymedes01.etfuturum.blocks.BlockSmoker.updateFurnaceBlockState(value, w, p.posX, p.posY, p.posZ);
         else if (b instanceof ganymedes01.etfuturum.blocks.BlockBlastFurnace)
             ganymedes01.etfuturum.blocks.BlockBlastFurnace.updateFurnaceBlockState(value, w, p.posX, p.posY, p.posZ);
-        else if (b == Blocks.furnace || b == Blocks.lit_furnace)
-            BlockFurnace.updateFurnaceBlockState(value, w, p.posX, p.posY, p.posZ);
     }
 
     private static final class HeatState {

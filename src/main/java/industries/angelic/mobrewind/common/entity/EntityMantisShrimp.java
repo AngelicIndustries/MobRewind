@@ -455,7 +455,8 @@ public final class EntityMantisShrimp extends EntityTameable
                 }
             }
         }
-        if (ganymedes01.etfuturum.potion.ModPotions.levitation != null
+        if (cpw.mods.fml.common.Loader.isModLoaded("etfuturum")
+            && ganymedes01.etfuturum.potion.ModPotions.levitation != null
             && isPotionActive(ganymedes01.etfuturum.potion.ModPotions.levitation)) motionY *= .5;
         if (MobConfig.debugMantisShrimp && ticksExisted % 20 == 0) trace("TICK");
     }
@@ -628,8 +629,10 @@ public final class EntityMantisShrimp extends EntityTameable
     public boolean attackEntityFrom(DamageSource source, float amount) {
         if (source == DamageSource.drown || source == DamageSource.inWall) return false;
         Entity attacker = source.getEntity();
-        if (attacker instanceof ganymedes01.etfuturum.entities.EntityShulker
-            || attacker instanceof ganymedes01.etfuturum.entities.EntityShulkerBullet) amount = (amount + 1) * .33F;
+        if (cpw.mods.fml.common.Loader.isModLoaded("etfuturum")
+            && (attacker instanceof ganymedes01.etfuturum.entities.EntityShulker
+                || attacker instanceof ganymedes01.etfuturum.entities.EntityShulkerBullet))
+            amount = (amount + 1) * .33F;
         float hp = getHealth() + getAbsorptionAmount();
         double x = motionX, y = motionY, z = motionZ;
         EntityLivingBase old = getAITarget();

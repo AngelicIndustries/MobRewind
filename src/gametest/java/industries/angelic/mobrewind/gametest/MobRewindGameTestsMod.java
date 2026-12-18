@@ -19,6 +19,7 @@ public class MobRewindGameTestsMod {
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         GameTests.register(MobRewindSerpentGameTests.class);
+        GameTests.register(MobRewindGusterGameTests.class);
         GameTests.register(MobRewindAttachmentGameTests.class);
         GameTests.register(MobRewindCombatGameTests.class);
         GameTests.register(MobRewindShoebillGameTests.class);
@@ -86,6 +87,7 @@ public class MobRewindGameTestsMod {
         GameTests.register(MobRewindCrocodileGameTests.class);
         GameTests.register(MobRewindCapuchinGameTests.class);
         GameTests.register(MobRewindReloadGameTests.class);
+        GameTests.register(MobRewindSpawnGameTests.class);
         GameTests.register(MobRewindSealGameTests.class);
         GameTests.register(MobRewindSoakGameTests.class);
     }

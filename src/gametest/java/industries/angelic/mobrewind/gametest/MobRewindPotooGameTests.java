@@ -60,9 +60,18 @@ public final class MobRewindPotooGameTests {
         EntityPotoo potoo = t.spawn(EntityPotoo::new, 0, 0);
         runs(t, potoo);
         EntityFly fly = t.spawn(EntityFly::new, 3, 0);
+        // Keep both in sight until the random target check. The chase itself is unrestricted.
+        t.turnOff(potoo, "flyIdle");
+        t.turnOff(fly, "wander");
         t.sequence()
             // One chance in fifty a check, and it must reach the fly: a slow, random pick.
             .waitUntil("it goes for the fly", () -> potoo.getAttackTarget() == fly, 800)
+            .then(() -> {
+                t.brain(potoo)
+                    .toggleActivity("flyIdle");
+                t.brain(fly)
+                    .toggleActivity("wander");
+            })
             .waitUntil("it swallows the fly", () -> fly.isDead, 250)
             .succeed();
     }

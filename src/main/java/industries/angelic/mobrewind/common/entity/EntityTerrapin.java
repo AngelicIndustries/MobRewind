@@ -8,6 +8,7 @@ import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.passive.EntityAnimal;
@@ -267,6 +268,11 @@ public final class EntityTerrapin extends EntityAnimal implements SemiAquatic, B
         setAir(4800);
         randomizeLooks();
         return super.onSpawnWithEgg(data);
+    }
+
+    @Override
+    public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
+        return forSpawnCount ? type == EnumCreatureType.waterCreature : super.isCreatureType(type, false);
     }
 
     /** In water. */

@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.monster.EntityMob;
@@ -164,6 +165,11 @@ public final class EntitySkelewag extends EntityMob implements IAnimatedEntity {
         if (byPlayer && rand.nextFloat() < .1F + .05F * looting)
             entityDropItem(new ItemStack(ModItems.SKELEWAG_SWORD), 0);
         if (rand.nextFloat() < .01F + .015F * looting) entityDropItem(new ItemStack(ModItems.NOVELTY_HAT), 0);
+    }
+
+    @Override
+    public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
+        return forSpawnCount ? type == EnumCreatureType.waterCreature : super.isCreatureType(type, false);
     }
 
     /** Alex's Mobs': in deep water, in the dark, rarely; never on peaceful. */

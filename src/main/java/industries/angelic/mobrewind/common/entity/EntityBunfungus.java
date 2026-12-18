@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.entity.monster.IMob;
@@ -343,6 +344,11 @@ public final class EntityBunfungus extends EntityCreature implements IAnimatedEn
         ItemStack held = getHeldItem();
         if (held != null) entityDropItem(held, 0);
         setCurrentItemOrArmor(0, null);
+    }
+
+    @Override
+    public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
+        return forSpawnCount ? type == EnumCreatureType.creature : super.isCreatureType(type, false);
     }
 
     @Override

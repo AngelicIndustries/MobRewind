@@ -28,6 +28,8 @@ import industries.angelic.mobrewind.api.gorilla.GorillaFoodRegistry;
 import industries.angelic.mobrewind.api.grizzly.GrizzlyBearFoodRegistry;
 import industries.angelic.mobrewind.api.grizzly.GrizzlyBearHiveRegistry;
 import industries.angelic.mobrewind.api.grizzly.GrizzlyBearPreyRegistry;
+import industries.angelic.mobrewind.api.guster.GusterRegistry;
+import industries.angelic.mobrewind.api.mantisshrimp.MantisShrimpRegistry;
 import industries.angelic.mobrewind.api.orca.OrcaBreakableRegistry;
 import industries.angelic.mobrewind.api.sunbird.SunbirdScorchTargetRegistry;
 import industries.angelic.mobrewind.common.entity.EntityGrizzlyBear;
@@ -41,6 +43,15 @@ final class EtFuturumIntegration {
         .of("new_mexico", "mrnm", "australia_1", "mrau1", "australia_0", "mrau0", "brazil", "mrbr", "bear", "mrbear");
 
     static void register() {
+        GusterRegistry
+            .registerSoulBiome(b -> b instanceof ganymedes01.etfuturum.world.nether.biome.BiomeSoulSandValley);
+        MantisShrimpRegistry.registerPrey(e -> e instanceof ganymedes01.etfuturum.entities.EntityShulker);
+        MantisShrimpRegistry.registerSpawnBase((w, x, y, z) -> {
+            net.minecraft.block.Block b = w.getBlock(x, y, z);
+            return ganymedes01.etfuturum.configuration.configs.ConfigBlocksItems.enableMud && b == ModBlocks.MUD.get()
+                || ganymedes01.etfuturum.configuration.configs.ConfigExperiments.enableMangroveBlocks
+                    && b == ModBlocks.MUDDY_MANGROVE_ROOTS.get();
+        });
         if (ModItems.NETHERITE_INGOT.isEnabled()) cpw.mods.fml.common.registry.GameRegistry.addRecipe(
             new ItemStack(industries.angelic.mobrewind.common.item.ModItems.DIMENSIONAL_CARVER),
             "MEM",

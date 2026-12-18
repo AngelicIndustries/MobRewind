@@ -247,7 +247,12 @@ public final class EntityFlyingFish extends EntityWaterMob implements Bucketable
     /** In water it swims with drag, sinking a little. */
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
-        if (worldObj.isRemote || !isInWater()) {
+        if (worldObj.isRemote) {
+            // The tracker already interpolated this tick's position, including takeoff and re-entry.
+            MobLocomotion.updateHorizontalGait(this);
+            return;
+        }
+        if (!isInWater()) {
             super.moveEntityWithHeading(strafe, forward);
             return;
         }
@@ -257,6 +262,7 @@ public final class EntityFlyingFish extends EntityWaterMob implements Bucketable
         motionY *= .6;
         motionZ *= .9;
         if (getAttackTarget() == null) motionY -= .005;
+        MobLocomotion.updateHorizontalGait(this);
     }
 
     /** Whether nothing but the block itself is between its eyes and the middle of the block. */
@@ -365,6 +371,12 @@ public final class EntityFlyingFish extends EntityWaterMob implements Bucketable
                 return;
             }
             navigation().stop();
+            // The last swimmable path node is submerged. Swim the final fraction of a block before
+            // launching so the leap does not spend several ticks losing speed to water drag.
+            if (!mob.isGliding() && mob.isInWater() && surface[1] - mob.posY > .45D) {
+                moveControl().setWantedPosition(sx, sy, sz, .6D);
+                return;
+            }
             double fx = glide[0] - surface[0], fz = glide[2] - surface[2], length = Math.sqrt(fx * fx + fz * fz);
             if (length < .2) {
                 double yaw = Math.toRadians(mob.rotationYaw);
@@ -373,16 +385,15 @@ public final class EntityFlyingFish extends EntityWaterMob implements Bucketable
                 length = 1;
             }
             double up = 0;
-            // Water's 0.6 drag carries it 2.5 times its push; Alex's Mobs' 0.4 to 0.6 can't clear the surface from
-            // the block down it often starts at, so it pushes at least enough for that.
-            if (!mob.isGliding()) up = Math.max(.4F + random().nextFloat() * .2F, (surface[1] - mob.posY + .4) / 2.5);
-            // Alex's Mobs gives up on a leap still in the water a tick later, often from a block down where it
-            // hasn't broken the surface yet; one still rising carries on.
+            if (!mob.isGliding()) up = .4F + random().nextFloat() * .2F;
             else if (mob.isInWater() && mob.motionY <= 0) {
                 stop();
                 return;
             }
-            double mx = mob.motionX + fx / length * .1, my = mob.motionY + up, mz = mob.motionZ + fz / length * .1;
+            // The original only applies the X projection of its push. Keep its mean magnitude across
+            // headings (mean absolute cosine = 2/pi) while still allowing north/south glides.
+            double push = .1 * (2 / Math.PI) / length;
+            double mx = mob.motionX + fx * push, my = mob.motionY + up, mz = mob.motionZ + fz * push;
             moveControl().launch(mx, my, mz, (float) Math.toDegrees(Math.atan2(mz, mx)) - 90);
             mob.setGliding(true);
         }
