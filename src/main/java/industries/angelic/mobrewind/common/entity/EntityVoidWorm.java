@@ -550,6 +550,7 @@ public final class EntityVoidWorm extends EntityMob
     public void moveEntityWithHeading(float strafe, float forward) {
         if (worldObj.isRemote) {
             motionX = motionY = motionZ = 0;
+            MobLocomotion.updateHorizontalGait(this);
             return;
         }
         if (deathStarted) {
@@ -557,6 +558,7 @@ public final class EntityVoidWorm extends EntityMob
             motionY = .03;
             rotationPitch = VoidWormMath.turn(rotationPitch, 0, 5);
             if (VoidWormRegistry.loadedBounds(worldObj, boundingBox.addCoord(0, .03, 0))) moveEntity(0, .03, 0);
+            MobLocomotion.updateHorizontalGait(this);
             return;
         }
         if (getPortalTicks() > 0 || !Double.isFinite(motionX + motionY + motionZ)) motionX = motionY = motionZ = 0;
@@ -575,6 +577,7 @@ public final class EntityVoidWorm extends EntityMob
                 .expand(1, 0, 1)))
             moveEntity(motionX, motionY, motionZ);
         else motionX = motionY = motionZ = 0;
+        MobLocomotion.updateHorizontalGait(this);
         motionX *= .91;
         motionY *= .98;
         motionZ *= .91;

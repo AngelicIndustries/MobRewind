@@ -346,6 +346,7 @@ public final class EntitySoulVulture extends EntityMob {
         if (worldObj.isRemote) {
             motionX = motionY = motionZ = 0;
             fallDistance = 0;
+            MobLocomotion.updateHorizontalGait(this);
             return;
         }
         if (!isFlying()) {
@@ -353,6 +354,7 @@ public final class EntitySoulVulture extends EntityMob {
             return;
         }
         moveEntity(motionX, motionY, motionZ);
+        MobLocomotion.updateHorizontalGait(this);
         double horizontal = isInWater() ? .8 : handleLavaMovement() ? .5 : .91F;
         motionX *= horizontal;
         motionZ *= horizontal;
