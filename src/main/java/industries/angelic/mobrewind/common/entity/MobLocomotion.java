@@ -14,8 +14,9 @@ public final class MobLocomotion {
         @Override
         protected Boolean computeValue(Class<?> type) {
             for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-                if (current.getName()
-                    .startsWith("industries.angelic.mobrewind.common.entity.")) return true;
+                String name = current.getName();
+                if (name.startsWith("industries.angelic.mobrewind.common.entity.")
+                    || name.startsWith("industries.angelic.mobrewindseamonsters.common.entity.")) return true;
             }
             return false;
         }
