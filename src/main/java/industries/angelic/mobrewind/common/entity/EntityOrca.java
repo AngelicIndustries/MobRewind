@@ -9,6 +9,7 @@ import java.util.EnumSet;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
+import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
@@ -92,6 +93,17 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
                 ModernGoals.<EntityOrca>targetSelector()
                     .add(1, "hurtBy", p -> new TargetGoals.HurtBy<>(p, NAV, true))
                     .add(
+                        2,
+                        "cachalotCalf",
+                        p -> new EntityAINearestTarget3D<>(
+                            p,
+                            NAV,
+                            EntityCachalotWhale.class,
+                            25,
+                            false,
+                            false,
+                            EntityCachalotWhale::isChild))
+                    .add(
                         3,
                         "prey",
                         p -> new EntityAINearestTarget3D<>(
@@ -101,7 +113,8 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
                             200,
                             false,
                             true,
-                            OrcaPreyRegistry::isPrey))
+                            target -> !(target instanceof EntityCachalotWhale && target.isChild())
+                                && OrcaPreyRegistry.isPrey(target)))
                     .build(),
                 ModernGoals.<EntityOrca>goalSelector()
                     .add(0, "breathAir", p -> new BreathAirGoal<>(p, NAV))
@@ -568,14 +581,20 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
                 + accepted
                 + " target="
                 + target.getEntityId());
-        if (accepted) playSound("random.splash", 1, 1);
+        if (accepted) onSuccessfulHit(target);
     }
 
     public void onJumpHit(EntityLivingBase target) {
-        float damage = (float) getEntityAttribute(SharedMonsterAttributes.attackDamage).getAttributeValue();
+        float damage = (int) getEntityAttribute(SharedMonsterAttributes.attackDamage).getAttributeValue();
         boolean accepted = target.attackEntityFrom(DamageSource.causeMobDamage(this), damage);
         trace("JUMP_HIT", "damage=" + damage + " accepted=" + accepted + " target=" + target.getEntityId());
-        if (accepted) playSound("random.splash", 1, 1);
+        if (accepted) onSuccessfulHit(target);
+    }
+
+    private void onSuccessfulHit(EntityLivingBase target) {
+        EnchantmentHelper.func_151384_a(target, this);
+        EnchantmentHelper.func_151385_b(this, target);
+        playSound("random.splash", 1, 1);
     }
 
     private float getDamageAgainst(EntityLivingBase target) {
@@ -913,7 +932,8 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
     }
 
     static float calculateAttackDamage(float baseDamage, boolean doubled) {
-        return doubled ? baseDamage * 2 : baseDamage;
+        float damage = (int) baseDamage;
+        return doubled ? damage * 2 : damage;
     }
 
     static double meleeJumpHorizontalImpulse(double delta) {

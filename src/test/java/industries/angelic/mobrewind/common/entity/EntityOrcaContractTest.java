@@ -29,6 +29,8 @@ public class EntityOrcaContractTest {
     public void configuredDoubleDamageTargetsReceiveExactlyTwiceBaseDamage() {
         assertEquals(10, EntityOrca.calculateAttackDamage(10, false), 0);
         assertEquals(20, EntityOrca.calculateAttackDamage(10, true), 0);
+        assertEquals(7, EntityOrca.calculateAttackDamage(7.75F, false), 0);
+        assertEquals(14, EntityOrca.calculateAttackDamage(7.75F, true), 0);
     }
 
     @Test

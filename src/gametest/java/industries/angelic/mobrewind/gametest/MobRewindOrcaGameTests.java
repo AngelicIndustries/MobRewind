@@ -1,6 +1,11 @@
 package industries.angelic.mobrewind.gametest;
 
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.passive.EntityPig;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.WorldSettings;
 
@@ -8,6 +13,7 @@ import industries.angelic.behavioral.gametest.GameTest;
 import industries.angelic.behavioral.gametest.TestContext;
 import industries.angelic.behavioral.gametest.TestPlayer;
 import industries.angelic.mobrewind.common.effect.ModEffects;
+import industries.angelic.mobrewind.common.entity.EntityCachalotWhale;
 import industries.angelic.mobrewind.common.entity.EntityMoose;
 import industries.angelic.mobrewind.common.entity.EntityOrca;
 
@@ -35,6 +41,60 @@ public final class MobRewindOrcaGameTests {
             "nothing but its motor and its shore hops turn it",
             () -> t.brain(orca)
                 .foreignWrites() == 0);
+    }
+
+    @GameTest(
+        timeout = 320,
+        description = "an orca hunts cachalot calves separately from ordinary prey and ignores adults")
+    public static void huntsCachalotCalves(TestContext t) {
+        sea(t);
+        watcher(t);
+        EntityCachalotWhale adult = t.spawnAt(EntityCachalotWhale::new, -7, -3, -5, false);
+        EntityCachalotWhale calf = t.spawnAt(EntityCachalotWhale::new, -4, -3, 5, false);
+        calf.setGrowingAge(-24000);
+        EntityOrca orca = t.spawnAt(EntityOrca::new, -16, -3, 0, false);
+        orca.getRNG()
+            .setSeed(5);
+        runs(t, orca);
+        t.turnOff(orca, "prey");
+        t.always("the adult is not prey", () -> orca.getAttackTarget() != adult);
+        t.sequence()
+            .waitUntil("it chooses the calf", () -> orca.getAttackTarget() == calf, 300)
+            .succeed();
+    }
+
+    @GameTest(description = "an orca truncates fractional jump damage before applying it")
+    public static void jumpDamage(TestContext t) {
+        EntityOrca orca = t.spawn(EntityOrca::new, 0, 0);
+        EntityPig pig = t.spawnVanilla(EntityPig::new, 2, 0);
+        orca.getEntityAttribute(SharedMonsterAttributes.attackDamage)
+            .setBaseValue(3.75);
+        float before = pig.getHealth();
+        orca.onJumpHit(pig);
+        t.check(before - pig.getHealth() == 3, "jump damage was " + (before - pig.getHealth()));
+        t.sequence()
+            .succeed();
+    }
+
+    @GameTest(description = "an accepted orca hit triggers the victim's thorns")
+    public static void jumpTriggersThorns(TestContext t) {
+        EntityOrca orca = t.spawn(EntityOrca::new, 0, 0);
+        EntityPig pig = t.spawnVanilla(EntityPig::new, 2, 0);
+        ItemStack chest = new ItemStack(Items.diamond_chestplate);
+        // Above the chance threshold to make retaliation deterministic.
+        chest.addEnchantment(Enchantment.thorns, 7);
+        pig.setCurrentItemOrArmor(3, chest);
+        float before = orca.getHealth();
+        orca.onJumpHit(pig);
+        t.check(pig.getHealth() < pig.getMaxHealth(), "jump missed");
+        t.check(orca.getHealth() < before, "thorns did not retaliate");
+        // Damage immunity rejects another identical hit. Allow the orca itself to take damage again.
+        orca.hurtResistantTime = 0;
+        float after = orca.getHealth();
+        orca.onJumpHit(pig);
+        t.check(orca.getHealth() == after, "a rejected hit triggered thorns");
+        t.sequence()
+            .succeed();
     }
 
     @GameTest(timeout = 500, description = "an orca hunting a moose wading in the sea attacks it")

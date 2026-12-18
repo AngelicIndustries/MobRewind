@@ -163,12 +163,19 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
                 navigation().stop();
                 moveControl()
                     .setWantedPosition(target.posX, target.boundingBox.minY + target.height * 0.5D, target.posZ, 1);
-                double reach = mob.width * 2 * mob.width * 2 + target.width;
-                if (mob.getDistanceSq(target.posX, target.boundingBox.minY, target.posZ) <= reach)
-                    mob.attackEntityAsMob(target);
+                checkAndPerformAttack(target, mob.getDistanceSq(target.posX, target.boundingBox.minY, target.posZ));
                 return;
             }
             super.tick();
+        }
+
+        // CrocodileAIMelee lets the lunge animation gate the next attack, including on land.
+        @Override
+        protected void checkAndPerformAttack(EntityLivingBase target, double distanceSq) {
+            if (distanceSq <= getAttackReachSqr(target)) {
+                mob.swingItem();
+                mob.attackEntityAsMob(target);
+            }
         }
     }
 
