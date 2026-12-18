@@ -227,6 +227,7 @@ public final class EntityEndergrade extends EntityAnimal implements IModernBabyG
     @Override
     public boolean interact(EntityPlayer player) {
         ItemStack held = player.getCurrentEquippedItem();
+        if (held != null && held.getItem() == Items.name_tag && held.hasDisplayName()) return false;
         if (held != null && held.getItem() == Items.saddle && !isSaddled()) {
             if (!worldObj.isRemote) {
                 setSaddled(true);

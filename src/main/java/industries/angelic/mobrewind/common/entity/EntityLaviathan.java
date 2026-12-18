@@ -364,6 +364,7 @@ public final class EntityLaviathan extends EntityAnimal implements IEntityMultiP
 
     /** The front rider steers when it has both its saddle and its tack. */
     public EntityPlayer getControllingPlayer() {
+        if (!worldObj.isRemote) return findController();
         Entity entity = worldObj.getEntityByID(dataWatcher.getWatchableObjectInt(CONTROLLER));
         return entity instanceof EntityPlayer ? (EntityPlayer) entity : null;
     }
@@ -378,6 +379,10 @@ public final class EntityLaviathan extends EntityAnimal implements IEntityMultiP
     public boolean interact(EntityPlayer player) {
         ItemStack stack = player.getCurrentEquippedItem();
         Item item = stack == null ? null : stack.getItem();
+        // Clicks on a neck or seat part cannot fall back to vanilla's living-entity item handling.
+        if (item == Items.name_tag && stack.hasDisplayName()) {
+            return (player.capabilities.isCreativeMode ? stack.copy() : stack).interactWithEntity(player, this);
+        }
         if (item == Items.magma_cream && getHealth() < getMaxHealth()) {
             if (!player.capabilities.isCreativeMode) stack.stackSize--;
             heal(10);
@@ -426,7 +431,11 @@ public final class EntityLaviathan extends EntityAnimal implements IEntityMultiP
         }
         if (closest < 0) return false;
         EntityLaviathanSeat seat = new EntityLaviathanSeat(worldObj, this, closest);
-        worldObj.spawnEntityInWorld(seat);
+        if (!worldObj.spawnEntityInWorld(seat)) return false;
+        if (seat.isDead || !isEntityAlive() || !rider.isEntityAlive() || !canSeat(rider)) {
+            seat.setDead();
+            return false;
+        }
         seats[closest] = seat;
         rider.mountEntity(seat);
         return true;
@@ -460,8 +469,10 @@ public final class EntityLaviathan extends EntityAnimal implements IEntityMultiP
 
     private EntityPlayer findController() {
         if (!hasHeadGear() || !hasBodyGear()) return null;
-        for (EntityLaviathanSeat seat : seats)
-            if (seat != null && seat.riddenByEntity instanceof EntityPlayer) return (EntityPlayer) seat.riddenByEntity;
+        for (EntityLaviathanSeat seat : seats) if (seat != null && !seat.isDead
+            && seat.riddenByEntity instanceof EntityPlayer
+            && seat.riddenByEntity.ridingEntity == seat
+            && seat.riddenByEntity.isEntityAlive()) return (EntityPlayer) seat.riddenByEntity;
         return null;
     }
 

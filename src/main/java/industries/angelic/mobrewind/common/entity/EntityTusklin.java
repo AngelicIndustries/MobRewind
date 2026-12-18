@@ -201,6 +201,7 @@ public final class EntityTusklin extends EntityAnimal implements IAnimatedEntity
     @Override
     public boolean interact(EntityPlayer player) {
         ItemStack stack = player.getCurrentEquippedItem();
+        if (stack != null && stack.getItem() == Items.name_tag && stack.hasDisplayName()) return false;
         Item item = stack == null ? null : stack.getItem();
         if (item == Items.saddle && !isSaddled() && !isChild()) {
             if (!worldObj.isRemote) {

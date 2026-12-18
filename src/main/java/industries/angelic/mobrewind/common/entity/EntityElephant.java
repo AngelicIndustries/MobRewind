@@ -350,6 +350,7 @@ public class EntityElephant extends EntityTameable
     @Override
     public boolean interact(EntityPlayer player) {
         ItemStack held = player.getCurrentEquippedItem();
+        if (held != null && held.getItem() == Items.name_tag && held.hasDisplayName()) return false;
         if (isChested() && player.isSneaking()) {
             if (!worldObj.isRemote && riddenByEntity == null) player.displayGUIChest(this);
             return true;

@@ -1,6 +1,7 @@
 package industries.angelic.mobrewind.gametest;
 
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -8,7 +9,10 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.WorldSettings;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import industries.angelic.behavioral.gametest.GameTest;
 import industries.angelic.behavioral.gametest.TestContext;
 import industries.angelic.behavioral.gametest.TestPlayer;
@@ -150,6 +154,53 @@ public final class MobRewindLaviathanGameTests {
                 t.check(give(feeder, laviathan, new ItemStack(Items.magma_cream)), "it took no magma cream");
                 t.check(Math.abs(laviathan.getHealth() - 30) < .01, "it has " + laviathan.getHealth() + " health");
             })
+            .succeed();
+    }
+
+    public static final class RejectSeat {
+
+        @SubscribeEvent
+        public void onSpawn(EntityJoinWorldEvent event) {
+            if (event.entity instanceof EntityLaviathanSeat) event.setCanceled(true);
+        }
+    }
+
+    @GameTest(description = "a cancelled seat spawn leaves the player free to try again")
+    public static void cancelledSeat(TestContext t) {
+        TestPlayer rider = t.player("Rider", 0, -3);
+        EntityLaviathan mob = laviathan(t, 0, 0);
+        mob.setBodyGear(true);
+        RejectSeat reject = new RejectSeat();
+        MinecraftForge.EVENT_BUS.register(reject);
+        try {
+            give(rider, mob, null);
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(reject);
+        }
+        t.check(rider.entity().ridingEntity == null && !mob.isVehicle(), "riding a cancelled seat");
+        give(rider, mob, null);
+        t.check(rider.entity().ridingEntity instanceof EntityLaviathanSeat, "could not retry");
+        t.sequence()
+            .succeed();
+    }
+
+    @GameTest(description = "control passes to the next rider immediately on dismount")
+    public static void handOverControl(TestContext t) {
+        TestPlayer a = t.player("One", 0, -3), b = t.player("Two", 1, -3);
+        EntityLaviathan mob = laviathan(t, 0, 0);
+        mob.setBodyGear(true);
+        mob.setHeadGear(true);
+        give(a, mob, null);
+        give(b, mob, null);
+        mob.onUpdate();
+        EntityPlayer first = mob.getControllingPlayer();
+        t.check(first == a.entity() || first == b.entity(), "neither rider controls the mount");
+        EntityPlayer next = first == a.entity() ? b.entity() : a.entity();
+        first.mountEntity(null);
+        t.check(mob.getControllingPlayer() == next, "departed rider still controls the mount");
+        next.mountEntity(null);
+        t.check(mob.getControllingPlayer() == null, "empty mount still controlled");
+        t.sequence()
             .succeed();
     }
 

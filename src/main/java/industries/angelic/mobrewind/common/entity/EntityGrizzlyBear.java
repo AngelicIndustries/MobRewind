@@ -21,6 +21,7 @@ import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemSpade;
 import net.minecraft.item.ItemStack;
@@ -497,6 +498,7 @@ public class EntityGrizzlyBear extends EntityTameable
     @Override
     public boolean interact(EntityPlayer player) {
         ItemStack held = player.getHeldItem();
+        if (held != null && held.getItem() == Items.name_tag && held.hasDisplayName()) return false;
         Item heldItem = held == null ? null : held.getItem();
         Item snowLayer = Item.getItemFromBlock(Blocks.snow_layer);
 
