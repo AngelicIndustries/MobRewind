@@ -334,6 +334,7 @@ public final class EntityFlutter extends EntityTameable implements Follower {
     @Override
     public boolean interact(EntityPlayer player) {
         ItemStack held = player.getHeldItem();
+        if (held != null && held.getItem() == Items.name_tag && held.hasDisplayName()) return false;
         if (!isTamed() && canEatFlower(held)) {
             if (!worldObj.isRemote) {
                 flowersEaten.add(flowerKey(held));

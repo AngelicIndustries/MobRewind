@@ -12,6 +12,7 @@ import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
@@ -1042,6 +1043,7 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
 
     public boolean interact(EntityPlayer p) {
         ItemStack hand = p.getHeldItem();
+        if (hand != null && hand.getItem() == Items.name_tag && hand.hasDisplayName()) return false;
         int mode = interactionMode(p, hand);
         if (mode == 0)
             return isBreedingItem(hand) || isTamed() && TarantulaHawkRegistry.flower(hand) ? false : super.interact(p);

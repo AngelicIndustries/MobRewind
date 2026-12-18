@@ -19,6 +19,7 @@ import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
 import net.minecraft.inventory.ContainerDispenser;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemArmor;
@@ -655,6 +656,7 @@ public final class EntityKangaroo extends EntityTameable implements IAnimatedEnt
     @Override
     public boolean interact(EntityPlayer p) {
         ItemStack stack = p.getHeldItem();
+        if (stack != null && stack.getItem() == Items.name_tag && stack.hasDisplayName()) return false;
         boolean tame = !isTamed() && KangarooRegistry.tameFood(stack);
         boolean breed = isBreedingItem(stack) && (isChild() || getGrowingAge() == 0 && !isInLove());
         boolean heal = isTamed() && getHealth() < getMaxHealth() && KangarooRegistry.nutrition(stack) > 0;

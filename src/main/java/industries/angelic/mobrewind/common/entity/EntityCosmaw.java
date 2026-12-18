@@ -11,6 +11,7 @@ import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ChatComponentTranslation;
@@ -268,6 +269,7 @@ public final class EntityCosmaw extends EntityTameable implements Follower, Targ
     @Override
     public boolean interact(EntityPlayer player) {
         ItemStack held = player.getHeldItem();
+        if (held != null && held.getItem() == Items.name_tag && held.hasDisplayName()) return false;
         if (food(held) && getHeldItem() == null) {
             if (!worldObj.isRemote) {
                 ItemStack one = held.copy();

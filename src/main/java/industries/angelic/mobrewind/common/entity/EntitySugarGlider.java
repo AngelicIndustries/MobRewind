@@ -350,6 +350,7 @@ public final class EntitySugarGlider extends EntityTameable implements Follower 
     @Override
     public boolean interact(EntityPlayer p) {
         ItemStack held = p.getHeldItem();
+        if (held != null && held.getItem() == Items.name_tag && held.hasDisplayName()) return false;
         if (held != null && held.getItem() == ModItems.SUGAR_GLIDER_SPAWN_EGG) return held.getItem()
             .itemInteractionForEntity(held, p, this);
         if (!isTamed() && tamingFood(held)) {

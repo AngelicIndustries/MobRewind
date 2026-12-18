@@ -417,6 +417,7 @@ public final class EntityMimicOctopus extends EntityTameable implements SemiAqua
     @Override
     public boolean interact(EntityPlayer player) {
         ItemStack held = player.getHeldItem();
+        if (held != null && held.getItem() == Items.name_tag && held.hasDisplayName()) return false;
         MimicState shown = stateForItem(held);
         if (shown != null && isTamed()) {
             if (!worldObj.isRemote && mimicCooldown == 0) {

@@ -319,6 +319,7 @@ public final class EntityMudskipper extends EntityTameable implements SemiAquati
     @Override
     public boolean interact(EntityPlayer p) {
         ItemStack held = p.getHeldItem();
+        if (held != null && held.getItem() == Items.name_tag && held.hasDisplayName()) return false;
         if (!isTamed() && tameable(held)) {
             if (!worldObj.isRemote) {
                 consume(p, held);
