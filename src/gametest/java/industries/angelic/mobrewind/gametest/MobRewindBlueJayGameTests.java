@@ -42,13 +42,16 @@ public final class MobRewindBlueJayGameTests {
     @GameTest(timeout = 300, description = "a blue jay flies up and away from a player in survival who comes near")
     public static void scattersFromPlayers(TestContext t) {
         EntityBlueJay jay = jay(t, 0, 0);
+        // An idle hop can leave scatter range, and an idle flight can pass both checks on its own.
+        t.turnOff(jay, "idle");
         double startY = jay.posY;
         t.sequence()
             .waitTicks(20)
-            .then(
-                () -> t.player("Walker", 0, 3)
-                    .undying())
-            // A hop about on the ground, as Alex's Mobs' idle goal comes first, finishes before it scatters.
+            .then(() -> {
+                t.check(!jay.isFlying(), "the jay took off before the player arrived");
+                t.player("Walker", 0, 3)
+                    .undying();
+            })
             .waitUntil("it takes off", jay::isFlying, 160)
             .waitUntil("it climbs", () -> jay.posY > startY + 2, 100)
             .succeed();
