@@ -81,8 +81,12 @@ public final class MobRewindMudskipperGameTests {
         t.player("Watcher", 0, -12)
             .gameMode(WorldSettings.GameType.CREATIVE);
         EntityMudskipper first = mudskipper(t, -2, 0), second = mudskipper(t, 2, 0);
-        rested(first);
-        rested(second);
+        // Keep both candidates in the 16-block search area while they roll for a display.
+        for (EntityMudskipper fish : new EntityMudskipper[] { first, second }) {
+            rested(fish);
+            t.turnOff(fish, "stroll");
+            t.turnOff(fish, "swim");
+        }
         t.sequence()
             .waitUntil("they display", () -> first.isDisplaying() && second.isDisplaying(), 350)
             .succeed();
