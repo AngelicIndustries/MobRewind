@@ -78,10 +78,12 @@ public final class MobRewindAttachmentGameTests {
         eagle.setTamed(true);
         eagle.func_152115_b(owner);
         EntityPotoo potoo = t.spawn(EntityPotoo::new, 0, 1);
+        crow.limbSwingAmount = .4F;
         t.check(crow.attachShoulder(player) && eagle.perch(player), "birds did not board");
         double shoulder = crow.posY, glove = eagle.posY;
         localOrigin(player);
         crow.onLivingUpdate();
+        t.check(crow.limbSwingAmount == 0 && crow.prevLimbSwingAmount == 0, "perched crow walks in place");
         eagle.onLivingUpdate();
         t.check(Math.abs(crow.posY - shoulder) < .001, "shoulder moved by " + (crow.posY - shoulder));
         t.check(Math.abs(eagle.posY - glove) < .001, "eagle moved by " + (eagle.posY - glove));

@@ -3,6 +3,7 @@ package industries.angelic.mobrewind.gametest;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.DamageSource;
 import net.minecraft.world.WorldSettings;
 
 import industries.angelic.behavioral.gametest.GameTest;
@@ -12,6 +13,28 @@ import industries.angelic.mobrewind.common.entity.EntityCrow;
 public final class MobRewindCrowGameTests {
 
     private MobRewindCrowGameTests() {}
+
+    @GameTest(description = "crow flight advances gait once, and a hit preserves the moving pose through landing")
+    public static void flightGait(TestContext t) {
+        EntityCrow crow = t.spawnAt(EntityCrow::new, 0, 4, 0, false);
+        crow.setFlying(true);
+        crow.prevPosX = crow.posX;
+        crow.prevPosZ = crow.posZ;
+        crow.motionX = .125;
+        crow.moveEntityWithHeading(0, 0);
+        t.check(Math.abs(crow.limbSwingAmount - .2F) < .001F, "flight gait " + crow.limbSwingAmount);
+        t.check(Math.abs(crow.limbSwing - .2F) < .001F, "flight phase " + crow.limbSwing);
+        t.check(crow.attackEntityFrom(DamageSource.generic, 1), "damage rejected");
+        t.check(Math.abs(crow.limbSwingAmount - .2F) < .001F && crow.hurtTime > 0, "hurt changed the pose");
+        crow.setFlying(false);
+        crow.setPosition(t.x(0), t.y(0), t.z(0));
+        crow.onGround = true;
+        crow.motionX = crow.motionY = crow.motionZ = 0;
+        crow.moveEntityWithHeading(0, 0);
+        t.check(Math.abs(crow.limbSwingAmount - .12F) < .001F, "landing gait " + crow.limbSwingAmount);
+        t.sequence()
+            .succeed();
+    }
 
     @GameTest(timeout = 120, description = "a crow waits forty ticks before picking up a creative drop")
     public static void creativeDrop(TestContext t) {

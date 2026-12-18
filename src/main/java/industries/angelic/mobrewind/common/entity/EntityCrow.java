@@ -574,6 +574,9 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
         if (worldObj.isRemote || isOnShoulder()) {
             motionX = motionY = motionZ = 0;
             fallDistance = 0;
+            // Interpolation already moved the client. Riding a shoulder must not animate the owner's steps.
+            if (isOnShoulder()) prevLimbSwingAmount = limbSwingAmount = 0;
+            else MobLocomotion.updateHorizontalGait(this);
             return;
         }
         if (isSitting()) {
@@ -586,6 +589,7 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
             return;
         }
         moveEntity(motionX, motionY, motionZ);
+        MobLocomotion.updateHorizontalGait(this);
         double drag = isInWater() ? .8 : handleLavaMovement() ? .5 : .91F;
         motionX *= drag;
         motionZ *= drag;
