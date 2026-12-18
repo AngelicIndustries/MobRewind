@@ -27,6 +27,7 @@ public final class OptionalIntegrations {
             b -> b.getClass()
                 .getName()
                 .equals("biomesoplenty.common.biome.overworld.BiomeGenLushDesert"));
+        TwilightForestDrops.register();
         if (Loader.isModLoaded("etfuturum")) {
             EtFuturumIntegration.register();
             MobRewind.LOG

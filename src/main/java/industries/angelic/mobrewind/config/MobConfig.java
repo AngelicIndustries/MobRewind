@@ -356,6 +356,12 @@ public final class MobConfig {
     @Config.Comment("Allow wild adult Crows to peck crops; also respects mobGriefing and protection hooks.")
     @Config.DefaultBoolean(true)
     public static boolean crowsStealCrops = true;
+    @Config.Comment("With Twilight Forest installed, Crows drop its raven feathers instead of feathers, in any dimension.")
+    @Config.DefaultBoolean(true)
+    public static boolean crowsDropRavenFeathers = true;
+    @Config.Comment("With Twilight Forest installed, Wild Mobs' deer drop its venison instead of their own, in any dimension.")
+    @Config.DefaultBoolean(true)
+    public static boolean deerDropTwilightVenison = true;
 
     @Config.Comment("Enable Spectres in exact outer-End habitats; not the vanilla central End biome.")
     @Config.DefaultBoolean(true)

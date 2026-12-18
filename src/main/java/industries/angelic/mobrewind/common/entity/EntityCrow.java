@@ -668,7 +668,8 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
     @Override
     protected void dropFewItems(boolean recentlyHit, int looting) {
         int count = rand.nextInt(2) + (looting > 0 ? Math.round(rand.nextFloat() * looting) : 0);
-        if (count > 0) dropItem(Items.feather, count);
+        if (count > 0)
+            dropItem(industries.angelic.mobrewind.common.integration.TwilightForestDrops.crowFeather(), count);
     }
 
     @Override
