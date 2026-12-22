@@ -4,12 +4,10 @@ package industries.angelic.mobrewind.common.entity;
 import java.util.EnumSet;
 
 import net.minecraft.block.material.Material;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.passive.EntitySquid;
 import net.minecraft.entity.passive.EntityWaterMob;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
@@ -30,7 +28,6 @@ import industries.angelic.behavioral.entity.AquaticMotor;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
-import industries.angelic.mobrewind.api.boat.BoatRegistry;
 import industries.angelic.mobrewind.api.hammerhead.HammerheadRegistry;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -287,17 +284,6 @@ public final class EntityHammerheadShark extends EntityWaterMob {
         @Override
         public boolean canContinueToUse() {
             return mob.isInWater() && mob.getAttackTarget() == null && super.canContinueToUse();
-        }
-
-        @Override
-        protected EntityPlayer rowerNearby() {
-            return BoatRegistry
-                .getPlayerDriver(BoatRegistry.findMovingBoat(mob.worldObj, mob.boundingBox.expand(5, 5, 5)));
-        }
-
-        @Override
-        protected Entity boatOf(EntityPlayer player) {
-            return BoatRegistry.getPassengerBoat(player);
         }
     }
 

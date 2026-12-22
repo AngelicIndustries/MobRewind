@@ -101,6 +101,7 @@ public class CommonProxy {
         industries.angelic.mobrewind.common.event.SpikedTurtleShellHandler.register();
         industries.angelic.mobrewind.common.event.MantisShrimpEcologyHandler.register();
         SunbirdScorchTargetRegistry.registerDefaults();
+        industries.angelic.mobrewind.common.entity.MobLocomotion.register();
         ModEffects.register();
         MobRewindNetwork.init();
         ModBlocks.register();

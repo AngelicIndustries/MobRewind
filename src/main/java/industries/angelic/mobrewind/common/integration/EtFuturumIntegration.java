@@ -19,7 +19,6 @@ import ganymedes01.etfuturum.entities.EntityNewBoat;
 import ganymedes01.etfuturum.entities.EntityRabbit;
 import ganymedes01.etfuturum.tileentities.TileEntityBeeHive;
 import industries.angelic.mobrewind.MobRewind;
-import industries.angelic.mobrewind.api.boat.BoatRegistry;
 import industries.angelic.mobrewind.api.crocodile.CrocodileHabitatRegistry;
 import industries.angelic.mobrewind.api.crocodile.CrocodilePreyRegistry;
 import industries.angelic.mobrewind.api.fly.FlyHabitatRegistry;
@@ -205,10 +204,6 @@ final class EtFuturumIntegration {
         for (net.minecraft.enchantment.Enchantment e : net.minecraft.enchantment.Enchantment.enchantmentsList)
             if (e instanceof ganymedes01.etfuturum.enchantment.Mending)
                 industries.angelic.mobrewind.api.mimicube.MimicubeRegistry.registerMending(e.effectId);
-        BoatRegistry.register(EntityNewBoat.class, EntityNewBoat::getControllingPassenger);
-        BoatRegistry.registerSeat(
-            ganymedes01.etfuturum.entities.EntityNewBoatSeat.class,
-            ganymedes01.etfuturum.entities.EntityNewBoatSeat::getBoat);
         industries.angelic.mobrewind.common.entity.CachalotBoatDestruction.registerSeat(
             ganymedes01.etfuturum.entities.EntityNewBoatSeat.class,
             ganymedes01.etfuturum.entities.EntityNewBoatSeat::getBoat);

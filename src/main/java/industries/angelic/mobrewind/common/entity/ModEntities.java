@@ -13,6 +13,7 @@ import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.BiomeDictionary.Type;
 
 import cpw.mods.fml.common.registry.EntityRegistry;
+import industries.angelic.behavioral.entity.body.MultipartRegistry;
 import industries.angelic.behavioral.host.Replacements;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.mosquito.CrimsonMosquitoSpawnHabitatRegistry;
@@ -77,6 +78,12 @@ public final class ModEntities {
             "tropical jungle"));
 
     public static void register() {
+        MultipartRegistry.register(EntityCachalotWhale.class, 16, whale -> Arrays.asList(whale.getParts()));
+        MultipartRegistry.register(EntityCaveCentipede.class, 9, head -> Arrays.asList(head.getSegments()));
+        MultipartRegistry.register(
+            EntityBoneSerpent.class,
+            EntityBoneSerpent.MAX_SEGMENTS * .9D + 1,
+            head -> Arrays.asList(head.getSegments()));
         EntityRegistry.registerModEntity(EntityVoidWorm.class, "void_worm", 60, MobRewind.MODID, 320, 1, true);
         Replacements.own(MobRewind.MODID + ".void_worm", EntityVoidWorm.class, EntityVoidWorm.BEHAVIOR);
         EntityRegistry

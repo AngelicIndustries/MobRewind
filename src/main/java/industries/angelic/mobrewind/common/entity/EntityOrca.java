@@ -47,10 +47,10 @@ import industries.angelic.behavioral.compat.modern.goal.TargetGoals;
 import industries.angelic.behavioral.core.nav.Free;
 import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.BoatRegistry;
 import industries.angelic.behavioral.entity.DolphinMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
-import industries.angelic.mobrewind.api.boat.BoatRegistry;
 import industries.angelic.mobrewind.api.orca.OrcaBreakableRegistry;
 import industries.angelic.mobrewind.api.orca.OrcaPreyRegistry;
 import industries.angelic.mobrewind.common.effect.ModEffects;
@@ -1293,7 +1293,7 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
         }
     }
 
-    /** Modern's {@code FollowBoatGoal}, for boats Mob Rewind's boat registry knows. */
+    /** Modern's {@code FollowBoatGoal}, for boats Behavioral's boat registry knows. */
     private static final class FollowBoat extends FollowBoatGoal<EntityOrca> {
 
         FollowBoat(String path) {
@@ -1312,11 +1312,6 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
                     + " driver="
                     + (driver == null ? -1 : driver.getEntityId()));
             return driver;
-        }
-
-        @Override
-        protected Entity boatOf(EntityPlayer player) {
-            return BoatRegistry.getPassengerBoat(player);
         }
     }
 }

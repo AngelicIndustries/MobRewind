@@ -23,6 +23,11 @@ import industries.angelic.mobrewind.common.entity.MobLocomotion;
 
 public class MobLocomotionTest {
 
+    @org.junit.BeforeClass
+    public static void register() {
+        MobLocomotion.register();
+    }
+
     // Deliberately outside common.entity: integrations inheriting one of our mobs are protected too.
     public static class ExternalShoebill extends EntityShoebill {
 

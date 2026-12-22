@@ -25,18 +25,15 @@ Hammerhead Shark and Colossoteus, but let each new mob reintroduce the same fail
 
 ## Shared protection
 
-`MobLocomotion.damageLimbAmount` preserves the existing locomotion amount for all classes
-in `industries.angelic.mobrewind.common.entity` and `industries.angelic.mobrewindseamonsters.common.entity`,
-including subclasses of those classes.
-A cached `ClassValue` ancestry check requires neither Forge registration nor eagerly
-loading individual mob classes from an early mixin. Vanilla entities, players and unrelated
-mods retain the incoming vanilla value. Keep new port entities in this namespace; the
-registration audit test intentionally catches additions outside it.
+Behavioral's `MobLocomotion.damageLimbAmount` preserves the current limb amount for packages registered
+with `MobLocomotion.protectPackage` in preInit. Each Mob Rewind mod opts in its own entity package.
+A cached ancestry check covers subclasses and leaves vanilla mobs, players and unrelated mods alone.
+Keep new mobs in the registered package. The registration audit catches additions outside it.
 
-Two field-write `WrapOperation` hooks use that policy:
+Behavioral installs the two field-write guards once for all three mods.
 
-- Common `MixinEntityLivingBase`: server `attackEntityFrom`.
-- Client-only `MixinLivingDamageGait`: `handleHealthUpdate`, which is stripped on a dedicated server.
+- Common `MixinLivingDamageGait` wraps the write in `attackEntityFrom`.
+- Client-only `client.MixinLivingDamageGait` wraps the write in `handleHealthUpdate`.
 
 Both delegate to the original write with the appropriate value. They do **not** cancel the
 damage handler, hurt packet, callbacks, hurt/death timers, red flash, sound, physical
@@ -95,7 +92,7 @@ prove client pose stability. Test grounded, flying/swimming and post-landing sta
    vanilla/other-mod controls. New mobs must inherit protection automatically.
 5. Verify dedicated-server startup; never register the client-only injection there.
 
-JUnit coverage: `MobLocomotionTest`, `DamageGaitHookTest`. Native client/server/model
+JUnit coverage includes `MobLocomotionTest` and Behavioral's `DamageGaitHookTest`. Native client/server/model
 evidence lives under `run/qa-evidence/hurt_gait_2026_09_12/`; see its results and fixture.
 The shared guard prevents this specific legacy damage contamination across all our mobs;
 it does not substitute for diagnosing unrelated collision, steering or interpolation bugs.

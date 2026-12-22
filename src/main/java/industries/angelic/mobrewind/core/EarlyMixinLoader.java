@@ -22,7 +22,6 @@ public class EarlyMixinLoader extends AngelEarlyMixinLoader {
     public List<String> getMixins(Set<String> loadedCoreMods) {
         List<String> mixins = new ArrayList<>();
         mixins.add("minecraft.AccessorEntity");
-        mixins.add("minecraft.MixinPotionCapacity");
         mixins.add("minecraft.AccessorEntityAITasks");
         mixins.add("minecraft.AccessorEntityLiving");
         mixins.add("minecraft.AccessorLivingTurn");
@@ -47,14 +46,12 @@ public class EarlyMixinLoader extends AngelEarlyMixinLoader {
         mixins.add("minecraft.MixinSpawnerAnimals");
         mixins.add("minecraft.MixinTileEntityBrewingStand");
         mixins.add("minecraft.MixinBrewingPotionSlot");
-        mixins.add("minecraft.MixinWorldMultipartProjectiles");
         mixins.add("minecraft.MixinFalconryTracking");
         mixins.add("minecraft.MixinTigerFoliage");
         mixins.add("minecraft.MixinTigerVisibility");
         mixins.add("minecraft.MixinHawkStingMotion");
         if (FMLLaunchHandler.side()
             .isClient()) {
-            mixins.add("minecraft.client.MixinLivingDamageGait");
             mixins.add("minecraft.client.MixinMovePacketTurn");
             mixins.add("minecraft.client.MixinStandingMountInput");
             mixins.add("minecraft.client.MixinVoidWormMusic");

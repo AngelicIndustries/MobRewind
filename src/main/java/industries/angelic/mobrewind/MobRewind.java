@@ -1,16 +1,19 @@
 package industries.angelic.mobrewind;
 
 import java.util.Calendar;
+import java.util.Collections;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import cpw.mods.fml.common.MissingModsException;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.SidedProxy;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
+import cpw.mods.fml.common.versioning.VersionParser;
 import industries.angelic.mobrewind.config.DebugConfig;
 
 @Mod(
@@ -42,6 +45,15 @@ public class MobRewind {
         clientSide = MODGROUP + "." + MODID + ".ClientProxy",
         serverSide = MODGROUP + "." + MODID + ".CommonProxy")
     public static CommonProxy proxy;
+
+    public MobRewind() {
+        // Forge compares snapshot hashes lexically. Test for the shared API instead.
+        if (MobRewind.class.getResource("/industries/angelic/behavioral/entity/PotionSlots.class") == null) {
+            LOG.error("Mob Rewind needs Behavioral 2ea3377-snapshot or a compatible newer build.");
+            throw new MissingModsException(
+                Collections.singleton(VersionParser.parseVersionReference("behavioral@[2ea3377-snapshot]")));
+        }
+    }
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {

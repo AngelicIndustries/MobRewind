@@ -20,3 +20,9 @@ Behavioral's game tests for Mob Rewind's mobs live in `src/gametest`, outside th
 `industries.angelic.mobrewind.api` holds stable extension points for add-ons, among them `BoatRegistry` (boats
 mobs treat as boats), `MultipartRegistry` (multipart bodies whose hitboxes reach past their parent's box) and
 registries of foods, prey and habitats per mob.
+
+The boat and multipart APIs forward to Behavioral. New integrations can register directly with
+[Behavioral](https://github.com/AngelicIndustries/Behavioral/blob/main/wiki/Porting.md#sharing-mob-mechanics).
+Mob Rewind registers its entity package for movement-driven gait and uses Behavioral's spawn eggs.
+If a potion ID conflicts, check the log for the affected keys and available IDs before editing
+`config/mobrewind/mobrewind.cfg`. Set matching IDs on the server and clients.

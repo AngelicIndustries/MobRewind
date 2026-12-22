@@ -7,20 +7,10 @@ import net.minecraft.entity.player.EntityPlayer;
 /** Shared modern locomotion contract. Damage is not walking; custom client travel still owns gait upkeep. */
 public final class MobLocomotion {
 
-    // Class-based and cached: safe before Forge entity registration, without loading any concrete mob from
-    // an early vanilla mixin. Walking the ancestry also protects other mods' subclasses of our entities.
-    private static final ClassValue<Boolean> OWNED = new ClassValue<Boolean>() {
-
-        @Override
-        protected Boolean computeValue(Class<?> type) {
-            for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-                String name = current.getName();
-                if (name.startsWith("industries.angelic.mobrewind.common.entity.")
-                    || name.startsWith("industries.angelic.mobrewindseamonsters.common.entity.")) return true;
-            }
-            return false;
-        }
-    };
+    /** Also called explicitly from preInit before any registered mob takes damage. */
+    public static void register() {
+        industries.angelic.behavioral.entity.MobLocomotion.protectPackage("industries.angelic.mobrewind.common.entity");
+    }
 
     private MobLocomotion() {}
 
@@ -38,7 +28,7 @@ public final class MobLocomotion {
 
     /** Applied at both vanilla hurt writes, without canceling damage, recoil, sounds, timers or status events. */
     public static float damageLimbAmount(Class<?> type, float current, float incoming) {
-        return OWNED.get(type) ? current : incoming;
+        return industries.angelic.behavioral.entity.MobLocomotion.damageLimbAmount(type, current, incoming);
     }
 
     /** Same horizontal gait envelope as vanilla, but usable by tracker-only client travel and custom physics. */
@@ -48,13 +38,7 @@ public final class MobLocomotion {
 
     /** The gait with its own gain on the distance moved, as a modern {@code calculateEntityAnimation} override. */
     public static void updateHorizontalGait(EntityLivingBase mob, float gain) {
-        mob.prevLimbSwingAmount = mob.limbSwingAmount;
-        mob.limbSwingAmount = nextLimbAmount(
-            mob.limbSwingAmount,
-            mob.posX - mob.prevPosX,
-            mob.posZ - mob.prevPosZ,
-            gain);
-        mob.limbSwing += mob.limbSwingAmount;
+        industries.angelic.behavioral.entity.MobLocomotion.updateHorizontalGait(mob, gain);
     }
 
     /** In water, tracker interpolation already moved this client. Leave dry travel to resolve ground contact. */
@@ -90,7 +74,6 @@ public final class MobLocomotion {
     }
 
     public static float nextLimbAmount(float current, double dx, double dz, float gain) {
-        float target = (float) Math.min(1, Math.sqrt(dx * dx + dz * dz) * gain);
-        return current + (target - current) * .4F;
+        return industries.angelic.behavioral.entity.MobLocomotion.nextLimbAmount(current, dx, dz, gain);
     }
 }
