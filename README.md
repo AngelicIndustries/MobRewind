@@ -5,6 +5,8 @@
 
 Alex's Mobs, backported to Minecraft 1.7.10.
 
+![logo](images/logo_small.png)
+
 [![hub](images/badges/github.png)](https://github.com/AngelicIndustries/MobRewind/releases)
 ![forge](images/badges/forge.png)
 [![maven](images/badges/maven.png)](https://maven.angelic.industries/#/releases/industries/angelic/mobrewind/MobRewind)
