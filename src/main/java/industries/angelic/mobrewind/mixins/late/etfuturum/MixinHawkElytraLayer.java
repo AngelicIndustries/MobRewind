@@ -7,9 +7,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import ganymedes01.etfuturum.client.renderer.entity.elytra.LayerBetterElytra;
 import industries.angelic.mobrewind.common.item.ItemTarantulaHawkElytra;
 
-@Mixin(targets = "ganymedes01.etfuturum.client.renderer.entity.elytra.LayerBetterElytra", remap = false)
+@Mixin(value = LayerBetterElytra.class, remap = false)
 public abstract class MixinHawkElytraLayer {
 
     /** Native armor pass already draws our source mesh, texture and enchantment glint. */

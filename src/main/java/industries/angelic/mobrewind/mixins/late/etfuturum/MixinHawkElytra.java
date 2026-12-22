@@ -8,9 +8,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import ganymedes01.etfuturum.items.equipment.ItemArmorElytra;
 import industries.angelic.mobrewind.common.item.ItemTarantulaHawkElytra;
 
-@Mixin(targets = "ganymedes01.etfuturum.items.equipment.ItemArmorElytra", remap = false)
+@Mixin(value = ItemArmorElytra.class, remap = false)
 public abstract class MixinHawkElytra {
 
     @Inject(method = "getElytra", at = @At("HEAD"), cancellable = true, require = 1, remap = false)

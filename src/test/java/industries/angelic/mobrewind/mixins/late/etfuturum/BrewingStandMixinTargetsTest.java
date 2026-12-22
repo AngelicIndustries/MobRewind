@@ -3,6 +3,8 @@ package industries.angelic.mobrewind.mixins.late.etfuturum;
 import static org.junit.Assert.*;
 
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.junit.Test;
@@ -11,11 +13,16 @@ import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 /** Check emitted annotations rather than source text; dev-only selectors otherwise pass every dev launch. */
 public class BrewingStandMixinTargetsTest {
 
+    private static final String MIXIN = "industries/angelic/mobrewind/mixins/late/etfuturum/MixinTileEntityNewBrewingStand";
+
     private AnnotationNode injection(String handler) throws Exception {
-        String name = "/industries/angelic/mobrewind/mixins/late/etfuturum/MixinTileEntityNewBrewingStand.class";
+        String name = "/" + MIXIN + ".class";
         ClassNode node = new ClassNode();
         try (InputStream stream = getClass().getResourceAsStream(name)) {
             assertNotNull(stream);
@@ -38,16 +45,22 @@ public class BrewingStandMixinTargetsTest {
     public void inventoryOverrideHasExactlyOneSelectorForEachRuntime() throws Exception {
         AnnotationNode inject = injection("mobrewind$acceptBottledIngredients");
         List<?> selectors = (List<?>) value(inject, "method");
-        assertEquals(2, selectors.size());
-        for (String name : new String[] { "isItemValidForSlot", "func_94041_b" }) {
-            String signature = name + "(ILnet/minecraft/item/ItemStack;)Z";
+        String descriptor = "(ILnet/minecraft/item/ItemStack;)Z";
+        String selector = "isItemValidForSlot" + descriptor;
+        assertEquals(1, selectors.size());
+        assertEquals(selector, selectors.get(0));
+        assertEquals(Boolean.TRUE, value(inject, "remap"));
+        try (InputStream stream = getClass().getResourceAsStream("/mixins.mobrewind.refmap.json")) {
+            assertNotNull("Missing generated refmap", stream);
+            JsonObject mappings = new JsonParser().parse(new InputStreamReader(stream, StandardCharsets.UTF_8))
+                .getAsJsonObject()
+                .getAsJsonObject("mappings");
             assertEquals(
-                1,
-                selectors.stream()
-                    .filter(signature::equals)
-                    .count());
+                "Lganymedes01/etfuturum/tileentities/TileEntityNewBrewingStand;func_94041_b" + descriptor,
+                mappings.getAsJsonObject(MIXIN)
+                    .get(selector)
+                    .getAsString());
         }
-        assertEquals(Boolean.FALSE, value(inject, "remap"));
         assertEquals(Boolean.TRUE, value(inject, "cancellable"));
         assertEquals(1, value(inject, "require"));
         assertEquals(1, value(inject, "allow"));

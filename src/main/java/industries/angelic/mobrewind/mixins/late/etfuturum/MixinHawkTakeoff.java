@@ -10,12 +10,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import ganymedes01.etfuturum.elytra.IElytraPlayer;
+import ganymedes01.etfuturum.network.StartElytraFlyingHandler;
 import ganymedes01.etfuturum.network.StartElytraFlyingMessage;
 import industries.angelic.mobrewind.common.item.ItemTarantulaHawkElytra;
 import industries.angelic.mobrewind.common.network.MobRewindNetwork;
 
 /** EFR has a second concrete-item guard in its takeoff handler, in addition to getElytra. */
-@Mixin(targets = "ganymedes01.etfuturum.network.StartElytraFlyingHandler", remap = false)
+@Mixin(value = StartElytraFlyingHandler.class, remap = false)
 public abstract class MixinHawkTakeoff {
 
     @Inject(
