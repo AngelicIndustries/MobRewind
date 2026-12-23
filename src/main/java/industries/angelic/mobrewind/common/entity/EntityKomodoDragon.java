@@ -382,7 +382,7 @@ public class EntityKomodoDragon extends EntityTameable
                 }
             }
             if (jostlingPartner != null
-                && (!jostlingPartner.isEntityAlive() || !canJostleNow() || !jostlingPartner.canJostleNow()))
+                && (!Entities.present(jostlingPartner) || !canJostleNow() || !jostlingPartner.canJostleNow()))
                 endJostle(false);
         }
         if (ticksExisted <= 1200 && ticksExisted % 20 == 0) trace(

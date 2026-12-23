@@ -63,6 +63,9 @@ public final class EntityCosmicCod extends EntityLiving implements Bucketable {
 
     private static final int FISH_PITCH = 20, FROM_BUCKET = 21;
 
+    /** Its pitch on the server, unrounded by what is sent. */
+    private float fishPitch;
+
     public float prevFishPitch;
     private int baitballCooldown, circleTime, maxCircleTime = 300, teleportIn, groupSize = 1;
     private int[] circlePos;
@@ -100,7 +103,8 @@ public final class EntityCosmicCod extends EntityLiving implements Bucketable {
     }
 
     private void setFishPitch(float pitch) {
-        dataWatcher.updateObject(FISH_PITCH, pitch);
+        fishPitch = pitch;
+        Entities.syncAngle(this, FISH_PITCH, pitch);
     }
 
     public boolean isFromBucket() {
@@ -271,7 +275,7 @@ public final class EntityCosmicCod extends EntityLiving implements Bucketable {
         prevFishPitch = getFishPitch();
         if (worldObj.isRemote) return;
         // Its pitch follows its rise and fall, easing back level as it swims on.
-        float pitch = getFishPitch() + (float) (prevPosY - posY) * 10 * 3;
+        float pitch = fishPitch + (float) (prevPosY - posY) * 10 * 3;
         pitch = MathHelper.clamp_float(pitch, -60, 40);
         float swim = (float) ((Math.abs(motionX) + Math.abs(motionZ)) * 6) / 3;
         if (pitch > 2) pitch -= swim * Math.abs(pitch) / 90;

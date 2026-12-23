@@ -11,7 +11,6 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ChunkCoordinates;
-import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.MinecraftForge;
@@ -206,7 +205,8 @@ public final class ElephantGoals {
 
         @Override
         public boolean canUse() {
-            if (!mob.wantsFood() || mob.worldObj.getTotalWorldTime() % 10 != 0 && random().nextInt(10) != 0)
+            if (!mob.wantsFood()
+                || (mob.worldObj.getTotalWorldTime() + mob.getEntityId()) % 10 != 0 && random().nextInt(10) != 0)
                 return false;
             double nearest = Double.MAX_VALUE;
             target = null;
@@ -425,19 +425,7 @@ public final class ElephantGoals {
         public boolean canUse() {
             if (!free() || mob.ticksExisted < cooldown) return false;
             cooldown = mob.ticksExisted + 100 + random().nextInt(200);
-            int x = MathHelper.floor_double(mob.posX), y = MathHelper.floor_double(mob.posY),
-                z = MathHelper.floor_double(mob.posZ);
-            target = null;
-            for (int radius = 0; radius <= 32 && target == null; radius++)
-                for (int dx = -radius; dx <= radius && target == null; dx++)
-                    for (int dz = -radius; dz <= radius && target == null; dz++) {
-                        if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
-                        for (int dy = -5; dy <= 5; dy++) if (mob.worldObj.blockExists(x + dx, y + dy, z + dz)
-                            && ElephantRegistry.forageDrop(mob.worldObj, x + dx, y + dy, z + dz) != null) {
-                                target = new ChunkCoordinates(x + dx, y + dy, z + dz);
-                                break;
-                            }
-                    }
+            target = BlockScan.nearest(mob, 32, 5, 5, (w, x, y, z) -> ElephantRegistry.forageDrop(w, x, y, z) != null);
             return target != null;
         }
 

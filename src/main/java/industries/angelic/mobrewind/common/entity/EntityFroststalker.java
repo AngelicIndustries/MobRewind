@@ -29,6 +29,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
@@ -56,6 +57,7 @@ import industries.angelic.behavioral.core.motion.WalkProfile;
 import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.common.entity.ai.BlockScan;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -581,8 +583,9 @@ public final class EntityFroststalker extends EntityAnimal implements IAnimatedE
 
     /** A player in a froststalker helmet who hasn't hurt it, or a living froststalker. */
     boolean isValidLeader(EntityLivingBase candidate) {
+        if (!Entities.present(candidate)) return false;
         if (candidate instanceof EntityPlayer) return getAITarget() != candidate && wearsHelmet(candidate);
-        return candidate.isEntityAlive() && candidate instanceof EntityFroststalker;
+        return candidate instanceof EntityFroststalker;
     }
 
     @Override
@@ -867,7 +870,7 @@ public final class EntityFroststalker extends EntityAnimal implements IAnimatedE
     private static final class AvoidFireGoal extends ModernGoal<EntityFroststalker> {
 
         private int runDelay = 20;
-        private int[] fire;
+        private ChunkCoordinates fire;
         private Vec3 fleeTarget;
 
         AvoidFireGoal(String path) {
@@ -881,7 +884,8 @@ public final class EntityFroststalker extends EntityAnimal implements IAnimatedE
         }
 
         private boolean closeToFire(double distance) {
-            return fire == null || mob.getDistanceSq(fire[0] + .5, fire[1] + .5, fire[2] + .5) < distance * distance;
+            return fire == null
+                || mob.getDistanceSq(fire.posX + .5, fire.posY + .5, fire.posZ + .5) < distance * distance;
         }
 
         @Override
@@ -892,18 +896,19 @@ public final class EntityFroststalker extends EntityAnimal implements IAnimatedE
             }
             runDelay = 30 + mob.getRNG()
                 .nextInt(100);
-            return search();
+            fire = BlockScan.nearest(mob, 19, 9, 1, AvoidFireGoal::isFire);
+            return fire != null;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return fire != null && isFire(mob.worldObj, fire[0], fire[1], fire[2]) && closeToFire(16);
+            return fire != null && isFire(mob.worldObj, fire.posX, fire.posY, fire.posZ) && closeToFire(16);
         }
 
         @Override
         public void start() {
             mob.fleeFireFlag = 200;
-            Vec3 away = RandomPos.away(mob, NAV, 15, 5, RandomPos.Where.LAND, fire[0] + .5, fire[2] + .5);
+            Vec3 away = RandomPos.away(mob, NAV, 15, 5, RandomPos.Where.LAND, fire.posX + .5, fire.posZ + .5);
             if (away == null) return;
             mob.standFor(
                 100 + mob.getRNG()
@@ -917,7 +922,7 @@ public final class EntityFroststalker extends EntityAnimal implements IAnimatedE
             if (!closeToFire(16)) return;
             mob.fleeFireFlag = 200;
             if (fleeTarget == null || mob.getDistanceSq(fleeTarget.xCoord, fleeTarget.yCoord, fleeTarget.zCoord) < 2) {
-                Vec3 away = RandomPos.away(mob, NAV, 15, 5, RandomPos.Where.LAND, fire[0] + .5, fire[2] + .5);
+                Vec3 away = RandomPos.away(mob, NAV, 15, 5, RandomPos.Where.LAND, fire.posX + .5, fire.posZ + .5);
                 if (away != null) fleeTarget = away;
             }
             if (fleeTarget != null) navigation().moveTo(fleeTarget.xCoord, fleeTarget.yCoord, fleeTarget.zCoord, 1);
@@ -926,21 +931,6 @@ public final class EntityFroststalker extends EntityAnimal implements IAnimatedE
         @Override
         public void stop() {
             fleeTarget = null;
-        }
-
-        /** The nearest fire in rings out to 20 blocks, from eight below its feet to two above. */
-        private boolean search() {
-            int x = MathHelper.floor_double(mob.posX), y = MathHelper.floor_double(mob.posY),
-                z = MathHelper.floor_double(mob.posZ);
-            for (int dy = -8; dy <= 2; dy++)
-                for (int r = 0; r < 20; r++) for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
-                    if (Math.abs(dx) != r && Math.abs(dz) != r) continue;
-                    if (isFire(mob.worldObj, x + dx, y + dy - 1, z + dz)) {
-                        fire = new int[] { x + dx, y + dy - 1, z + dz };
-                        return true;
-                    }
-                }
-            return false;
         }
     }
 }

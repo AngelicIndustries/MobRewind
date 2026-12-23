@@ -288,7 +288,8 @@ public final class TileEntityLeafcutterAnthill extends TileEntity {
                 if (age != 0) a.data.setInteger("Age", age + (age < 0 ? 1 : -1));
                 int cooldown = a.data.getInteger("BabyCooldown");
                 if (cooldown > 0) a.data.setInteger("BabyCooldown", cooldown - 1);
-                if (!a.queen && a.ticks > a.minimum) release(a, null);
+                // One that can't get out tries again in a second.
+                if (!a.queen && a.ticks > a.minimum && !release(a, null)) a.ticks = a.minimum - 20;
                 if (a.ticks < Integer.MAX_VALUE) a.ticks++;
             }
             if (worldObj.getTotalWorldTime() % 20 == 0) changed();

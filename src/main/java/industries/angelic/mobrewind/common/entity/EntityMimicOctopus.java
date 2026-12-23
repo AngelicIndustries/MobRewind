@@ -608,7 +608,7 @@ public final class EntityMimicOctopus extends EntityTameable implements SemiAqua
             }
             return;
         }
-        if (isInWater()) dataWatcher.updateObject(PITCH, (float) -Math.toDegrees(motionY * 3));
+        if (isInWater()) Entities.syncAngle(this, PITCH, (float) -Math.toDegrees(motionY * 3));
         if (camoCooldown > 0) camoCooldown--;
         if (mimicCooldown > 0) mimicCooldown--;
         if (stopMimicCooldown > 0) stopMimicCooldown--;
@@ -916,7 +916,7 @@ public final class EntityMimicOctopus extends EntityTameable implements SemiAqua
         @Override
         public boolean canUse() {
             if (mob.ridingEntity != null || mob.riddenByEntity != null || mob.isTamed()) return false;
-            boolean due = mob.worldObj.getTotalWorldTime() % 10 == 0;
+            boolean due = (mob.worldObj.getTotalWorldTime() + mob.getEntityId()) % 10 == 0;
             if (!due && (mob.getAge() >= 100 || random().nextInt(8) != 0)) return false;
             threat = nearest(mob, 10, EntityMimicOctopus::fears);
             return threat != null;
@@ -997,7 +997,7 @@ public final class EntityMimicOctopus extends EntityTameable implements SemiAqua
             if (mob.ridingEntity != null || mob.riddenByEntity != null
                 || mob.getMimicState() != MimicState.OVERLAY
                 || mob.mimicCooldown > 0) return false;
-            boolean due = mob.worldObj.getTotalWorldTime() % 10 == 0;
+            boolean due = (mob.worldObj.getTotalWorldTime() + mob.getEntityId()) % 10 == 0;
             if (!due && (mob.getAge() >= 100 || random().nextInt(30) != 0)) return false;
             model = nearest(mob, 10, e -> e.isEntityAlive() && e instanceof EntityCreeper);
             return model != null;

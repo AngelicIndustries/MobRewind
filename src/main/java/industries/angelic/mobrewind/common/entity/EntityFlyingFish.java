@@ -250,7 +250,8 @@ public final class EntityFlyingFish extends EntityWaterMob implements Bucketable
         float pitch = (float) -Math.toDegrees(motionY * 3);
         if (isGliding()) pitch = -pitch;
         float now = getFishPitch();
-        dataWatcher.updateObject(
+        Entities.syncAngle(
+            this,
             FISH_PITCH,
             now + MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(pitch - now), -9, 9));
     }

@@ -141,4 +141,18 @@ public final class MobRewindLeafcutterAntGameTests {
         t.sequence()
             .succeed();
     }
+
+    @GameTest(timeout = 60, description = "a leafcutter ant leaves the caravan of an ant whose chunk unloaded")
+    public static void leavesAnUnloadedCaravan(TestContext t) {
+        EntityLeafcutterAnt head = t.spawn(EntityLeafcutterAnt::new, 3, 0),
+            ant = t.spawn(EntityLeafcutterAnt::new, 0, 0);
+        t.sequence()
+            .then(() -> {
+                t.check(ant.joinCaravan(head), "it can't join");
+                t.world()
+                    .unloadEntities(java.util.Collections.singletonList(head));
+            })
+            .waitUntil("it leaves", () -> ant.getCaravanHead() == null, 40)
+            .succeed();
+    }
 }

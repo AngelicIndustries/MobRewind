@@ -350,7 +350,7 @@ public final class EntityCosmaw extends EntityTameable implements Follower, Targ
         if (worldObj.isRemote) return;
         // Its pitch leans with its climb and dive.
         float pitch = getCosmawPitch();
-        dataWatcher.updateObject(COSMAW_PITCH, pitch + .6F * (pitch - (float) Math.toDegrees(motionY)) - pitch);
+        Entities.syncAngle(this, COSMAW_PITCH, pitch + .6F * (pitch - (float) Math.toDegrees(motionY)) - pitch);
         eatHeldItem();
         carryRider();
     }

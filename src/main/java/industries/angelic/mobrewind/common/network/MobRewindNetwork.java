@@ -1,7 +1,7 @@
 package industries.angelic.mobrewind.common.network;
 
 import java.util.Queue;
-import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -14,10 +14,8 @@ import industries.angelic.mobrewind.MobRewind;
 public final class MobRewindNetwork {
 
     static final int PROTOCOL_VERSION = 1;
-    private static final int MAX_QUEUED_SERVER_TASKS = 256;
-    private static final int MAX_SERVER_TASKS_PER_TICK = 64;
     private static final SimpleNetworkWrapper CHANNEL = NetworkRegistry.INSTANCE.newSimpleChannel(MobRewind.MODID);
-    private static final Queue<Runnable> SERVER_TASKS = new ArrayBlockingQueue<>(MAX_QUEUED_SERVER_TASKS);
+    private static final Queue<Runnable> SERVER_TASKS = new ConcurrentLinkedQueue<>();
     private static boolean initialized;
 
     public static void init() {
@@ -103,15 +101,13 @@ public final class MobRewindNetwork {
     @SubscribeEvent
     public void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
-        for (int index = 0; index < MAX_SERVER_TASKS_PER_TICK; ++index) {
-            Runnable task = SERVER_TASKS.poll();
-            if (task == null) return;
-            task.run();
-        }
+        // Those waiting now; more that come meanwhile wait for the next tick.
+        for (int waiting = SERVER_TASKS.size(); waiting > 0; waiting--) SERVER_TASKS.poll()
+            .run();
     }
 
     public static void enqueueServerTask(Runnable task) {
-        if (!SERVER_TASKS.offer(task)) MobRewind.debug("Dropped a mount-input packet: server queue is full");
+        SERVER_TASKS.add(task);
     }
 
     private MobRewindNetwork() {}

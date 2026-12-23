@@ -28,6 +28,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
@@ -55,6 +56,7 @@ import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.gorilla.GorillaBreakableRegistry;
 import industries.angelic.mobrewind.api.gorilla.GorillaFoodRegistry;
 import industries.angelic.mobrewind.api.gorilla.GorillaSpawnHabitatRegistry;
+import industries.angelic.mobrewind.common.entity.ai.BlockScan;
 import industries.angelic.mobrewind.common.item.ModItems;
 
 public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IModernBabyGrowthAnimal {
@@ -1281,40 +1283,17 @@ public class EntityGorilla extends EntityTameable implements IAnimatedEntity, IM
         }
 
         private boolean findTarget() {
-            int originX = MathHelper.floor_double(mob.posX);
-            int originY = MathHelper.floor_double(mob.posY);
-            int originZ = MathHelper.floor_double(mob.posZ);
-            int xBias = random().nextBoolean() ? 1 : -1;
-            int zBias = random().nextBoolean() ? 1 : -1;
-            for (int radius = 0; radius <= 32; ++radius) {
-                for (int xOffset = -radius; xOffset <= radius; ++xOffset) {
-                    for (int zEdge = -1; zEdge <= 1; zEdge += 2) {
-                        int zOffset = radius * zEdge;
-                        if (validAt(originX + xOffset * xBias, originY, originZ + zOffset * zBias)) return true;
-                    }
-                }
-                for (int zOffset = -radius + 1; zOffset < radius; ++zOffset) {
-                    for (int xEdge = -1; xEdge <= 1; xEdge += 2) {
-                        if (validAt(originX + radius * xEdge * xBias, originY, originZ + zOffset * zBias)) return true;
-                    }
-                }
-            }
-            return false;
-        }
-
-        private boolean validAt(int x, int originY, int z) {
-            for (int yOffset = -3; yOffset <= 3; ++yOffset) {
-                int y = originY + yOffset;
-                Block block = mob.worldObj.getBlock(x, y, z);
-                int metadata = mob.worldObj.getBlockMetadata(x, y, z);
-                if (GorillaBreakableRegistry.isBreakable(block, metadata)) {
-                    targetX = x;
-                    targetY = y;
-                    targetZ = z;
-                    return true;
-                }
-            }
-            return false;
+            ChunkCoordinates found = BlockScan.nearest(
+                mob,
+                32,
+                3,
+                3,
+                (w, x, y, z) -> GorillaBreakableRegistry.isBreakable(w.getBlock(x, y, z), w.getBlockMetadata(x, y, z)));
+            if (found == null) return false;
+            targetX = found.posX;
+            targetY = found.posY;
+            targetZ = found.posZ;
+            return true;
         }
 
         private boolean isTargetValid() {

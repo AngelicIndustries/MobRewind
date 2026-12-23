@@ -1,7 +1,10 @@
 /* Derived from Alex's Mobs. Copyright (c) AlexModGuy and contributors. SPDX-License-Identifier: LGPL-3.0-only */
 package industries.angelic.mobrewind.common.entity.ai;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.List;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.EntityLivingBase;
@@ -9,6 +12,8 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.MathHelper;
+import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 
 import industries.angelic.behavioral.compat.modern.Flag;
 import industries.angelic.behavioral.compat.modern.ModernGoal;
@@ -381,32 +386,25 @@ public final class MantisShrimpGoals {
             }
             search = 100 + mob.getRNG()
                 .nextInt(200);
-            target = null;
-            int ox = MathHelper.floor_double(mob.posX), oy = MathHelper.floor_double(mob.posY),
-                oz = MathHelper.floor_double(mob.posZ);
-            double best = Double.MAX_VALUE;
-            // Stream the finite source cube; only closer matching blocks need an expensive ray, no sorting/position
-            // allocation.
-            for (int x = ox - 16; x <= ox + 16; x++)
-                for (int y = Math.max(1, oy - 16); y <= Math.min(254, oy + 16); y++)
-                    for (int z = oz - 16; z <= oz + 16; z++) {
-                        if (!MantisShrimpWork.matching(mob, x, y, z)) continue;
-                        double dx = x + .5 - mob.posX, dy = y + .5 - mob.posY - mob.getEyeHeight(),
-                            dz = z + .5 - mob.posZ, d = dx * dx + dy * dy + dz * dz;
-                        if (d >= best || !touchesWater(x, y, z) || !mob.clearBlock(x, y, z)) continue;
-                        best = d;
-                        target = new ChunkCoordinates(x, y, z);
-                    }
+            target = BlockScan.nearest(
+                mob,
+                16,
+                16,
+                16,
+                (w, x, y, z) -> MantisShrimpWork.matching(mob, x, y, z) && open(w, x, y, z) && mob.clearBlock(x, y, z));
             return target != null;
         }
 
-        private boolean touchesWater(int x, int y, int z) {
-            return !mob.isInWater() || water(x + 1, y, z)
-                || water(x - 1, y, z)
-                || water(x, y + 1, z)
-                || water(x, y - 1, z)
-                || water(x, y, z + 1)
-                || water(x, y, z - 1);
+        /** In the water it mines what touches water; on land, what isn't buried, before looking for a clear line. */
+        private boolean open(World w, int x, int y, int z) {
+            for (ForgeDirection side : ForgeDirection.VALID_DIRECTIONS) {
+                int nx = x + side.offsetX, ny = y + side.offsetY, nz = z + side.offsetZ;
+                if (mob.isInWater() ? water(nx, ny, nz)
+                    : !w.getBlock(nx, ny, nz)
+                        .isNormalCube())
+                    return true;
+            }
+            return false;
         }
 
         @Override
@@ -473,7 +471,7 @@ public final class MantisShrimpGoals {
     public static final class Cook extends Move {
 
         private ChunkCoordinates target;
-        private int search, ticks, age;
+        private int search, ticks, age, spotsTried;
         private MantisShrimpWork.Heat heat;
 
         public Cook(String path, NavProfile nav) {
@@ -518,7 +516,7 @@ public final class MantisShrimpGoals {
 
         @Override
         public void start() {
-            ticks = age = 0;
+            ticks = age = spotsTried = 0;
             mob.trace("COOK_START");
         }
 
@@ -561,24 +559,33 @@ public final class MantisShrimpGoals {
             } else {
                 ticks = 0;
                 if (age % 10 == 1) {
-                    double best = Double.MAX_VALUE;
-                    ChunkCoordinates spot = null;
-                    for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) for (int dy = 0; dy <= 1; dy++) {
-                        // Navigator arrival radius is .5: choose inside the work radius, not its outer edge.
-                        if (dx * dx + dz * dz + (dy - 1) * (dy - 1) >= 3.35F * 3.35F
-                            || !stand(target.posX + dx, target.posY + dy, target.posZ + dz)) continue;
-                        double distance = mob
-                            .getDistanceSq(target.posX + dx + .5, target.posY + dy, target.posZ + dz + .5);
-                        if (distance >= best
-                            || navigation().createPath(target.posX + dx + .5, target.posY + dy, target.posZ + dz + .5)
-                                == null)
-                            continue;
-                        best = distance;
-                        spot = new ChunkCoordinates(target.posX + dx, target.posY + dy, target.posZ + dz);
-                    }
+                    ChunkCoordinates spot = reachableSpot();
                     if (spot != null) navigate(spot.posX + .5, spot.posY, spot.posZ + .5, 1);
                 }
             }
+        }
+
+        /**
+         * The nearest spot by the furnace it finds a path to, trying a few a time; it gives the furnace up once it has
+         * tried them all.
+         */
+        private ChunkCoordinates reachableSpot() {
+            List<ChunkCoordinates> spots = new ArrayList<>();
+            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) for (int dy = 0; dy <= 1; dy++)
+                // Navigator arrival radius is .5: choose inside the work radius, not its outer edge.
+                if (dx * dx + dz * dz + (dy - 1) * (dy - 1) < 3.35F * 3.35F
+                    && stand(target.posX + dx, target.posY + dy, target.posZ + dz))
+                    spots.add(new ChunkCoordinates(target.posX + dx, target.posY + dy, target.posZ + dz));
+            spots.sort(Comparator.comparingDouble(p -> mob.getDistanceSq(p.posX + .5, p.posY, p.posZ + .5)));
+            for (int end = Math.min(spots.size(), spotsTried + 4); spotsTried < end; spotsTried++) {
+                ChunkCoordinates p = spots.get(spotsTried);
+                if (navigation().createPath(p.posX + .5, p.posY, p.posZ + .5) != null) {
+                    spotsTried = 0;
+                    return p;
+                }
+            }
+            if (spotsTried >= spots.size()) target = null;
+            return null;
         }
 
         public int cookingTicks() {

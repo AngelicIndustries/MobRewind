@@ -18,6 +18,7 @@ import net.minecraftforge.event.entity.player.EntityInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import industries.angelic.mobrewind.common.entity.Entities;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.common.network.MobRewindNetwork;
 
@@ -75,8 +76,8 @@ public final class Lassos {
     }
 
     public static boolean isLassoed(EntityLivingBase entity) {
-        return entity.getEntityData()
-            .hasKey(OWNER_ID);
+        NBTTagCompound data = Entities.existingData(entity);
+        return data != null && data.hasKey(OWNER_ID);
     }
 
     /** What the client hears: whose lasso holds an entity it sees. */

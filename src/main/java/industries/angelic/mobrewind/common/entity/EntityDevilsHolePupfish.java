@@ -302,7 +302,7 @@ public final class EntityDevilsHolePupfish extends EntityWaterMob implements Buc
             double dx = feeding[0] + .5 - posX, dy = feeding[1] + .5 - posY, dz = feeding[2] + .5 - posZ;
             pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
         }
-        dataWatcher.updateObject(PITCH, pitch);
+        Entities.syncAngle(this, PITCH, pitch);
     }
 
     /** Bits of the moss fly from its mouth. */

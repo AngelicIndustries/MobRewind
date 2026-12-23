@@ -15,6 +15,10 @@ public interface AccessorEntity {
     @Invoker("setSize")
     void mobrewind$setSize(float width, float height);
 
+    /** Forge's, null until something asks for {@code getEntityData}. */
+    @Accessor(value = "customEntityData", remap = false)
+    net.minecraft.nbt.NBTTagCompound mobrewind$getCustomData();
+
     @Accessor("isImmuneToFire")
     void mobrewind$setImmuneToFire(boolean immuneToFire);
 }

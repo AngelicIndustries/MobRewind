@@ -18,6 +18,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
 import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import industries.angelic.mobrewind.common.entity.Entities;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -102,10 +103,8 @@ public final class AlexsArmorHandler {
                 ((net.minecraft.entity.EntityLiving) roller).getAttackTarget()))
             ((net.minecraft.entity.EntityLiving) roller).setAttackTarget(null);
         if (!isWearingRockyChestplate(roller)) {
-            if (roller.getEntityData()
-                .hasKey(ROLL_TICKS))
-                roller.getEntityData()
-                    .removeTag(ROLL_TICKS);
+            NBTTagCompound data = Entities.existingData(roller);
+            if (data != null) data.removeTag(ROLL_TICKS);
             return;
         }
         roll(roller);
@@ -157,10 +156,13 @@ public final class AlexsArmorHandler {
         data.setInteger(ROLL_TICKS, ticks);
     }
 
-    /** A glass bottle used on a lava source fills with lava and sets its filler alight for six seconds. */
+    /**
+     * A glass bottle used on a lava source fills with lava and sets its filler alight for six seconds. A click with a
+     * block behind the lava comes as a block click too, just before: filling at both would fill two.
+     */
     @SubscribeEvent
     public void onInteract(PlayerInteractEvent event) {
-        if (event.action == PlayerInteractEvent.Action.LEFT_CLICK_BLOCK || !MobConfig.lavaBottleEnabled) return;
+        if (event.action != PlayerInteractEvent.Action.RIGHT_CLICK_AIR || !MobConfig.lavaBottleEnabled) return;
         EntityPlayer player = event.entityPlayer;
         if (player.worldObj.isRemote) return;
         ItemStack held = player.getCurrentEquippedItem();

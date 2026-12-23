@@ -10,6 +10,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.EntityInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -17,6 +18,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
 import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import industries.angelic.mobrewind.common.entity.Entities;
 import industries.angelic.mobrewind.common.network.MobRewindNetwork;
 
 /**
@@ -38,8 +40,8 @@ public final class Rainbows {
     }
 
     public static int get(Entity entity) {
-        return entity.getEntityData()
-            .getInteger(TAG);
+        NBTTagCompound data = Entities.existingData(entity);
+        return data == null ? 0 : data.getInteger(TAG);
     }
 
     /** Sets it on either side; set on the server, it reaches the players who see the entity. */

@@ -83,7 +83,7 @@ public final class EntityUnderminer extends EntityCreature {
     private static final int FLAGS = 20, VARIANT = 21, MINING_X = 22, MINING_Y = 23, MINING_Z = 24,
         MINING_PROGRESS = 25;
     private static final int FLAG_DWARF = 1, FLAG_HIDING = 2, FLAG_MINING = 4, FLAG_HAS_MINING_POS = 8;
-    private static final Map<Long, Boolean> ORES = new HashMap<>();
+    private static final Map<Block, Map<Integer, Boolean>> ORES = new HashMap<>();
 
     public float hidingProgress, prevHidingProgress;
     private int mineCooldown = 100, resetStackTime;
@@ -194,7 +194,8 @@ public final class EntityUnderminer extends EntityCreature {
     }
 
     void setMiningProgress(float progress) {
-        dataWatcher.updateObject(MINING_PROGRESS, progress);
+        // Its cracks have ten stages: only a new one is sent.
+        dataWatcher.updateObject(MINING_PROGRESS, Math.round(progress * 9) / 9F);
     }
 
     private boolean hasPick() {
@@ -419,13 +420,8 @@ public final class EntityUnderminer extends EntityCreature {
         if (item == null) return false;
         if (lastGivenStack != null)
             return lastGivenStack.getItem() == item && lastGivenStack.getItemDamage() == block.damageDropped(meta);
-        long key = (long) Block.getIdFromBlock(block) << 4 | meta;
-        Boolean ore = ORES.get(key);
-        if (ore == null) {
-            ore = isOre(new ItemStack(item, 1, block.damageDropped(meta)));
-            ORES.put(key, ore);
-        }
-        return ore;
+        return ORES.computeIfAbsent(block, b -> new HashMap<>())
+            .computeIfAbsent(meta, m -> isOre(new ItemStack(item, 1, block.damageDropped(m))));
     }
 
     /**
@@ -434,6 +430,7 @@ public final class EntityUnderminer extends EntityCreature {
      */
     private ChunkCoordinates nearestObscuredOre() {
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(posY), z = MathHelper.floor_double(posZ);
+        if (!worldObj.checkChunksExist(x - 16, 0, z - 16, x + 16, 255, z + 16)) return null;
         ChunkCoordinates nearest = null;
         double best = Double.MAX_VALUE;
         int found = 0;
@@ -548,6 +545,7 @@ public final class EntityUnderminer extends EntityCreature {
                 return false;
             mob.mineAIFlag = false;
             target = mob.nearestObscuredOre();
+            if (target == null) mob.mineCooldown = mob.resetStackTime > 0 ? 40 : 100;
             return target != null;
         }
 

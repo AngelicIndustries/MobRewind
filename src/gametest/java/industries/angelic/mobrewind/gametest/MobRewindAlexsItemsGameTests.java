@@ -97,6 +97,37 @@ public final class MobRewindAlexsItemsGameTests {
             .succeed();
     }
 
+    @GameTest(timeout = 20, description = "one click at lava with a block behind it fills one glass bottle, not two")
+    public static void lavaBottleFillsOnce(TestContext t) {
+        t.fill(-1, 0, 2, 1, 0, 4, Blocks.lava);
+        TestPlayer filler = t.player("Filler", 0, 0)
+            .gameMode(WorldSettings.GameType.SURVIVAL);
+        filler.undying();
+        t.sequence()
+            .then(() -> {
+                EntityPlayerMP player = filler.entity();
+                player.setCurrentItemOrArmor(0, new ItemStack(Items.glass_bottle, 3));
+                player.rotationYaw = 0;
+                player.rotationPitch = 20;
+                // The client sends both for one click, as a bottle does nothing to the block behind.
+                for (net.minecraftforge.event.entity.player.PlayerInteractEvent.Action action : new net.minecraftforge.event.entity.player.PlayerInteractEvent.Action[] {
+                    net.minecraftforge.event.entity.player.PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK,
+                    net.minecraftforge.event.entity.player.PlayerInteractEvent.Action.RIGHT_CLICK_AIR })
+                    net.minecraftforge.event.ForgeEventFactory.onPlayerInteract(
+                        player,
+                        action,
+                        (int) Math.floor(t.x(0)),
+                        (int) t.y(0) - 1,
+                        (int) Math.floor(t.z(3)),
+                        1,
+                        t.world());
+                t.check(
+                    player.getCurrentEquippedItem().stackSize == 2,
+                    "bottles left: " + player.getCurrentEquippedItem().stackSize);
+            })
+            .succeed();
+    }
+
     @GameTest(
         timeout = 60,
         description = "a sprinting player in a rock shell chestplate rolls into a ball and bowls over a pig")

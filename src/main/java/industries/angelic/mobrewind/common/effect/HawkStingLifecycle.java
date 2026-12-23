@@ -10,6 +10,7 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.event.entity.living.LivingEvent;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import industries.angelic.mobrewind.common.entity.Entities;
 import industries.angelic.mobrewind.common.entity.EntityTarantulaHawk;
 
 /** Save-owned burial state is reversible after cure, interruption, expiry or reload. */
@@ -126,8 +127,8 @@ public final class HawkStingLifecycle {
                         e.getEntityId(),
                         previous.effect));
         }
-        if (e.getEntityData()
-            .hasKey(KEY, 10)) {
+        NBTTagCompound data = Entities.existingData(e);
+        if (data != null && data.hasKey(KEY, 10)) {
             if (!stung(e)) {
                 releaseBurial(e);
             } else {

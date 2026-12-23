@@ -656,8 +656,8 @@ public final class EntityEndergrade extends EntityAnimal implements IModernBabyG
         @Override
         public boolean canUse() {
             if (mob.ridingEntity != null || mob.isControlled() || mob.getHeldItem() != null) return false;
-            if (mob.worldObj.getTotalWorldTime() % 10L != 0L && (mob.getAge() >= 100 || random().nextInt(10) != 0))
-                return false;
+            if ((mob.worldObj.getTotalWorldTime() + mob.getEntityId()) % 10L != 0L
+                && (mob.getAge() >= 100 || random().nextInt(10) != 0)) return false;
             double x = mob.posX + 0.5D, y = mob.posY + 0.5D, z = mob.posZ + 0.5D, nearest = Double.MAX_VALUE;
             target = null;
             for (Object o : mob.worldObj.getEntitiesWithinAABB(

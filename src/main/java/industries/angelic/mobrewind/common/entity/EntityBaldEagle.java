@@ -954,7 +954,7 @@ public final class EntityBaldEagle extends EntityTameable
                 if (!carried.isEntityAlive() && carried.ridingEntity == this) carried.mountEntity(null);
             }
             float pitch = isFlying() ? MathHelper.clamp_float((float) (-motionY * 180 / Math.PI), -35, 35) : 0;
-            dataWatcher.updateObject(25, approach(dataWatcher.getWatchableObjectFloat(25), pitch, 6));
+            Entities.syncAngle(this, 25, approach(dataWatcher.getWatchableObjectFloat(25), pitch, 6));
             if (!noAI && isFlying()
                 && onGround
                 && timeFlying > 30

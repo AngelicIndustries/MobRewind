@@ -123,6 +123,8 @@ public final class EntityBlueJay extends EntityAnimal
         crestAmount, prevCrestAmount, birdPitch, prevBirdPitch;
     boolean aiItemFlag;
     private int timeFlying, prevSingTime, blueTime, raiseCrestTicks;
+    private Entity raccoon;
+    private int raccoonSearchTick;
 
     public EntityBlueJay(World world) {
         super(world);
@@ -278,30 +280,35 @@ public final class EntityBlueJay extends EntityAnimal
     }
 
     void setRaccoonId(String id) {
+        raccoon = null;
+        raccoonSearchTick = 0;
         dataWatcher.updateObject(RACCOON, id == null ? "" : id);
     }
 
-    private Entity byId(String id) {
-        if (id.isEmpty() || worldObj.isRemote) return null;
-        UUID uuid;
+    private static UUID uuid(String id) {
         try {
-            uuid = UUID.fromString(id);
+            return id.isEmpty() ? null : UUID.fromString(id);
         } catch (IllegalArgumentException e) {
             return null;
         }
-        for (Object o : worldObj.loadedEntityList) {
-            Entity e = (Entity) o;
-            if (uuid.equals(e.getUniqueID())) return e;
-        }
-        return null;
     }
 
     Entity getFeeder() {
-        return byId(getFeederId());
+        UUID id = uuid(getFeederId());
+        return id == null ? null : worldObj.func_152378_a(id);
     }
 
+    /** Its raccoon, looked for among all entities once a second while it isn't about. */
     Entity getRaccoon() {
-        return byId(getRaccoonId());
+        if (Entities.present(raccoon)) return raccoon;
+        raccoon = null;
+        if (worldObj.isRemote || ticksExisted < raccoonSearchTick) return null;
+        UUID id = uuid(getRaccoonId());
+        if (id == null) return null;
+        raccoonSearchTick = ticksExisted + 20;
+        for (Object o : worldObj.loadedEntityList)
+            if (o instanceof EntityRaccoon && id.equals(((Entity) o).getUniqueID())) return raccoon = (Entity) o;
+        return null;
     }
 
     @Override
@@ -768,8 +775,7 @@ public final class EntityBlueJay extends EntityAnimal
 
         @Override
         public boolean canContinueToUse() {
-            return following != null && following.isEntityAlive()
-                && noTarget()
+            return Entities.present(following) && noTarget()
                 && (following instanceof EntityRaccoon || mob.getFeedTime() > 0)
                 && mob.ridingEntity == null;
         }
@@ -872,7 +878,7 @@ public final class EntityBlueJay extends EntityAnimal
             if (mob.ridingEntity != null || mob.riddenByEntity != null
                 || target != null && target.isEntityAlive()
                 || mob.isTrusting()) return false;
-            boolean halfSecond = mob.worldObj.getTotalWorldTime() % 10 == 0;
+            boolean halfSecond = (mob.worldObj.getTotalWorldTime() + mob.getEntityId()) % 10 == 0;
             if (!halfSecond && random().nextInt(8) != 0) return false;
             threat = null;
             double best = Double.MAX_VALUE;

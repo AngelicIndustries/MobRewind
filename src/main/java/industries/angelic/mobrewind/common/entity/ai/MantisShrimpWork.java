@@ -27,7 +27,7 @@ import industries.angelic.mobrewind.api.mantisshrimp.MantisShrimpWorkEvent;
 import industries.angelic.mobrewind.common.entity.EntityMantisShrimp;
 import industries.angelic.mobrewind.common.item.ModItems;
 
-/** Job transactions never consume the sample. Native container contents are escrowed before breaking. */
+/** Job transactions never consume the sample. A mined container spills or keeps its contents as its block does. */
 public final class MantisShrimpWork {
 
     private static final ThreadLocal<Boolean> ACTIVE = new ThreadLocal<>();
@@ -59,14 +59,6 @@ public final class MantisShrimpWork {
             && ItemStack.areItemStacksEqual(held, mob.getHeldItem());
     }
 
-    private static boolean inventorySame(IInventory inventory, List<ItemStack> contents) {
-        if (inventory == null) return true;
-        if (inventory.getSizeInventory() != contents.size()) return false;
-        for (int i = 0; i < contents.size(); i++)
-            if (!ItemStack.areItemStacksEqual(contents.get(i), inventory.getStackInSlot(i))) return false;
-        return true;
-    }
-
     private static boolean miningRange(EntityMantisShrimp mob, ChunkCoordinates p) {
         if (p == null) return false;
         double dx = p.posX - net.minecraft.util.MathHelper.floor_double(mob.posX),
@@ -93,21 +85,15 @@ public final class MantisShrimpWork {
             Block b = w.getBlock(p.posX, p.posY, p.posZ);
             int meta = w.getBlockMetadata(p.posX, p.posY, p.posZ);
             TileEntity tile = w.getTileEntity(p.posX, p.posY, p.posZ);
-            IInventory inv = tile instanceof IInventory ? (IInventory) tile : null;
-            if (tile != null && inv == null) return false; // Non-inventory tiles require their own transactional
-                                                           // adapter.
+            if (tile != null && !(tile instanceof IInventory)) return false; // Non-inventory tiles require their own
+                                                                             // transactional
+            // adapter.
             ItemStack held = mob.getHeldItem()
                 .copy();
-            List<ItemStack> contents = new ArrayList<>();
-            if (inv != null) for (int i = 0; i < inv.getSizeInventory(); i++) contents.add(
-                inv.getStackInSlot(i) == null ? null
-                    : inv.getStackInSlot(i)
-                        .copy());
             if (!allowed(mob, MantisShrimpWorkEvent.Kind.MINE, p, held)
                 || MinecraftForge.EVENT_BUS.post(
                     new BlockEvent.BreakEvent(p.posX, p.posY, p.posZ, w, b, meta, FakePlayerFactory.getMinecraft(w)))
-                || !unchanged(mob, p, b, meta, tile, held)
-                || !inventorySame(inv, contents)) return false;
+                || !unchanged(mob, p, b, meta, tile, held)) return false;
             ArrayList<ItemStack> drops = b.getDrops(w, p.posX, p.posY, p.posZ, meta, 0);
             float chance = ForgeEventFactory.fireBlockHarvesting(
                 drops,
@@ -121,13 +107,12 @@ public final class MantisShrimpWork {
                 1,
                 false,
                 FakePlayerFactory.getMinecraft(w));
-            if (!unchanged(mob, p, b, meta, tile, held) || !inventorySame(inv, contents)) return false;
+            if (!unchanged(mob, p, b, meta, tile, held)) return false;
             List<ItemStack> payout = new ArrayList<>();
             for (ItemStack s : drops) if (s != null && s.stackSize > 0
                 && mob.getRNG()
                     .nextFloat() <= chance)
                 payout.add(s.copy());
-            for (ItemStack s : contents) if (s != null) payout.add(s.copy());
             List<EntityItem> spawned = new ArrayList<>();
             for (ItemStack s : payout) {
                 EntityItem item = new EntityItem(w, p.posX + .5, p.posY + .5, p.posZ + .5, s);
@@ -138,8 +123,7 @@ public final class MantisShrimpWork {
                 }
                 spawned.add(item);
             }
-            if (!unchanged(mob, p, b, meta, tile, held) || !inventorySame(inv, contents)
-                || !mob.free()
+            if (!unchanged(mob, p, b, meta, tile, held) || !mob.free()
                 || !miningRange(mob, p)
                 || mob.getCommand() != 3
                 || !w.getGameRules()
@@ -147,11 +131,9 @@ public final class MantisShrimpWork {
                 for (EntityItem old : spawned) old.setDead();
                 return false;
             }
-            if (inv != null) for (int i = 0; i < contents.size(); i++) inv.setInventorySlotContents(i, null);
+            // Breaking it spills what it holds, unless its drop, such as a shulker box, already carries that.
             if (!w.setBlockToAir(p.posX, p.posY, p.posZ)) {
                 for (EntityItem old : spawned) old.setDead();
-                if (w.getTileEntity(p.posX, p.posY, p.posZ) == tile && inv != null)
-                    for (int i = 0; i < contents.size(); i++) inv.setInventorySlotContents(i, contents.get(i));
                 return false;
             }
             w.playAuxSFX(2001, p.posX, p.posY, p.posZ, Block.getIdFromBlock(b) + (meta << 12));

@@ -39,8 +39,8 @@ public final class MungusGoals {
         @Override
         public boolean canUse() {
             if (!mob.available() || mob.getMushroomCount() >= 5) return false;
-            if (mob.worldObj.getTotalWorldTime() % 10L != 0L && (mob.getAge() >= 100 || random().nextInt(10) != 0))
-                return false;
+            if ((mob.worldObj.getTotalWorldTime() + mob.getEntityId()) % 10L != 0L
+                && (mob.getAge() >= 100 || random().nextInt(10) != 0)) return false;
             item = null;
             double best = 100;
             for (Object o : mob.worldObj.getEntitiesWithinAABB(EntityItem.class, mob.boundingBox.expand(10, 4, 10))) {

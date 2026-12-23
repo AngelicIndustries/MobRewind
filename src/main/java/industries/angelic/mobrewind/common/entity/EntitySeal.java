@@ -357,12 +357,11 @@ public class EntitySeal extends EntityAnimal
             return;
         }
         float pitch = isInWater() ? MathHelper.clamp_float((float) (-motionY * 180 / Math.PI * 2.5), -45, 45) : 0;
-        dataWatcher
-            .updateObject(24, Float.valueOf(getBodyPitch() + MathHelper.clamp_float(pitch - getBodyPitch(), -5, 5)));
+        Entities.syncAngle(this, 24, getBodyPitch() + MathHelper.clamp_float(pitch - getBodyPitch(), -5, 5));
         float delta = MathHelper.wrapAngleTo180_float(prevRotationYaw - rotationYaw), roll = getSwimAngle();
         roll = isInWater() && Math.abs(delta) > .05F ? roll + (delta > 0 ? 2 : -2)
             : roll - MathHelper.clamp_float(roll, -10, 10);
-        dataWatcher.updateObject(20, Float.valueOf(MathHelper.clamp_float(roll, -70, 70)));
+        Entities.syncAngle(this, 20, MathHelper.clamp_float(roll, -70, 70));
         if (revengeCooldown > 0) revengeCooldown--;
         if (revengeCooldown == 0 && getAITarget() != null) setRevengeTarget(null);
         boolean interrupted = isInWater() || isInLove()

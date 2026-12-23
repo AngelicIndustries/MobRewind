@@ -95,8 +95,12 @@ public final class EntityCombJelly extends EntityWaterMob implements Bucketable 
         return MathHelper.clamp_float(dataWatcher.getWatchableObjectFloat(JELLY_PITCH), -90, 90);
     }
 
+    /** Its pitch on the server, unrounded by what is sent. */
+    private float jellyPitch;
+
     private void setJellyPitch(float pitch) {
-        dataWatcher.updateObject(JELLY_PITCH, MathHelper.clamp_float(pitch, -90, 90));
+        jellyPitch = MathHelper.clamp_float(pitch, -90, 90);
+        Entities.syncAngle(this, JELLY_PITCH, jellyPitch);
     }
 
     public float getJellyScale() {
@@ -216,7 +220,7 @@ public final class EntityCombJelly extends EntityWaterMob implements Bucketable 
         if (worldObj.isRemote || !isInWater()) return;
         // It tumbles with its speed across, a degree and a half for each hundredth, and rights itself half a degree a
         // tick; bumping into something lifts it.
-        float pitch = getJellyPitch() + (float) ((Math.abs(motionX) + Math.abs(motionZ)) * 30);
+        float pitch = jellyPitch + (float) ((Math.abs(motionX) + Math.abs(motionZ)) * 30);
         pitch -= MathHelper.clamp_float(pitch, -.5F, .5F);
         setJellyPitch(pitch);
         if (isCollidedHorizontally) motionY += .2F;

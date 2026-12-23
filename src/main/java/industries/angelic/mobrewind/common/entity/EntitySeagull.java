@@ -496,7 +496,7 @@ public final class EntitySeagull extends EntityAnimal
 
         @Override
         public boolean canUse() {
-            boolean halfSecond = mob.worldObj.getTotalWorldTime() % 10 == 0;
+            boolean halfSecond = (mob.worldObj.getTotalWorldTime() + mob.getEntityId()) % 10 == 0;
             if (mob.getAge() >= 100 && !halfSecond || mob.isSitting() || !MobConfig.seagullStealing) return false;
             if (!halfSecond && random().nextInt(12) != 0 || mob.stealCooldown > 0 || mob.getHeldItem() != null)
                 return false;
@@ -683,7 +683,7 @@ public final class EntitySeagull extends EntityAnimal
         public boolean canUse() {
             if (mob.ridingEntity != null || mob.isSitting() || mob.aiItemFlag || mob.riddenByEntity != null)
                 return false;
-            boolean halfSecond = mob.worldObj.getTotalWorldTime() % 10 == 0;
+            boolean halfSecond = (mob.worldObj.getTotalWorldTime() + mob.getEntityId()) % 10 == 0;
             if (mob.getAge() >= 100 && !halfSecond || random().nextInt(8) != 0 && !halfSecond) return false;
             threat = null;
             double best = Double.MAX_VALUE;

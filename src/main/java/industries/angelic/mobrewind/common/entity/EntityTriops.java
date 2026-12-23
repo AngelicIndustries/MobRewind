@@ -293,7 +293,7 @@ public final class EntityTriops extends EntityWaterMob implements TargetsDropped
         if (onLandProgress == 0)
             swimRot = approachDegrees(swimRot, (float) (20 * Math.sin(limbSwing) * limbSwingAmount), 2);
         if (worldObj.isRemote) return;
-        dataWatcher.updateObject(PITCH, (float) -Math.toDegrees(motionY * 2.2));
+        Entities.syncAngle(this, PITCH, (float) -Math.toDegrees(motionY * 2.2));
         if (breedCooldown > 0) breedCooldown--;
         // Alex's Mobs never ages a hatchling; here it grows up in the ten minutes it was given.
         if (getBabyAge() < 0) setBabyAge(getBabyAge() + 1);

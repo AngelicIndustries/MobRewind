@@ -475,9 +475,9 @@ public class EntityElephant extends EntityTameable
             if (!pendingReturns.isEmpty() && ticksExisted % 20 == 0) deliverReturns();
             if (!pendingTraderLoot.isEmpty() && ticksExisted % 20 == 0) resolveTraderLoot();
             tickTraderDespawn();
-            if (caravanHead != null && (!caravanHead.isEntityAlive() || caravanHead.caravanTail != this))
+            if (caravanHead != null && (!Entities.present(caravanHead) || caravanHead.caravanTail != this))
                 leaveCaravan();
-            if (caravanTail != null && (!caravanTail.isEntityAlive() || caravanTail.caravanHead != this))
+            if (caravanTail != null && (!Entities.present(caravanTail) || caravanTail.caravanHead != this))
                 caravanTail = null;
             if (ticksExisted % 20 == 0) trace("TICK");
         }

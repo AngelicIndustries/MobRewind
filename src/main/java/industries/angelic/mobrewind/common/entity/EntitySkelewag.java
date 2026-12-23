@@ -227,7 +227,7 @@ public final class EntitySkelewag extends EntityMob implements IAnimatedEntity {
             if (speed > .09F)
                 pitch = (float) -Math.toDegrees(Math.atan2(motionY, Math.sqrt(motionX * motionX + motionZ * motionZ)));
             float now = getSwimPitch();
-            dataWatcher.updateObject(SWIM_PITCH, MathHelper.clamp_float(pitch, now - 5, now + 5));
+            Entities.syncAngle(this, SWIM_PITCH, MathHelper.clamp_float(pitch, now - 5, now + 5));
             strike();
             if (onLandProgress >= 5 && riddenByEntity != null) riddenByEntity.mountEntity(null);
         }

@@ -342,7 +342,7 @@ public final class CrowGoals {
                 return false;
             }
             if (!allowed()) return false;
-            if (mob.worldObj.getTotalWorldTime() % 10 != 0 && mob.getRNG()
+            if ((mob.worldObj.getTotalWorldTime() + mob.getEntityId()) % 10 != 0 && mob.getRNG()
                 .nextInt(8) != 0) return false;
             frame = null;
             double best = Double.MAX_VALUE;
@@ -406,7 +406,7 @@ public final class CrowGoals {
         @Override
         public boolean canUse() {
             if (!peaceful() || mob.isTamed() || mob.isChild()) return false;
-            if (mob.worldObj.getTotalWorldTime() % 10 != 0 && mob.getRNG()
+            if ((mob.worldObj.getTotalWorldTime() + mob.getEntityId()) % 10 != 0 && mob.getRNG()
                 .nextInt(8) != 0) return false;
             threat = null;
             double best = Double.MAX_VALUE;
@@ -461,19 +461,7 @@ public final class CrowGoals {
             if (delay-- > 0) return false;
             delay = 70 + mob.getRNG()
                 .nextInt(150);
-            int x = MathHelper.floor_double(mob.posX), y = MathHelper.floor_double(mob.posY),
-                z = MathHelper.floor_double(mob.posZ);
-            pumpkin = null;
-            double best = Double.MAX_VALUE;
-            for (int dx = -20; dx <= 20; dx++) for (int dz = -20; dz <= 20; dz++) for (int dy = -9; dy <= 1; dy++) {
-                double d = dx * dx + dy * dy + dz * dz;
-                if (d < best && y + dy > 0
-                    && mob.worldObj.blockExists(x + dx, y + dy, z + dz)
-                    && CrowRegistry.pumpkin(mob.worldObj, x + dx, y + dy, z + dz)) {
-                    pumpkin = new ChunkCoordinates(x + dx, y + dy, z + dz);
-                    best = d;
-                }
-            }
+            pumpkin = BlockScan.nearest(mob, 20, 9, 1, CrowRegistry::pumpkin);
             return pumpkin != null;
         }
 
@@ -531,19 +519,7 @@ public final class CrowGoals {
             if (delay-- > 0) return false;
             delay = 200 + mob.getRNG()
                 .nextInt(200);
-            int x = MathHelper.floor_double(mob.posX), y = MathHelper.floor_double(mob.posY),
-                z = MathHelper.floor_double(mob.posZ);
-            crop = null;
-            double best = Double.MAX_VALUE;
-            for (int dx = -32; dx <= 32; dx++) for (int dz = -32; dz <= 32; dz++) for (int dy = -8; dy <= 8; dy++) {
-                double d = dx * dx + dy * dy + dz * dz;
-                if (d < best && y + dy > 0
-                    && mob.worldObj.blockExists(x + dx, y + dy, z + dz)
-                    && CrowRegistry.crop(mob.worldObj, x + dx, y + dy, z + dz) != null) {
-                    crop = new ChunkCoordinates(x + dx, y + dy, z + dz);
-                    best = d;
-                }
-            }
+            crop = BlockScan.nearest(mob, 32, 8, 8, (w, x, y, z) -> CrowRegistry.crop(w, x, y, z) != null);
             return crop != null;
         }
 

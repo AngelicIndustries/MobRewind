@@ -411,8 +411,8 @@ public final class EntityFly extends EntityAnimal implements IModernBabyGrowthAn
         @Override
         public boolean canUse() {
             if (mob.ridingEntity != null || mob.riddenByEntity != null) return false;
-            if (mob.worldObj.getTotalWorldTime() % 10L != 0L && (mob.getAge() >= 100 || random().nextInt(8) != 0))
-                return false;
+            if ((mob.worldObj.getTotalWorldTime() + mob.getEntityId()) % 10L != 0L
+                && (mob.getAge() >= 100 || random().nextInt(8) != 0)) return false;
             double x = mob.posX + 0.5D, y = mob.posY + 0.5D, z = mob.posZ + 0.5D;
             @SuppressWarnings("unchecked")
             List<EntityLivingBase> nearby = mob.worldObj.getEntitiesWithinAABB(

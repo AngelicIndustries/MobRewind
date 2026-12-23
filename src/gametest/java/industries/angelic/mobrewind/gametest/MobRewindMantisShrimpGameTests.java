@@ -1,9 +1,13 @@
 package industries.angelic.mobrewind.gametest;
 
+import net.minecraft.block.Block;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntitySquid;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.world.GameRules;
 import net.minecraft.world.WorldSettings;
 
@@ -12,6 +16,7 @@ import industries.angelic.behavioral.gametest.TestContext;
 import industries.angelic.behavioral.gametest.TestPlayer;
 import industries.angelic.mobrewind.api.mantisshrimp.MantisShrimpRegistry;
 import industries.angelic.mobrewind.common.entity.EntityMantisShrimp;
+import industries.angelic.mobrewind.common.entity.ai.MantisShrimpWork;
 import industries.angelic.mobrewind.common.item.ModItems;
 
 /** The mantis shrimp: it punches prey, mines what it is shown, fries rice and comes to its food. */
@@ -82,6 +87,45 @@ public final class MobRewindMantisShrimpGameTests {
                 () -> t.world()
                     .getBlock((int) Math.floor(t.x(-8)), (int) t.y(-2), (int) Math.floor(t.z(0))) != Blocks.cobblestone,
                 500)
+            .succeed();
+    }
+
+    @GameTest(timeout = 40, description = "a mantis shrimp mining a full chest or shulker box pays its contents once")
+    public static void minesContainersWithoutDuping(TestContext t) {
+        griefing(t);
+        TestPlayer owner = t.player("Owner", 10, -10);
+        EntityMantisShrimp shrimp = t.spawn(EntityMantisShrimp::new, 0, 0);
+        shrimp.setTamed(true);
+        shrimp.func_152115_b(
+            owner.entity()
+                .getUniqueID()
+                .toString());
+        shrimp.setCommand(3);
+        t.sequence()
+            .then(() -> {
+                Block[] containers = { Blocks.chest, ganymedes01.etfuturum.ModBlocks.SHULKER_BOX.get() };
+                for (Block block : containers) {
+                    int x = (int) Math.floor(t.x(1)), y = (int) t.y(0), z = (int) Math.floor(t.z(0));
+                    t.setBlock(1, 0, 0, block);
+                    ((IInventory) t.world()
+                        .getTileEntity(x, y, z)).setInventorySlotContents(0, new ItemStack(Items.diamond, 3));
+                    shrimp.setCurrentItemOrArmor(0, new ItemStack(block));
+                    t.check(MantisShrimpWork.mine(shrimp, new ChunkCoordinates(x, y, z)), "it can't mine " + block);
+                    int loose = 0, packed = 0;
+                    for (Object o : t.world()
+                        .getEntitiesWithinAABB(EntityItem.class, shrimp.boundingBox.expand(4, 4, 4))) {
+                        EntityItem item = (EntityItem) o;
+                        if (item.isDead) continue;
+                        ItemStack stack = item.getEntityItem();
+                        if (stack.getItem() == Items.diamond) loose += stack.stackSize;
+                        else if (stack.hasTagCompound() && stack.getTagCompound()
+                            .toString()
+                            .contains("Items")) packed += 3;
+                        item.setDead();
+                    }
+                    t.check(loose + packed == 3, block + ": " + loose + " loose and " + packed + " packed diamonds");
+                }
+            })
             .succeed();
     }
 

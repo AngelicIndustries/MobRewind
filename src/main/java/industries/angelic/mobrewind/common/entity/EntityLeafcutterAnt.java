@@ -39,6 +39,7 @@ import industries.angelic.mobrewind.api.leafcutter.LeafcutterActionEvent.Kind;
 import industries.angelic.mobrewind.api.leafcutter.LeafcutterRegistry;
 import industries.angelic.mobrewind.common.block.LeafcutterWorldData;
 import industries.angelic.mobrewind.common.block.TileEntityLeafcutterAnthill;
+import industries.angelic.mobrewind.common.entity.ai.BlockScan;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 import industries.angelic.mobrewind.mixins.early.minecraft.AccessorAnimalLove;
@@ -101,6 +102,8 @@ public final class EntityLeafcutterAnt extends EntityAnimal
         super(world);
         setSize(.8F, .5F);
         stepHeight = .5F;
+        // Ants that load together don't all look for leaves at once.
+        forageSearchTicks = rand.nextInt(20);
     }
 
     @Override
@@ -755,7 +758,10 @@ public final class EntityLeafcutterAnt extends EntityAnimal
         return !isQueen() && !isChild() && !hasLeaf();
     }
 
-    /** The leaves a worker without one goes for: dropped after 1200 ticks or once gone, looked for every 5 to 10 s. */
+    /**
+     * The leaves a worker without one goes for: dropped after 1200 ticks or once gone, looked for every 5 to 10 s, or
+     * 20 to 25 when there are none.
+     */
     private ChunkCoordinates leafTarget() {
         if (!forager()) return null;
         if (leafTarget != null && ++forageTargetTicks > 1200) {
@@ -767,7 +773,7 @@ public final class EntityLeafcutterAnt extends EntityAnimal
             leafTarget = null;
         if (leafTarget == null && forageSearchTicks == 0) {
             leafTarget = findLeaves();
-            forageSearchTicks = 100 + rand.nextInt(100);
+            forageSearchTicks = (leafTarget == null ? 400 : 100) + rand.nextInt(100);
             leafTicks = 0;
             forageTargetTicks = 0;
         }
@@ -796,7 +802,7 @@ public final class EntityLeafcutterAnt extends EntityAnimal
     /** A worker without a leaf joins the nearest leaf carrier within 16 blocks that has nobody behind it. */
     private EntityLeafcutterAnt caravan() {
         if (!forager()) return null;
-        if (caravanHead != null && (!caravanHead.isEntityAlive() || getDistanceSqToEntity(caravanHead) > 26 * 26))
+        if (caravanHead != null && (!Entities.present(caravanHead) || getDistanceSqToEntity(caravanHead) > 26 * 26))
             leaveCaravan();
         if (caravanHead == null && caravanSearchTicks == 0) {
             caravanSearchTicks = 40;
@@ -872,27 +878,7 @@ public final class EntityLeafcutterAnt extends EntityAnimal
     }
 
     private ChunkCoordinates findLeaves() {
-        int cx = MathHelper.floor_double(posX), cy = MathHelper.floor_double(posY), cz = MathHelper.floor_double(posZ);
-        int radius = hivePos == null ? 15 : 30, checks = 0;
-        ChunkCoordinates chosen = null;
-        double best = Double.MAX_VALUE;
-        for (int r = 0; r <= radius && checks < 27000; r++) {
-            for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++)
-                if (Math.max(Math.abs(dx), Math.abs(dz)) == r) for (int dy = -3; dy <= 3; dy++) {
-                    if (++checks > 27000) break;
-                    int x = cx + dx, y = cy + dy, z = cz + dz;
-                    if (y < 1 || y >= worldObj.getActualHeight()
-                        || !worldObj.blockExists(x, y, z)
-                        || !LeafcutterRegistry.leaves(worldObj, x, y, z)) continue;
-                    double d = getDistanceSq(x + .5, y + .5, z + .5);
-                    if (d < best) {
-                        best = d;
-                        chosen = new ChunkCoordinates(x, y, z);
-                    }
-                }
-            if (chosen != null && r * r > best) break;
-        }
-        return chosen;
+        return BlockScan.nearest(this, hivePos == null ? 15 : 30, 3, 3, LeafcutterRegistry::leaves);
     }
 
     public boolean harvestLeaf(int x, int y, int z) {
