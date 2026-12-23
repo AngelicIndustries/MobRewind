@@ -749,7 +749,6 @@ public class EntityCapuchinMonkey extends EntityTameable implements IAnimatedEnt
 
         @Override
         public void tick() {
-            if ((mob.ticksExisted & 1) == 0) return;
             Entity t = mob.getDartTarget();
             if (t == null) return;
             double distance = mob.getDistanceSqToEntity(t);

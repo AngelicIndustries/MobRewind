@@ -65,8 +65,10 @@ public final class Lassos {
         NBTTagCompound data = lassoed.getEntityData();
         if (!data.hasKey(OWNER_ID)) return null;
         Entity owner = lassoed.worldObj.getEntityByID(data.getInteger(OWNER_ID));
-        if (owner != null || lassoed.worldObj.isRemote || !data.hasKey(OWNER_MOST)) return owner;
+        if (lassoed.worldObj.isRemote || !data.hasKey(OWNER_MOST)) return owner;
         UUID uuid = new UUID(data.getLong(OWNER_MOST), data.getLong(OWNER_LEAST));
+        // After a restart the id may be another entity's.
+        if (owner != null && uuid.equals(owner.getUniqueID())) return owner;
         owner = lassoed.worldObj.func_152378_a(uuid);
         if (owner != null) data.setInteger(OWNER_ID, owner.getEntityId());
         return owner;

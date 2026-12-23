@@ -2,7 +2,6 @@
 package industries.angelic.mobrewind.common.item;
 
 import java.util.Map;
-import java.util.WeakHashMap;
 
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
@@ -21,6 +20,8 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.ForgeDirection;
 
+import com.google.common.collect.MapMaker;
+
 import industries.angelic.mobrewind.api.voidworm.VoidWormActionEvent.Kind;
 import industries.angelic.mobrewind.api.voidworm.VoidWormRegistry;
 import industries.angelic.mobrewind.common.entity.EntityVoidPortal;
@@ -30,8 +31,11 @@ public final class ItemDimensionalCarver extends Item {
 
     public static final int MAX_TIME = 200;
     private final boolean shattered;
-    private final Map<EntityPlayer, Use> sessions = new WeakHashMap<>();
-    private final Map<EntityPlayer, Integer> cooldowns = new WeakHashMap<>();
+    // By identity: in singleplayer the client's and the server's player are equal.
+    private final Map<EntityPlayer, Use> sessions = new MapMaker().weakKeys()
+        .makeMap();
+    private final Map<EntityPlayer, Integer> cooldowns = new MapMaker().weakKeys()
+        .makeMap();
 
     private static final class Use {
 

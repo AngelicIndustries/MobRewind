@@ -428,26 +428,27 @@ public final class EntityHummingbird extends EntityAnimal implements IModernBaby
         @Override
         public boolean canUse() {
             if (mob.sipCooldown > 0) return false;
-            if (runCooldown > 0) --runCooldown;
-            else {
-                ChunkCoordinates remembered = mob.getFeederPos();
-                if (isValidFeeder(remembered)) {
-                    localFeeder = remembered;
-                    return true;
+            if (runCooldown > 0) {
+                --runCooldown;
+                return false;
+            }
+            ChunkCoordinates remembered = mob.getFeederPos();
+            if (isValidFeeder(remembered)) {
+                localFeeder = remembered;
+                return true;
+            }
+            ChunkCoordinates closest = null;
+            double best = Double.MAX_VALUE;
+            for (ChunkCoordinates candidate : TileEntityHummingbirdFeeder.getLoadedFeeders(mob.worldObj)) {
+                double distance = mob.getDistanceSq(candidate.posX, candidate.posY, candidate.posZ);
+                if (distance <= 64 * 64 && distance < best && isValidFeeder(candidate)) {
+                    closest = candidate;
+                    best = distance;
                 }
-                ChunkCoordinates closest = null;
-                double best = Double.MAX_VALUE;
-                for (ChunkCoordinates candidate : TileEntityHummingbirdFeeder.getLoadedFeeders(mob.worldObj)) {
-                    double distance = mob.getDistanceSq(candidate.posX, candidate.posY, candidate.posZ);
-                    if (distance <= 64 * 64 && distance < best && isValidFeeder(candidate)) {
-                        closest = candidate;
-                        best = distance;
-                    }
-                }
-                if (closest != null) {
-                    localFeeder = closest;
-                    return true;
-                }
+            }
+            if (closest != null) {
+                localFeeder = closest;
+                return true;
             }
             runCooldown = 400 + random().nextInt(600);
             return false;

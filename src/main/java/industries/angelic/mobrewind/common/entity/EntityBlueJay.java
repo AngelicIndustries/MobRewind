@@ -283,12 +283,15 @@ public final class EntityBlueJay extends EntityAnimal
 
     private Entity byId(String id) {
         if (id.isEmpty() || worldObj.isRemote) return null;
+        UUID uuid;
+        try {
+            uuid = UUID.fromString(id);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
         for (Object o : worldObj.loadedEntityList) {
             Entity e = (Entity) o;
-            if (id.equals(
-                e.getUniqueID()
-                    .toString()))
-                return e;
+            if (uuid.equals(e.getUniqueID())) return e;
         }
         return null;
     }

@@ -118,6 +118,7 @@ public final class BoneSerpentGoals {
                     count++;
                 }
             }
+            if (count == 0) return edge;
             double middleX = sumX / count, middleZ = sumZ / count;
             double dx = middleX - mob.posX, dz = middleZ - mob.posZ, d = Math.max(0.01D, Math.sqrt(dx * dx + dz * dz));
             return new double[] { middleX + dx / d, y, middleZ + dz / d };

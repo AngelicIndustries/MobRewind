@@ -434,7 +434,8 @@ public final class EntityFly extends EntityAnimal implements IModernBabyGrowthAn
 
         @Override
         public boolean canContinueToUse() {
-            return target != null;
+            return target != null && target.isEntityAlive()
+                && mob.worldObj.getEntityByID(target.getEntityId()) == target;
         }
 
         @Override

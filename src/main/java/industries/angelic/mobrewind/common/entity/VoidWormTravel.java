@@ -7,6 +7,7 @@ import java.util.Set;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.play.server.S07PacketRespawn;
 import net.minecraft.network.play.server.S1DPacketEntityEffect;
@@ -77,15 +78,26 @@ final class VoidWormTravel {
                     || end.getEntityByID(copy.getEntityId()) != copy
                     || !fresh(portal, e, before, start, x, y, z)
                     || !safe(end, copy, to)) return false;
+                empty(e);
                 start.removeEntity(e);
                 committed = true;
                 return true;
             } finally {
-                if (!committed) copy.setDead();
+                if (!committed) {
+                    empty(copy);
+                    copy.setDead();
+                }
             }
         } finally {
             TRANSFERRING.remove(e);
         }
+    }
+
+    /** Chest minecarts and the like drop what they hold as they are removed, though the other one holds it now. */
+    private static void empty(Entity e) {
+        if (!(e instanceof IInventory)) return;
+        IInventory inventory = (IInventory) e;
+        for (int i = 0; i < inventory.getSizeInventory(); i++) inventory.setInventorySlotContents(i, null);
     }
 
     private static NBTTagCompound save(Entity e) {

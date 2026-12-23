@@ -5,7 +5,6 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
@@ -14,13 +13,17 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
+import com.google.common.collect.MapMaker;
+
 import industries.angelic.mobrewind.api.guster.GusterRegistry;
 import industries.angelic.mobrewind.common.entity.EntitySandShot;
 
 /** Immediate projectile use; no bow animation or creative ammunition/durability cost. */
 public final class ItemPocketSand extends Item {
 
-    private static final Map<EntityPlayer, Integer> READY = new WeakHashMap<>();
+    /** By identity, as a player who died comes back as another with the same id and its ticks at 0. */
+    private static final Map<EntityPlayer, Integer> READY = new MapMaker().weakKeys()
+        .makeMap();
     private static final Set<EntityPlayer> ACTIVE = Collections
         .newSetFromMap(new IdentityHashMap<EntityPlayer, Boolean>());
 

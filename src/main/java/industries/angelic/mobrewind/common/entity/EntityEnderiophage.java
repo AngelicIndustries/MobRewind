@@ -825,6 +825,8 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
         float angle = (float) Math.PI / 180F * renderYawOffset + 3.15F + rand.nextFloat() * neg;
         int x = (int) (fx + radius * MathHelper.sin((float) Math.PI + angle)),
             z = (int) (fz + radius * MathHelper.cos(angle));
+        // Looking for what is in the way would load the chunk.
+        if (!worldObj.blockExists(x, 64, z)) return null;
         int ground = phageGround(x, z);
         int distFromGround = (int) posY - ground;
         int y = ground + (distFromGround <= 8 && fleeTime <= 0 ? rand.nextInt(6) + 5 : 6 + rand.nextInt(10));

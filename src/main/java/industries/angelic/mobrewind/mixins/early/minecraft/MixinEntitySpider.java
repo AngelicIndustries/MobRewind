@@ -21,6 +21,9 @@ public abstract class MixinEntitySpider {
     private void mobrewind$findFlyTarget(CallbackInfoReturnable<Entity> callback) {
         if (!MobConfig.spidersAttackFlies || callback.getReturnValue() != null) return;
         EntitySpider spider = (EntitySpider) (Object) this;
+        // It asks every tick while it has no target.
+        if (spider.getRNG()
+            .nextInt(10) != 0) return;
         @SuppressWarnings("unchecked")
         List<EntityFly> flies = spider.worldObj
             .getEntitiesWithinAABB(EntityFly.class, spider.boundingBox.expand(16, 16, 16));

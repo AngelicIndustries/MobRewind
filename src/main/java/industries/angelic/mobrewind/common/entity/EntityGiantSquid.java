@@ -395,8 +395,9 @@ public final class EntityGiantSquid extends EntityWaterMob implements IEntityMul
                 MathHelper.floor_double(posZ))
             .getMaterial() != Material.water) motionY -= .1F;
         float pressure = depressureLevel(), now = getDepressurization();
-        if (now < pressure) dataWatcher.updateObject(DEPRESSURIZATION, now + .1F);
-        if (now > pressure) dataWatcher.updateObject(DEPRESSURIZATION, now - .1F);
+        dataWatcher.updateObject(
+            DEPRESSURIZATION,
+            now < pressure ? Math.min(pressure, now + .1F) : Math.max(pressure, now - .1F));
         if (humming() && humTick++ % 20 == 0) playSound("mobrewind:entity.giant_squid.games", getSoundVolume(), 1);
         if (resetCapturedStateIn > 0) resetCapturedStateIn--;
         else if (isCaptured()) flag(CAPTURED, false);

@@ -481,7 +481,7 @@ public final class EntityGeladaMonkey extends EntityAnimal implements IAnimatedE
 
         @Override
         public boolean canContinueToUse() {
-            return y >= 0 && grass(mob.worldObj.getBlock(x, y, z));
+            return y >= 0 && mob.getClearGrassTime() > 0 && grass(mob.worldObj.getBlock(x, y, z));
         }
 
         /** The last of 15 tries at a column within 3 blocks, dropped down from 3 above to the first block. */

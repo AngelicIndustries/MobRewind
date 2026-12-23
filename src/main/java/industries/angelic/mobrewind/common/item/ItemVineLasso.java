@@ -44,7 +44,7 @@ public final class ItemVineLasso extends Item {
 
     @Override
     public void onPlayerStoppedUsing(ItemStack stack, World world, EntityPlayer player, int left) {
-        if (world.isRemote) return;
+        if (world.isRemote || player.getHeldItem() != stack) return;
         EntityVineLasso lasso = new EntityVineLasso(world, player);
         lasso.setThrowableHeading(
             player.getLookVec().xCoord,
