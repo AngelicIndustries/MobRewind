@@ -202,11 +202,8 @@ public final class EntitySpectre extends EntityAnimal {
             return;
         }
         noClip = true;
-        moveEntity(motionX, motionY, motionZ);
         double drag = isInWater() ? .8 : handleLavaMovement() ? .5 : .91F;
-        motionX *= drag;
-        motionZ *= drag;
-        motionY *= drag == .8 || drag == .5 ? drag : .98;
+        AirTravel.travel(this, drag, drag == .91F ? .98 : drag);
         fallDistance = 0;
     }
 

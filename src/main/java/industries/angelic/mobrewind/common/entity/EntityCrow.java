@@ -167,6 +167,7 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
     }
 
     public void setFlying(boolean flying) {
+        if (flying && !AirTravel.canFly(this)) flying = false;
         flying = flying && !isChild() && !isSitting() && !isOnShoulder() && !isInLove();
         if (flying == isFlying()) return;
         stopMoving();
@@ -571,6 +572,10 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
+        if (!worldObj.isRemote && isFlying() && !AirTravel.canFly(this)) {
+            setFlying(false);
+            motionY = Math.min(0, motionY);
+        }
         if (worldObj.isRemote || isOnShoulder()) {
             motionX = motionY = motionZ = 0;
             fallDistance = 0;
@@ -588,12 +593,9 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
             super.moveEntityWithHeading(strafe, forward);
             return;
         }
-        moveEntity(motionX, motionY, motionZ);
-        MobLocomotion.updateHorizontalGait(this);
         double drag = isInWater() ? .8 : handleLavaMovement() ? .5 : .91F;
-        motionX *= drag;
-        motionZ *= drag;
-        motionY *= drag == .91F ? .98 : drag;
+        AirTravel.travel(this, drag, drag == .91F ? .98 : drag);
+        MobLocomotion.updateHorizontalGait(this);
         fallDistance = 0;
     }
 

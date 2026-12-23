@@ -544,6 +544,8 @@ public class ModelWarpedMosco extends AdvancedEntityModel<EntityWarpedMosco> {
             this.head.rotateAngleY += ModelLookAngles.yaw(netHeadYaw) * 0.6F * ((float) Math.PI / 180);
             this.head.rotateAngleX += headPitch * 0.9F * ((float) Math.PI / 180);
         }
+        if (flyProgress > 0)
+            WingClearance.apply(entity, ageInTicks, 1, wingtop_left, wingtop_right, wingbottom_left, wingbottom_right);
     }
 
     public void setRotationAngle(AdvancedModelBox AdvancedModelBox, float x, float y, float z) {

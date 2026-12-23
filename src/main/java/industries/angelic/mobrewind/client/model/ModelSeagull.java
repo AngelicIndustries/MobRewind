@@ -176,6 +176,7 @@ public class ModelSeagull extends AdvancedEntityModel<EntitySeagull> {
             + Math.toRadians(entity.getFlightLookYaw()) * flyProgress * 0.2F);
         head.rotateAngleY += netHeadYaw / (180F / (float) Math.PI) * groundProgress * 0.2F;
         head.rotateAngleX += headPitch / (180F / (float) Math.PI) * groundProgress * 0.2F;
+        if (flyProgress > 0) WingClearance.apply(entity, ageInTicks, 1, left_wing, right_wing);
     }
 
     @Override

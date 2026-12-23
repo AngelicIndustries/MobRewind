@@ -160,7 +160,7 @@ public class EntityRoadrunner extends EntityAnimal implements IModernBabyGrowthA
         }
         attackProgress = approach(attackProgress, attackTick > 0 ? 5 : 0);
 
-        if (!onGround && motionY < 0) motionY *= 0.8D;
+        if (!onGround && motionY < 0 && AirTravel.canFly(this)) motionY *= 0.8D;
         fallDistance = 0;
     }
 

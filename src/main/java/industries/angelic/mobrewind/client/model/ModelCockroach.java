@@ -219,6 +219,7 @@ public class ModelCockroach extends AdvancedEntityModel<EntityCockroach> {
             left_wing.showModel = true;
             right_wing.showModel = true;
         }
+        if (entity.getWingFlapTicks() > 0) WingClearance.apply(entity, ageInTicks, .85F, left_wing, right_wing);
     }
 
     private static float rad(float degrees) {

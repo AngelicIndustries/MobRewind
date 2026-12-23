@@ -45,6 +45,8 @@ import industries.angelic.behavioral.core.motion.WalkProfile;
 import industries.angelic.behavioral.core.nav.Ground;
 import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.FlightMotor;
+import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -97,6 +99,7 @@ public final class EntitySugarGlider extends EntityTameable implements Follower 
                 .build(),
             ModernGoals.controls(mob -> mob.ridingEntity != null)))
         .walk(WalkProfile.NATURAL)
+        .motor(SwitchMotor.flying(EntitySugarGlider::isGliding, FlightMotor.Profile.thrust(1)))
         // On its owner's head it turns with them.
         .rotationOwnedByMobWhile(mob -> mob.ridingEntity instanceof EntityPlayer)
         .build();
@@ -216,7 +219,7 @@ public final class EntitySugarGlider extends EntityTameable implements Follower 
     }
 
     void setGliding(boolean gliding) {
-        flag(2, gliding);
+        flag(2, gliding && AirTravel.canFly(this));
     }
 
     public int getForagingTime() {
@@ -252,7 +255,7 @@ public final class EntitySugarGlider extends EntityTameable implements Follower 
      */
     @Override
     public boolean followEntity(EntityTameable self, EntityLivingBase owner, double speed, Controls controls) {
-        if (getDistanceToEntity(owner) >= 5 && !isChild()) {
+        if (getDistanceToEntity(owner) >= 5 && !isChild() && AirTravel.canFly(this)) {
             double f = onGround ? .9 : .5, dx = owner.posX - posX,
                 dy = owner.boundingBox.minY + owner.height * .85 - posY, dz = owner.posZ - posZ,
                 length = Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -754,10 +757,12 @@ public final class EntitySugarGlider extends EntityTameable implements Follower 
                 leapSearchCooldown = 5 + mob.getRNG()
                     .nextInt(10);
                 if (leapTo != null) {
-                    mob.stopClimbing = false;
-                    mob.setGliding(true);
+                    // Push off the trunk with the membrane closed. Only spread it
+                    // after the body has cleared the supporting wall.
                     navigation().stop();
+                    mob.stopClimbing = true;
                     mob.setAttachmentFacing(ForgeDirection.DOWN);
+                    moveControl().launch(-face.offsetX * .38, .08, -face.offsetZ * .38);
                     glide = leapTo;
                     climbing = false;
                 }
@@ -765,6 +770,12 @@ public final class EntitySugarGlider extends EntityTameable implements Follower 
         }
 
         private void glide() {
+            if (!AirTravel.canFly(mob)) {
+                mob.setGliding(false);
+                mob.stopClimbing = false;
+                itsOver = true;
+                return;
+            }
             mob.stopClimbing = false;
             mob.setGliding(true);
             double dx = glide[0] + .5 - mob.posX, dy = glide[1] + .5 - mob.posY, dz = glide[2] + .5 - mob.posZ,

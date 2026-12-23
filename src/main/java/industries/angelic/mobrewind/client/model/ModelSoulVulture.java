@@ -176,6 +176,7 @@ public class ModelSoulVulture extends AdvancedEntityModel<EntitySoulVulture> {
         ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 2, neck, head);
         float bloatScale = 1F + Math.min(1F, entity.getSoulLevel() * 0.5F);
         this.heart.setScale(bloatScale, bloatScale, bloatScale);
+        if (flyProgress > 0) WingClearance.apply(entity, ageInTicks, 1, leftWing, rightWing);
     }
 
     @Override

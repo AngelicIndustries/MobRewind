@@ -110,6 +110,7 @@ public final class ModelFly extends AdvancedEntityModel<EntityFly> {
             flap(rightWing, flySpeed * 1.3F, flyDegree, false, 0, 0.2F, ageInTicks, 1);
             walk(legs, flySpeed * 0.2F, flyDegree * 0.2F, false, 1, 0.2F, ageInTicks, 1);
         }
+        if (!resting) WingClearance.apply(fly, ageInTicks, 1, leftWing, rightWing);
     }
 
     @Override

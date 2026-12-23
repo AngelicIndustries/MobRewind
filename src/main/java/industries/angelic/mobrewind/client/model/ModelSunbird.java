@@ -201,6 +201,7 @@ public final class ModelSunbird extends AdvancedEntityModel<EntitySunbird> {
                 rightWing.rotateAngleZ,
                 rightWing2.rotateAngleZ);
         }
+        WingClearance.apply(sunbird, ageInTicks, 1, leftWing, rightWing);
     }
 
     @Override

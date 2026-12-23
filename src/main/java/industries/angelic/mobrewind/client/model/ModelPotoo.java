@@ -179,6 +179,7 @@ public class ModelPotoo extends AdvancedEntityModel<EntityPotoo> {
             - (walkSwingAmount * walkDegree));
         right_foot.rotationPointY += (float) (Math.sin(-((limbSwing * walkSpeed)) + 2.5) * walkSwingAmount * walkDegree
             - (walkSwingAmount * walkDegree));
+        if (flyProgress > 0) WingClearance.apply(entity, ageInTicks, 1, left_wing, right_wing);
     }
 
     @Override

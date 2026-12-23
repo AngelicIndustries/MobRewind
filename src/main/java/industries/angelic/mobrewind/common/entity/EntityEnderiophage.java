@@ -710,10 +710,7 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
                 motionY *= .6 / speed;
                 motionZ *= .6 / speed;
             }
-            moveEntity(motionX, motionY, motionZ);
-            motionX *= .91;
-            motionY *= .91;
-            motionZ *= .91;
+            AirTravel.travel(this, .91, .91);
             fallDistance = 0;
         } else {
             super.moveEntityWithHeading(noAI ? 0 : strafe, noAI ? 0 : forward);

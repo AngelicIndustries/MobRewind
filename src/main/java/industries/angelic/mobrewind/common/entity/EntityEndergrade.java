@@ -374,12 +374,9 @@ public final class EntityEndergrade extends EntityAnimal implements IModernBabyG
             }
             stepHeight = 1;
         }
-        moveEntity(motionX, motionY, motionZ);
-        if (rider != null) onGround = motionY <= 0 && hasGroundSupport();
         double drag = isInWater() ? .8 : handleLavaMovement() ? .5 : dryDrag;
-        motionX *= drag;
-        motionZ *= drag;
-        motionY *= isInWater() ? drag : .98;
+        AirTravel.travel(this, drag, isInWater() ? drag : .98);
+        if (rider != null) onGround = motionY <= 0 && hasGroundSupport();
         fallDistance = 0;
     }
 

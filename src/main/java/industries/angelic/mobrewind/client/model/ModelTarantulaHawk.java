@@ -325,6 +325,7 @@ public class ModelTarantulaHawk extends AdvancedEntityModel<EntityTarantulaHawk>
         if (dragProgress == 0) {
             ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1.2F, head);
         }
+        if (flyProgress > 0 && dragProgress == 0) WingClearance.apply(entity, ageInTicks, .9F, wing_left, wing_right);
     }
 
     @Override

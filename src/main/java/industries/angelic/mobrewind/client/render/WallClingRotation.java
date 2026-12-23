@@ -23,7 +23,11 @@ final class WallClingRotation {
      */
     static void apply(ForgeDirection from, ForgeDirection to, float progress, float yaw, boolean descending,
         float trans) {
-        double[] q = blend(orientation(from, yaw, descending), orientation(to, yaw, descending), progress);
+        apply(from, to, progress, yaw, descending ? 1F : 0F, trans);
+    }
+
+    static void apply(ForgeDirection from, ForgeDirection to, float progress, float yaw, float wallTurn, float trans) {
+        double[] q = blend(orientation(from, yaw, wallTurn), orientation(to, yaw, wallTurn), progress);
         float pivot = (from == ForgeDirection.UP ? trans * .5F : trans) * (1 - progress)
             + (to == ForgeDirection.UP ? trans * .5F : trans) * progress;
         GL11.glTranslatef(0, pivot, 0);
@@ -46,7 +50,7 @@ final class WallClingRotation {
             a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2] };
     }
 
-    private static double[] orientation(ForgeDirection d, float yaw, boolean descending) {
+    private static double[] orientation(ForgeDirection d, float yaw, float wallTurn) {
         double[] q;
         switch (d) {
             case UP:
@@ -67,7 +71,7 @@ final class WallClingRotation {
             default:
                 return axis(180 - yaw, 1);
         }
-        return descending && d != ForgeDirection.UP ? mul(q, axis(-180, 1)) : q;
+        return wallTurn > 0 && d != ForgeDirection.UP ? mul(q, axis(-180 * wallTurn, 1)) : q;
     }
 
     /** Shortest-arc normalized interpolation, including a wall-to-opposite-wall transition. */

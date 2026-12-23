@@ -361,16 +361,10 @@ public final class EntitySunbird extends EntityAnimal {
         }
         if (isInWater()) {
             moveFlying(strafe, forward, 0.02F);
-            moveEntity(motionX, motionY, motionZ);
-            motionX *= 0.8D;
-            motionY *= 0.8D;
-            motionZ *= 0.8D;
+            AirTravel.travel(this, 0.8D, 0.8D);
         } else if (handleLavaMovement()) {
             moveFlying(strafe, forward, 0.02F);
-            moveEntity(motionX, motionY, motionZ);
-            motionX *= 0.5D;
-            motionY *= 0.5D;
-            motionZ *= 0.5D;
+            AirTravel.travel(this, 0.5D, 0.5D);
         } else {
             float drag = 0.91F;
             if (onGround) {
@@ -380,10 +374,7 @@ public final class EntitySunbird extends EntityAnimal {
                 drag = worldObj.getBlock(x, y, z).slipperiness * 0.91F;
             }
             moveFlying(strafe, forward, 0.2F);
-            moveEntity(motionX, motionY, motionZ);
-            motionX *= drag;
-            motionY *= drag;
-            motionZ *= drag;
+            AirTravel.travel(this, drag, drag);
         }
         fallDistance = 0;
     }

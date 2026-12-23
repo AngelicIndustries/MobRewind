@@ -257,7 +257,7 @@ public class ModelBaldEagle extends AdvancedEntityModel<EntityBaldEagle> {
         }
         float birdPitch = entity.prevBirdPitch + (entity.birdPitch - entity.prevBirdPitch) * partialTicks;
         this.body.rotateAngleX += birdPitch * flyProgress * 0.2F * ((float) Math.PI / 180);
-
+        if (flyProgress > 0) WingClearance.apply(entity, ageInTicks, 1, wingL, wingR);
     }
 
     @Override

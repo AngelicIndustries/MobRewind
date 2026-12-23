@@ -305,7 +305,7 @@ public class ModelShoebill extends AdvancedEntityModel<EntityShoebill> {
             this.walk(tail, walkSpeed * 0.5F, walkDegree * 0.15F, true, -2F, 0.2F, limbSwing, limbSwingAmount);
         }
         this.head.rotateAngleZ += netHeadYaw * ((float) Math.PI / 180);
-
+        if (flyProgress > 0) WingClearance.apply(entity, ageInTicks, 1, leftWing, rightWing);
     }
 
 }

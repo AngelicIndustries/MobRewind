@@ -199,6 +199,7 @@ public final class EntityWarpedMosco extends EntityMob implements IAnimatedEntit
     }
 
     public void setFlying(boolean flying) {
+        if (flying && !AirTravel.canFly(this)) flying = false;
         if (isFlying() == flying) return;
         dataWatcher.updateObject(20, (byte) (flying ? 1 : 0));
         setDashRight(rand.nextBoolean());
@@ -287,6 +288,10 @@ public final class EntityWarpedMosco extends EntityMob implements IAnimatedEntit
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
+        if (!worldObj.isRemote && isFlying() && !AirTravel.canFly(this)) {
+            setFlying(false);
+            motionY = Math.min(0, motionY);
+        }
         if (worldObj.isRemote) {
             updateLimbSwing();
             return;
@@ -295,10 +300,7 @@ public final class EntityWarpedMosco extends EntityMob implements IAnimatedEntit
             strafe = forward = 0;
         }
         if (isFlying()) {
-            moveEntity(motionX, motionY, motionZ);
-            motionX *= .91F;
-            motionY *= .98F;
-            motionZ *= .91F;
+            AirTravel.travel(this, .91F, .98F);
             updateLimbSwing();
         } else super.moveEntityWithHeading(strafe, forward);
     }

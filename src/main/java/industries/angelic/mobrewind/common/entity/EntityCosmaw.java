@@ -424,11 +424,8 @@ public final class EntityCosmaw extends EntityTameable implements Follower, Targ
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
         if (!worldObj.isRemote) {
-            moveEntity(motionX, motionY, motionZ);
             double drag = isInWater() ? .8 : .91;
-            motionX *= drag;
-            motionY *= drag;
-            motionZ *= drag;
+            AirTravel.travel(this, drag, drag);
         }
         MobLocomotion.updateHorizontalGait(this);
     }

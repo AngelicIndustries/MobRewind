@@ -159,7 +159,7 @@ public class ModelSugarGlider extends AdvancedEntityModel<EntitySugarGlider> {
         if (forageProgress == 0.0F) {
             ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1.2F, head);
         }
-
+        if (glideProgress > 0) WingClearance.apply(entityIn, ageInTicks, 1, leftArm, rightArm, leftLeg, rightLeg);
     }
 
     @Override

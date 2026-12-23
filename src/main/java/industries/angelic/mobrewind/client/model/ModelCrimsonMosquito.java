@@ -210,6 +210,7 @@ public final class ModelCrimsonMosquito extends AdvancedEntityModel<EntityCrimso
         float bloat = 1 + mosquito.getBloodLevel() * 0.1F;
         tail.rotateAngleX -= mosquito.getBloodLevel() * 0.05F;
         tail.setScale(bloat, bloat, bloat);
+        if (flying > 0) WingClearance.apply(mosquito, ageInTicks, mosquito.getMosquitoScale() * 1.2F, wingL, wingR);
     }
 
     @Override

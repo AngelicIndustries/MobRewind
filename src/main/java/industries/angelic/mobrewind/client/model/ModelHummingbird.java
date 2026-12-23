@@ -153,6 +153,7 @@ public final class ModelHummingbird extends AdvancedEntityModel<EntityHummingbir
                 body.rotationPointZ,
                 head.rotateAngleX);
         }
+        if (flyProgress > 0) WingClearance.apply(bird, ageInTicks, .75F, leftWing, rightWing);
     }
 
     private void animateFlight(float ageInTicks) {

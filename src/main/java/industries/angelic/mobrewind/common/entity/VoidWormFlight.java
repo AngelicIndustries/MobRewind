@@ -34,6 +34,14 @@ final class VoidWormFlight {
     }
 
     private final EntityVoidWorm head;
+    double vx, vy, vz;
+
+    void beginStep() {
+        vx = head.motionX;
+        vy = head.motionY;
+        vz = head.motionZ;
+    }
+
     private Mode mode = Mode.CIRCLE;
     private int modeTicks, maxCircleTime, acquireTime, wanderTime, breakTime;
     private EntityLivingBase previousTarget;
@@ -127,9 +135,9 @@ final class VoidWormFlight {
         double dx = portalTarget.posX - head.posX, dy = portalTarget.posY - (head.posY + head.height * .5),
             dz = portalTarget.posZ - head.posZ;
         double length = Math.max(1, Math.sqrt(dx * dx + dy * dy + dz * dz));
-        head.motionX += dx / length * .4;
-        head.motionY += dy / length * .4;
-        head.motionZ += dz / length * .4;
+        vx += dx / length * .4;
+        vy += dy / length * .4;
+        vz += dz / length * .4;
     }
 
     /** Alex's Mobs' {@code AIAttack}: its circling, spitting and slams, decided every other tick, and its drive. */
@@ -514,17 +522,17 @@ final class VoidWormFlight {
         double x = v.xCoord - head.posX, y = v.yCoord - head.posY, z = v.zCoord - head.posZ,
             length = Math.sqrt(x * x + y * y + z * z);
         if (length < (head.width * 2 + head.height) / 3) {
-            head.motionX *= .5;
-            head.motionY *= .5;
-            head.motionZ *= .5;
+            vx *= .5;
+            vy *= .5;
+            vz *= .5;
             destination = null;
             return;
         }
         double acceleration = speed * head.getWormSpeed() * .05 / length;
-        head.motionX += x * acceleration;
-        head.motionY += y * acceleration;
-        head.motionZ += z * acceleration;
-        head.motionY += head.getAIMoveSpeed() * head.getWormSpeed() * Math.max(-1, Math.min(1, y)) * .6;
+        vx += x * acceleration;
+        vy += y * acceleration;
+        vz += z * acceleration;
+        vy += head.getAIMoveSpeed() * head.getWormSpeed() * Math.max(-1, Math.min(1, y)) * .6;
     }
 
     private void breakFoliage() {

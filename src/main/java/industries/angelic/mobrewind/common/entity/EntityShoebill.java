@@ -197,6 +197,7 @@ public class EntityShoebill extends EntityAnimal implements IAnimatedEntity, Tar
     }
 
     public void setFlying(boolean value) {
+        if (value && !AirTravel.canFly(this)) value = false;
         if (!worldObj.isRemote && value != isFlying()) trace(value ? "FLIGHT_START" : "FLIGHT_STOP");
         dataWatcher.updateObject(20, (byte) (value ? 1 : 0));
     }
@@ -402,6 +403,10 @@ public class EntityShoebill extends EntityAnimal implements IAnimatedEntity, Tar
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
+        if (!worldObj.isRemote && isFlying() && !AirTravel.canFly(this)) {
+            setFlying(false);
+            motionY = Math.min(0, motionY);
+        }
         if (worldObj.isRemote) {
             motionX = motionY = motionZ = 0;
             fallDistance = 0;
@@ -422,10 +427,7 @@ public class EntityShoebill extends EntityAnimal implements IAnimatedEntity, Tar
                 motionY = .3;
         } else if (isFlying()) {
             moveFlying(strafe, forward, .02F);
-            moveEntity(motionX, motionY, motionZ);
-            motionX *= .91F;
-            motionZ *= .91F;
-            motionY *= .98F;
+            AirTravel.travel(this, .91F, .98F);
         } else {
             super.moveEntityWithHeading(strafe, forward);
             return;

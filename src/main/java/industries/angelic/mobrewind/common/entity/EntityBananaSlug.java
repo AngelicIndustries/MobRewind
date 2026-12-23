@@ -69,6 +69,9 @@ public final class EntityBananaSlug extends EntityAnimal implements ModernGait {
     public ForgeDirection prevAttachment = ForgeDirection.DOWN;
     private ForgeDirection observedAttachment = ForgeDirection.DOWN;
     private int timeUntilSlime;
+    private double verticalTravel;
+    private boolean descending;
+    public float wallTurn, prevWallTurn;
 
     public EntityBananaSlug(World world) {
         super(world);
@@ -116,6 +119,20 @@ public final class EntityBananaSlug extends EntityAnimal implements ModernGait {
 
     private void setAttachmentFacing(ForgeDirection face) {
         dataWatcher.updateObject(FACE, (byte) face.ordinal());
+    }
+
+    @Override
+    protected void jump() {
+        // Walk into the riser and climb it. A normal jump clears a whole block mid-transition.
+    }
+
+    @Override
+    public void moveEntityWithHeading(float strafe, float forward) {
+        if (worldObj.isRemote) {
+            // Tracker interpolation already moved us. Include vertical travel in the crawl cycle.
+            motionX = motionY = motionZ = 0;
+            MobLocomotion.updateSwimGait(this);
+        } else super.moveEntityWithHeading(strafe, forward);
     }
 
     @Override
@@ -198,9 +215,11 @@ public final class EntityBananaSlug extends EntityAnimal implements ModernGait {
         prevAttachChangeProgress = attachChangeProgress;
         ForgeDirection face = getAttachmentFacing();
         if (observedAttachment != face) {
+            // Reverse an unfinished transition from its current angle.
+            float start = face == prevAttachment ? 5 - attachChangeProgress : 0;
             prevAttachment = observedAttachment;
             observedAttachment = face;
-            attachChangeProgress = prevAttachChangeProgress = 0;
+            attachChangeProgress = prevAttachChangeProgress = start;
         }
         if (prevAttachment != face) {
             if (attachChangeProgress < 5) {
@@ -208,6 +227,19 @@ public final class EntityBananaSlug extends EntityAnimal implements ModernGait {
                 trailYaw = renderYawOffset;
             } else prevAttachment = face;
         } else attachChangeProgress = 5;
+        prevWallTurn = wallTurn;
+        if (face.offsetY == 0) {
+            // Ignore packet pauses and the small dip when cresting a block.
+            double dy = posY - prevPosY;
+            if (dy * verticalTravel < 0) verticalTravel = 0;
+            verticalTravel += dy;
+            if (Math.abs(verticalTravel) >= .18) descending = verticalTravel < 0;
+            wallTurn = MathHelper.clamp_float(wallTurn + (descending ? .125F : -.125F), 0, 1);
+        } else if (prevAttachment == face) {
+            verticalTravel = 0;
+            descending = false;
+            prevWallTurn = wallTurn = 0;
+        }
         double moved = Math.sqrt(
             (posX - prevPosX) * (posX - prevPosX) + (posY - prevPosY) * (posY - prevPosY)
                 + (posZ - prevPosZ) * (posZ - prevPosZ));
@@ -237,7 +269,10 @@ public final class EntityBananaSlug extends EntityAnimal implements ModernGait {
         } else setAttachmentFacing(ForgeDirection.DOWN);
         // Clinging to a wall it presses against it and slides down only slowly.
         face = getAttachmentFacing();
-        if (face != ForgeDirection.DOWN && face != ForgeDirection.UP) {
+        if (face == ForgeDirection.UP) {
+            // Keep ceiling contact instead of alternating between gravity and ladder lift.
+            motionY = .04;
+        } else if (face != ForgeDirection.DOWN) {
             if (!isCollidedHorizontally) {
                 motionX += face.offsetX * .1;
                 motionZ += face.offsetZ * .1;
@@ -260,7 +295,7 @@ public final class EntityBananaSlug extends EntityAnimal implements ModernGait {
     private boolean trailVisible() {
         if (isInWater()) return false;
         ForgeDirection face = getAttachmentFacing();
-        if (onGround) {
+        if (face == ForgeDirection.DOWN) {
             double back = isChild() ? -.35 : -.7, yaw = Math.toRadians(trailYaw);
             int x = MathHelper.floor_double(posX - Math.sin(yaw) * back),
                 y = MathHelper.floor_double(boundingBox.minY - .1),
@@ -271,7 +306,7 @@ public final class EntityBananaSlug extends EntityAnimal implements ModernGait {
         }
         if (face != ForgeDirection.DOWN && face != ForgeDirection.UP) {
             int x = MathHelper.floor_double(posX) + face.offsetX, z = MathHelper.floor_double(posZ) + face.offsetZ,
-                y = MathHelper.floor_double(posY) + (posY - prevPosY <= -.001 ? 1 : -1);
+                y = MathHelper.floor_double(posY) + (descending ? 1 : -1);
             return worldObj.getBlock(x, y, z)
                 .getCollisionBoundingBoxFromPool(worldObj, x, y, z) != null;
         }

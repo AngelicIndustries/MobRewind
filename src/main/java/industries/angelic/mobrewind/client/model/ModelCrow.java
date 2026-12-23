@@ -147,7 +147,7 @@ public class ModelCrow extends AdvancedEntityModel<EntityCrow> {
         progressRotationPrev(head, sitProgress, (float) Math.toRadians(25), 0, 0, 5F);
         head.rotateAngleY += netHeadYaw / 57.295776F;
         head.rotateAngleZ += headPitch / 57.295776F;
-
+        if (flyProgress > 0) WingClearance.apply(entity, ageInTicks, 1, wing_left, wing_right);
     }
 
     @Override

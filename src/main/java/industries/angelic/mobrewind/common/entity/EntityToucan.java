@@ -170,6 +170,7 @@ public final class EntityToucan extends EntityAnimal
 
     @Override
     public void setFlying(boolean flying) {
+        if (flying && !AirTravel.canFly(this)) flying = false;
         if (!flying || !isChild()) dataWatcher.updateObject(FLYING, (byte) (flying ? 1 : 0));
     }
 
@@ -428,16 +429,17 @@ public final class EntityToucan extends EntityAnimal
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
+        if (!worldObj.isRemote && isFlying() && !AirTravel.canFly(this)) {
+            setFlying(false);
+            motionY = Math.min(0, motionY);
+        }
         if (worldObj.isRemote || ridingEntity != null || !isFlying()) {
             super.moveEntityWithHeading(strafe, forward);
             return;
         }
         // No gravity while it flies, as Alex's Mobs'.
-        moveEntity(motionX, motionY, motionZ);
         double drag = isInWater() ? .8 : handleLavaMovement() ? .5 : .91F;
-        motionX *= drag;
-        motionZ *= drag;
-        motionY *= drag == .91F ? .98 : drag;
+        AirTravel.travel(this, drag, drag == .91F ? .98 : drag);
         fallDistance = 0;
     }
 

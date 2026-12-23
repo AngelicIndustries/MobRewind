@@ -165,8 +165,10 @@ public final class EntityFly extends EntityAnimal implements IModernBabyGrowthAn
             fallDistance = 0;
             return;
         }
-        // Its flying move control turns gravity off for good.
-        FlightMotor.travel(this);
+        if (!AirTravel.canFly(this)) {
+            motionY = Math.min(0, motionY);
+            super.moveEntityWithHeading(strafe, forward);
+        } else FlightMotor.travel(this);
         fallDistance = 0;
     }
 

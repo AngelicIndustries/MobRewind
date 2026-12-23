@@ -240,6 +240,7 @@ public final class EntityBlueJay extends EntityAnimal
     }
 
     public void setFlying(boolean flying) {
+        if (flying && !AirTravel.canFly(this)) flying = false;
         flag(FLAG_FLYING, flying && !isChild());
     }
 
@@ -520,6 +521,10 @@ public final class EntityBlueJay extends EntityAnimal
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
+        if (!worldObj.isRemote && isFlying() && !AirTravel.canFly(this)) {
+            setFlying(false);
+            motionY = Math.min(0, motionY);
+        }
         if (worldObj.isRemote || ridingEntity != null) {
             super.moveEntityWithHeading(strafe, forward);
             return;
@@ -529,11 +534,8 @@ public final class EntityBlueJay extends EntityAnimal
             super.moveEntityWithHeading(strafe, forward);
             return;
         }
-        moveEntity(motionX, motionY, motionZ);
         double drag = isInWater() ? .8 : handleLavaMovement() ? .5 : .91F;
-        motionX *= drag;
-        motionZ *= drag;
-        motionY *= drag == .91F ? .98 : drag;
+        AirTravel.travel(this, drag, drag == .91F ? .98 : drag);
         fallDistance = 0;
     }
 

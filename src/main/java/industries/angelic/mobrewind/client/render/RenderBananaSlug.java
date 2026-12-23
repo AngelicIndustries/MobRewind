@@ -54,7 +54,7 @@ public final class RenderBananaSlug extends RenderLiving {
             slug.getAttachmentFacing(),
             progress,
             yaw,
-            slug.posY - slug.prevPosY <= -.001,
+            slug.prevWallTurn + (slug.wallTurn - slug.prevWallTurn) * partial,
             slug.isChild() ? .2F : .4F);
         if (e.deathTime > 0) {
             float amount = Math.min(1, MathHelper.sqrt_float((e.deathTime + partial - 1) / 20 * 1.6F));

@@ -9,6 +9,7 @@ public final class MobLocomotion {
 
     /** Also called explicitly from preInit before any registered mob takes damage. */
     public static void register() {
+        AirTravel.register();
         industries.angelic.behavioral.entity.MobLocomotion.protectPackage("industries.angelic.mobrewind.common.entity");
     }
 

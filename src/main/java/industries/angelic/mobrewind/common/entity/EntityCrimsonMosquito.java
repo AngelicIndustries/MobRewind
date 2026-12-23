@@ -293,7 +293,9 @@ public class EntityCrimsonMosquito extends EntityMob {
         }
         if (target != null) landing = false;
 
-        if (onGround && !isFlying() && (flightTicks >= 0 && rand.nextInt(5) == 0 || target != null)) {
+        if (onGround && !isFlying()
+            && AirTravel.canFly(this)
+            && (flightTicks >= 0 && rand.nextInt(5) == 0 || target != null)) {
             setFlying(true);
             motionX += (rand.nextFloat() * 2 - 1) * 0.2F;
             motionY += 0.5D;
@@ -412,6 +414,10 @@ public class EntityCrimsonMosquito extends EntityMob {
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
+        if (!worldObj.isRemote && isFlying() && !AirTravel.canFly(this)) {
+            setFlying(false);
+            motionY = Math.min(0, motionY);
+        }
         if (worldObj.isRemote) {
             // The server owns flight integration. Applying stale velocity while tracker interpolation also runs is
             // the legacy source of the fast positional/yaw oscillation previously diagnosed on flying mobs.
@@ -422,10 +428,7 @@ public class EntityCrimsonMosquito extends EntityMob {
             return;
         }
         if (isFlying()) {
-            moveEntity(motionX, motionY, motionZ);
-            motionX *= 0.91D;
-            motionY *= 0.91D;
-            motionZ *= 0.91D;
+            AirTravel.travel(this, 0.91D, 0.91D);
             fallDistance = 0;
         } else {
             super.moveEntityWithHeading(0, 0);
@@ -564,6 +567,7 @@ public class EntityCrimsonMosquito extends EntityMob {
     }
 
     public void setFlying(boolean value) {
+        if (value && !AirTravel.canFly(this)) value = false;
         if (isFlying() == value) return;
         setStateFlag(FLAG_FLYING, value);
         updateDimensions();

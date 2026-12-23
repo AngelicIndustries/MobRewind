@@ -137,6 +137,7 @@ public final class EntitySoulVulture extends EntityMob {
     }
 
     public void setFlying(boolean value) {
+        if (value && !AirTravel.canFly(this)) value = false;
         if (value == isFlying()) return;
         dataWatcher.updateObject(FLY, (byte) (value ? 1 : 0));
         fallDistance = 0;
@@ -343,6 +344,10 @@ public final class EntitySoulVulture extends EntityMob {
 
     @Override
     public void moveEntityWithHeading(float strafe, float forward) {
+        if (!worldObj.isRemote && isFlying() && !AirTravel.canFly(this)) {
+            setFlying(false);
+            motionY = Math.min(0, motionY);
+        }
         if (worldObj.isRemote) {
             motionX = motionY = motionZ = 0;
             fallDistance = 0;
@@ -353,12 +358,9 @@ public final class EntitySoulVulture extends EntityMob {
             super.moveEntityWithHeading(strafe, forward);
             return;
         }
-        moveEntity(motionX, motionY, motionZ);
+        double drag = isInWater() ? .8 : handleLavaMovement() ? .5 : .91F;
+        AirTravel.travel(this, drag, drag == .91F ? .98 : drag);
         MobLocomotion.updateHorizontalGait(this);
-        double horizontal = isInWater() ? .8 : handleLavaMovement() ? .5 : .91F;
-        motionX *= horizontal;
-        motionZ *= horizontal;
-        motionY *= horizontal == .8 || horizontal == .5 ? horizontal : .98;
         fallDistance = 0;
     }
 

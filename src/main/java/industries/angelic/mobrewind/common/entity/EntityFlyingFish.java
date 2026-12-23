@@ -27,6 +27,8 @@ import industries.angelic.behavioral.core.nav.Free;
 import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.AquaticMotor;
 import industries.angelic.behavioral.entity.Behavior;
+import industries.angelic.behavioral.entity.FlightMotor;
+import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -54,7 +56,16 @@ public final class EntityFlyingFish extends EntityWaterMob implements Bucketable
                     .build(),
                 ModernGoals.controls()))
         // AquaticMoveController(this, 1, 15).
-        .motor(AquaticMotor.of(1.0F, 15.0F))
+        .motor(
+            (fish, behavior) -> new SwitchMotor<>(
+                fish,
+                EntityFlyingFish::isGliding,
+                AquaticMotor.<EntityFlyingFish>of(1.0F, 15.0F)
+                    .create(fish, behavior),
+                new FlightMotor(
+                    fish,
+                    FlightMotor.Profile.thrust(1)
+                        .withTurnRate(15))))
         .build();
 
     private static final int GLIDING = 20, VARIANT = 21, FROM_BUCKET = 22, FISH_PITCH = 23;
@@ -375,6 +386,10 @@ public final class EntityFlyingFish extends EntityWaterMob implements Bucketable
             // launching so the leap does not spend several ticks losing speed to water drag.
             if (!mob.isGliding() && mob.isInWater() && surface[1] - mob.posY > .45D) {
                 moveControl().setWantedPosition(sx, sy, sz, .6D);
+                return;
+            }
+            if (!AirTravel.canFly(mob)) {
+                stop();
                 return;
             }
             double fx = glide[0] - surface[0], fz = glide[2] - surface[2], length = Math.sqrt(fx * fx + fz * fz);

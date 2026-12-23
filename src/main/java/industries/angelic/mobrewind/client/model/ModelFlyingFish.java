@@ -122,6 +122,8 @@ public class ModelFlyingFish extends AdvancedEntityModel<EntityFlyingFish> {
         float pitch = entity.prevFishPitch
             + (entity.getFishPitch() - entity.prevFishPitch) * (ageInTicks - entity.ticksExisted);
         body.rotateAngleX += pitch * ((float) Math.PI / 180F);
+        if (flyProgress > 0) WingClearance
+            .apply(entity, ageInTicks, .8F, left_pectoralFin, right_pectoralFin, left_pelvicFin, right_pelvicFin);
     }
 
     @Override

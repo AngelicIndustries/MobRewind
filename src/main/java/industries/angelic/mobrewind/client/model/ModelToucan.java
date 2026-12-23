@@ -159,6 +159,7 @@ public class ModelToucan extends AdvancedEntityModel<EntityToucan> {
         }
 
         ModelLookAngles.faceTarget(this, netHeadYaw, headPitch, 1.0F, head);
+        if (flyProgress > 0) WingClearance.apply(entity, ageInTicks, .9F, left_wing, right_wing);
     }
 
     @Override

@@ -157,7 +157,7 @@ public class ModelBlueJay extends AdvancedEntityModel<EntityBlueJay> {
             swing(head, 0.4F, 0.4F, false, 2.0F, 0.0F, ageInTicks, 1.0F);
             head.rotationPointZ += (float) Math.sin(ageInTicks * -0.4 - 1.0);
         }
-
+        if (flyProgress > 0) WingClearance.apply(entity, ageInTicks, .9F, leftWing, rightWing);
     }
 
     @Override

@@ -141,7 +141,7 @@ public final class EntityHummingbird extends EntityAnimal implements IModernBaby
     public void onLivingUpdate() {
         super.onLivingUpdate();
         if (!onGround && motionY < 0) motionY *= 0.4D;
-        setFlying(true);
+        if (!worldObj.isRemote) setFlying(true);
         if (isFlying() && flyProgress < 5) ++flyProgress;
         if (!isFlying() && flyProgress > 0) --flyProgress;
         if (sippy && sipProgress < 5) ++sipProgress;
@@ -169,8 +169,10 @@ public final class EntityHummingbird extends EntityAnimal implements IModernBaby
             fallDistance = 0;
             return;
         }
-        // It turns gravity off for good.
-        FlightMotor.travel(this);
+        if (!AirTravel.canFly(this)) {
+            motionY = Math.min(0, motionY);
+            super.moveEntityWithHeading(strafe, forward);
+        } else FlightMotor.travel(this);
         fallDistance = 0;
     }
 
@@ -253,6 +255,7 @@ public final class EntityHummingbird extends EntityAnimal implements IModernBaby
     }
 
     public void setFlying(boolean flying) {
+        if (flying && !AirTravel.canFly(this)) flying = false;
         dataWatcher.updateObject(FLYING_WATCHER, Byte.valueOf((byte) (flying ? 1 : 0)));
     }
 

@@ -23,11 +23,10 @@ import net.minecraftforge.common.ForgeHooks;
 import industries.angelic.behavioral.compat.modern.Flag;
 import industries.angelic.behavioral.compat.modern.ModernGoal;
 import industries.angelic.behavioral.compat.modern.ModernGoals;
-import industries.angelic.behavioral.core.motion.Move;
 import industries.angelic.behavioral.core.nav.Free;
 import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
-import industries.angelic.behavioral.entity.Motor;
+import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.voidworm.VoidWormActionEvent.Kind;
@@ -55,14 +54,7 @@ public final class EntityVoidWorm extends EntityMob
                 .build(),
             ModernGoals.controls(EntityVoidWorm::isNoAI)))
         .sensor(agent -> agent.host().flight.upkeep())
-        .motor((body, behavior) -> new Motor() {
-
-            @Override
-            public void commit(Move move) {}
-
-            @Override
-            public void rest() {}
-        })
+        .motor(FlightMotor.of(FlightMotor.Profile.thrust(1)))
         .rotationOwnedByMob()
         .headAlongBody()
         .fullDetail()
@@ -94,7 +86,10 @@ public final class EntityVoidWorm extends EntityMob
 
         @Override
         public void tick() {
-            if (mob.flight.mayAct()) act.accept(mob.flight);
+            if (!mob.flight.mayAct()) return;
+            mob.flight.beginStep();
+            act.accept(mob.flight);
+            moveControl().launch(mob.flight.vx, mob.flight.vy, mob.flight.vz);
         }
     }
 
@@ -575,12 +570,9 @@ public final class EntityVoidWorm extends EntityMob
             worldObj,
             boundingBox.addCoord(motionX, motionY, motionZ)
                 .expand(1, 0, 1)))
-            moveEntity(motionX, motionY, motionZ);
+            AirTravel.travel(this, .91, .98);
         else motionX = motionY = motionZ = 0;
         MobLocomotion.updateHorizontalGait(this);
-        motionX *= .91;
-        motionY *= .98;
-        motionZ *= .91;
         rotationPitch = VoidWormMath.headPitch(rotationPitch, motionY);
         renderYawOffset = rotationYawHead = rotationYaw;
     }

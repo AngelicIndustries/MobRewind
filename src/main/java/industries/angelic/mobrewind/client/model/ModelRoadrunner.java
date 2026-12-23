@@ -227,6 +227,7 @@ public final class ModelRoadrunner extends AdvancedEntityModel<EntityRoadrunner>
 
         neck.rotateAngleY += rad(netHeadYaw);
         neck.rotateAngleX += rad(headPitch);
+        if (wingSwing > 0 || runProgress > 0) WingClearance.apply(roadrunner, ageInTicks, 1, leftWing, rightWing);
     }
 
     @Override

@@ -153,6 +153,7 @@ public final class EntityBaldEagle extends EntityTameable
     }
 
     public void setFlying(boolean b) {
+        if (b && !AirTravel.canFly(this)) b = false;
         b = b && !isChild() && !isPerched();
         if (isFlying() != b) {
             flag(1, b);
@@ -997,6 +998,10 @@ public final class EntityBaldEagle extends EntityTameable
     }
 
     public void moveEntityWithHeading(float side, float forward) {
+        if (!worldObj.isRemote && isFlying() && !AirTravel.canFly(this)) {
+            setFlying(false);
+            motionY = Math.min(0, motionY);
+        }
         if (worldObj.isRemote) {
             motionX = motionY = motionZ = 0;
             fallDistance = 0;
@@ -1018,10 +1023,7 @@ public final class EntityBaldEagle extends EntityTameable
                 motionY *= .75 / speed;
                 motionZ *= .75 / speed;
             }
-            moveEntity(motionX, motionY, motionZ);
-            motionX *= .91;
-            motionY *= .91;
-            motionZ *= .91;
+            AirTravel.travel(this, .91, .91);
             fallDistance = 0;
         } else {
             super.moveEntityWithHeading(mayMove() ? side : 0, mayMove() ? forward : 0);
