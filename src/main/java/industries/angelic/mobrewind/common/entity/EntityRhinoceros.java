@@ -276,7 +276,7 @@ public final class EntityRhinoceros extends EntityAnimal implements IAnimatedEnt
         }
         if (animation == ANIMATION_EAT_GRASS && animationTick == 30 && worldObj.getBlock(x, y, z) == Blocks.grass) {
             worldObj.playAuxSFX(2001, x, y, z, Block.getIdFromBlock(Blocks.grass));
-            worldObj.setBlock(x, y, z, Blocks.dirt, 0, 2);
+            if (Entities.mayGrief(this)) worldObj.setBlock(x, y, z, Blocks.dirt, 0, 2);
             heal(10);
         }
         if (!fighting) {

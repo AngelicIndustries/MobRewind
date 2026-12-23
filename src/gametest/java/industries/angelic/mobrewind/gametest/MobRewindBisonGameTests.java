@@ -8,6 +8,8 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.MathHelper;
+import net.minecraft.world.GameRules;
 import net.minecraft.world.WorldSettings;
 
 import industries.angelic.behavioral.gametest.GameTest;
@@ -137,5 +139,39 @@ public final class MobRewindBisonGameTests {
             .waitUntil("they charge", () -> a.isCharging() || b.isCharging(), 600)
             .waitUntil("they butt heads", () -> chargeCooldown(a) > 0 || chargeCooldown(b) > 0, 250)
             .succeed();
+    }
+
+    @GameTest(timeout = 100, description = "a grazing bison leaves the grass be unless mobs may grief")
+    public static void grazesByTheRule(TestContext t) {
+        t.fill(-3, -1, -3, 3, -1, 3, Blocks.grass);
+        GameRules rules = t.world()
+            .getGameRules();
+        String before = rules.getGameRuleStringValue("mobGriefing");
+        t.onEnd(() -> rules.setOrCreateGameRule("mobGriefing", before));
+        EntityBison bison = bison(t, 0, 0);
+        t.sequence()
+            .waitTicks(5)
+            .then(() -> {
+                rules.setOrCreateGameRule("mobGriefing", "false");
+                graze(bison);
+                t.check(grassUnder(bison), "it ate the grass with griefing off");
+                rules.setOrCreateGameRule("mobGriefing", "true");
+                graze(bison);
+                t.check(!grassUnder(bison), "it left the grass with griefing on");
+            })
+            .succeed();
+    }
+
+    private static void graze(EntityBison bison) {
+        bison.setAnimation(EntityBison.ANIMATION_EAT);
+        bison.setAnimationTick(30);
+        bison.onUpdate();
+    }
+
+    private static boolean grassUnder(EntityBison bison) {
+        return bison.worldObj.getBlock(
+            MathHelper.floor_double(bison.posX),
+            MathHelper.floor_double(bison.boundingBox.minY) - 1,
+            MathHelper.floor_double(bison.posZ)) == Blocks.grass;
     }
 }

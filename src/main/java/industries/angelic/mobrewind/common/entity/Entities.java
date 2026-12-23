@@ -16,6 +16,12 @@ public final class Entities {
             && entity.worldObj.getEntityByID(entity.getEntityId()) == entity;
     }
 
+    /** Whether the {@code mobGriefing} game rule lets mobs change blocks. */
+    public static boolean mayGrief(Entity mob) {
+        return mob.worldObj.getGameRules()
+            .getGameRuleBooleanValue("mobGriefing");
+    }
+
     /** Its custom data, or null if it has none, where {@code getEntityData} would make and save it some. */
     public static NBTTagCompound existingData(Entity entity) {
         return ((AccessorEntity) entity).mobrewind$getCustomData();

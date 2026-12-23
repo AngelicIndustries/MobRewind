@@ -247,7 +247,7 @@ public final class EntityBison extends EntityAnimal implements IAnimatedEntity, 
         if (animation == ANIMATION_EAT && animationTick == 30 && worldObj.getBlock(x, y - 1, z) == Blocks.grass) {
             feedingsSinceLastShear++;
             worldObj.playAuxSFX(2001, x, y - 1, z, Block.getIdFromBlock(Blocks.grass));
-            worldObj.setBlock(x, y - 1, z, Blocks.dirt, 0, 2);
+            if (Entities.mayGrief(this)) worldObj.setBlock(x, y - 1, z, Blocks.dirt, 0, 2);
         }
         if (isCharging() != chargedSpeed) {
             chargedSpeed = isCharging();

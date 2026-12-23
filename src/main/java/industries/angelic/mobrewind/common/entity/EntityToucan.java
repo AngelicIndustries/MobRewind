@@ -575,7 +575,7 @@ public final class EntityToucan extends EntityAnimal
             if (mob.getSaplingBlock() == null || runCooldown-- > 0) return false;
             runCooldown = mob.isGolden() && !mob.isEnchanted() ? 50 + random().nextInt(40)
                 : 200 + random().nextInt(200);
-            if (!findSpot()) return false;
+            if (!Entities.mayGrief(mob) || !findSpot()) return false;
             planting = true;
             clockwise = random().nextBoolean();
             encircleTime = (mob.isGolden() ? 20 : 100) + random().nextInt(100);
@@ -626,7 +626,7 @@ public final class EntityToucan extends EntityAnimal
                 mob.peck();
                 if (++plantTime > 60) {
                     Block sapling = mob.getSaplingBlock();
-                    if (sapling != null && sapling.canPlaceBlockAt(mob.worldObj, x, y, z)) {
+                    if (sapling != null && Entities.mayGrief(mob) && sapling.canPlaceBlockAt(mob.worldObj, x, y, z)) {
                         mob.worldObj.setBlock(x, y, z, sapling, mob.getSaplingMeta(), 3);
                         if (!mob.isEnchanted()) mob.setSapling(null);
                     }

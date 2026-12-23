@@ -315,13 +315,16 @@ public final class EntityTusklin extends EntityAnimal implements IAnimatedEntity
         if (animation == ANIMATION_RUT && animationTick == 23
             && worldObj.getBlock(x, y - 1, z) == Blocks.grass
             && rand.nextInt(3) == 0) {
-            if (isChild() && worldObj.getBlock(x, y, z)
-                .isReplaceable(worldObj, x, y, z) && rand.nextInt(3) == 0) {
+            boolean grief = Entities.mayGrief(this);
+            if (grief && isChild()
+                && worldObj.getBlock(x, y, z)
+                    .isReplaceable(worldObj, x, y, z)
+                && rand.nextInt(3) == 0) {
                 worldObj.setBlock(x, y, z, Blocks.brown_mushroom);
                 playSound("dig.grass", getSoundVolume(), getSoundPitch());
             }
             worldObj.playAuxSFX(2001, x, y - 1, z, Block.getIdFromBlock(Blocks.grass));
-            worldObj.setBlock(x, y - 1, z, Blocks.dirt, 0, 2);
+            if (grief) worldObj.setBlock(x, y - 1, z, Blocks.dirt, 0, 2);
             heal(5);
         }
         if (animation == NO_ANIMATION && rand.nextInt(isChild() ? 140 : 70) == 0

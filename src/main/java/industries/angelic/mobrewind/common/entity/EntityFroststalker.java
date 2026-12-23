@@ -530,7 +530,7 @@ public final class EntityFroststalker extends EntityAnimal implements IAnimatedE
 
     /** Alex's Mobs' spiked froststalker walks on water as with Frost Walker of level zero: one block round. */
     private void frostWalk() {
-        if (frostedIce == null || !onGround) return;
+        if (frostedIce == null || !onGround || !Entities.mayGrief(this)) return;
         int bx = MathHelper.floor_double(posX), by = MathHelper.floor_double(boundingBox.minY) - 1,
             bz = MathHelper.floor_double(posZ);
         for (int x = bx - 1; x <= bx + 1; x++) for (int z = bz - 1; z <= bz + 1; z++) freeze(x, by, z);

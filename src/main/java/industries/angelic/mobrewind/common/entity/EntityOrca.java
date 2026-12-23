@@ -614,6 +614,7 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
             --blockBreakCounter;
             return;
         }
+        if (!Entities.mayGrief(this)) return;
         boolean broke = false;
         int minX = (int) Math.round(boundingBox.minX);
         int maxX = (int) Math.round(boundingBox.maxX);

@@ -4,6 +4,7 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraft.world.GameRules;
 import net.minecraft.world.WorldSettings;
 
 import industries.angelic.behavioral.gametest.GameTest;
@@ -46,6 +47,11 @@ public final class MobRewindToucanGameTests {
 
     @GameTest(timeout = 1700, description = "a toucan given an apple eats it and plants an oak sapling nearby")
     public static void plantsTheSaplingOfAFruit(TestContext t) {
+        GameRules rules = t.world()
+            .getGameRules();
+        String before = rules.getGameRuleStringValue("mobGriefing");
+        rules.setOrCreateGameRule("mobGriefing", "true");
+        t.onEnd(() -> rules.setOrCreateGameRule("mobGriefing", before));
         t.fill(-10, -1, -10, 10, -1, 10, Blocks.grass);
         TestPlayer feeder = t.player("Feeder", 0, 2)
             .gameMode(WorldSettings.GameType.CREATIVE);
