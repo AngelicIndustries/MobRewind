@@ -40,6 +40,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.entity.ai.BirdFlight;
 import industries.angelic.mobrewind.common.entity.ai.FlyingAITargetDroppedItems;
 import industries.angelic.mobrewind.common.item.ModItems;
@@ -297,7 +298,8 @@ public final class EntityToucan extends EntityAnimal
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         Block below = worldObj.getBlock(x, y - 1, z);
-        return (MobConfig.toucanSpawnRolls <= 1 || rand.nextInt(MobConfig.toucanSpawnRolls) == 0) && y >= 63
+        return (MobConfig.toucanSpawnRolls <= 1 || rand.nextInt(MobConfig.toucanSpawnRolls) == 0)
+            && y >= SpawnTerrain.seaLevel(worldObj)
             && (below == Blocks.grass || below.isLeaves(worldObj, x, y - 1, z))
             && worldObj.checkNoEntityCollision(boundingBox)
             && worldObj.getCollidingBoundingBoxes(this, boundingBox)

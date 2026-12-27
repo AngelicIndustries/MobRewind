@@ -49,6 +49,7 @@ import industries.angelic.mobrewind.api.cachalot.CachalotActionEvent;
 import industries.angelic.mobrewind.api.cachalot.CachalotActionEvent.Kind;
 import industries.angelic.mobrewind.api.cachalot.CachalotRegistry;
 import industries.angelic.mobrewind.api.orca.OrcaBreakableRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.entity.ai.CachalotMotor;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -1105,10 +1106,11 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
     @Override
     public boolean getCanSpawnHere() {
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(posY), z = MathHelper.floor_double(posZ);
-        if (!water(x, y, z) || !MobConfig.enableCachalotWhaleSpawning
-            || !CachalotRegistry.habitat(worldObj.getBiomeGenForCoords(x, z))) return false;
-        while (water(x, y, z) && y < worldObj.getActualHeight() - 1) y++;
-        return y < 78 && worldObj.canBlockSeeTheSky(x, y, z)
+        if (!MobConfig.enableCachalotWhaleSpawning || !water(x, y, z)) return false;
+        int ceiling = SpawnTerrain.seaLevel(worldObj) + 15;
+        while (y < ceiling && water(x, y, z)) y++;
+        return y < ceiling && y < worldObj.getHeight()
+            && worldObj.canBlockSeeTheSky(x, y, z)
             && worldObj.checkNoEntityCollision(boundingBox)
             && worldObj.func_147461_a(boundingBox)
                 .isEmpty()

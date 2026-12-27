@@ -8,6 +8,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.util.MathHelper;
 
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.entity.EntityElephant;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -47,8 +48,7 @@ public final class ElephantTraderRegistry {
         int x = MathHelper.floor_double(trader.posX), y = MathHelper.floor_double(trader.posY),
             z = MathHelper.floor_double(trader.posZ);
         if (!trader.worldObj.blockExists(x, y, z) || !trader.worldObj.isAirBlock(x, y + 4, z)
-            || MobConfig.limitElephantTraderBiomes && trader.worldObj.getBiomeGenForCoords(x, z).temperature < 1)
-            return null;
+            || MobConfig.limitElephantTraderBiomes && SpawnTerrain.biome(trader).temperature < 1) return null;
         EntityElephant elephant = new EntityElephant(trader.worldObj);
         elephant.setLocationAndAngles(trader.posX, trader.posY, trader.posZ, trader.rotationYaw, trader.rotationPitch);
         if (!trader.worldObj.func_147461_a(elephant.boundingBox)

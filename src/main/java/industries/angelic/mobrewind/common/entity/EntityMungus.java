@@ -36,6 +36,7 @@ import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.mungus.MungusChangeEvent;
 import industries.angelic.mobrewind.api.mungus.MungusRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.entity.ai.MungusGoals;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -586,7 +587,7 @@ public final class EntityMungus extends EntityAnimal
     public boolean getCanSpawnHere() {
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
-        return worldObj.provider.dimensionId == 0 && MungusRegistry.habitat(worldObj.getBiomeGenForCoords(x, z))
+        return worldObj.provider.dimensionId == 0 && MungusRegistry.habitat(SpawnTerrain.biome(this))
             && worldObj.getBlock(x, y - 1, z)
                 .isOpaqueCube()
             && (MobConfig.mungusSpawnRolls <= 1 || rand.nextInt(MobConfig.mungusSpawnRolls) == 0)

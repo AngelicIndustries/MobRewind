@@ -37,6 +37,7 @@ import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.tarantulahawk.TarantulaHawkActionEvent.Kind;
 import industries.angelic.mobrewind.api.tarantulahawk.TarantulaHawkRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.effect.ModEffects;
 import industries.angelic.mobrewind.config.MobConfig;
 import industries.angelic.mobrewind.mixins.early.minecraft.AccessorAnimalLove;
@@ -1300,9 +1301,7 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
     }
 
     public IEntityLivingData onSpawnWithEgg(IEntityLivingData data) {
-        setNether(
-            TarantulaHawkRegistry
-                .nether(worldObj.getBiomeGenForCoords(MathHelper.floor_double(posX), MathHelper.floor_double(posZ))));
+        setNether(TarantulaHawkRegistry.nether(SpawnTerrain.biome(this)));
         return super.onSpawnWithEgg(data);
     }
 
@@ -1311,8 +1310,7 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
             z = MathHelper.floor_double(posZ);
         boolean base = TarantulaHawkRegistry.sand(worldObj.getBlock(x, y - 1, z))
             && worldObj.getBlockLightValue(x, y, z) > 8;
-        return (base || TarantulaHawkRegistry.nether(worldObj.getBiomeGenForCoords(x, z))
-            || MobConfig.fireproofTarantulaHawk)
+        return (base || TarantulaHawkRegistry.nether(SpawnTerrain.biome(this)) || MobConfig.fireproofTarantulaHawk)
             && (MobConfig.tarantulaHawkSpawnRolls <= 1 || rand.nextInt(MobConfig.tarantulaHawkSpawnRolls) == 0)
             && worldObj.checkNoEntityCollision(boundingBox)
             && worldObj.func_147461_a(boundingBox)

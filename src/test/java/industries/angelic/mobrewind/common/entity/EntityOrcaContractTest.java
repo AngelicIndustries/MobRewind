@@ -18,14 +18,6 @@ public class EntityOrcaContractTest {
     }
 
     @Test
-    public void sourceSpawnHeightIsStrictlyBetweenFortyFiveAndSeaLevel() {
-        assertFalse(EntityOrca.isValidSpawnHeight(45, 64));
-        assertTrue(EntityOrca.isValidSpawnHeight(46, 64));
-        assertTrue(EntityOrca.isValidSpawnHeight(63, 64));
-        assertFalse(EntityOrca.isValidSpawnHeight(64, 64));
-    }
-
-    @Test
     public void configuredDoubleDamageTargetsReceiveExactlyTwiceBaseDamage() {
         assertEquals(10, EntityOrca.calculateAttackDamage(10, false), 0);
         assertEquals(20, EntityOrca.calculateAttackDamage(10, true), 0);

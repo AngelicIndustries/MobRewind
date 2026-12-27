@@ -45,6 +45,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.entity.ai.BirdFlight;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -264,10 +265,12 @@ public final class EntityFlutter extends EntityTameable implements Follower {
         Object below = Block.blockRegistry.getNameForObject(worldObj.getBlock(x, y - 1, z));
         return (MobConfig.flutterSpawnRolls <= 1 || rand.nextInt(MobConfig.flutterSpawnRolls) == 0)
             && "etfuturum:moss_block".equals(below)
-            && y <= 64
-            && !worldObj.canBlockSeeTheSky(x, y, z)
+            && SpawnTerrain.covered(worldObj, x, y, z, 1)
             && worldObj.getBlockLightValue(x, y, z) <= rand.nextInt(8)
-            && super.getCanSpawnHere();
+            && worldObj.checkNoEntityCollision(boundingBox)
+            && worldObj.getCollidingBoundingBoxes(this, boundingBox)
+                .isEmpty()
+            && !worldObj.isAnyLiquid(boundingBox);
     }
 
     @Override

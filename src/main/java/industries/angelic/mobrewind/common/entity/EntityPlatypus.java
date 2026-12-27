@@ -51,6 +51,7 @@ import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.platypus.PlatypusActionEvent;
 import industries.angelic.mobrewind.api.platypus.PlatypusActionEvent.Kind;
 import industries.angelic.mobrewind.api.platypus.PlatypusRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.block.BlockPlatypusEgg;
 import industries.angelic.mobrewind.common.entity.ai.PlatypusGoals;
 import industries.angelic.mobrewind.common.item.ItemPlatypusBucket;
@@ -346,7 +347,7 @@ public class EntityPlatypus extends EntityAnimal
     @Override
     public boolean getCanSpawnHere() {
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(posY), z = MathHelper.floor_double(posZ);
-        return !worldObj.provider.hasNoSky && y < 67
+        return !worldObj.provider.hasNoSky && y < SpawnTerrain.seaLevel(worldObj) + 4
             && PlatypusRegistry.isSpawnBase(worldObj, x, y - 1, z)
             && worldObj.checkNoEntityCollision(boundingBox)
             && worldObj.getCollidingBoundingBoxes(this, boundingBox)

@@ -35,6 +35,7 @@ import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.guster.GusterRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -387,9 +388,7 @@ public final class EntityGuster extends EntityMob implements IModernKnockbackEnt
 
     @Override
     public IEntityLivingData onSpawnWithEgg(IEntityLivingData data) {
-        setVariant(
-            GusterRegistry
-                .variant(worldObj.getBiomeGenForCoords(MathHelper.floor_double(posX), MathHelper.floor_double(posZ))));
+        setVariant(GusterRegistry.variant(SpawnTerrain.biome(this)));
         rotationPitch = 0;
         setAir(300);
         return super.onSpawnWithEgg(data);
@@ -404,7 +403,7 @@ public final class EntityGuster extends EntityMob implements IModernKnockbackEnt
         return worldObj.difficultySetting != EnumDifficulty.PEACEFUL && sand
             && (!MobConfig.gusterSpawnWeatherLimit || worldObj.isRaining()
                 || worldObj.isThundering()
-                || GusterRegistry.variant(worldObj.getBiomeGenForCoords(x, z)) == 2)
+                || GusterRegistry.variant(SpawnTerrain.biome(this)) == 2)
             && (MobConfig.gusterSpawnRolls <= 1 || rand.nextInt(MobConfig.gusterSpawnRolls) == 0)
             && worldObj.checkNoEntityCollision(boundingBox)
             && worldObj.getCollidingBoundingBoxes(this, boundingBox)

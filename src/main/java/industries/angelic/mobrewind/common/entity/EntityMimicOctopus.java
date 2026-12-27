@@ -56,6 +56,7 @@ import industries.angelic.behavioral.entity.DolphinMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -387,13 +388,15 @@ public final class EntityMimicOctopus extends EntityTameable implements SemiAqua
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         if (!(MobConfig.mimicOctopusSpawnRolls <= 1 || rand.nextInt(MobConfig.mimicOctopusSpawnRolls) == 0)
-            || !worldObj.checkNoEntityCollision(boundingBox)) return false;
-        while (y > 1 && worldObj.getBlock(x, y, z)
-            .getMaterial()
-            .isLiquid()) y--;
+            || !worldObj.checkNoEntityCollision(boundingBox)
+            || worldObj.getBlock(x, y, z)
+                .getMaterial() != Material.water)
+            return false;
+        while (y > 0 && worldObj.getBlock(x, y, z)
+            .getMaterial() == Material.water) y--;
         Material floor = worldObj.getBlock(x, y, z)
             .getMaterial();
-        return y < 64 && (floor == Material.rock || floor == Material.ground
+        return y <= SpawnTerrain.seaLevel(worldObj) && (floor == Material.rock || floor == Material.ground
             || floor == Material.grass
             || floor == Material.sand
             || floor == Material.clay);

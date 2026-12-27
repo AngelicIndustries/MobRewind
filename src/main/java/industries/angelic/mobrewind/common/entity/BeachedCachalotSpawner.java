@@ -18,6 +18,7 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import industries.angelic.mobrewind.api.cachalot.CachalotActionEvent;
 import industries.angelic.mobrewind.api.cachalot.CachalotActionEvent.Kind;
 import industries.angelic.mobrewind.api.cachalot.CachalotRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.item.ItemEcholocator;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -91,9 +92,10 @@ public final class BeachedCachalotSpawner {
         for (int i = 0; i < 10; i++) {
             int x = MathHelper.floor_double(player.posX) + world.rand.nextInt(168) - 84,
                 z = MathHelper.floor_double(player.posZ) + world.rand.nextInt(168) - 84;
-            if (!world.blockExists(x, 64, z)) continue;
+            if (!world.getChunkProvider()
+                .chunkExists(x >> 4, z >> 4)) continue;
             int y = world.getHeightValue(x, z);
-            if (player.getDistanceSq(x, y, z) <= 225 || !CachalotRegistry.beach(world.getBiomeGenForCoords(x, z)))
+            if (player.getDistanceSq(x, y, z) <= 225 || !CachalotRegistry.beach(SpawnTerrain.biome(world, x, y, z)))
                 continue;
             if (attempt(world, player, x, y, z, d)) break;
         }

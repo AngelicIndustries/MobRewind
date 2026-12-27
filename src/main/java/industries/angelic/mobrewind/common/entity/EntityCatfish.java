@@ -41,6 +41,7 @@ import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.AquaticMotor;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -318,9 +319,9 @@ public final class EntityCatfish extends EntityWaterMob implements Bucketable {
     @Override
     public IEntityLivingData onSpawnWithEgg(IEntityLivingData data) {
         setCatfishSize(rand.nextFloat() < .35F ? 1 : 0);
-        if (rand.nextFloat() < .1F && (!naturalSpawn || BiomeDictionary.isBiomeOfType(
-            worldObj.getBiomeGenForCoords(MathHelper.floor_double(posX), MathHelper.floor_double(posZ)),
-            BiomeDictionary.Type.SWAMP))) setCatfishSize(2);
+        if (rand.nextFloat() < .1F
+            && (!naturalSpawn || BiomeDictionary.isBiomeOfType(SpawnTerrain.biome(this), BiomeDictionary.Type.SWAMP)))
+            setCatfishSize(2);
         return super.onSpawnWithEgg(data);
     }
 

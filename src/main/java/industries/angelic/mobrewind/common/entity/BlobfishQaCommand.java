@@ -139,15 +139,15 @@ public final class BlobfishQaCommand extends CommandBase {
         check("tiny_water", f.handleWaterMovement(), "noninverted box");
         EntityBlobfish natural = new EntityBlobfish(world);
         natural.setPosition(x + 7.5, 170.5, z + .5);
-        int oldHeight = MobConfig.blobfishSpawnHeight, oldRoll = MobConfig.blobfishSpawnRolls;
+        int oldDepth = MobConfig.blobfishMinimumDepth, oldRoll = MobConfig.blobfishSpawnRolls;
         try {
-            MobConfig.blobfishSpawnHeight = 170;
+            MobConfig.blobfishMinimumDepth = 11;
             MobConfig.blobfishSpawnRolls = 0;
-            check("natural_height_floor", natural.getCanSpawnHere(), "floorY170 allowed at170.5");
+            check("natural_depth_floor", natural.getCanSpawnHere(), "11 water blocks at 170.5");
             natural.setPosition(x + 7.5, 171, z + .5);
-            check("natural_height_limit", !natural.getCanSpawnHere(), "above170 denied");
+            check("natural_depth_limit", !natural.getCanSpawnHere(), "10 water blocks denied");
         } finally {
-            MobConfig.blobfishSpawnHeight = oldHeight;
+            MobConfig.blobfishMinimumDepth = oldDepth;
             MobConfig.blobfishSpawnRolls = oldRoll;
         }
         f.onEntityUpdate();

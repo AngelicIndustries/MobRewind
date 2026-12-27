@@ -29,6 +29,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.hammerhead.HammerheadRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -205,8 +206,9 @@ public final class EntityHammerheadShark extends EntityWaterMob {
 
     @Override
     public boolean getCanSpawnHere() {
-        return posY > 45 && posY < 63
-            && isWater(MathHelper.floor_double(posX), MathHelper.floor_double(posY), MathHelper.floor_double(posZ))
+        int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
+            z = MathHelper.floor_double(posZ);
+        return SpawnTerrain.upperWater(worldObj, x, y, z)
             && (MobConfig.hammerheadSharkSpawnRolls <= 0 || rand.nextInt(MobConfig.hammerheadSharkSpawnRolls) == 0)
             && super.getCanSpawnHere()
             && worldObj.getCollidingBoundingBoxes(this, boundingBox)

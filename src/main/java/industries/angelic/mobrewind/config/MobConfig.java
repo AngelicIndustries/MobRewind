@@ -309,7 +309,7 @@ public final class MobConfig {
     @Config.DefaultBoolean(false)
     public static boolean debugMantisShrimp = false;
 
-    @Config.Comment("Enable Mungus spawning in exact rare mushroom habitats.")
+    @Config.Comment("Enable Mungus spawning in mushroom biomes and Fungal Fen.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
     public static boolean enableMungusSpawning = true;
@@ -529,10 +529,10 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int blobfishSpawnRolls = 0;
-    @Config.Comment("Maximum natural Blobfish spawn height.")
-    @Config.DefaultInt(25)
-    @Config.RangeInt(min = 1, max = 254)
-    public static int blobfishSpawnHeight = 25;
+    @Config.Comment("Minimum water depth for Blobfish, including the occupied water block.")
+    @Config.DefaultInt(38)
+    @Config.RangeInt(min = 2, max = 4096)
+    public static int blobfishMinimumDepth = 38;
     @Config.Comment("Drinking Fish Oil grants Oiled for 1200 ticks, lifting wet entities.")
     @Config.DefaultBoolean(true)
     public static boolean fishOilMeme = true;
@@ -621,7 +621,7 @@ public final class MobConfig {
     @Config.RangeInt(min = 0, max = 1000)
     public static int warpedToadSpawnRolls = 0;
 
-    @Config.Comment("Enable Cave Centipedes in non-ocean Overworld caves. Height remains the source default until configured for a legacy world.")
+    @Config.Comment("Enable Cave Centipedes in non-ocean Overworld caves.")
     @Config.DefaultBoolean(true)
     @Config.RequiresMcRestart
     public static boolean enableCaveCentipedeSpawning = true;
@@ -634,10 +634,10 @@ public final class MobConfig {
     @Config.DefaultInt(1)
     @Config.RangeInt(min = 0, max = 1000)
     public static int caveCentipedeSpawnRolls = 1;
-    @Config.Comment("Maximum Cave Centipede spawn Y. OG is 0; set a suitable positive depth for legacy Overworld caves. Eggs and commands bypass this.")
-    @Config.DefaultInt(0)
-    @Config.RangeInt(min = 0, max = 255)
-    public static int caveCentipedeSpawnHeight = 0;
+    @Config.Comment("Minimum Cave Centipede spawn depth below the column surface, in blocks.")
+    @Config.DefaultInt(48)
+    @Config.RangeInt(min = 1, max = 4096)
+    public static int caveCentipedeMinimumDepth = 48;
     @Config.Comment("Legacy numeric Potion ID for Poison Resistance. Must be unused and distinct from other Mob Rewind effects. Use 1 to 255, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(28)
     @Config.RequiresMcRestart
@@ -1279,10 +1279,10 @@ public final class MobConfig {
     @Config.DefaultInt(1)
     @Config.RangeInt(min = 0, max = 1000)
     public static int murmurSpawnRolls = 1;
-    @Config.Comment("Highest Y a Murmur spawns at, out of the sky. Alex's Mobs' -30 is 34 blocks over the bottom of a modern world. Eggs and commands bypass this.")
-    @Config.DefaultInt(12)
-    @Config.RangeInt(min = 0, max = 255)
-    public static int murmurSpawnHeight = 12;
+    @Config.Comment("Minimum Murmur spawn depth below the column surface, in blocks.")
+    @Config.DefaultInt(51)
+    @Config.RangeInt(min = 1, max = 4096)
+    public static int murmurMinimumDepth = 51;
 
     @Config.Comment("Enable Skreechers deep in dark stone caves; 1.7.10 has no deep dark.")
     @Config.DefaultBoolean(true)

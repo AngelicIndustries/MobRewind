@@ -372,7 +372,7 @@ public final class EntitySpectre extends EntityAnimal {
 
     @Override
     public boolean getCanSpawnHere() {
-        return posY > 0 && posY < 250
+        return posY > 0 && posY < worldObj.getHeight() - 6
             && (MobConfig.spectreSpawnRolls <= 1 || rand.nextInt(MobConfig.spectreSpawnRolls) == 0);
     }
 

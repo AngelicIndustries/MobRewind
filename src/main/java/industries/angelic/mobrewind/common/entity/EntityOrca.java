@@ -53,6 +53,7 @@ import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.orca.OrcaBreakableRegistry;
 import industries.angelic.mobrewind.api.orca.OrcaPreyRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.effect.ModEffects;
 import industries.angelic.mobrewind.common.item.ModItems;
 
@@ -784,9 +785,7 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
         int x = MathHelper.floor_double(posX);
         int y = MathHelper.floor_double(boundingBox.minY);
         int z = MathHelper.floor_double(posZ);
-        return isValidSpawnHeight(y, worldObj.provider.getAverageGroundLevel()) && worldObj.getBlock(x, y, z)
-            .getMaterial() == Material.water
-            && rand.nextInt(6) == 0
+        return SpawnTerrain.upperWater(worldObj, x, y, z) && rand.nextInt(6) == 0
             && worldObj.checkNoEntityCollision(boundingBox)
             && worldObj.getCollidingBoundingBoxes(this, boundingBox)
                 .isEmpty();
@@ -926,10 +925,6 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
     static int determineVariant(int x, int z) {
         if (z < 0) return x < 0 ? 1 : 0;
         return x < 0 ? 3 : 2;
-    }
-
-    static boolean isValidSpawnHeight(int y, int seaLevel) {
-        return y > 45 && y < seaLevel;
     }
 
     static float calculateAttackDamage(float baseDamage, boolean doubled) {

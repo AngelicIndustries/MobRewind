@@ -93,3 +93,28 @@ be turned off in `config/mobrewind/mobrewind.cfg`.
 * Void Worm
 * Warped Mosco
 * Warped Toad
+
+## Natural spawning
+
+Shore animals use the world's horizon for sea level (63 when the provider has no positive horizon).
+Hammerhead Sharks and Orcas use the top 17 blocks of the local water column. Blobfish need deep water.
+Cave mobs use the ground above their feet. Trees and islands separated by 16 blocks of open air do
+not count as a cave roof. Flutters need dark, covered moss from Et Futurum Requiem.
+
+These settings in the `mobs` section replace the old Y limits. Old keys are ignored. For a custom
+ceiling on terrain with a surface at 63, subtract the old Y from 63 to get the new depth in blocks.
+
+| Old key | New key | Default | Measured from |
+| --- | --- | ---: | --- |
+| `blobfishSpawnHeight` | `blobfishMinimumDepth` | 38 | Water surface, counting the occupied water block |
+| `caveCentipedeSpawnHeight` | `caveCentipedeMinimumDepth` | 48 | Local ground surface |
+| `murmurSpawnHeight` | `murmurMinimumDepth` | 51 | Local ground surface |
+
+Cave Centipedes can now spawn in deep caves above bedrock. Their old Y 0 limit usually prevented
+all natural spawns. Rocky Rollers need 14 blocks of depth and Skreechers need 44.
+
+Built-in spawn lists still select the biomes for Bald Eagles, Cachalot Whales, Enderiophages and
+Mudskippers.
+Pack spawners such as Just Another Spawner can choose other biomes. Light, water, ground and room
+checks still apply. Mungus accepts mushroom biomes and Fungal Fen. With Biomic installed, habitat
+and variant checks use the biome at the mob's height.

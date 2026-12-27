@@ -39,6 +39,7 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.guster.GusterMotionEvent;
 import industries.angelic.mobrewind.api.guster.GusterRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.block.ModBlocks;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -356,7 +357,7 @@ public final class GusterQaCommand extends CommandBase {
             check(
                 "spawn_weather_gate",
                 candidate.getCanSpawnHere() == (world.isRaining() || world.isThundering()
-                    || GusterRegistry.variant(world.getBiomeGenForCoords(bx, bz)) == 2),
+                    || GusterRegistry.variant(SpawnTerrain.biome(candidate)) == 2),
                 "global storm flag or exact soul variant");
             world.setBlock(bx, 179, bz, Blocks.stone);
             MobConfig.gusterSpawnWeatherLimit = false;

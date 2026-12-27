@@ -352,9 +352,7 @@ public final class EntityBaldEagle extends EntityTameable
     }
 
     public boolean getCanSpawnHere() {
-        return BaldEagleRegistry
-            .habitat(worldObj.getBiomeGenForCoords(MathHelper.floor_double(posX), MathHelper.floor_double(posZ)))
-            && (MobConfig.baldEagleSpawnRolls <= 1 || rand.nextInt(MobConfig.baldEagleSpawnRolls) == 0)
+        return (MobConfig.baldEagleSpawnRolls <= 1 || rand.nextInt(MobConfig.baldEagleSpawnRolls) == 0)
             && worldObj.getBlockLightValue(
                 MathHelper.floor_double(posX),
                 MathHelper.floor_double(posY),

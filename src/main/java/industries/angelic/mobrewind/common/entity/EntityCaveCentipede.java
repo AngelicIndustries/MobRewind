@@ -36,6 +36,7 @@ import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.api.centipede.CentipedeRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 import io.netty.buffer.ByteBuf;
@@ -240,16 +241,11 @@ public class EntityCaveCentipede extends EntityMob
 
     @Override
     public boolean getCanSpawnHere() {
+        int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
+            z = MathHelper.floor_double(posZ);
         return MobConfig.enableCaveCentipedeSpawning && worldObj.difficultySetting != EnumDifficulty.PEACEFUL
-            && posY <= MobConfig.caveCentipedeSpawnHeight
-            && !worldObj.canBlockSeeTheSky(
-                MathHelper.floor_double(posX),
-                MathHelper.floor_double(posY),
-                MathHelper.floor_double(posZ))
-            && worldObj.getBlockLightValue(
-                MathHelper.floor_double(posX),
-                MathHelper.floor_double(posY),
-                MathHelper.floor_double(posZ)) == 0
+            && worldObj.getBlockLightValue(x, y, z) == 0
+            && SpawnTerrain.covered(worldObj, x, y, z, MobConfig.caveCentipedeMinimumDepth)
             && (MobConfig.caveCentipedeSpawnRolls <= 1 || rand.nextInt(MobConfig.caveCentipedeSpawnRolls) == 0)
             && super.getCanSpawnHere();
     }

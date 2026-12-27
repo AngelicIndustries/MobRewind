@@ -20,6 +20,7 @@ import net.minecraftforge.common.util.BlockSnapshot;
 import cpw.mods.fml.common.IWorldGenerator;
 import industries.angelic.mobrewind.api.leafcutter.LeafcutterActionEvent.Kind;
 import industries.angelic.mobrewind.api.leafcutter.LeafcutterRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.config.MobConfig;
 
 /** New jungle chunks only, with a loaded, single-chunk footprint and all permissions checked before writing. */
@@ -31,11 +32,10 @@ public final class LeafcutterColonyGenerator implements IWorldGenerator {
             || !MobConfig.enableLeafcutterAntSpawning
             || r.nextDouble() >= MobConfig.leafcutterAntSpawnChance) return;
         int x = chunkX * 16 + 4 + r.nextInt(8), z = chunkZ * 16 + 4 + r.nextInt(8);
-        if (!LeafcutterRegistry.habitat(w.getBiomeGenForCoords(x, z))) return;
         int y = w.getHeightValue(x, z) - 1;
         for (int scanned = 0; y > 5 && scanned < 64; scanned++, y--) {
             if (LeafcutterRegistry.soil(w, x, y, z)) {
-                generateAt(w, r, x, y + 1, z);
+                if (LeafcutterRegistry.habitat(SpawnTerrain.biome(w, x, y + 1, z))) generateAt(w, r, x, y + 1, z);
                 return;
             }
             Block b = w.getBlock(x, y, z);

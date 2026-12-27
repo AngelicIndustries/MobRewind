@@ -43,6 +43,7 @@ import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.cockroach.CockroachOfferingEvent;
 import industries.angelic.mobrewind.api.cockroach.CockroachRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -482,11 +483,9 @@ public class EntityCockroach extends EntityAnimal implements IShearable, IModern
     public boolean getCanSpawnHere() {
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
-        if (y > 64 || worldObj.canBlockSeeTheSky(x, y, z)
-            || !worldObj.getBlock(x, y - 1, z)
-                .getMaterial()
-                .isSolid())
-            return false;
+        if (!SpawnTerrain.covered(worldObj, x, y, z, 1) || !worldObj.getBlock(x, y - 1, z)
+            .getMaterial()
+            .isSolid()) return false;
         if (worldObj.getSavedLightValue(EnumSkyBlock.Sky, x, y, z) > rand.nextInt(32)) return false;
         int old = worldObj.skylightSubtracted;
         int light;

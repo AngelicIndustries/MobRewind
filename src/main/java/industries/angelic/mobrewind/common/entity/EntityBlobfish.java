@@ -28,6 +28,7 @@ import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.blobfish.BlobfishInteractEvent;
 import industries.angelic.mobrewind.api.blobfish.BlobfishRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -304,11 +305,9 @@ public final class EntityBlobfish extends EntityWaterMob {
     @Override
     public boolean getCanSpawnHere() {
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(posY), z = MathHelper.floor_double(posZ);
-        return y <= MobConfig.blobfishSpawnHeight && worldObj.provider.dimensionId == 0
-            && worldObj.getBlock(x, y, z)
-                .getMaterial() == Material.water
-            && worldObj.getBlock(x, y + 1, z)
-                .getMaterial() == Material.water
+        return worldObj.provider.dimensionId == 0
+            && SpawnTerrain.waterDepth(worldObj, x, y, z, MobConfig.blobfishMinimumDepth)
+                >= MobConfig.blobfishMinimumDepth
             && (MobConfig.blobfishSpawnRolls <= 1 || rand.nextInt(MobConfig.blobfishSpawnRolls) == 0)
             && super.getCanSpawnHere()
             && worldObj.getCollidingBoundingBoxes(this, boundingBox)

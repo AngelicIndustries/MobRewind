@@ -17,6 +17,7 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import industries.angelic.mobrewind.api.tarantulahawk.TarantulaHawkActionEvent.Kind;
 import industries.angelic.mobrewind.api.tarantulahawk.TarantulaHawkRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 
 /** Saved paid item/grub deliveries with bounded loaded-only retries. Normal saves, not cross-file crash atomicity. */
 public final class TarantulaHawkWorldData extends WorldSavedData {
@@ -65,9 +66,7 @@ public final class TarantulaHawkWorldData extends WorldSavedData {
         EntityTarantulaHawk a = new EntityTarantulaHawk(w);
         a.setGrowingAge(-24000);
         a.setPosition(x, y, z);
-        a.setNether(
-            TarantulaHawkRegistry
-                .nether(w.getBiomeGenForCoords(MathHelper.floor_double(x), MathHelper.floor_double(z))));
+        a.setNether(TarantulaHawkRegistry.nether(SpawnTerrain.biome(a)));
         NBTTagCompound n = position(x, y, z), entity = new NBTTagCompound();
         a.writeToNBT(entity);
         n.setTag("Grub", entity);

@@ -351,9 +351,7 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
 
     @Override
     public boolean getCanSpawnHere() {
-        return EnderiophageRegistry
-            .habitat(worldObj.getBiomeGenForCoords(MathHelper.floor_double(posX), MathHelper.floor_double(posZ)))
-            && (MobConfig.enderiophageSpawnRolls <= 1 || rand.nextInt(MobConfig.enderiophageSpawnRolls) == 0)
+        return (MobConfig.enderiophageSpawnRolls <= 1 || rand.nextInt(MobConfig.enderiophageSpawnRolls) == 0)
             && worldObj.checkNoEntityCollision(boundingBox)
             && worldObj.getCollidingBoundingBoxes(this, boundingBox)
                 .isEmpty()

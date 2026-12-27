@@ -14,6 +14,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraftforge.common.BiomeDictionary;
 
 import industries.angelic.mobrewind.common.entity.EntityMungus;
 
@@ -127,7 +128,9 @@ public final class MungusRegistry {
 
     public static boolean habitat(BiomeGenBase biome) {
         if (biome == null) return false;
-        if (biome == BiomeGenBase.mushroomIsland || biome == BiomeGenBase.mushroomIslandShore) return true;
+        if (biome == BiomeGenBase.mushroomIsland || biome == BiomeGenBase.mushroomIslandShore
+            || BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.MUSHROOM)
+            || "Fungal Fen".equalsIgnoreCase(biome.biomeName)) return true;
         for (Predicate<BiomeGenBase> p : HABITATS) if (p.test(biome)) return true;
         return false;
     }

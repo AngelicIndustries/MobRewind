@@ -38,6 +38,7 @@ import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -220,14 +221,15 @@ public final class EntityUnderminer extends EntityCreature {
     }
 
     /**
-     * Alex's Mobs spawns it in mineshafts, below sea level, in the dark and half as often as it might; here a rail,
+     * Alex's Mobs spawns it in mineshafts, underground, in the dark and half as often as it might; here a rail,
      * fence or cobweb close by stands for the mineshaft, and one underminer haunts a stretch of it at a time.
      */
     @Override
     public boolean getCanSpawnHere() {
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
-        if (y >= 63 || rand.nextBoolean() || worldObj.getBlockLightValue(x, y, z) > rand.nextInt(3)) return false;
+        if (rand.nextBoolean() || worldObj.getBlockLightValue(x, y, z) > rand.nextInt(3)
+            || !SpawnTerrain.covered(worldObj, x, y, z, 1)) return false;
         if (MobConfig.underminerSpawnRolls > 1 && rand.nextInt(MobConfig.underminerSpawnRolls) != 0) return false;
         if (!worldObj.getEntitiesWithinAABB(EntityUnderminer.class, boundingBox.expand(32, 16, 32))
             .isEmpty()) return false;

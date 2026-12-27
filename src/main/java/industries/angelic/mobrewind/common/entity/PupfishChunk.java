@@ -16,6 +16,7 @@ import net.minecraft.world.chunk.storage.RegionFileCache;
 
 import cpw.mods.fml.common.IWorldGenerator;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.config.MobConfig;
 
 /**
@@ -106,7 +107,7 @@ public final class PupfishChunk extends WorldSavedData implements IWorldGenerato
         ChunkCoordIntPair chunk = of(world);
         if (chunk == null || chunk.chunkXPos != chunkX || chunk.chunkZPos != chunkZ) return;
         int x = (chunkX << 4) + 8, z = (chunkZ << 4) + 8;
-        int top = Math.min(50, world.getHeightValue(x, z) - 12);
+        int top = Math.min(SpawnTerrain.seaLevel(world) - 13, world.getHeightValue(x, z) - 12);
         if (top < 12) return;
         hollow(world, random, x, top, z);
     }

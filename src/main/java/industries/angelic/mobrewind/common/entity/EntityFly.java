@@ -44,6 +44,7 @@ import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.fly.FlyFoodRegistry;
 import industries.angelic.mobrewind.api.fly.FlyHabitatRegistry;
 import industries.angelic.mobrewind.api.fly.FlyTargetRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.item.ModItems;
 
 /** Alex's Mobs' small ambient fly, on Behavioral. */
@@ -275,7 +276,7 @@ public final class EntityFly extends EntityAnimal implements IModernBabyGrowthAn
         int x = MathHelper.floor_double(posX);
         int y = MathHelper.floor_double(boundingBox.minY);
         int z = MathHelper.floor_double(posZ);
-        return y > 63 && rand.nextInt(4) == 0
+        return y > SpawnTerrain.seaLevel(worldObj) && rand.nextInt(4) == 0
             && worldObj.blockExists(x, y, z)
             && worldObj.blockExists(x, y - 1, z)
             && worldObj.getBlockLightValue(x, y, z) > 8

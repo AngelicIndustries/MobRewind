@@ -56,6 +56,7 @@ import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.api.crocodile.CrocodileFoodRegistry;
 import industries.angelic.mobrewind.api.crocodile.CrocodilePreyRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.block.BlockReptileEgg;
 import industries.angelic.mobrewind.common.block.ModBlocks;
 import industries.angelic.mobrewind.common.item.ModItems;
@@ -558,8 +559,7 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
         int x = MathHelper.floor_double(posX);
         int y = MathHelper.floor_double(boundingBox.minY);
         int z = MathHelper.floor_double(posZ);
-        return y < worldObj.provider.getAverageGroundLevel() + 4
-            && BlockReptileEgg.isProperHabitat(worldObj, x, y - 1, z)
+        return y < SpawnTerrain.seaLevel(worldObj) + 5 && BlockReptileEgg.isProperHabitat(worldObj, x, y - 1, z)
             && worldObj.checkNoEntityCollision(boundingBox)
             && worldObj.getCollidingBoundingBoxes(this, boundingBox)
                 .isEmpty();
@@ -568,9 +568,7 @@ public final class EntityCrocodile extends EntityTameable implements IAnimatedEn
     @Override
     public IEntityLivingData onSpawnWithEgg(IEntityLivingData data) {
         data = super.onSpawnWithEgg(data);
-        setDesert(
-            BiomeDictionary
-                .isBiomeOfType(worldObj.getBiomeGenForCoords((int) posX, (int) posZ), BiomeDictionary.Type.SANDY));
+        setDesert(BiomeDictionary.isBiomeOfType(SpawnTerrain.biome(this), BiomeDictionary.Type.SANDY));
         return data;
     }
 

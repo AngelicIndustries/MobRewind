@@ -36,6 +36,7 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.mungus.MungusChangeEvent;
 import industries.angelic.mobrewind.api.mungus.MungusRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.entity.ai.MungusGoals;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -207,7 +208,7 @@ public final class MungusQaCommand extends CommandBase {
             "no generic forest");
         check(
             "spawn_support",
-            m.getCanSpawnHere() == MungusRegistry.habitat(world.getBiomeGenForCoords(x, z)),
+            m.getCanSpawnHere() == MungusRegistry.habitat(SpawnTerrain.biome(m)),
             "real habitat gate");
         player = new FakePlayer(world, new GameProfile(UUID.randomUUID(), "MungusQa"));
         player.setPosition(m.posX, m.posY, m.posZ);

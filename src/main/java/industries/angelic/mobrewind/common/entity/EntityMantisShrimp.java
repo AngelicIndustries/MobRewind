@@ -39,6 +39,7 @@ import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.mantisshrimp.MantisShrimpRegistry;
 import industries.angelic.mobrewind.api.mantisshrimp.MantisShrimpWorkEvent;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.entity.ai.MantisShrimpGoals;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -733,11 +734,12 @@ public final class EntityMantisShrimp extends EntityTameable
     @Override
     public boolean getCanSpawnHere() {
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(posY), z = MathHelper.floor_double(posZ);
-        if (posY >= 64 || MobConfig.mantisShrimpSpawnRolls > 1 && rand.nextInt(MobConfig.mantisShrimpSpawnRolls) != 0
-            || MantisShrimpRegistry.mangrove(worldObj.getBiomeGenForCoords(x, z)) && rand.nextBoolean()) return false;
-        while (y > 1 && worldObj.getBlock(x, y, z)
-            .getMaterial()
-            .isLiquid()) y--;
+        if (y > SpawnTerrain.seaLevel(worldObj) || worldObj.getBlock(x, y, z)
+            .getMaterial() != Material.water
+            || MobConfig.mantisShrimpSpawnRolls > 1 && rand.nextInt(MobConfig.mantisShrimpSpawnRolls) != 0
+            || MantisShrimpRegistry.mangrove(SpawnTerrain.biome(this)) && rand.nextBoolean()) return false;
+        while (y > 0 && worldObj.getBlock(x, y, z)
+            .getMaterial() == Material.water) y--;
         return MantisShrimpRegistry.spawnBase(worldObj, x, y, z) && worldObj.checkNoEntityCollision(boundingBox)
             && worldObj.getCollidingBoundingBoxes(this, boundingBox)
                 .isEmpty();
@@ -747,10 +749,7 @@ public final class EntityMantisShrimp extends EntityTameable
     public IEntityLivingData onSpawnWithEgg(IEntityLivingData data) {
         data = super.onSpawnWithEgg(data);
         setLeftHanded(rand.nextFloat() < .05F);
-        setVariant(
-            MantisShrimpRegistry.mangrove(
-                worldObj.getBiomeGenForCoords(MathHelper.floor_double(posX), MathHelper.floor_double(posZ))) ? 3
-                    : rand.nextInt(3));
+        setVariant(MantisShrimpRegistry.mangrove(SpawnTerrain.biome(this)) ? 3 : rand.nextInt(3));
         return data;
     }
 

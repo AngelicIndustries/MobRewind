@@ -19,8 +19,6 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
-import net.minecraft.world.biome.BiomeGenBase;
-import net.minecraftforge.common.BiomeDictionary;
 
 import industries.angelic.behavioral.compat.alexsmobs.Follower;
 import industries.angelic.behavioral.compat.alexsmobs.SemiAquatic;
@@ -277,9 +275,7 @@ public final class EntityMudskipper extends EntityTameable implements SemiAquati
             return false;
         Block below = worldObj.getBlock(x, y - 1, z);
         if (mud(below)) return true;
-        BiomeGenBase biome = worldObj.getBiomeGenForCoords(x, z);
-        if (!BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.SWAMP)
-            || below != Blocks.grass && below != Blocks.dirt && below != Blocks.clay) return false;
+        if (below != Blocks.grass && below != Blocks.dirt && below != Blocks.clay) return false;
         for (int dx = -2; dx <= 2; dx++)
             for (int dz = -2; dz <= 2; dz++) if (worldObj.getBlock(x + dx, y - 1, z + dz) == Blocks.water) return true;
         return false;

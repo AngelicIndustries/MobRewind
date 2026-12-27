@@ -138,6 +138,7 @@ public final class MantisShrimpRegistry {
     }
 
     public static boolean spawnBase(World w, int x, int y, int z) {
+        if ("biomic:coral_block".equals(Block.blockRegistry.getNameForObject(w.getBlock(x, y, z)))) return true;
         for (SpawnBase p : BASES) if (p.matches(w, x, y, z)) return true;
         return false;
     }

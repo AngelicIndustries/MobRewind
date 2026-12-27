@@ -60,6 +60,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.act.Fling;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 import io.netty.buffer.ByteBuf;
@@ -344,7 +345,7 @@ public final class EntityAnaconda extends EntityAnimal
                 || ground == Material.sand
                 || ground == Material.clay
                 || ground == Material.rock)
-            && y < 63 + 4
+            && y < SpawnTerrain.seaLevel(worldObj) + 4
             && worldObj.checkNoEntityCollision(boundingBox)
             && worldObj.getCollidingBoundingBoxes(this, boundingBox)
                 .isEmpty();

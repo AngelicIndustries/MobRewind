@@ -91,6 +91,7 @@ public class MobRewindGameTestsMod {
         GameTests.register(MobRewindCapuchinGameTests.class);
         GameTests.register(MobRewindReloadGameTests.class);
         GameTests.register(MobRewindSpawnGameTests.class);
+        GameTests.register(MobRewindSpawnTerrainGameTests.class);
         GameTests.register(MobRewindSealGameTests.class);
         GameTests.register(MobRewindSoakGameTests.class);
     }

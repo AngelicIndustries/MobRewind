@@ -54,6 +54,7 @@ import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.seal.SealOfferingEvent;
 import industries.angelic.mobrewind.api.seal.SealRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.item.SealRewards;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -587,9 +588,7 @@ public class EntitySeal extends EntityAnimal
     @Override
     public EntityAgeable createChild(EntityAgeable parent) {
         EntitySeal baby = new EntitySeal(worldObj);
-        baby.setArctic(
-            SealRegistry
-                .isArctic(worldObj.getBiomeGenForCoords(MathHelper.floor_double(posX), MathHelper.floor_double(posZ))));
+        baby.setArctic(SealRegistry.isArctic(SpawnTerrain.biome(this)));
         return baby;
     }
 
@@ -597,9 +596,7 @@ public class EntitySeal extends EntityAnimal
     public IEntityLivingData onSpawnWithEgg(IEntityLivingData data) {
         SealGroup group = data instanceof SealGroup ? (SealGroup) data : new SealGroup(rand.nextInt(2));
         setVariant(group.variant);
-        setArctic(
-            SealRegistry
-                .isArctic(worldObj.getBiomeGenForCoords(MathHelper.floor_double(posX), MathHelper.floor_double(posZ))));
+        setArctic(SealRegistry.isArctic(SpawnTerrain.biome(this)));
         if (group.count++ > 0 && rand.nextFloat() <= .05F) setGrowingAge(-24000);
         setAir(4800);
         rotationPitch = 0;
@@ -621,7 +618,7 @@ public class EntitySeal extends EntityAnimal
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         Block ground = worldObj.getBlock(x, y - 1, z);
-        BiomeGenBase biome = worldObj.getBiomeGenForCoords(x, z);
+        BiomeGenBase biome = SpawnTerrain.biome(this);
         boolean valid = biome == BiomeGenBase.frozenOcean ? ground == Blocks.ice
             : SealRegistry.isDiggable(ground) || ground == Blocks.stone
                 || ground == Blocks.hardened_clay

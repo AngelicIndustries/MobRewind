@@ -29,6 +29,7 @@ import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.AquaticMotor;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -186,11 +187,11 @@ public final class EntityDevilsHolePupfish extends EntityWaterMob implements Buc
         return moss(worldObj.getBlock(x, y, z), worldObj.getBlockMetadata(x, y, z));
     }
 
-    /** In water under a roof, below sea level, as Alex's Mobs' {@code isInCave}. */
+    /** In water under a cave roof, as Alex's Mobs' {@code isInCave}. */
     static boolean inCave(World world, int x, int y, int z) {
-        while (y < 255 && world.getBlock(x, y, z)
+        while (y < world.getHeight() && world.getBlock(x, y, z)
             .getMaterial() == Material.water) y++;
-        return !world.canBlockSeeTheSky(x, y, z) && y < 63;
+        return SpawnTerrain.covered(world, x, y, z, 1);
     }
 
     @Override

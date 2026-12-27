@@ -41,6 +41,7 @@ import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
 import industries.angelic.mobrewind.api.snappingturtle.SnappingTurtleRegistry;
 import industries.angelic.mobrewind.api.snappingturtle.SnappingTurtleShearEvent;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -539,7 +540,7 @@ public final class EntityAlligatorSnappingTurtle extends EntityAnimal
     public boolean getCanSpawnHere() {
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
-        return y < 67 && SnappingTurtleRegistry.spawnBase(worldObj, x, y - 1, z)
+        return y < SpawnTerrain.seaLevel(worldObj) + 4 && SnappingTurtleRegistry.spawnBase(worldObj, x, y - 1, z)
             && worldObj.checkNoEntityCollision(boundingBox)
             && worldObj.getCollidingBoundingBoxes(this, boundingBox)
                 .isEmpty()
