@@ -26,8 +26,6 @@ public final class CentipedeBrewing {
                 .writeCustomPotionEffectToNBT(new NBTTagCompound()));
         tag.setTag("CustomPotionEffects", effects);
         stack.setTagCompound(tag);
-        stack.setStackDisplayName(
-            net.minecraft.util.StatCollector.translateToLocal("item.poison_resistance_potion.name"));
         return stack;
     }
 
