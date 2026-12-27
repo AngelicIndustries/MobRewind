@@ -48,10 +48,14 @@ public class MobRewind {
 
     public MobRewind() {
         // Forge compares snapshot hashes lexically. Test for the shared API instead.
-        if (MobRewind.class.getResource("/industries/angelic/behavioral/entity/PotionSlots.class") == null) {
-            LOG.error("Mob Rewind needs Behavioral 2ea3377-snapshot or a compatible newer build.");
+        try {
+            ClassLoader loader = MobRewind.class.getClassLoader();
+            Class.forName("industries.angelic.behavioral.entity.PotionSlots", false, loader)
+                .getMethod("forRegistry", String.class, int.class);
+        } catch (ReflectiveOperationException e) {
+            LOG.error("Mob Rewind needs Behavioral 53108de-snapshot or a compatible newer build.");
             throw new MissingModsException(
-                Collections.singleton(VersionParser.parseVersionReference("behavioral@[2ea3377-snapshot]")));
+                Collections.singleton(VersionParser.parseVersionReference("behavioral@[53108de-snapshot]")));
         }
     }
 

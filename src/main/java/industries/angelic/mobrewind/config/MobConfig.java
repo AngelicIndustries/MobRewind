@@ -39,28 +39,28 @@ public final class MobConfig {
     public static int tarantulaHawkSpawnRolls = 1;
     @Config.DefaultBoolean(false)
     public static boolean fireproofTarantulaHawk = false;
+    @Config.Comment("Use 0 to 127, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(38)
-    @Config.RangeInt(min = 0, max = 127)
     @Config.RequiresMcRestart
     public static int debilitatingStingPotionId = 38;
 
+    @Config.Comment("Use 0 to 127, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(39)
-    @Config.RangeInt(min = 0, max = 127)
     @Config.RequiresMcRestart
     public static int fleetFootedPotionId = 39;
 
+    @Config.Comment("Use 0 to 127, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(40)
-    @Config.RangeInt(min = 0, max = 127)
     @Config.RequiresMcRestart
     public static int earthquakePotionId = 40;
 
+    @Config.Comment("Use 0 to 127, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(41)
-    @Config.RangeInt(min = 0, max = 127)
     @Config.RequiresMcRestart
     public static int exsanguinationPotionId = 41;
 
+    @Config.Comment("Use 0 to 127, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(42)
-    @Config.RangeInt(min = 0, max = 127)
     @Config.RequiresMcRestart
     public static int mosquitoRepellentPotionId = 42;
 
@@ -74,9 +74,11 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int tigerSpawnRolls = 0;
+    @Config.Comment("Use 0 to 127, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(36)
     @Config.RequiresMcRestart
     public static int tigersBlessingPotionId = 36;
+    @Config.Comment("Use 0 to 127, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(37)
     @Config.RequiresMcRestart
     public static int fearPotionId = 37;
@@ -104,8 +106,8 @@ public final class MobConfig {
     @Config.DefaultInt(2)
     @Config.RangeInt(min = 0, max = 1000)
     public static int enderiophageSpawnRolls = 2;
+    @Config.Comment("Use 0 to 127, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(35)
-    @Config.RangeInt(min = 0, max = 127)
     @Config.RequiresMcRestart
     public static int enderFluPotionId = 35;
 
@@ -171,8 +173,8 @@ public final class MobConfig {
     @Config.RequiresMcRestart
     public static int tasmanianDevilSpawnWeight = 10;
 
+    @Config.Comment("Use 0 to 127, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(34)
-    @Config.RangeInt(min = 0, max = 127)
     @Config.RequiresMcRestart
     public static int clingingPotionId = 34;
     @Config.DefaultBoolean(false)
@@ -408,9 +410,8 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int soulVultureSpawnRolls = 0;
-    @Config.Comment("Unoccupied legacy numeric Soulsteal potion ID.")
+    @Config.Comment("Unoccupied legacy numeric Soulsteal potion ID. Use 0 to 255, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(33)
-    @Config.RangeInt(min = 0, max = 255)
     @Config.RequiresMcRestart
     public static int soulstealPotionId = 33;
 
@@ -473,9 +474,8 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int cockroachSpawnRolls = 0;
-    @Config.Comment("Unoccupied legacy numeric Bug Pheromones potion ID.")
+    @Config.Comment("Unoccupied legacy numeric Bug Pheromones potion ID. Use 0 to 255, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(32)
-    @Config.RangeInt(min = 0, max = 255)
     @Config.RequiresMcRestart
     public static int bugPheromonesPotionId = 32;
     @Config.Comment("Log named CockroachTrace fixtures for behavior comparisons.")
@@ -536,9 +536,8 @@ public final class MobConfig {
     @Config.Comment("Drinking Fish Oil grants Oiled for 1200 ticks, lifting wet entities.")
     @Config.DefaultBoolean(true)
     public static boolean fishOilMeme = true;
-    @Config.Comment("Unoccupied legacy numeric Oiled potion ID; must differ from other configured effects.")
+    @Config.Comment("Unoccupied legacy numeric Oiled potion ID; must differ from other configured effects. Use 0 to 255, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(26)
-    @Config.RangeInt(min = 0, max = 255)
     @Config.RequiresMcRestart
     public static int oiledPotionId = 26;
 
@@ -639,9 +638,8 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 255)
     public static int caveCentipedeSpawnHeight = 0;
-    @Config.Comment("Legacy numeric Potion ID for Poison Resistance. Must be unused and distinct from other Mob Rewind effects.")
+    @Config.Comment("Legacy numeric Potion ID for Poison Resistance. Must be unused and distinct from other Mob Rewind effects. Use 1 to 255, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(28)
-    @Config.RangeInt(min = 1, max = 255)
     @Config.RequiresMcRestart
     public static int poisonResistancePotionId = 28;
 
@@ -1377,21 +1375,18 @@ public final class MobConfig {
     @Config.RequiresMcRestart
     public static boolean enableOrcaSpawning = true;
 
-    @Config.Comment("Numeric potion ID used by Orca's Might. Change this if another legacy mod occupies the ID.")
+    @Config.Comment("Numeric potion ID used by Orca's Might. Change this if another legacy mod occupies the ID. Use 0 to 31, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(31)
-    @Config.RangeInt(min = 0, max = 31)
     @Config.RequiresMcRestart
     public static int orcasMightPotionId = 31;
 
-    @Config.Comment("Numeric potion ID used by Sunbird's Blessing. Change this if another legacy mod occupies the ID.")
+    @Config.Comment("Numeric potion ID used by Sunbird's Blessing. Change this if another legacy mod occupies the ID. Use 0 to 31, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(29)
-    @Config.RangeInt(min = 0, max = 31)
     @Config.RequiresMcRestart
     public static int sunbirdBlessingPotionId = 29;
 
-    @Config.Comment("Numeric potion ID used by Sunbird's Curse. Change this if another legacy mod occupies the ID.")
+    @Config.Comment("Numeric potion ID used by Sunbird's Curse. Change this if another legacy mod occupies the ID. Use 0 to 31, or higher with the EndlessIDs potion module.")
     @Config.DefaultInt(30)
-    @Config.RangeInt(min = 0, max = 31)
     @Config.RequiresMcRestart
     public static int sunbirdCursePotionId = 30;
 

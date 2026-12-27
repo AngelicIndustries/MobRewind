@@ -26,8 +26,7 @@ public final class ModEffects {
     public static Potion EXSANGUINATION;
 
     public static void register() {
-        PotionSlots.ensureCapacity(256);
-        new PotionSlots("config/mobrewind/mobrewind.cfg")
+        PotionSlots.forRegistry("config/mobrewind/mobrewind.cfg", 256)
             .add("mobs.orcasMightPotionId", MobConfig.orcasMightPotionId, 0, 31)
             .add("mobs.sunbirdBlessingPotionId", MobConfig.sunbirdBlessingPotionId, 0, 31)
             .add("mobs.sunbirdCursePotionId", MobConfig.sunbirdCursePotionId, 0, 31)
