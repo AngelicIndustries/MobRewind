@@ -58,6 +58,7 @@ import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.grizzly.GrizzlyBearFoodRegistry;
 import industries.angelic.mobrewind.api.grizzly.GrizzlyBearHiveRegistry;
 import industries.angelic.mobrewind.api.grizzly.GrizzlyBearHiveRegistry.Position;
@@ -1259,5 +1260,10 @@ public class EntityGrizzlyBear extends EntityTameable
                 .max(0, Math.max(position.z - mob.boundingBox.maxZ, mob.boundingBox.minZ - (position.z + 1)));
             return xGap * xGap + zGap * zGap;
         }
+    }
+
+    @Override
+    public boolean getCanSpawnHere() {
+        return SpawnRules.builtin(getClass()) ? super.getCanSpawnHere() : SpawnRules.accepts(this);
     }
 }

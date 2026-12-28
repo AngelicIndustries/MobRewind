@@ -48,6 +48,7 @@ import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.common.entity.ai.BoneSerpentGoals;
 import industries.angelic.mobrewind.common.item.BoneSerpentLoot;
 import industries.angelic.mobrewind.common.item.ModItems;
@@ -701,6 +702,7 @@ public class EntityBoneSerpent extends EntityMob implements IEntityMultiPart, IE
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         if (worldObj.difficultySetting == EnumDifficulty.PEACEFUL || rand.nextInt(40) != 0 || !isInLava()) return false;
         int x = MathHelper.floor_double(posX);
         int y = MathHelper.floor_double(boundingBox.minY);

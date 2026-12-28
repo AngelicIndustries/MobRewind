@@ -42,6 +42,7 @@ import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.moose.MooseRegistry;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -352,6 +353,7 @@ public class EntityMoose extends EntityAnimal
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(posY), z = MathHelper.floor_double(posZ);
         net.minecraft.block.Block below = worldObj.getBlock(x, y - 1, z);
         return (MobConfig.mooseSpawnRolls <= 1 || rand.nextInt(MobConfig.mooseSpawnRolls) == 0)

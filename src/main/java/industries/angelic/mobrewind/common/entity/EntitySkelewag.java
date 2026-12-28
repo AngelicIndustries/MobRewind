@@ -39,6 +39,7 @@ import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.AquaticMotor;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -175,6 +176,7 @@ public final class EntitySkelewag extends EntityMob implements IAnimatedEntity {
     /** Alex's Mobs': in deep water, in the dark, rarely; never on peaceful. */
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         return (MobConfig.skelewagSpawnRolls <= 1 || rand.nextInt(MobConfig.skelewagSpawnRolls) == 0)

@@ -26,6 +26,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.spectre.SpectreRegistry;
 import industries.angelic.mobrewind.common.entity.ai.SpectreGoals;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -372,6 +373,7 @@ public final class EntitySpectre extends EntityAnimal {
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         return posY > 0 && posY < 250
             && (MobConfig.spectreSpawnRolls <= 1 || rand.nextInt(MobConfig.spectreSpawnRolls) == 0);
     }

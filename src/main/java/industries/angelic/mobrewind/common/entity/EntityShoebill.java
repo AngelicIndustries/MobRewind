@@ -40,6 +40,7 @@ import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.shoebill.ShoebillFishingEvent;
 import industries.angelic.mobrewind.api.shoebill.ShoebillOfferingEvent;
 import industries.angelic.mobrewind.api.shoebill.ShoebillRegistry;
@@ -488,6 +489,7 @@ public class EntityShoebill extends EntityAnimal implements IAnimatedEntity, Tar
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         return (MobConfig.shoebillSpawnRolls == 0 || rand.nextInt(MobConfig.shoebillSpawnRolls) == 0)
             && super.getCanSpawnHere();
     }

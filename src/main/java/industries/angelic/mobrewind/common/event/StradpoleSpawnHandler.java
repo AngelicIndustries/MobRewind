@@ -12,6 +12,7 @@ import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraftforge.event.ForgeEventFactory;
 
 import cpw.mods.fml.common.eventhandler.Event;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.straddler.StraddlerRegistry;
 import industries.angelic.mobrewind.common.entity.EntityStradpole;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -50,6 +51,7 @@ public final class StradpoleSpawnHandler {
     }
 
     public static boolean trySpawn(WorldServer world, int x, int y, int z) {
+        if (!SpawnRules.permitsPlacement(EntityStradpole.class, y)) return false;
         if (!world.blockExists(x, y, z) || !StraddlerRegistry.habitat(world.getBiomeGenForCoords(x, z))) return false;
         ChunkCoordinates spawn = world.getSpawnPoint();
         double dx = x + .5 - spawn.posX, dy = y - spawn.posY, dz = z + .5 - spawn.posZ;

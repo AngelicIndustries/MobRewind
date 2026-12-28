@@ -36,6 +36,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -180,6 +181,7 @@ public final class EntitySkreecher extends EntityMob {
     /** Deep in dark stone caves, never where it could see the sky. */
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         return (MobConfig.skreecherSpawnRolls <= 1 || rand.nextInt(MobConfig.skreecherSpawnRolls) == 0) && y < 20

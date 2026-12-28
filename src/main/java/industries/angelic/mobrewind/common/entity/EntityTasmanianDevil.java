@@ -38,6 +38,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.tasmanian.TasmanianActionEvent;
 import industries.angelic.mobrewind.api.tasmanian.TasmanianActionEvent.Kind;
 import industries.angelic.mobrewind.api.tasmanian.TasmanianRegistry;
@@ -218,6 +219,7 @@ public final class EntityTasmanianDevil extends EntityAnimal implements IAnimate
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         return TasmanianRegistry.spawnBase(worldObj, x, y - 1, z) && worldObj.getBlockLightValue(x, y, z) > 8

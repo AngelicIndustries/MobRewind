@@ -37,6 +37,7 @@ import industries.angelic.behavioral.entity.DolphinMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.mantisshrimp.MantisShrimpRegistry;
 import industries.angelic.mobrewind.api.mantisshrimp.MantisShrimpWorkEvent;
 import industries.angelic.mobrewind.common.entity.ai.MantisShrimpGoals;
@@ -732,6 +733,7 @@ public final class EntityMantisShrimp extends EntityTameable
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(posY), z = MathHelper.floor_double(posZ);
         if (posY >= 64 || MobConfig.mantisShrimpSpawnRolls > 1 && rand.nextInt(MobConfig.mantisShrimpSpawnRolls) != 0
             || MantisShrimpRegistry.mangrove(worldObj.getBiomeGenForCoords(x, z)) && rand.nextBoolean()) return false;

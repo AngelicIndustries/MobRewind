@@ -36,6 +36,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.common.entity.ai.BirdFlight;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -306,6 +307,7 @@ public final class EntityPotoo extends EntityAnimal implements FalconryBird, IMo
     /** Alex's Mobs': in the light, on leaves or a log. */
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         Block below = worldObj.getBlock(x, y - 1, z);

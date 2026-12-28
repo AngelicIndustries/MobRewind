@@ -45,6 +45,7 @@ import industries.angelic.behavioral.core.motion.WalkProfile;
 import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.config.MobConfig;
 
 /**
@@ -352,6 +353,7 @@ public final class EntityRhinoceros extends EntityAnimal implements IAnimatedEnt
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         return (MobConfig.rhinocerosSpawnRolls <= 1 || rand.nextInt(MobConfig.rhinocerosSpawnRolls) == 0)
             && super.getCanSpawnHere();
     }

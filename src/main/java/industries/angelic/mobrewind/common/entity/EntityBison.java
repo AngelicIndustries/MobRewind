@@ -45,6 +45,7 @@ import industries.angelic.behavioral.core.motion.WalkProfile;
 import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -371,6 +372,7 @@ public final class EntityBison extends EntityAnimal implements IAnimatedEntity, 
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         return (MobConfig.bisonSpawnRolls <= 1 || rand.nextInt(MobConfig.bisonSpawnRolls) == 0)
             && super.getCanSpawnHere();
     }

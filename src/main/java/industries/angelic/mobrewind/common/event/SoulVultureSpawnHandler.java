@@ -3,6 +3,7 @@ package industries.angelic.mobrewind.common.event;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.world.biome.BiomeGenBase;
 
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.soulvulture.SoulVultureRegistry;
 import industries.angelic.mobrewind.common.entity.EntitySoulVulture;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -13,6 +14,7 @@ public final class SoulVultureSpawnHandler {
     public static java.util.List<BiomeGenBase.SpawnListEntry> augment(net.minecraft.world.World world,
         EnumCreatureType type, int x, int y, int z, java.util.List<BiomeGenBase.SpawnListEntry> original) {
         if (world.isRemote || type != EnumCreatureType.monster
+            || !SpawnRules.permitsPlacement(EntitySoulVulture.class, y)
             || !MobConfig.enableSoulVultureSpawning
             || !MobConfig.soulVultureSpawnOnFossil
             || MobConfig.soulVultureSpawnWeight <= 0

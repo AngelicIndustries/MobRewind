@@ -39,6 +39,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.emu.EmuActionEvent;
 import industries.angelic.mobrewind.api.emu.EmuRegistry;
 import industries.angelic.mobrewind.common.item.ModItems;
@@ -451,6 +452,7 @@ public final class EntityEmu extends EntityAnimal implements IAnimatedEntity, IM
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         return EmuRegistry.isSpawnBase(worldObj, x, y - 1, z) && worldObj.getBlockLightValue(x, y, z) > 8

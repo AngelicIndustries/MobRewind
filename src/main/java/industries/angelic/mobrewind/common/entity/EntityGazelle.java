@@ -39,6 +39,7 @@ import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.gazelle.GazelleFoodRegistry;
 import industries.angelic.mobrewind.common.item.GazelleLoot;
 import industries.angelic.mobrewind.common.item.ModItems;
@@ -297,5 +298,10 @@ public final class EntityGazelle extends EntityAnimal implements IAnimatedEntity
     @Override
     public boolean canPanic() {
         return true;
+    }
+
+    @Override
+    public boolean getCanSpawnHere() {
+        return SpawnRules.builtin(getClass()) ? super.getCanSpawnHere() : SpawnRules.accepts(this);
     }
 }

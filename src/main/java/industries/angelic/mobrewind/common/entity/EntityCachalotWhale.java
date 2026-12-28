@@ -45,6 +45,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.BoatRegistry;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.cachalot.CachalotActionEvent;
 import industries.angelic.mobrewind.api.cachalot.CachalotActionEvent.Kind;
 import industries.angelic.mobrewind.api.cachalot.CachalotRegistry;
@@ -1104,6 +1105,7 @@ public final class EntityCachalotWhale extends EntityAnimal implements IEntityMu
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(posY), z = MathHelper.floor_double(posZ);
         if (!water(x, y, z) || !MobConfig.enableCachalotWhaleSpawning
             || !CachalotRegistry.habitat(worldObj.getBiomeGenForCoords(x, z))) return false;

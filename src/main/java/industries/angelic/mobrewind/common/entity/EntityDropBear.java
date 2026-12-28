@@ -32,6 +32,7 @@ import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.dropbear.DropbearActionEvent;
 import industries.angelic.mobrewind.api.dropbear.DropbearActionEvent.Kind;
 import industries.angelic.mobrewind.common.entity.ai.DropbearGoals;
@@ -417,6 +418,7 @@ public final class EntityDropBear extends EntityMob implements IAnimatedEntity, 
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         naturalCandidate = worldObj.difficultySetting != EnumDifficulty.PEACEFUL && worldObj.getBlock(x, y - 1, z)

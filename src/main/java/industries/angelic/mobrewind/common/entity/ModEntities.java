@@ -16,6 +16,7 @@ import cpw.mods.fml.common.registry.EntityRegistry;
 import industries.angelic.behavioral.entity.body.MultipartRegistry;
 import industries.angelic.behavioral.host.Replacements;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.mosquito.CrimsonMosquitoSpawnHabitatRegistry;
 import industries.angelic.mobrewind.api.rattlesnake.RattlesnakeRegistry;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -457,9 +458,10 @@ public final class ModEntities {
     }
 
     public static void registerSpawns() {
+        SpawnRules.load();
         if (MobConfig.enableCachalotWhaleSpawning && MobConfig.cachalotWhaleSpawnWeight > 0)
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
-                if (industries.angelic.mobrewind.api.cachalot.CachalotRegistry.habitat(b)) EntityRegistry.addSpawn(
+                if (industries.angelic.mobrewind.api.cachalot.CachalotRegistry.habitat(b)) SpawnRules.addSpawn(
                     EntityCachalotWhale.class,
                     MobConfig.cachalotWhaleSpawnWeight,
                     1,
@@ -468,11 +470,11 @@ public final class ModEntities {
                     b);
         if (MobConfig.enableKangarooSpawning && MobConfig.kangarooSpawnWeight > 0)
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
-                if (industries.angelic.mobrewind.api.kangaroo.KangarooRegistry.habitat(b)) EntityRegistry
+                if (industries.angelic.mobrewind.api.kangaroo.KangarooRegistry.habitat(b)) SpawnRules
                     .addSpawn(EntityKangaroo.class, MobConfig.kangarooSpawnWeight, 3, 5, EnumCreatureType.creature, b);
         if (MobConfig.enableTasmanianDevilSpawning && MobConfig.tasmanianDevilSpawnWeight > 0)
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
-                if (industries.angelic.mobrewind.api.tasmanian.TasmanianRegistry.habitat(b)) EntityRegistry.addSpawn(
+                if (industries.angelic.mobrewind.api.tasmanian.TasmanianRegistry.habitat(b)) SpawnRules.addSpawn(
                     EntityTasmanianDevil.class,
                     MobConfig.tasmanianDevilSpawnWeight,
                     1,
@@ -481,21 +483,21 @@ public final class ModEntities {
                     b);
         if (MobConfig.enableDropbearSpawning && MobConfig.dropbearSpawnWeight > 0)
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
-                if (industries.angelic.mobrewind.api.dropbear.DropbearRegistry.habitat(b)) EntityRegistry
+                if (industries.angelic.mobrewind.api.dropbear.DropbearRegistry.habitat(b)) SpawnRules
                     .addSpawn(EntityDropBear.class, MobConfig.dropbearSpawnWeight, 1, 1, EnumCreatureType.monster, b);
         if (MobConfig.enablePlatypusSpawning && MobConfig.platypusSpawnWeight > 0)
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
-                if (industries.angelic.mobrewind.api.platypus.PlatypusRegistry.isHabitat(b)) EntityRegistry
+                if (industries.angelic.mobrewind.api.platypus.PlatypusRegistry.isHabitat(b)) SpawnRules
                     .addSpawn(EntityPlatypus.class, MobConfig.platypusSpawnWeight, 1, 2, EnumCreatureType.creature, b);
-        if (MobConfig.enableEmuSpawning && MobConfig.emuSpawnWeight > 0) for (BiomeGenBase b : BiomeGenBase
-            .getBiomeGenArray())
-            if (industries.angelic.mobrewind.api.emu.EmuRegistry.isHabitat(b))
-                EntityRegistry.addSpawn(EntityEmu.class, MobConfig.emuSpawnWeight, 2, 5, EnumCreatureType.creature, b);
+        if (MobConfig.enableEmuSpawning && MobConfig.emuSpawnWeight > 0)
+            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
+                if (industries.angelic.mobrewind.api.emu.EmuRegistry.isHabitat(b))
+                    SpawnRules.addSpawn(EntityEmu.class, MobConfig.emuSpawnWeight, 2, 5, EnumCreatureType.creature, b);
         for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray()) {
             if (!industries.angelic.mobrewind.api.straddler.StraddlerRegistry.habitat(b)) continue;
-            if (MobConfig.enableStraddlerSpawning && MobConfig.straddlerSpawnWeight > 0) EntityRegistry
+            if (MobConfig.enableStraddlerSpawning && MobConfig.straddlerSpawnWeight > 0) SpawnRules
                 .addSpawn(EntityStraddler.class, MobConfig.straddlerSpawnWeight, 1, 3, EnumCreatureType.monster, b);
-            if (MobConfig.enableStradpoleSpawning && MobConfig.stradpoleSpawnWeight > 0) EntityRegistry.addSpawn(
+            if (MobConfig.enableStradpoleSpawning && MobConfig.stradpoleSpawnWeight > 0) SpawnRules.addSpawn(
                 EntityStradpole.class,
                 MobConfig.stradpoleSpawnWeight,
                 1,
@@ -505,36 +507,34 @@ public final class ModEntities {
         }
         if (MobConfig.enableWarpedMoscoSpawning && MobConfig.warpedMoscoSpawnWeight > 0)
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
-                if (industries.angelic.mobrewind.api.warpedmosco.WarpedMoscoRegistry.habitat(b))
-                    EntityRegistry.addSpawn(
-                        EntityWarpedMosco.class,
-                        MobConfig.warpedMoscoSpawnWeight,
-                        1,
-                        1,
-                        EnumCreatureType.monster,
-                        b);
-        if (MobConfig.enableGusterSpawning && MobConfig.gusterSpawnWeight > 0)
-            for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
-                if (industries.angelic.mobrewind.api.guster.GusterRegistry.isHabitat(b)) EntityRegistry
-                    .addSpawn(EntityGuster.class, MobConfig.gusterSpawnWeight, 1, 2, EnumCreatureType.monster, b);
+                if (industries.angelic.mobrewind.api.warpedmosco.WarpedMoscoRegistry.habitat(b)) SpawnRules.addSpawn(
+                    EntityWarpedMosco.class,
+                    MobConfig.warpedMoscoSpawnWeight,
+                    1,
+                    1,
+                    EnumCreatureType.monster,
+                    b);
+        if (MobConfig.enableGusterSpawning && MobConfig.gusterSpawnWeight > 0) for (BiomeGenBase b : BiomeGenBase
+            .getBiomeGenArray())
+            if (industries.angelic.mobrewind.api.guster.GusterRegistry.isHabitat(b))
+                SpawnRules.addSpawn(EntityGuster.class, MobConfig.gusterSpawnWeight, 1, 2, EnumCreatureType.monster, b);
         if (MobConfig.enableMantisShrimpSpawning && MobConfig.mantisShrimpSpawnWeight > 0)
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
-                if (industries.angelic.mobrewind.api.mantisshrimp.MantisShrimpRegistry.habitat(b))
-                    EntityRegistry.addSpawn(
-                        EntityMantisShrimp.class,
-                        MobConfig.mantisShrimpSpawnWeight,
-                        1,
-                        4,
-                        EnumCreatureType.waterCreature,
-                        b);
+                if (industries.angelic.mobrewind.api.mantisshrimp.MantisShrimpRegistry.habitat(b)) SpawnRules.addSpawn(
+                    EntityMantisShrimp.class,
+                    MobConfig.mantisShrimpSpawnWeight,
+                    1,
+                    4,
+                    EnumCreatureType.waterCreature,
+                    b);
         if (MobConfig.enableMungusSpawning && MobConfig.mungusSpawnWeight > 0)
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
-                if (industries.angelic.mobrewind.api.mungus.MungusRegistry.habitat(biome)) EntityRegistry
+                if (industries.angelic.mobrewind.api.mungus.MungusRegistry.habitat(biome)) SpawnRules
                     .addSpawn(EntityMungus.class, MobConfig.mungusSpawnWeight, 3, 5, EnumCreatureType.creature, biome);
         if (MobConfig.enableSnappingTurtleSpawning && MobConfig.snappingTurtleSpawnWeight > 0) {
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.snappingturtle.SnappingTurtleRegistry.habitat(b))
-                    EntityRegistry.addSpawn(
+                    SpawnRules.addSpawn(
                         EntityAlligatorSnappingTurtle.class,
                         MobConfig.snappingTurtleSpawnWeight,
                         1,
@@ -544,30 +544,29 @@ public final class ModEntities {
         }
         if (MobConfig.enableCrowSpawning && MobConfig.crowSpawnWeight > 0) {
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
-                if (industries.angelic.mobrewind.api.crow.CrowRegistry.habitat(b)) EntityRegistry
+                if (industries.angelic.mobrewind.api.crow.CrowRegistry.habitat(b)) SpawnRules
                     .addSpawn(EntityCrow.class, MobConfig.crowSpawnWeight, 3, 5, EnumCreatureType.creature, b);
         }
         if (MobConfig.enableSpectreSpawning && MobConfig.spectreSpawnWeight > 0) {
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
-                if (industries.angelic.mobrewind.api.spectre.SpectreRegistry.isHabitat(b)) EntityRegistry
+                if (industries.angelic.mobrewind.api.spectre.SpectreRegistry.isHabitat(b)) SpawnRules
                     .addSpawn(EntitySpectre.class, MobConfig.spectreSpawnWeight, 1, 2, EnumCreatureType.creature, b);
         }
         if (MobConfig.enableSnowLeopardSpawning && MobConfig.snowLeopardSpawnWeight > 0) {
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
-                if (industries.angelic.mobrewind.api.snowleopard.SnowLeopardRegistry.isHabitat(b))
-                    EntityRegistry.addSpawn(
-                        EntitySnowLeopard.class,
-                        MobConfig.snowLeopardSpawnWeight,
-                        1,
-                        2,
-                        EnumCreatureType.creature,
-                        b);
+                if (industries.angelic.mobrewind.api.snowleopard.SnowLeopardRegistry.isHabitat(b)) SpawnRules.addSpawn(
+                    EntitySnowLeopard.class,
+                    MobConfig.snowLeopardSpawnWeight,
+                    1,
+                    2,
+                    EnumCreatureType.creature,
+                    b);
         }
         if (MobConfig.enableSoulVultureSpawning && MobConfig.soulVultureSpawnWeight > 0
             && !MobConfig.soulVultureSpawnOnFossil) {
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (biome != null && industries.angelic.mobrewind.api.soulvulture.SoulVultureRegistry.isHabitat(biome))
-                    EntityRegistry.addSpawn(
+                    SpawnRules.addSpawn(
                         EntitySoulVulture.class,
                         MobConfig.soulVultureSpawnWeight,
                         2,
@@ -579,7 +578,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.elephant.ElephantRegistry.isHabitat(b)) biomes.add(b);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityElephant.class,
                 MobConfig.elephantSpawnWeight,
                 3,
@@ -591,7 +590,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.shoebill.ShoebillRegistry.isHabitat(b)) biomes.add(b);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityShoebill.class,
                 MobConfig.shoebillSpawnWeight,
                 1,
@@ -603,7 +602,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.cockroach.CockroachRegistry.isHabitat(b)) biomes.add(b);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityCockroach.class,
                 MobConfig.cockroachSpawnWeight,
                 5,
@@ -615,7 +614,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.seal.SealRegistry.isHabitat(biome)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntitySeal.class,
                 MobConfig.sealSpawnWeight,
                 MobConfig.sealSpawnMinGroup,
@@ -627,7 +626,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.blobfish.BlobfishRegistry.isHabitat(biome)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityBlobfish.class,
                 MobConfig.blobfishSpawnWeight,
                 MobConfig.blobfishSpawnMinGroup,
@@ -639,7 +638,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.raccoon.RaccoonRegistry.isHabitat(biome)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityRaccoon.class,
                 MobConfig.raccoonSpawnWeight,
                 2,
@@ -652,7 +651,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.mimicube.MimicubeRegistry.isHabitat(b)) biomes.add(b);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityMimicube.class,
                 MobConfig.mimicubeSpawnWeight,
                 1,
@@ -664,7 +663,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.moose.MooseRegistry.isHabitat(b)) biomes.add(b);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityMoose.class,
                 MobConfig.mooseSpawnWeight,
                 3,
@@ -676,7 +675,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.warpedtoad.WarpedToadRegistry.isHabitat(b)) biomes.add(b);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityWarpedToad.class,
                 MobConfig.warpedToadSpawnWeight,
                 5,
@@ -688,7 +687,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.centipede.CentipedeRegistry.isHabitat(b)) biomes.add(b);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityCaveCentipede.class,
                 MobConfig.caveCentipedeSpawnWeight,
                 1,
@@ -700,7 +699,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.capuchin.CapuchinRegistry.isHabitat(b)) biomes.add(b);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityCapuchinMonkey.class,
                 MobConfig.capuchinMonkeySpawnWeight,
                 9,
@@ -712,7 +711,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.komodo.KomodoRegistry.isHabitat(b)) biomes.add(b);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityKomodoDragon.class,
                 MobConfig.komodoDragonSpawnWeight,
                 1,
@@ -727,7 +726,7 @@ public final class ModEntities {
                 BiomeGenBase biome = BiomeGenBase.getBiome(id);
                 if (biome != null) biomes.add(biome);
             }
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityBananaSlug.class,
                 MobConfig.bananaSlugSpawnWeight,
                 1,
@@ -741,7 +740,7 @@ public final class ModEntities {
                 if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.SAVANNA)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityManedWolf.class,
                 MobConfig.manedWolfSpawnWeight,
                 1,
@@ -759,7 +758,7 @@ public final class ModEntities {
                     && !BiomeDictionary.isBiomeOfType(biome, Type.MESA)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityRainFrog.class,
                 MobConfig.rainFrogSpawnWeight,
                 1,
@@ -773,7 +772,7 @@ public final class ModEntities {
                 if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.SAVANNA)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityRhinoceros.class,
                 MobConfig.rhinocerosSpawnWeight,
                 3,
@@ -787,7 +786,7 @@ public final class ModEntities {
                 if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.JUNGLE)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityAnteater.class,
                 MobConfig.anteaterSpawnWeight,
                 1,
@@ -803,7 +802,7 @@ public final class ModEntities {
                     && !BiomeDictionary.isBiomeOfType(biome, Type.SNOWY)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityGeladaMonkey.class,
                 MobConfig.geladaMonkeySpawnWeight,
                 9,
@@ -817,7 +816,7 @@ public final class ModEntities {
                 if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.MUSHROOM)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityBunfungus.class,
                 MobConfig.bunfungusSpawnWeight,
                 1,
@@ -834,7 +833,7 @@ public final class ModEntities {
                     && !BiomeDictionary.isBiomeOfType(biome, Type.MESA)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityJerboa.class,
                 MobConfig.jerboaSpawnWeight,
                 1,
@@ -850,7 +849,7 @@ public final class ModEntities {
                         || BiomeDictionary.isBiomeOfType(biome, Type.WASTELAND))
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityTusklin.class,
                 MobConfig.tusklinSpawnWeight,
                 3,
@@ -866,7 +865,7 @@ public final class ModEntities {
                     && !BiomeDictionary.isBiomeOfType(biome, Type.HOT)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityBison.class,
                 MobConfig.bisonSpawnWeight,
                 6,
@@ -882,7 +881,7 @@ public final class ModEntities {
                     && !BiomeDictionary.isBiomeOfType(biome, Type.MUSHROOM)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityRockyRoller.class,
                 MobConfig.rockyRollerSpawnWeight,
                 1,
@@ -898,7 +897,7 @@ public final class ModEntities {
                         .contains("birch")
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntitySugarGlider.class,
                 MobConfig.sugarGliderSpawnWeight,
                 2,
@@ -916,7 +915,7 @@ public final class ModEntities {
                     && !BiomeDictionary.isBiomeOfType(biome, Type.JUNGLE)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntitySkunk.class,
                 MobConfig.skunkSpawnWeight,
                 1,
@@ -933,7 +932,7 @@ public final class ModEntities {
                     && !BiomeDictionary.isBiomeOfType(biome, Type.SNOWY)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityCaiman.class,
                 MobConfig.caimanSpawnWeight,
                 2,
@@ -952,7 +951,7 @@ public final class ModEntities {
                     && !BiomeDictionary.isBiomeOfType(biome, Type.RIVER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityFroststalker.class,
                 MobConfig.froststalkerSpawnWeight,
                 5,
@@ -966,7 +965,7 @@ public final class ModEntities {
                 if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.SWAMP)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityAnaconda.class,
                 MobConfig.anacondaSpawnWeight,
                 1,
@@ -982,7 +981,7 @@ public final class ModEntities {
                 if (biome != null && !BiomeDictionary.isBiomeOfType(biome, Type.OCEAN)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityUnderminer.class,
                 MobConfig.underminerSpawnWeight,
                 1,
@@ -999,7 +998,7 @@ public final class ModEntities {
                 && !BiomeDictionary.isBiomeOfType(biome, Type.JUNGLE)
                 && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                 && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityBlueJay.class,
                 MobConfig.blueJaySpawnWeight,
                 2,
@@ -1013,7 +1012,7 @@ public final class ModEntities {
                 if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.BEACH)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntitySeagull.class,
                 MobConfig.seagullSpawnWeight,
                 3,
@@ -1027,7 +1026,7 @@ public final class ModEntities {
                 if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.JUNGLE)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityToucan.class,
                 MobConfig.toucanSpawnWeight,
                 5,
@@ -1044,7 +1043,7 @@ public final class ModEntities {
                     && BiomeDictionary.isBiomeOfType(biome, Type.DENSE)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityPotoo.class,
                 MobConfig.potooSpawnWeight,
                 1,
@@ -1061,7 +1060,7 @@ public final class ModEntities {
                         || BiomeDictionary.isBiomeOfType(biome, Type.COLD)))
                 && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                 && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityCombJelly.class,
                 MobConfig.combJellySpawnWeight,
                 2,
@@ -1077,7 +1076,7 @@ public final class ModEntities {
                 if (biome != null && biome == BiomeGenBase.deepOcean
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntitySkelewag.class,
                 MobConfig.skelewagSpawnWeight,
                 2,
@@ -1091,7 +1090,7 @@ public final class ModEntities {
                 if (biome != null && biome == BiomeGenBase.deepOcean
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityFrilledShark.class,
                 MobConfig.frilledSharkSpawnWeight,
                 1,
@@ -1107,7 +1106,7 @@ public final class ModEntities {
                     && !BiomeDictionary.isBiomeOfType(biome, Type.SNOWY)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityFlyingFish.class,
                 MobConfig.flyingFishSpawnWeight,
                 3,
@@ -1125,7 +1124,7 @@ public final class ModEntities {
                     && !BiomeDictionary.isBiomeOfType(biome, Type.MESA)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityTriops.class,
                 MobConfig.triopsSpawnWeight,
                 2,
@@ -1140,7 +1139,7 @@ public final class ModEntities {
                 if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.SWAMP)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityMudskipper.class,
                 MobConfig.mudskipperSpawnWeight,
                 2,
@@ -1156,7 +1155,7 @@ public final class ModEntities {
                     && !BiomeDictionary.isBiomeOfType(biome, Type.COLD))
                 && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                 && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityCatfish.class,
                 MobConfig.catfishSpawnWeight,
                 1,
@@ -1170,7 +1169,7 @@ public final class ModEntities {
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) if (biome != null && true
                 && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                 && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityDevilsHolePupfish.class,
                 MobConfig.devilsHolePupfishSpawnWeight,
                 5,
@@ -1186,7 +1185,7 @@ public final class ModEntities {
                     && biome.rootHeight <= BiomeGenBase.deepOcean.rootHeight
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityGiantSquid.class,
                 MobConfig.giantSquidSpawnWeight,
                 1,
@@ -1203,7 +1202,7 @@ public final class ModEntities {
                     && biome.rootHeight > BiomeGenBase.deepOcean.rootHeight
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityMimicOctopus.class,
                 MobConfig.mimicOctopusSpawnWeight,
                 1,
@@ -1219,7 +1218,7 @@ public final class ModEntities {
                     && !BiomeDictionary.isBiomeOfType(biome, Type.COLD))
                 && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                 && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityTerrapin.class,
                 MobConfig.terrapinSpawnWeight,
                 1,
@@ -1231,7 +1230,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.lobster.LobsterRegistry.isHabitat(b)) biomes.add(b);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityLobster.class,
                 MobConfig.lobsterSpawnWeight,
                 3,
@@ -1243,7 +1242,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.hammerhead.HammerheadRegistry.isHabitat(biome)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityHammerheadShark.class,
                 MobConfig.hammerheadSharkSpawnWeight,
                 2,
@@ -1256,7 +1255,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.NETHER)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityLaviathan.class,
                 MobConfig.laviathanSpawnWeight,
                 1,
@@ -1269,7 +1268,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (biome != null && !BiomeDictionary.isBiomeOfType(biome, Type.MUSHROOM)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityFarseer.class,
                 MobConfig.farseerSpawnWeight,
                 1,
@@ -1285,7 +1284,7 @@ public final class ModEntities {
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.OCEAN)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.MUSHROOM)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityMurmur.class,
                 MobConfig.murmurSpawnWeight,
                 1,
@@ -1299,7 +1298,7 @@ public final class ModEntities {
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (biome != null && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntitySkreecher.class,
                 MobConfig.skreecherSpawnWeight,
                 1,
@@ -1312,7 +1311,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityCosmaw.class,
                 MobConfig.cosmawSpawnWeight,
                 1,
@@ -1326,7 +1325,7 @@ public final class ModEntities {
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (biome != null && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityFlutter.class,
                 MobConfig.flutterSpawnWeight,
                 2,
@@ -1339,7 +1338,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (biome != null && BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityCosmicCod.class,
                 MobConfig.cosmicCodSpawnWeight,
                 3,
@@ -1353,7 +1352,7 @@ public final class ModEntities {
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.endergrade.EndergradeRegistry.isHabitat(biome))
                     endergradeBiomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityEndergrade.class,
                 MobConfig.endergradeSpawnWeight,
                 2,
@@ -1366,7 +1365,7 @@ public final class ModEntities {
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.enderiophage.EnderiophageRegistry.habitat(biome))
                     biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityEnderiophage.class,
                 MobConfig.enderiophageSpawnWeight,
                 2,
@@ -1381,7 +1380,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.baldeagle.BaldEagleRegistry.habitat(biome)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityBaldEagle.class,
                 MobConfig.baldEagleSpawnWeight,
                 2,
@@ -1393,7 +1392,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.tiger.TigerRegistry.habitat(b)) biomes.add(b);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityTiger.class,
                 MobConfig.tigerSpawnWeight,
                 1,
@@ -1408,7 +1407,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray())
                 if (industries.angelic.mobrewind.api.tarantulahawk.TarantulaHawkRegistry.habitat(b)) biomes.add(b);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityTarantulaHawk.class,
                 MobConfig.tarantulaHawkSpawnWeight,
                 1,
@@ -1420,7 +1419,7 @@ public final class ModEntities {
             List<BiomeGenBase> biomes = new ArrayList<>();
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray())
                 if (RattlesnakeRegistry.isHabitat(biome)) biomes.add(biome);
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityRattlesnake.class,
                 MobConfig.rattlesnakeSpawnWeight,
                 1,
@@ -1440,7 +1439,7 @@ public final class ModEntities {
                     biomes.add(biome);
                 }
             }
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityGrizzlyBear.class,
                 8,
                 2,
@@ -1465,7 +1464,7 @@ public final class ModEntities {
                     biomes.add(biome);
                 }
             }
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityRoadrunner.class,
                 9,
                 2,
@@ -1486,7 +1485,7 @@ public final class ModEntities {
                     biomes.add(biome);
                 }
             }
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityGazelle.class,
                 40,
                 7,
@@ -1510,7 +1509,7 @@ public final class ModEntities {
                     biomes.add(biome);
                 }
             }
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityCrocodile.class,
                 20,
                 1,
@@ -1530,7 +1529,7 @@ public final class ModEntities {
                     biomes.add(biome);
                 }
             }
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityFly.class,
                 3,
                 2,
@@ -1547,7 +1546,7 @@ public final class ModEntities {
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
                 if (isHummingbirdBiome(biome)) biomes.add(biome);
             }
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityHummingbird.class,
                 19,
                 7,
@@ -1567,7 +1566,7 @@ public final class ModEntities {
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
             }
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityOrca.class,
                 2,
                 3,
@@ -1586,7 +1585,7 @@ public final class ModEntities {
                     && !BiomeDictionary.isBiomeOfType(biome, Type.NETHER)
                     && !BiomeDictionary.isBiomeOfType(biome, Type.END)) biomes.add(biome);
             }
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntitySunbird.class,
                 5,
                 1,
@@ -1605,7 +1604,7 @@ public final class ModEntities {
             }
             // 1.7 only samples liquid spawn positions for its aquatic creature category. Bone Serpents remain hostile
             // IMob entities; this category is solely the transport used to select lava positions.
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityBoneSerpent.class,
                 8,
                 1,
@@ -1622,7 +1621,7 @@ public final class ModEntities {
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
                 if (isGorillaBiome(biome)) biomes.add(biome);
             }
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityGorilla.class,
                 25,
                 7,
@@ -1639,7 +1638,7 @@ public final class ModEntities {
             for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
                 if (CrimsonMosquitoSpawnHabitatRegistry.isHabitat(biome)) biomes.add(biome);
             }
-            EntityRegistry.addSpawn(
+            SpawnRules.addSpawn(
                 EntityCrimsonMosquito.class,
                 15,
                 4,

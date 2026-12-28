@@ -51,6 +51,7 @@ import industries.angelic.behavioral.entity.BoatRegistry;
 import industries.angelic.behavioral.entity.DolphinMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.orca.OrcaBreakableRegistry;
 import industries.angelic.mobrewind.api.orca.OrcaPreyRegistry;
 import industries.angelic.mobrewind.common.effect.ModEffects;
@@ -781,6 +782,7 @@ public final class EntityOrca extends EntityTameable implements IAnimatedEntity,
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX);
         int y = MathHelper.floor_double(boundingBox.minY);
         int z = MathHelper.floor_double(posZ);

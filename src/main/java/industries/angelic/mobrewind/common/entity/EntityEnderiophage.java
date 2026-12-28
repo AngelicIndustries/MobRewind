@@ -40,6 +40,7 @@ import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.enderiophage.EnderiophageActionEvent.Kind;
 import industries.angelic.mobrewind.api.enderiophage.EnderiophageRegistry;
 import industries.angelic.mobrewind.common.block.EnderiophageWorldData;
@@ -351,6 +352,7 @@ public final class EntityEnderiophage extends EntityAnimal implements IMob, IMod
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         return EnderiophageRegistry
             .habitat(worldObj.getBiomeGenForCoords(MathHelper.floor_double(posX), MathHelper.floor_double(posZ)))
             && (MobConfig.enderiophageSpawnRolls <= 1 || rand.nextInt(MobConfig.enderiophageSpawnRolls) == 0)

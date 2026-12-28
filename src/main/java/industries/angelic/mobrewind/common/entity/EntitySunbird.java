@@ -42,6 +42,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.sunbird.SunbirdScorchTargetRegistry;
 import industries.angelic.mobrewind.common.effect.ModEffects;
 import industries.angelic.mobrewind.common.item.ModItems;
@@ -430,6 +431,7 @@ public final class EntitySunbird extends EntityAnimal {
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         return rand.nextInt(6) == 0 && worldObj.checkNoEntityCollision(boundingBox)
             && worldObj.getCollidingBoundingBoxes(this, boundingBox)
                 .isEmpty()

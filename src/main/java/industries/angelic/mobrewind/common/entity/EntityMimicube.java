@@ -34,6 +34,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.HopMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.mimicube.MimicubeRegistry;
 import industries.angelic.mobrewind.common.entity.ai.MimicubeRangedAttack;
 import industries.angelic.mobrewind.common.item.ModItems;
@@ -190,6 +191,7 @@ public class EntityMimicube extends EntityMob implements IModernKnockbackEntity 
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         return worldObj.difficultySetting != EnumDifficulty.PEACEFUL
             && (MobConfig.mimicubeSpawnRolls <= 1 || rand.nextInt(MobConfig.mimicubeSpawnRolls) == 0)
             && worldObj

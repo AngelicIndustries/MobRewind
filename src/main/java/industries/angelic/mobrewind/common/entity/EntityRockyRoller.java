@@ -32,6 +32,7 @@ import industries.angelic.behavioral.core.motion.WalkProfile;
 import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.common.effect.ModEffects;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -304,6 +305,7 @@ public final class EntityRockyRoller extends EntityMob {
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         // Below y 50 out of the sky, as the caves Alex's Mobs keeps it to.
         return (MobConfig.rockyRollerSpawnRolls <= 1 || rand.nextInt(MobConfig.rockyRollerSpawnRolls) == 0) && posY < 50
             && !worldObj.canBlockSeeTheSky(

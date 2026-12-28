@@ -15,6 +15,7 @@ import net.minecraftforge.event.world.BlockEvent;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.cachalot.CachalotActionEvent;
 import industries.angelic.mobrewind.api.cachalot.CachalotActionEvent.Kind;
 import industries.angelic.mobrewind.api.cachalot.CachalotRegistry;
@@ -100,6 +101,7 @@ public final class BeachedCachalotSpawner {
     }
 
     public static boolean attempt(WorldServer world, EntityPlayer player, int x, int y, int z, Data d) {
+        if (!SpawnRules.permitsPlacement(EntityCachalotWhale.class, y + 2)) return false;
         if (d.acting || player == null || !player.isEntityAlive() || player.worldObj != world || !clear(world, x, y, z))
             return false;
         d.acting = true;

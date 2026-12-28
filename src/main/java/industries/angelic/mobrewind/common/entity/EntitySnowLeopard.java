@@ -36,6 +36,7 @@ import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.snowleopard.SnowLeopardOfferingEvent;
 import industries.angelic.mobrewind.api.snowleopard.SnowLeopardRegistry;
 import industries.angelic.mobrewind.common.entity.ai.SnowLeopardAIMelee;
@@ -503,6 +504,7 @@ public final class EntitySnowLeopard extends EntityAnimal
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         return SnowLeopardRegistry.isSpawnBase(worldObj, x, y - 1, z) && worldObj.getBlockLightValue(x, y, z) > 8
