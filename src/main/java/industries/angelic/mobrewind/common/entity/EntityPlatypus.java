@@ -48,6 +48,7 @@ import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.platypus.PlatypusActionEvent;
 import industries.angelic.mobrewind.api.platypus.PlatypusActionEvent.Kind;
 import industries.angelic.mobrewind.api.platypus.PlatypusRegistry;
@@ -346,6 +347,7 @@ public class EntityPlatypus extends EntityAnimal
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(posY), z = MathHelper.floor_double(posZ);
         return !worldObj.provider.hasNoSky && y < SpawnTerrain.seaLevel(worldObj) + 4
             && PlatypusRegistry.isSpawnBase(worldObj, x, y - 1, z)

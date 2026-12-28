@@ -28,6 +28,7 @@ import industries.angelic.behavioral.core.nav.Ground;
 import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -197,6 +198,7 @@ public final class EntityBananaSlug extends EntityAnimal implements ModernGait {
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         return (MobConfig.bananaSlugSpawnRolls <= 1 || rand.nextInt(MobConfig.bananaSlugSpawnRolls) == 0)
             && !worldObj.isAirBlock(
                 MathHelper.floor_double(posX),

@@ -53,6 +53,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.warpedtoad.WarpedToadRegistry;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -409,6 +410,7 @@ public class EntityWarpedToad extends EntityTameable
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(posY), z = MathHelper.floor_double(posZ);
         return (MobConfig.warpedToadSpawnRolls <= 1 || rand.nextInt(MobConfig.warpedToadSpawnRolls) == 0)
             && (worldObj.getBlock(x, y - 1, z)

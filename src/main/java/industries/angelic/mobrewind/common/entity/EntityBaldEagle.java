@@ -34,6 +34,7 @@ import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.baldeagle.BaldEagleActionEvent;
 import industries.angelic.mobrewind.api.baldeagle.BaldEagleActionEvent.Kind;
 import industries.angelic.mobrewind.api.baldeagle.BaldEagleRegistry;
@@ -352,6 +353,7 @@ public final class EntityBaldEagle extends EntityTameable
     }
 
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         return (MobConfig.baldEagleSpawnRolls <= 1 || rand.nextInt(MobConfig.baldEagleSpawnRolls) == 0)
             && worldObj.getBlockLightValue(
                 MathHelper.floor_double(posX),

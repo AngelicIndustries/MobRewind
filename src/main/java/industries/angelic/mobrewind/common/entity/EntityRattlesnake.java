@@ -40,6 +40,7 @@ import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.rattlesnake.RattlesnakeRegistry;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -278,6 +279,7 @@ public class EntityRattlesnake extends EntityAnimal implements IAnimatedEntity, 
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         return worldObj.blockExists(x, y - 1, z) && RattlesnakeRegistry.isSubstrate(worldObj.getBlock(x, y - 1, z))

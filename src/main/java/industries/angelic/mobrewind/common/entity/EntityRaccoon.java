@@ -52,6 +52,7 @@ import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.raccoon.RaccoonRegistry;
 import industries.angelic.mobrewind.common.entity.ai.RaccoonGoals;
 import industries.angelic.mobrewind.common.entity.ai.RaccoonTurtleEggGoal;
@@ -575,6 +576,7 @@ public class EntityRaccoon extends EntityTameable
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         return super.getCanSpawnHere()
             && (MobConfig.raccoonSpawnRolls <= 0 || rand.nextInt(MobConfig.raccoonSpawnRolls) == 0);
     }

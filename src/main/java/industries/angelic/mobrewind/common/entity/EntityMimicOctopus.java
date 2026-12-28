@@ -56,6 +56,7 @@ import industries.angelic.behavioral.entity.DolphinMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -385,6 +386,7 @@ public final class EntityMimicOctopus extends EntityTameable implements SemiAqua
     /** On the sea floor at sea level or below: stone, dirt, sand, gravel or clay. */
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         if (!(MobConfig.mimicOctopusSpawnRolls <= 1 || rand.nextInt(MobConfig.mimicOctopusSpawnRolls) == 0)

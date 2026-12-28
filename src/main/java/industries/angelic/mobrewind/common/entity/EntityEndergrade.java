@@ -39,6 +39,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.endergrade.EndergradeRegistry;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -421,6 +422,7 @@ public final class EntityEndergrade extends EntityAnimal implements IModernBabyG
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         return (MobConfig.endergradeSpawnRolls <= 0 || rand.nextInt(MobConfig.endergradeSpawnRolls) == 0) && !worldObj
             .isAirBlock(MathHelper.floor_double(posX), MathHelper.floor_double(posY) - 1, MathHelper.floor_double(posZ))
             && worldObj.checkNoEntityCollision(boundingBox)

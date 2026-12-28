@@ -39,6 +39,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -167,6 +168,7 @@ public final class EntityFarseer extends EntityMob implements IAnimatedEntity {
     /** Dark enough, and near the edge of the world unless that is turned off. */
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         return (MobConfig.farseerSpawnRolls <= 1 || rand.nextInt(MobConfig.farseerSpawnRolls) == 0)
             && (!MobConfig.restrictFarseerSpawns
                 || distanceToWorldEdge(posX, posZ) < MobConfig.farseerBorderSpawnDistance)

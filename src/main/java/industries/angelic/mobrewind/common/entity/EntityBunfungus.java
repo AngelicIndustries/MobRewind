@@ -38,6 +38,7 @@ import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.config.MobConfig;
 
 /**
@@ -353,6 +354,7 @@ public final class EntityBunfungus extends EntityCreature implements IAnimatedEn
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY) - 1,
             z = MathHelper.floor_double(posZ);
         return (MobConfig.bunfungusSpawnRolls <= 1 || rand.nextInt(MobConfig.bunfungusSpawnRolls) == 0)

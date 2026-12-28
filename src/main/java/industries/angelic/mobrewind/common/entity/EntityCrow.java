@@ -38,6 +38,7 @@ import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.crow.CrowRegistry;
 import industries.angelic.mobrewind.api.crow.CrowTransferEvent;
 import industries.angelic.mobrewind.common.entity.ai.CrowGoals;
@@ -683,6 +684,7 @@ public final class EntityCrow extends EntityTameable implements IModernBabyGrowt
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         return worldObj.getBlockLightValue(x, y, z) > 8 && worldObj.checkNoEntityCollision(boundingBox)

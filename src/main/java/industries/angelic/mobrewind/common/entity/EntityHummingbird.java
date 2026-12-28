@@ -38,6 +38,7 @@ import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.hummingbird.HummingbirdFoodRegistry;
 import industries.angelic.mobrewind.api.hummingbird.HummingbirdPollinationRegistry;
 import industries.angelic.mobrewind.api.hummingbird.HummingbirdSpawnHabitatRegistry;
@@ -238,6 +239,7 @@ public final class EntityHummingbird extends EntityAnimal implements IModernBaby
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX);
         int y = MathHelper.floor_double(boundingBox.minY);
         int z = MathHelper.floor_double(posZ);

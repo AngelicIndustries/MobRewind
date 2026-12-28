@@ -27,6 +27,7 @@ import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -168,6 +169,7 @@ public final class EntityCosmicCod extends EntityLiving implements Bucketable {
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         return (MobConfig.cosmicCodSpawnRolls <= 1 || rand.nextInt(MobConfig.cosmicCodSpawnRolls) == 0)
             && super.getCanSpawnHere();
     }

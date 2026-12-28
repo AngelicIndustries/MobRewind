@@ -35,6 +35,7 @@ import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.tarantulahawk.TarantulaHawkActionEvent.Kind;
 import industries.angelic.mobrewind.api.tarantulahawk.TarantulaHawkRegistry;
 import industries.angelic.mobrewind.common.SpawnTerrain;
@@ -1306,6 +1307,7 @@ public final class EntityTarantulaHawk extends EntityTameable implements IModern
     }
 
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         boolean base = TarantulaHawkRegistry.sand(worldObj.getBlock(x, y - 1, z))

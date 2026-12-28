@@ -41,6 +41,7 @@ import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.cockroach.CockroachOfferingEvent;
 import industries.angelic.mobrewind.api.cockroach.CockroachRegistry;
 import industries.angelic.mobrewind.common.SpawnTerrain;
@@ -481,6 +482,7 @@ public class EntityCockroach extends EntityAnimal implements IShearable, IModern
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         if (!SpawnTerrain.covered(worldObj, x, y, z, 1) || !worldObj.getBlock(x, y - 1, z)

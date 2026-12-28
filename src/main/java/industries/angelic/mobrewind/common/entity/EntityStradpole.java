@@ -31,6 +31,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.straddler.StraddlerEvent;
 import industries.angelic.mobrewind.api.straddler.StraddlerRegistry;
 import industries.angelic.mobrewind.common.item.ModItems;
@@ -506,6 +507,7 @@ public final class EntityStradpole extends EntityWaterMob {
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(posY), z = MathHelper.floor_double(posZ);
         return (MobConfig.stradpoleSpawnRolls <= 1 || rand.nextInt(MobConfig.stradpoleSpawnRolls) == 0)
             && worldObj.getBlock(x, y, z)

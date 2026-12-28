@@ -29,6 +29,7 @@ import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.soulvulture.SoulVultureRegistry;
 import industries.angelic.mobrewind.common.entity.ai.SoulVultureGoals;
 import industries.angelic.mobrewind.common.item.ModItems;
@@ -388,6 +389,7 @@ public final class EntitySoulVulture extends EntityMob {
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         return worldObj.difficultySetting != EnumDifficulty.PEACEFUL

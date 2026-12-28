@@ -40,6 +40,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.FlightMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.common.entity.ai.BirdFlight;
 import industries.angelic.mobrewind.common.entity.ai.FlyingAITargetDroppedItems;
 import industries.angelic.mobrewind.common.item.ModItems;
@@ -233,6 +234,7 @@ public final class EntitySeagull extends EntityAnimal
     /** Alex's Mobs' {@code canSeagullSpawn}: in the light, on anything but water, sand and stone shores alike. */
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         return (MobConfig.seagullSpawnRolls <= 1 || rand.nextInt(MobConfig.seagullSpawnRolls) == 0)

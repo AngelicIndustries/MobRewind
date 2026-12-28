@@ -45,6 +45,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.DolphinMotor;
 import industries.angelic.behavioral.entity.SwitchMotor;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
 
@@ -266,6 +267,7 @@ public final class EntityMudskipper extends EntityTameable implements SemiAquati
     /** On mud, Et Futurum's if it is there, or on a swamp's muddy shore beside water. */
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         if (!(MobConfig.mudskipperSpawnRolls <= 1 || rand.nextInt(MobConfig.mudskipperSpawnRolls) == 0)

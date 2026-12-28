@@ -40,6 +40,7 @@ import industries.angelic.behavioral.entity.AquaticMotor;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.behavioral.vanilla.SquidBehavior;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.common.effect.ModEffects;
 import industries.angelic.mobrewind.common.item.ModItems;
 import industries.angelic.mobrewind.config.MobConfig;
@@ -175,6 +176,7 @@ public final class EntityFrilledShark extends EntityWaterMob implements IAnimate
     /** Alex's Mobs': anywhere in water two blocks deep. */
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
         if (!(MobConfig.frilledSharkSpawnRolls <= 1 || rand.nextInt(MobConfig.frilledSharkSpawnRolls) == 0)

@@ -48,6 +48,7 @@ import industries.angelic.behavioral.core.motion.WalkProfile;
 import industries.angelic.behavioral.core.node.Nodes;
 import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.common.block.ModBlocks;
 import industries.angelic.mobrewind.common.block.TileEntityLeafcutterAnthill;
 import industries.angelic.mobrewind.common.item.ModItems;
@@ -396,6 +397,7 @@ public final class EntityAnteater extends EntityAnimal implements NeutralMob, IA
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         return (MobConfig.anteaterSpawnRolls <= 1 || rand.nextInt(MobConfig.anteaterSpawnRolls) == 0)
             && super.getCanSpawnHere();
     }

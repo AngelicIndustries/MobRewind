@@ -26,6 +26,7 @@ import industries.angelic.behavioral.entity.Behavior;
 import industries.angelic.behavioral.entity.nav.NavProfile;
 import industries.angelic.behavioral.host.Hosts;
 import industries.angelic.mobrewind.MobRewind;
+import industries.angelic.mobrewind.SpawnRules;
 import industries.angelic.mobrewind.api.blobfish.BlobfishInteractEvent;
 import industries.angelic.mobrewind.api.blobfish.BlobfishRegistry;
 import industries.angelic.mobrewind.common.SpawnTerrain;
@@ -304,6 +305,7 @@ public final class EntityBlobfish extends EntityWaterMob {
 
     @Override
     public boolean getCanSpawnHere() {
+        if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(posY), z = MathHelper.floor_double(posZ);
         return worldObj.provider.dimensionId == 0
             && SpawnTerrain.waterDepth(worldObj, x, y, z, MobConfig.blobfishMinimumDepth)
