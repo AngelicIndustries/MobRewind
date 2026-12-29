@@ -1,14 +1,19 @@
 package industries.angelic.mobrewind;
 
+import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EnumCreatureType;
+import net.minecraft.world.ChunkPosition;
+import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 
 import cpw.mods.fml.common.registry.EntityRegistry;
+import industries.angelic.mobrewind.api.guster.GusterRegistry;
+import industries.angelic.mobrewind.common.SpawnTerrain;
 import industries.angelic.mobrewind.common.entity.EntityAlligatorSnappingTurtle;
 import industries.angelic.mobrewind.common.entity.EntityAnaconda;
 import industries.angelic.mobrewind.common.entity.EntityAnteater;
@@ -96,6 +101,7 @@ import industries.angelic.mobrewind.common.entity.EntityTusklin;
 import industries.angelic.mobrewind.common.entity.EntityUnderminer;
 import industries.angelic.mobrewind.common.entity.EntityWarpedMosco;
 import industries.angelic.mobrewind.common.entity.EntityWarpedToad;
+import industries.angelic.mobrewind.config.MobConfig;
 
 /** Bind Behavioral's optional spawn API once. Older snapshots keep the original spawn rules. */
 public final class SpawnRules {
@@ -145,11 +151,63 @@ public final class SpawnRules {
                         EntityMimicOctopus.class, EntityTerrapin.class, EntityLobster.class,
                         EntityHammerheadShark.class, EntityOrca.class },
                     new Class<?>[] { EntityStradpole.class, EntityLaviathan.class, EntityBoneSerpent.class });
+            try {
+                BiConsumer<Class<?>, BiPredicate<World, ChunkPosition>> register = (BiConsumer<Class<?>, BiPredicate<World, ChunkPosition>>) api
+                    .getMethod("candidateRules")
+                    .invoke(null);
+                candidates(register);
+            } catch (NoSuchMethodException older) {
+                // Earlier Behavioral builds still enforce these checks on the entity.
+            }
         } catch (ClassNotFoundException older) {
             // Behavioral releases predating spawn profiles.
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot configure mobrewind natural spawning", e);
         }
+    }
+
+    private static void candidates(BiConsumer<Class<?>, BiPredicate<World, ChunkPosition>> register) {
+        BiPredicate<World, ChunkPosition> lowland = (w, p) -> p.chunkPosY < SpawnTerrain.seaLevel(w) + 4;
+        register.accept(EntityAnaconda.class, lowland);
+        register.accept(EntityAlligatorSnappingTurtle.class, lowland);
+        register.accept(EntityPlatypus.class, (w, p) -> !w.provider.hasNoSky && lowland.test(w, p));
+        register.accept(EntityCrocodile.class, (w, p) -> p.chunkPosY < SpawnTerrain.seaLevel(w) + 5);
+        register.accept(EntityToucan.class, (w, p) -> p.chunkPosY >= SpawnTerrain.seaLevel(w));
+        register.accept(EntityFly.class, (w, p) -> p.chunkPosY > SpawnTerrain.seaLevel(w));
+        register.accept(EntitySpectre.class, (w, p) -> p.chunkPosY > 0 && p.chunkPosY < w.getHeight() - 6);
+        register.accept(EntityJerboa.class, (w, p) -> w.canBlockSeeTheSky(p.chunkPosX, p.chunkPosY + 1, p.chunkPosZ));
+        register.accept(
+            EntityGuster.class,
+            (w, p) -> !MobConfig.gusterSpawnWeatherLimit || w.isRaining()
+                || w.isThundering()
+                || GusterRegistry.variant(SpawnTerrain.biome(w, p.chunkPosX, p.chunkPosY, p.chunkPosZ)) == 2);
+
+        register.accept(
+            EntityCachalotWhale.class,
+            (w, p) -> p.chunkPosY < SpawnTerrain.seaLevel(w) + 15 && p.chunkPosY < w.getHeight());
+        register.accept(EntityMantisShrimp.class, (w, p) -> p.chunkPosY <= SpawnTerrain.seaLevel(w));
+        register.accept(
+            EntityBlobfish.class,
+            (w, p) -> w.provider.dimensionId == 0
+                && SpawnTerrain.waterDepth(w, p.chunkPosX, p.chunkPosY, p.chunkPosZ, MobConfig.blobfishMinimumDepth)
+                    >= MobConfig.blobfishMinimumDepth);
+        BiPredicate<World, ChunkPosition> upperWater = (w, p) -> SpawnTerrain
+            .upperWater(w, p.chunkPosX, p.chunkPosY, p.chunkPosZ);
+        register.accept(EntityOrca.class, upperWater);
+        register.accept(EntityHammerheadShark.class, upperWater);
+
+        // The height map cheaply rules out shallow positions. Keep the full roof scan at placement.
+        register.accept(EntitySkreecher.class, (w, p) -> cover(w, p) >= 44);
+        register.accept(EntityRockyRoller.class, (w, p) -> cover(w, p) >= 14);
+        register.accept(EntityMurmur.class, (w, p) -> cover(w, p) >= MobConfig.murmurMinimumDepth);
+        register.accept(EntityCaveCentipede.class, (w, p) -> cover(w, p) >= MobConfig.caveCentipedeMinimumDepth);
+        register.accept(EntityUnderminer.class, (w, p) -> cover(w, p) >= 1);
+        register.accept(EntityCockroach.class, (w, p) -> cover(w, p) >= 1);
+        register.accept(EntityFlutter.class, (w, p) -> cover(w, p) >= 1);
+    }
+
+    private static int cover(World world, ChunkPosition pos) {
+        return world.getHeightValue(pos.chunkPosX, pos.chunkPosZ) - pos.chunkPosY;
     }
 
     public static boolean builtin(Class<?> type) {
