@@ -11,6 +11,7 @@ import org.lwjgl.opengl.GL11;
 
 import com.geckolib.renderer.base.GlStateSnapshot;
 
+import industries.angelic.behavioral.client.AnimationClock;
 import industries.angelic.mobrewind.client.model.ModelVoidWormShot;
 import industries.angelic.mobrewind.common.entity.EntityVoidWormShot;
 
@@ -40,7 +41,7 @@ public final class RenderVoidWormShot extends Render {
                 0);
             GL11.glRotatef(e.prevRotationPitch + (e.rotationPitch - e.prevRotationPitch) * partial, 1, 0, 0);
             GL11.glTranslatef(0, -1.5F, 0);
-            model.animate(shot, shot.getShotAge() + partial);
+            model.animate(shot, AnimationClock.sample(shot, "flight", shot.getShotAge(), partial));
             float progress = (shot.prevStopHomingProgress
                 + (shot.getStopHomingProgress() - shot.prevStopHomingProgress) * partial) / 40;
             bindTexture(TEXTURE);
