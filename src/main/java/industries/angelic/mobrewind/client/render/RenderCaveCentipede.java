@@ -31,7 +31,7 @@ public final class RenderCaveCentipede extends RenderLiving {
 
     public RenderCaveCentipede() {
         super(new ModelCaveCentipede(0), .5F);
-        setRenderPassModel(mainModel);
+        setRenderPassModel(AngelicaShaderCompat.eyes(mainModel));
     }
 
     @Override
@@ -62,7 +62,7 @@ public final class RenderCaveCentipede extends RenderLiving {
 
     @Override
     protected int shouldRenderPass(EntityLivingBase entity, int pass, float partial) {
-        if (pass != 0) return -1;
+        if (pass != 0 || entity.isInvisible()) return -1;
         bindTexture(EYES);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE);

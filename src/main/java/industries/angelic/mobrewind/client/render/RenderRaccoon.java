@@ -62,7 +62,7 @@ public final class RenderRaccoon extends RenderLiving {
                 GL11.glDepthMask(false);
                 GL11.glColor4f(1, 1, 1, 1);
                 OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
-                pose(raccoon);
+                AngelicaShaderCompat.emissive(() -> pose(raccoon));
                 OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lightX, lightY);
                 state.restore();
             }

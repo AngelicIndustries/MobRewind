@@ -57,12 +57,14 @@ public final class RenderSoulVulture extends RenderLiving {
             GL11.glDepthMask(true);
             GL11.glColor4f(1, 1, 1, 1);
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
-            bindTexture(GLOW);
-            ((ModelSoulVulture) mainModel).root.render(1 / 16F);
-            if (((EntitySoulVulture) e).hasSoulHeart()) {
-                bindTexture(FLAMES[e.ticksExisted / 3 % 3]);
+            AngelicaShaderCompat.emissive(() -> {
+                bindTexture(GLOW);
                 ((ModelSoulVulture) mainModel).root.render(1 / 16F);
-            }
+                if (((EntitySoulVulture) e).hasSoulHeart()) {
+                    bindTexture(FLAMES[e.ticksExisted / 3 % 3]);
+                    ((ModelSoulVulture) mainModel).root.render(1 / 16F);
+                }
+            });
         } finally {
             s.restore();
         }
