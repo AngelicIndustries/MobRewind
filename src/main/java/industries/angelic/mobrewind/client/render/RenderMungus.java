@@ -94,16 +94,18 @@ public final class RenderMungus extends RenderLiving {
             GL11.glDepthMask(true);
             GL11.glDisable(GL11.GL_CULL_FACE);
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
-            bindTexture(SACK);
-            GL11.glColor4f(1, 1, 1, .75F + (MathHelper.cos(age * .2F) + 1) * .125F);
-            model.render(e, limb, amount, age, yaw, pitch, scale);
-            if (mob.getBeamTarget() != null) {
-                GL11.glDepthFunc(GL11.GL_EQUAL);
-                GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-                bindTexture(GHOST);
-                GL11.glColor4f(1, 1, 1, .75F + (MathHelper.cos(age) + 1) * .125F);
+            AngelicaShaderCompat.emissive(() -> {
+                bindTexture(SACK);
+                GL11.glColor4f(1, 1, 1, .75F + (MathHelper.cos(age * .2F) + 1) * .125F);
                 model.render(e, limb, amount, age, yaw, pitch, scale);
-            }
+                if (mob.getBeamTarget() != null) {
+                    GL11.glDepthFunc(GL11.GL_EQUAL);
+                    GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    bindTexture(GHOST);
+                    GL11.glColor4f(1, 1, 1, .75F + (MathHelper.cos(age) + 1) * .125F);
+                    model.render(e, limb, amount, age, yaw, pitch, scale);
+                }
+            });
         } finally {
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lx, ly);
             state.restore();

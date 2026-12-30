@@ -33,7 +33,7 @@ public final class RenderFrilledShark extends RenderLiving {
 
     private RenderFrilledShark(ModelFrilledShark model) {
         super(model, .4F);
-        setRenderPassModel(model);
+        setRenderPassModel(AngelicaShaderCompat.eyes(model));
     }
 
     private static ResourceLocation texture(String name) {
@@ -65,7 +65,7 @@ public final class RenderFrilledShark extends RenderLiving {
     /** Its teeth, full bright and see-through, as Alex's Mobs' flickering eyes layer. */
     @Override
     protected int shouldRenderPass(EntityLivingBase e, int pass, float partial) {
-        if (pass != 0) return -1;
+        if (pass != 0 || e.isInvisible()) return -1;
         bindTexture(TEETH);
         GL11.glEnable(GL11.GL_BLEND);
         OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);

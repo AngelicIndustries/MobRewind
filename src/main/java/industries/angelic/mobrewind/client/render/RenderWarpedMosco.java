@@ -25,7 +25,7 @@ public final class RenderWarpedMosco extends RenderLiving {
 
     public RenderWarpedMosco() {
         super(new ModelWarpedMosco(), 1F);
-        setRenderPassModel(mainModel);
+        setRenderPassModel(AngelicaShaderCompat.eyes(mainModel));
     }
 
     @Override

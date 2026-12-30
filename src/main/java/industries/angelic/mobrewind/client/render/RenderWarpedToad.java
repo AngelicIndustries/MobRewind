@@ -57,15 +57,16 @@ public final class RenderWarpedToad extends RenderLiving {
             GL11.glColor4f(1, 1, 1, .75F + ((float) Math.cos((t.ticksExisted + partial) * .2) + 1) * .125F);
             float amount = t.prevLimbSwingAmount + (t.limbSwingAmount - t.prevLimbSwingAmount) * partial;
             float swing = t.limbSwing - t.limbSwingAmount * (1 - partial);
-            if (t.isChild()) swing *= 3;
-            mainModel.render(
-                t,
-                swing,
-                Math.min(1, amount),
-                t.ticksExisted + partial,
-                0,
-                t.prevRotationPitch + (t.rotationPitch - t.prevRotationPitch) * partial,
-                1 / 16F);
+            float stride = t.isChild() ? swing * 3 : swing;
+            AngelicaShaderCompat.emissive(
+                () -> mainModel.render(
+                    t,
+                    stride,
+                    Math.min(1, amount),
+                    t.ticksExisted + partial,
+                    0,
+                    t.prevRotationPitch + (t.rotationPitch - t.prevRotationPitch) * partial,
+                    1 / 16F));
         } finally {
             state.restore();
         }

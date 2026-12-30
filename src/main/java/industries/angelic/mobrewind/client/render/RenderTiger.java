@@ -100,14 +100,15 @@ public final class RenderTiger extends RenderLiving {
             GL11.glColor4f(1, 1, 1, 1);
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
             float amount = a.prevLimbSwingAmount + (a.limbSwingAmount - a.prevLimbSwingAmount) * partial;
-            mainModel.render(
-                a,
-                a.limbSwing - a.limbSwingAmount * (1 - partial),
-                Math.min(1, amount),
-                a.ticksExisted + partial,
-                a.rotationYawHead - a.renderYawOffset,
-                a.prevRotationPitch + (a.rotationPitch - a.prevRotationPitch) * partial,
-                .0625F);
+            AngelicaShaderCompat.emissive(
+                () -> mainModel.render(
+                    a,
+                    a.limbSwing - a.limbSwingAmount * (1 - partial),
+                    Math.min(1, amount),
+                    a.ticksExisted + partial,
+                    a.rotationYawHead - a.renderYawOffset,
+                    a.prevRotationPitch + (a.rotationPitch - a.prevRotationPitch) * partial,
+                    .0625F));
         } finally {
             state.restore();
         }

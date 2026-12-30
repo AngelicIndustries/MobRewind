@@ -27,7 +27,7 @@ public final class RenderGuster extends RenderLiving {
 
     public RenderGuster() {
         super(new ModelGuster(), .25F);
-        setRenderPassModel(mainModel);
+        setRenderPassModel(AngelicaShaderCompat.eyes(mainModel));
     }
 
     @Override

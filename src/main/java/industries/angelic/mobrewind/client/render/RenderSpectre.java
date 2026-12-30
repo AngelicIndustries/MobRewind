@@ -66,7 +66,7 @@ public final class RenderSpectre extends RenderLiving {
             GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE);
             GL11.glColor4f(1, 1, 1, 1);
             bindTexture(GLOW);
-            model.root.render(1 / 16F);
+            AngelicaShaderCompat.emissive(() -> model.root.render(1 / 16F));
             GL11.glDepthMask(true);
             GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
             GL11.glColor4f(1, 1, 1, membraneAlpha(entity.ticksExisted + partial));

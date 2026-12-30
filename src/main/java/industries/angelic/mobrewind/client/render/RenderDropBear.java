@@ -25,7 +25,7 @@ public final class RenderDropBear extends RenderLiving {
 
     public RenderDropBear() {
         super(new ModelDropBear(), .7F);
-        setRenderPassModel(mainModel);
+        setRenderPassModel(AngelicaShaderCompat.eyes(mainModel));
     }
 
     @Override
