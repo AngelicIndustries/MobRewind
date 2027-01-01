@@ -203,7 +203,9 @@ public final class SpawnRules {
         register.accept(EntityCaveCentipede.class, (w, p) -> cover(w, p) >= MobConfig.caveCentipedeMinimumDepth);
         register.accept(EntityUnderminer.class, (w, p) -> cover(w, p) >= 1);
         register.accept(EntityCockroach.class, (w, p) -> cover(w, p) >= 1);
-        register.accept(EntityFlutter.class, (w, p) -> cover(w, p) >= 1);
+        register.accept(
+            EntityFlutter.class,
+            (w, p) -> cover(w, p) >= 1 && EntityFlutter.spawnFloor(w, p.chunkPosX, p.chunkPosY - 1, p.chunkPosZ));
     }
 
     private static int cover(World world, ChunkPosition pos) {

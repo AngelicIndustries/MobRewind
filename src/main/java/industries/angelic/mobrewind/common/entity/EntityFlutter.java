@@ -259,14 +259,20 @@ public final class EntityFlutter extends EntityTameable implements Follower {
     }
 
     /** In the dark under the surface, on moss blocks. */
+    public static boolean spawnFloor(World world, int x, int y, int z) {
+        Block block = world.getBlock(x, y, z);
+        return "etfuturum:moss_block".equals(Block.blockRegistry.getNameForObject(block))
+            || MobConfig.flutterMossyStone && (block == Blocks.mossy_cobblestone
+                || block == Blocks.stonebrick && world.getBlockMetadata(x, y, z) == 1);
+    }
+
     @Override
     public boolean getCanSpawnHere() {
         if (!SpawnRules.builtin(getClass())) return SpawnRules.accepts(this);
         int x = MathHelper.floor_double(posX), y = MathHelper.floor_double(boundingBox.minY),
             z = MathHelper.floor_double(posZ);
-        Object below = Block.blockRegistry.getNameForObject(worldObj.getBlock(x, y - 1, z));
         return (MobConfig.flutterSpawnRolls <= 1 || rand.nextInt(MobConfig.flutterSpawnRolls) == 0)
-            && "etfuturum:moss_block".equals(below)
+            && spawnFloor(worldObj, x, y - 1, z)
             && SpawnTerrain.covered(worldObj, x, y, z, 1)
             && worldObj.getBlockLightValue(x, y, z) <= rand.nextInt(8)
             && worldObj.checkNoEntityCollision(boundingBox)

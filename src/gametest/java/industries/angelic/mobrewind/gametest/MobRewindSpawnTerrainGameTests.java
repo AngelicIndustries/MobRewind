@@ -196,6 +196,12 @@ public final class MobRewindSpawnTerrainGameTests {
             c.check(miner, y, true);
             c.check(roach, y, true);
             c.check(flutter, y, false);
+            c.w.setBlock(c.x, y - 1, c.z, Blocks.mossy_cobblestone);
+            c.check(flutter, y, true);
+            c.w.setBlock(c.x, y - 1, c.z, Blocks.stonebrick, 1, 2);
+            c.check(flutter, y, true);
+            c.w.setBlock(c.x, y - 1, c.z, Blocks.stonebrick, 0, 2);
+            c.check(flutter, y, false);
             Block moss = GameRegistry.findBlock("etfuturum", "moss_block");
             if (ganymedes01.etfuturum.configuration.configs.ConfigExperiments.enableMossAzalea) {
                 t.check(moss != null, "missing Et Futurum moss");
@@ -220,10 +226,10 @@ public final class MobRewindSpawnTerrainGameTests {
                 c.check(fish, sea - 18, false);
             }
             EntityBlobfish blob = new EntityBlobfish(c.w);
-            c.check(blob, sea - 38, true);
-            c.check(blob, sea - 37, false);
+            c.check(blob, sea - 29, true);
+            c.check(blob, sea - 28, false);
             c.w.setBlockToAir(c.x, sea - 20, c.z);
-            c.check(blob, sea - 38, false);
+            c.check(blob, sea - 29, false);
         }
         t.sequence()
             .succeed();

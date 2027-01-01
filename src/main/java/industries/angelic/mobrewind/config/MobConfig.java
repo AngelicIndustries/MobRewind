@@ -530,9 +530,9 @@ public final class MobConfig {
     @Config.RangeInt(min = 0, max = 1000)
     public static int blobfishSpawnRolls = 0;
     @Config.Comment("Minimum water depth for Blobfish, including the occupied water block.")
-    @Config.DefaultInt(38)
+    @Config.DefaultInt(29)
     @Config.RangeInt(min = 2, max = 4096)
-    public static int blobfishMinimumDepth = 38;
+    public static int blobfishMinimumDepth = 29;
     @Config.Comment("Drinking Fish Oil grants Oiled for 1200 ticks, lifting wet entities.")
     @Config.DefaultBoolean(true)
     public static boolean fishOilMeme = true;
@@ -1207,6 +1207,9 @@ public final class MobConfig {
     @Config.DefaultInt(0)
     @Config.RangeInt(min = 0, max = 1000)
     public static int flutterSpawnRolls = 0;
+    @Config.Comment("Allow Flutter to spawn on mossy cobblestone and mossy stone bricks in dark caves as well as moss blocks.")
+    @Config.DefaultBoolean(true)
+    public static boolean flutterMossyStone = true;
 
     @Config.Comment("Enable Cosmaws in the End.")
     @Config.DefaultBoolean(true)

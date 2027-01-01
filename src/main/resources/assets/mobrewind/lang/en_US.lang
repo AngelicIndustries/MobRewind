@@ -754,6 +754,7 @@ mobrewind.config.mobs.fearpotionid=Fear potion ID
 mobrewind.config.mobs.fireprooftarantulahawk=Fireproof tarantula hawks
 mobrewind.config.mobs.fishoilmeme=Fish oil Easter egg
 mobrewind.config.mobs.fleetfootedpotionid=Fleet Footed potion ID
+mobrewind.config.mobs.fluttermossystone=Allow Flutter on mossy stone
 mobrewind.config.mobs.flutterspawnrolls=Flutter spawn rolls
 mobrewind.config.mobs.flutterspawnweight=Flutter spawn weight
 mobrewind.config.mobs.flyingfishspawnrolls=Flying Fish spawn rolls
