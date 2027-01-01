@@ -19,6 +19,7 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -174,6 +175,11 @@ public final class EntityEndergrade extends EntityAnimal implements IModernBabyG
 
     public boolean isFlying() {
         return true;
+    }
+
+    @Override
+    public ItemStack getPickedResult(MovingObjectPosition target) {
+        return new ItemStack(ModItems.ENDERGRADE_SPAWN_EGG);
     }
 
     @Override

@@ -2,6 +2,8 @@ package industries.angelic.mobrewind.gametest;
 
 import java.util.List;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.passive.EntityPig;
@@ -15,6 +17,7 @@ import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.WorldSettings;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -48,6 +51,25 @@ import industries.angelic.mobrewind.common.transmutation.ContainerTransmutationT
 public final class MobRewindAlexsItemsGameTests {
 
     private MobRewindAlexsItemsGameTests() {}
+
+    @GameTest(description = "each registered spawn egg can be picked from its mob")
+    public static void pickSpawnEgg(TestContext t) {
+        String prefix = "mobrewind:spawn_egg_";
+        boolean endergrade = false;
+        for (Object entry : Item.itemRegistry) {
+            String key = Item.itemRegistry.getNameForObject(entry);
+            if (key == null || !key.startsWith(prefix)) continue;
+            String species = key.substring(prefix.length());
+            Entity mob = EntityList.createEntityByName("mobrewind." + species, t.world());
+            t.check(mob != null, "missing mob for " + key);
+            ItemStack picked = mob.getPickedResult(new MovingObjectPosition(mob));
+            t.check(picked != null && picked.getItem() == entry && picked.stackSize == 1, "wrong pick for " + key);
+            if (entry == ModItems.ENDERGRADE_SPAWN_EGG) endergrade = true;
+        }
+        t.check(endergrade, "standalone endergrade egg missing");
+        t.sequence()
+            .succeed();
+    }
 
     @GameTest(description = "a grapple measures its slack from the feet even on the local player")
     public static void grappleSlack(TestContext t) {
